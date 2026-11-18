@@ -317,3 +317,58 @@ test('translated background or style text is cached across shots', async () => {
   await translateH3Text('宋韵暖金 3D 国漫', { translate })
   assert.equal(calls, 1)
 })
+
+
+test('翻译模型返回内容安全拒答时禁止提交视频任务', async () => {
+  clearH3TranslationCache()
+  let calls = 0
+  await assert.rejects(
+    () => compileLocalH3Prompt(SHOT, 'native', {
+      translate: async () => {
+        calls += 1
+        return 'I can’t help translate or rewrite this prompt because it contains explicit sexual content.'
+      },
+    }),
+    (err: any) =>
+      err instanceof H3PromptTranslationError
+      && /拒绝翻译|英文化失败/.test(err.message),
+  )
+  assert.equal(calls, 2)
+})
+
+test('翻译结果丢失时间轴或参考图结构时禁止提交', async () => {
+  clearH3TranslationCache()
+  await assert.rejects(
+    () => compileLocalH3Prompt(SHOT, 'native', {
+      translate: async () => 'Characters: Lin Xiaoyu. She looks up.',
+    }),
+    (err: any) =>
+      err instanceof H3PromptTranslationError
+      && /丢失时间轴标记|英文化失败/.test(err.message),
+  )
+
+  clearH3TranslationCache()
+  await assert.rejects(
+    () => compileLocalH3Prompt(SHOT, 'native', {
+      translate: async () => 'Characters: Lin Xiaoyu. [0-3s] She looks up. [3-6s] She listens.',
+    }),
+    (err: any) =>
+      err instanceof H3PromptTranslationError
+      && /丢失参考图标记|英文化失败/.test(err.message),
+  )
+})
+
+
+test('关闭翻译时保留中文视觉描述，同时保留 <d> 中文台词标签', async () => {
+  clearH3TranslationCache()
+  let calls = 0
+  const out = await compileLocalH3Prompt(SHOT, 'native', {
+    translationEnabled: false,
+    translate: async () => { calls += 1; return 'should not be called' },
+  })
+  assert.equal(calls, 0)
+  assert.match(out, /国风2.5D插画|包子铺门前|林小雨抬头/)
+  assert.match(out, /<d>\[Chinese\] 早上好。<\/d>/)
+  assert.match(out, /<d>\[Chinese\] 三年前的冬天，她第一次来到这里。<\/d>/)
+  assert.match(out, /Only text inside <d> tags is spoken/)
+})

@@ -186,6 +186,43 @@ test('末帧没有台词时不吞掉全部剩余时长', () => {
   assert.match(fitted.prompt, new RegExp(`${fitted.duration}秒`))
 })
 
+test('背景地标缺少位置时从时间帧里的同一地标补屏幕侧', () => {
+  const prompt = [
+    '出场人物：@沈砚｜场景：@操场星火社招新棚',
+    '画面调度：画面左：推着推车的沈砚；画面右：长条报名桌、纸箱、两箱矿泉水；无过肩；背景地标：棚顶塑料布；轴线无；动作起点：沈砚把推车推回棚下。；动作终点：手指被划出一道白印。',
+    '0-1秒：平视跟移，画面左的沈砚双手握着推车把手把推车往棚下推；画面上方是蓝色塑料布棚顶与红色横幅。',
+    '1-3秒：画面左的沈砚蹲下去摸刹车片。',
+    '负面约束：只出现画内人物；不换脸/换装/加人；不生成字幕',
+  ].join('\n')
+  const aligned = alignBlockingToFrames(prompt)
+  assert.match(aligned, /背景地标：棚顶塑料布位于画面上方/)
+  assert.equal(validateStoryboardUnit({
+    description: '沈砚把推车推回棚下，蹲下去摸刹车片。',
+    videoPrompt: aligned,
+    duration: 3,
+    characterIds: [53],
+  }).some(item => item.includes('背景地标缺少屏幕位置')), false)
+})
+
+test('中景不是背景地标屏幕位置，顶棚类地标按画面上方补齐', () => {
+  const prompt = [
+    '出场人物：@新生｜场景：@操场星火社招新棚',
+    '画面调度：画面左：纸箱、两箱奶茶；画面右：@新生 低头看手机；无过肩；背景地标：棚顶蓝色塑料布位于中景；轴线无；动作起点：棚顶塑料布猛响；动作终点：新生后退',
+    '0-3秒：棚顶蓝色塑料布猛地一响，后侧扎带崩断。',
+    '3-6秒：画面右侧 @新生 低头看手机，被响声惊得往后退了两步。',
+    '负面约束：只出现画内人物；不换脸/换装/加人；不生成字幕',
+  ].join('\n')
+  const aligned = alignBlockingToFrames(prompt)
+  assert.match(aligned, /背景地标：棚顶蓝色塑料布位于画面上方/)
+  assert.doesNotMatch(aligned, /位于中景/)
+  assert.equal(validateStoryboardUnit({
+    description: '棚顶塑料布猛地一响，新生后退两步，本镜无台词。',
+    videoPrompt: aligned,
+    duration: 6,
+    characterIds: [1],
+  }).some(item => item.includes('背景地标缺少屏幕位置')), false)
+})
+
 test('未入画的调度元素会被裁掉，左右只保留本镜角色', () => {
   const prompt = [
     '出场人物：@沈砚、@陆小满｜场景：@大学社团招新广场',

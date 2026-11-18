@@ -43,7 +43,7 @@ test('视频任务列表提供新增镜头并继承源镜头绑定', () => {
   assert.match(episode, /t\('episode\.vid\.addShotHint'\)/)
   assert.match(episode, /async function addStoryboard/)
   assert.match(episode, /storyboardAPI\.create\(/)
-  assert.match(episode, /Math\.max\(2, Math\.min\(10, videoDurationMax\.value \|\| 10\)\)/)
+  assert.match(episode, /Math\.max\(6, Math\.min\(10, videoDurationMax\.value \|\| 10\)\)/)
   assert.match(episode, /ref="sbDescriptionInput"/)
   assert.match(episode, /sbDescriptionInput\.value\?\.focus/)
   assert.match(episode, /videoSelectMode\.value = false/)

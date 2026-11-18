@@ -148,9 +148,16 @@ export function validateRepairedShot(input: RepairedShotInput): RepairedShotVali
   const sourceQuotes = extractSourceQuotes(stripNarrationQuotes(source))
   const descriptionQuotes = normalizedQuotes(stripNarrationQuotes(description))
   const promptQuotes = normalizedQuotes(stripNarrationQuotes(prompt))
-  const allQuoted = (text: string) => findQuotedSpans(stripNarrationQuotes(text || ''))
-    .map(span => span.inner.replace(/[（(][^）)]*[）)]/g, '').replace(/[\s\u3000]+/g, ''))
-    .filter(Boolean)
+  const allQuoted = (text: string) => {
+    const sourceText = stripNarrationQuotes(text || '')
+    return findQuotedSpans(sourceText)
+      .filter((span) => {
+        const before = sourceText.slice(Math.max(0, span.start - 24), span.start).replace(/\s+$/, '')
+        return !NON_SPEECH_PREFIX_RE.test(before)
+      })
+      .map(span => span.inner.replace(/[（(][^）)]*[）)]/g, '').replace(/[\s\u3000]+/g, ''))
+      .filter(Boolean)
+  }
   const planTexts = (input.planSpeechSegments || [])
     .map(item => String(item.text || '').replace(/[\s\u3000]+/g, ''))
     .filter(Boolean)

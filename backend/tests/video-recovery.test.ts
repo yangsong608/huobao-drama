@@ -63,7 +63,18 @@ test('failed download preserves completed upstream result; concurrent recovery d
   assert.doesNotMatch(data,/test-secret|127\.0\.0\.1|\/content/)
 })
 
+test('video completion keeps the planned storyboard duration instead of overwriting it with the media duration',async()=>{
+  const planned=db.insert(schema.storyboards).values({ episodeId:1,storyboardNumber:2,duration:6,createdAt:ts,updatedAt:ts }).returning().get()
+  const id=await generateVideo({storyboardId:planned.id,prompt:'test',configId:config.id,duration:6})
+  const completed=await waitFor(id,'completed')
+  assert.equal(completed.status,'completed')
+  const written=db.select().from(schema.storyboards).where(eq(schema.storyboards.id,planned.id)).get()!
+  assert.equal(written.duration,6)
+  assert.equal(written.videoUrl,`static/videos/task-${id}.mp4`)
+})
+
 test('restart resumes persisted results, leaves unknown submissions for manual review, and does not overwrite newer videos',async()=>{
+  const submissionsBefore=submissionCount
   const older=db.insert(schema.sysTask).values({type:'video',storyboardId:sb.id,provider:'minimax',resultUrl:base+'/content',status:'processing',params:'{"resultDuration":9}',createdAt:ts,updatedAt:ts}).returning().get()
   const latest=db.insert(schema.sysTask).values({type:'video',storyboardId:sb.id,status:'completed',createdAt:ts,updatedAt:ts}).returning().get()
   db.update(schema.storyboards).set({videoUrl:'static/videos/newer.mp4'}).where(eq(schema.storyboards.id,sb.id)).run()
@@ -73,7 +84,7 @@ test('restart resumes persisted results, leaves unknown submissions for manual r
   assert.equal(row(unknown.id).errorCode,'submission_unknown')
   assert.equal(row(latest.id).status,'completed')
   assert.equal(db.select().from(schema.storyboards).where(eq(schema.storyboards.id,sb.id)).get()!.videoUrl,'static/videos/newer.mp4')
-  assert.equal(submissionCount,1)
+  assert.equal(submissionCount,submissionsBefore)
   await assert.rejects(recoverVideoTask(unknown.id),/未保存上游任务编号/)
 })
 

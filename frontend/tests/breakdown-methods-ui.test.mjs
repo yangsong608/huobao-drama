@@ -21,7 +21,7 @@ test('设置页新增分镜拆分页签，位于规则与智能体之间', () =>
   assert.match(settings, /id: 'breakdown', label: t\('settings\.tabs\.breakdown'\), icon: Layers/)
   assert.match(settings, /import \{[^}]*Layers[^}]*\} from 'lucide-vue-next'/)
   assert.match(settings, /v-if="tab === 'breakdown'"/)
-  assert.match(settings, /if \(t === 'breakdown'\) loadBreakdownMethods\(\)/)
+  assert.match(settings, /if \(t === 'breakdown'\) \{ loadBreakdownMethods\(\); loadV2Config\(\) \}/)
 })
 
 test('设置页方案管理只通过 breakdownMethodAPI 调用接口', () => {

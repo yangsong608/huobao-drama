@@ -618,7 +618,7 @@
                   <svg v-else width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                   {{ splitRunning ? t('episode.sb.title') : (sbs.length ? t('episode.sb.rebreak') : t('episode.sb.startBreak')) }}
                 </button>
-                <button v-if="canResumeSplit" class="btn btn-sm video-split-resume" :disabled="splitStarting" :title="splitJob?.error || resumeSplitLabel" @click="resumeSplit">
+                <button v-if="canResumeSplit && !silentRunSuggestion" class="btn btn-sm video-split-resume" :disabled="splitStarting" :title="splitJob?.error || resumeSplitLabel" @click="resumeSplit">
                   <Loader2 v-if="splitStarting" :size="11" class="animate-spin" />
                   <svg v-else width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                   {{ resumeSplitLabel }}
@@ -670,7 +670,7 @@
                     <Loader2 v-if="splitPausing" :size="11" class="animate-spin" />
                     {{ t('episode.sb.splitPause') }}
                   </button>
-                  <button v-if="canResumeSplit" type="button" class="btn btn-primary btn-sm" :disabled="splitStarting" @click="resumeSplit">
+                  <button v-if="canResumeSplit && !silentRunSuggestion" type="button" class="btn btn-primary btn-sm" :disabled="splitStarting" @click="resumeSplit">
                     <Loader2 v-if="splitStarting" :size="11" class="animate-spin" />
                     {{ resumeSplitLabel }}
                   </button>
@@ -707,6 +707,21 @@
                   <span class="video-split-chunk-dot" />
                   <span class="video-split-chunk-label">#{{ shot.number }} {{ shot.title }}</span>
                   <span class="video-split-chunk-shots">{{ shot.status === 'validated' ? '✓' : (shot.status === 'skipped' ? t('episode.sb.skippedShort') : (shot.attempts || 0)) }}</span>
+                </div>
+              </div>
+              <div v-if="canResumeSplit && silentRunSuggestion" class="video-split-manual" role="alert">
+                <div class="video-split-manual-head">
+                  <strong>{{ t('episode.sb.silentRunTitle', { n: silentRunSuggestion }) }}</strong>
+                </div>
+                <div class="video-split-manual-desc">{{ t('episode.sb.silentRunDesc') }}</div>
+                <div class="video-split-manual-actions">
+                  <button type="button" class="btn btn-primary btn-sm" :disabled="silentRunStarting || splitStarting" @click="relaxSilentRunAndResume">
+                    <Loader2 v-if="silentRunStarting" :size="11" class="animate-spin" />
+                    {{ t('episode.sb.silentRunAllow', { n: silentRunSuggestion }) }}
+                  </button>
+                  <button type="button" class="btn btn-sm" :disabled="splitStarting" @click="doBreakdown">
+                    {{ t('episode.sb.rebreak') }}
+                  </button>
                 </div>
               </div>
               <div v-if="splitJob?.status === 'failed' && splitJob?.current_shot_number" class="video-split-manual" role="alert">
@@ -982,6 +997,18 @@
                       @click.stop="genVid(task.storyboard)"
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                    </button>
+                    <button
+                      v-if="!videoSelectMode"
+                      type="button"
+                      class="btn btn-icon btn-sm video-task-action"
+                      :title="t('episode.vid.copyShot')"
+                      :aria-label="t('episode.vid.copyShot')"
+                      :disabled="rn || Boolean(copyingStoryboardId)"
+                      @click.stop="copyStoryboard(task.storyboard)"
+                    >
+                      <Loader2 v-if="copyingStoryboardId === task.id" :size="12" class="animate-spin" />
+                      <Copy v-else :size="12" />
                     </button>
                     <button
                       v-if="!videoSelectMode"
@@ -3234,7 +3261,7 @@ import { useI18n } from 'vue-i18n'
 import {
   Users, FileText, FolderKanban, Clapperboard, Download, Loader2,
   Plus, X, ListTodo, CircleHelp, Mic, AudioLines, SlidersHorizontal, Trash2, Scissors, Ellipsis,
-  Share2, AlertCircle, Sparkles,
+  Share2, AlertCircle, Sparkles, Copy,
 } from 'lucide-vue-next'
 import { API_BASE, api, dramaAPI, episodeAPI, storyboardAPI, characterAPI, sceneAPI, propAPI, taskAPI, mergeAPI, transitionAPI, aiConfigAPI, uploadAPI, pipelineRuleAPI, dubbingAPI, filmAPI, breakdownMethodAPI, frameAssetAPI, planningAPI, pipelineChainAPI, soundPlanAPI, storyboardV2API } from '~/composables/useApi'
 import { startTour, autoTour } from '~/composables/useTour'
@@ -3319,6 +3346,7 @@ const { running: rn, runningType: rt, run: runAgent } = useAgent()
 // 后端严格逐镜修补/校验，前端只轮询阶段与逐镜进度，失败停在该镜等人工
 const splitJob = ref(null)
 const splitStarting = ref(false)
+const silentRunStarting = ref(false)
 const autoSkipEnabled = ref(false)
 const autoSkipAttempts = ref(2)
 const autoSkipSaving = ref(false)
@@ -3349,6 +3377,16 @@ function toggleSplitPanel() {
 }
 const splitRunning = computed(() => ['pending', 'running'].includes(String(splitJob.value?.status || '')))
 const canResumeSplit = computed(() => ['failed', 'interrupted'].includes(String(splitJob.value?.status || '')))
+const silentRunSuggestion = computed(() => {
+  const job = splitJob.value
+  const error = String(job?.error || '')
+  if (!error.includes('连续无声门禁')) return 0
+  const runs = [...error.matchAll(/连续\s*(\d+)\s*个无声镜/g)].map(match => Number(match[1]))
+  if (!runs.length) return 0
+  const required = Math.max(...runs)
+  const current = Number(job?.parameters?.maxSilentRun || 2)
+  return required > current && required <= 4 ? required : 0
+})
 const resumeSplitLabel = computed(() => (splitJob.value?.stage || 'skeleton') === 'skeleton'
   ? t('episode.sb.resumeSplit')
   : t('episode.sb.resumePipeline'))
@@ -5057,6 +5095,7 @@ function toggleVideoFilter(state) {
 const videoSelectMode = ref(false)
 const selectedVideoSbIds = ref([])
 const addingStoryboard = ref(false)
+const copyingStoryboardId = ref(null)
 const sbDescriptionInput = ref(null)
 const shotDelete = ref({ open: false, target: null, title: '', number: '', loading: false, nextId: null })
 const batchVideoConfirm = ref({ open: false, targets: [] })
@@ -5110,7 +5149,7 @@ async function addStoryboard() {
   const ep = episode.value
   if (!ep?.id || rn.value || addingStoryboard.value) return
   const source = selectedSb.value || sbs.value[sbs.value.length - 1] || null
-  const duration = Math.max(2, Math.min(10, videoDurationMax.value || 10))
+  const duration = Math.max(6, Math.min(10, videoDurationMax.value || 10))
   const nextShotNumber = sbs.value.reduce((max, sb) => Math.max(max, Number(storyboardNumberOf(sb) || 0)), 0) + 1
   addingStoryboard.value = true
   try {
@@ -5134,6 +5173,24 @@ async function addStoryboard() {
     toastError(e)
   } finally {
     addingStoryboard.value = false
+  }
+}
+
+async function copyStoryboard(sb) {
+  if (!sb?.id || rn.value || copyingStoryboardId.value) return
+  copyingStoryboardId.value = sb.id
+  try {
+    const created = await storyboardAPI.duplicate(sb.id)
+    const newId = created?.id ?? created?.data?.id
+    await refresh()
+    videoSelectMode.value = false
+    selectedVideoSbIds.value = []
+    if (newId) selectedSb.value = sbs.value.find(item => item.id === newId) || selectedSb.value
+    toast.success(t('episode.vid.copyDone'))
+  } catch (e) {
+    toastError(e, { fallback: 'episode.vid.copyFailed' })
+  } finally {
+    copyingStoryboardId.value = null
   }
 }
 
@@ -5202,6 +5259,12 @@ function taskMenuItems(task) {
       action: () => copyVideoDiagnostics(task.id),
     })
   }
+  items.push({
+    key: 'duplicate',
+    label: t('episode.vid.copyShot'),
+    disabled: rn.value || Boolean(copyingStoryboardId.value),
+    action: () => copyStoryboard(sb),
+  })
   items.push({ key: 'sep', label: '', separator: true })
   items.push({
     key: 'delete',
@@ -7351,6 +7414,22 @@ async function persistAutoSkip() {
   }
 }
 
+async function relaxSilentRunAndResume() {
+  const job = splitJob.value
+  const value = silentRunSuggestion.value
+  if (!job?.id || !value || silentRunStarting.value || splitStarting.value) return
+  silentRunStarting.value = true
+  try {
+    const result = await pipelineChainAPI.setMaxSilentRun(job.id, value)
+    if (result?.job) applySplitJob(result.job, { silent: true })
+    await resumeSplit()
+  } catch (e) {
+    toastError(e, { fallback: 'episode.sb.splitActionFailed' })
+  } finally {
+    silentRunStarting.value = false
+  }
+}
+
 /** 从断点继续拆分：后端跳过已完成分段，只重跑未完成分段 */
 async function resumeSplit() {
   const job = splitJob.value
@@ -8135,11 +8214,11 @@ function finalGenerationPrompt(sb) {
 }
 
 // 分镜时长（视频生成参数区直接编辑并保存到分镜）：
-// 下限 2s，上限按当前模型/分辨率收紧（本地 H3 720p 为 8s），列表/批量/单次生成统一读取该值
+// 下限 6s，上限按当前模型/分辨率收紧（本地 H3 720p 为 8s），列表/批量/单次生成统一读取该值
 function onVideoDurationChange(e) {
   const sb = selectedSb.value
   if (!sb) return
-  const min = 2
+  const min = 6
   const max = videoDurationMax.value
   let v = Math.round(Number(e.target.value))
   if (!Number.isFinite(v)) v = Number(sb.duration || 10)
@@ -8327,11 +8406,13 @@ function buildVideoGenerationParams(sb) {
   if (badPictureRefs.length) {
     throw new Error(`最终提示词引用了不存在的参考图 @图片${badPictureRefs[0]}；当前只有 ${pictureLimit} 个图片位（首帧${isLocalH3Video.value && firstFrameImage ? '占 1 位' : '不占位'}）。`)
   }
+  const requestedDuration = Number(sb.duration || 10)
+  const duration = Math.min(videoDurationMax.value, Math.max(6, Math.round(Number.isFinite(requestedDuration) ? requestedDuration : 10)))
   const params = {
     storyboard_id: sb.id,
     drama_id: dramaId,
     prompt: generationPrompt,
-    duration: Number(sb.duration || 10),
+    duration,
     aspect_ratio: dramaAspectRatio.value,
     generate_audio: audioMode !== 'ambient' && audioMode !== 'silent',
     audio_mode: audioMode === 'ambient' || audioMode === 'silent' ? audioMode : 'native',
@@ -8396,13 +8477,13 @@ async function genVid(sb, opts = {}) {
   const latest = latestVideoTask(sb.id)
   const forceNew = opts.forceNew || latest?.status === 'failed'
   if (forceNew && !window.confirm(t('episode.recovery.confirmNew'))) return
-  await ensureAutoFrameAssets([sb])
-  const params = buildVideoGenerationParams(sb)
-  if (!params.prompt && !params.reference_image_urls.length) {
-    toast.error(t('episode.vid.needRefOrPrompt'))
-    return
-  }
   try {
+    await ensureAutoFrameAssets([sb])
+    const params = buildVideoGenerationParams(sb)
+    if (!params.prompt && !params.reference_image_urls.length) {
+      toast.error(t('episode.vid.needRefOrPrompt'))
+      return
+    }
     delete failedVideoMessages.value[sb.id]
     if (!isPendingVideo(sb.id)) pendingVideoIds.value.push(sb.id)
     const generation = await taskAPI.generate({ type: 'video', ...params, force_new: !!forceNew })

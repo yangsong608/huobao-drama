@@ -271,7 +271,7 @@ test('14 个常驻 tabpanel（新增流水线，旧检验面板已删除）：v-
   assert.match(settings, /const SETTINGS_TABS = \['ai', 'dubbing', 'novel', 'general', 'remote', 'styles', 'rules', 'breakdown', 'pipeline', 'agents', 'queue', 'storage', 'mcp', 'about'\]/)
   assert.match(settings, /id: 'breakdown', label: t\('settings\.tabs\.breakdown'\), icon: Layers/)
   assert.match(settings, /id: 'pipeline', label: t\('settings\.tabs\.pipeline'\), icon: ShieldCheck/)
-  assert.match(settings, /if \(t === 'breakdown'\) loadBreakdownMethods\(\)/)
+  assert.match(settings, /if \(t === 'breakdown'\) \{ loadBreakdownMethods\(\); loadV2Config\(\) \}/)
   assert.match(settings, /<PipelineChainSettings \/>/)
   // 页签内部懒挂载 v-if 保留
   assert.match(settings, /<template v-if="novelSettings">/)

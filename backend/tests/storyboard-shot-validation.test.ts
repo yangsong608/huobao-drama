@@ -23,6 +23,23 @@ test('拆分方案单段上限会进入逐镜校验', () => {
   assert.ok(withSchemeLimit.errors.some(item => item.includes('超过当前拆分方案单段上限 8 秒')))
 })
 
+test('横幅/招牌引号不算计划外台词', () => {
+  const banner = '"应急与户外技能协会"'
+  const result = validateRepairedShot({
+    sourceExcerpt: `棚顶塑料布猛地一响。印着${banner}的横幅往前一荡。一个低头看手机的新生往后退了两步。`,
+    description: `棚顶蓝色塑料布猛地一响，印着${banner}的横幅往前一荡。画面右侧新生往后退了两步。本镜无台词，人物不张口说话。`,
+    videoPrompt: `出场人物：@新生｜场景：@操场星火社招新棚
+画面调度：画面左：纸箱；画面右：@新生 低头看手机；无过肩；背景地标：棚顶蓝色塑料布位于画面上方；轴线无；动作起点：棚顶塑料布猛响；动作终点：新生后退
+0-3秒：棚顶蓝色塑料布猛地一响，印着${banner}的横幅往前一荡。
+3-6秒：画面右侧 @新生 往后退了两步。
+负面约束：只出现画内人物；不生成字幕；不生成任何对话，对白以及旁白`,
+    duration: 6,
+    shotLabel: '第 1 镜',
+  })
+  assert.equal(result.errors.some(item => item.includes('自行加了台词')), false)
+  assert.equal(result.errors.some(item => item.includes('计划外台词')), false)
+})
+
 test('开场上下文旁白不被当成计划外台词', () => {
   const excerpt = '邓州西市，清晨的街面渐渐热闹起来，唐记食铺门前排起了长队。'
   const plan = buildShotIntentPlan({ duration: 8, sourceExcerpt: excerpt, characterCount: 0, isOpeningShot: true })

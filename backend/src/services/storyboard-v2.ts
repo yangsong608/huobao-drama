@@ -307,6 +307,10 @@ function cutForAppending(
   const duration = projectedDuration(shot, beat, profiles, narrationForm)
   if (beat.kind === 'dialogue') {
     if (!shot.lines.length) {
+      const actionSubject = String(shot.subject || shot.actions[shot.actions.length - 1]?.subject || '').trim()
+      const speaker = String(beat.speaker || '').trim()
+      const sameSubject = Boolean(speaker && (speaker === actionSubject || shot.speakers.includes(speaker)))
+      if (shot.actions.length && sameSubject && duration <= maxDuration) return null
       if (shot.actions.length && !hasVisibleAction(shot) && duration <= maxDuration) return null
       return { reason: 'coverage_change', detail: '从动作/反应切到有台词主体' }
     }
@@ -338,6 +342,8 @@ function cutForAppending(
   const nextSubject = beat.semantics.subject || ''
   const previousAction = shot.actions[shot.actions.length - 1]
   if (!shot.actions.length && shot.lines.length) {
+    const lastSpeaker = String(lastLine(shot)?.speaker || '').trim()
+    if (nextSubject && lastSpeaker && nextSubject === lastSpeaker && duration <= maxDuration) return null
     if (preset.reactionCoverage === 'always') {
       return { reason: 'listener_reaction', detail: '预设要求反应独立成镜' }
     }
@@ -416,7 +422,7 @@ function makeShot(
     durationSource: 'platform_minimum',
   }
   appendBeat(shot, beat, profiles, narrationForm)
-  finalizeDuration(shot)
+  finalizeDuration(shot, minDuration)
   return shot
 }
 
@@ -440,11 +446,11 @@ function appendBeat(
   }
 }
 
-function finalizeDuration(shot: V2Shot) {
+function finalizeDuration(shot: V2Shot, minDuration = 2) {
   const dialogueSeconds = shot.lines.reduce((sum, line) => sum + line.estimatedSeconds, 0)
   const actionSeconds = shot.actions.reduce((sum, action) => sum + action.estimatedSeconds, 0)
   const hasNarration = shot.actions.some(action => action.narration)
-  shot.duration = Math.max(2, Math.ceil(Math.max(dialogueSeconds, actionSeconds)))
+  shot.duration = Math.max(minDuration, Math.ceil(Math.max(dialogueSeconds, actionSeconds)))
   shot.durationSource = dialogueSeconds && actionSeconds
     ? 'mixed'
     : dialogueSeconds
@@ -596,13 +602,12 @@ export function buildStoryboardPlanV2(input: StoryboardPlannerInput, options: V2
     const hadLines = current.lines.length > 0
     appendBeat(current, beat, timingProfiles, narrationForm)
     if (!hadLines && current.lines.length > 0
-      && current.coverage === 'establishing'
-      && !hasVisibleAction(current)) {
+      && (current.coverage === 'establishing' || current.coverage === 'reaction')) {
       current.coverage = 'master'
       current.camera = cameraForCoverage('master', preset)
       sceneHasMaster = true
     }
-    finalizeDuration(current)
+    finalizeDuration(current, minDuration)
   }
 
   shots.forEach((shot, index) => { shot.shotId = `S${String(index + 1).padStart(3, '0')}` })

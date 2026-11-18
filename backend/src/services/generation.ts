@@ -780,9 +780,14 @@ export async function handleVideoComplete(record: SysTaskRecord, videoUrl: strin
     db.transaction(tx => {
       const newer = record.storyboardId ? tx.select({ id: schema.sysTask.id }).from(schema.sysTask)
         .where(and(eq(schema.sysTask.storyboardId, record.storyboardId), eq(schema.sysTask.type, 'video'), gt(schema.sysTask.id, record.id))).get() : null
-      if (record.storyboardId && !newer) tx.update(schema.storyboards)
-        .set({ videoUrl: localPath, duration: duration || undefined, updatedAt: now() })
-        .where(eq(schema.storyboards.id, record.storyboardId)).run()
+      if (record.storyboardId && !newer) {
+        const planned = tx.select({ duration: schema.storyboards.duration }).from(schema.storyboards)
+          .where(eq(schema.storyboards.id, record.storyboardId)).get()
+        // 分镜时长是计划/时间帧合同；实际成片时长只用于无计划时兜底，避免 15 秒镜头被写成 15.083 后再次生成被拒。
+        tx.update(schema.storyboards)
+          .set({ videoUrl: localPath, duration: planned?.duration && planned.duration > 0 ? planned.duration : (duration || undefined), updatedAt: now() })
+          .where(eq(schema.storyboards.id, record.storyboardId)).run()
+      }
       // 整集产物登记为拼接导出候选项；同集同 prompt 的恢复任务只更新不新增。
       if (timeline && episodeId) {
         const taskKey = record.taskId || `task-${record.id}`

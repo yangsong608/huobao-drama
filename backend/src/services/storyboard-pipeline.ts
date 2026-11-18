@@ -1116,6 +1116,32 @@ export function setStoryboardPipelineAutoSkip(jobId: number, attempts: number): 
   return toView(getJobRow(jobId)!)
 }
 
+export function setStoryboardPipelineMaxSilentRun(jobId: number, value: number): PipelineJobView {
+  const row = getJobRow(jobId)
+  if (!row) throw new Error('分镜管线任务不存在')
+  if (row.status === 'done') throw new Error('任务已完成，不能再调整连续无声上限')
+  if (runningJobs.has(jobId)) throw new Error('流水线正在运行，请先暂停后再调整连续无声上限')
+  const maxSilentRun = Math.max(1, Math.min(4, Math.round(Number(value) || 0)))
+  const nextParameters = { ...runParameters(row), maxSilentRun }
+  const snapshot = parseJsonObject(row.snapshotJson)
+  if (Object.keys(snapshot).length) {
+    const snapshotParameters = snapshot.parameters && typeof snapshot.parameters === 'object' && !Array.isArray(snapshot.parameters)
+      ? snapshot.parameters as Record<string, unknown>
+      : {}
+    snapshot.parameters = { ...snapshotParameters, maxSilentRun }
+  }
+  db.update(schema.storyboardPipelineJobs).set({
+    parametersJson: JSON.stringify(nextParameters),
+    ...(Object.keys(snapshot).length ? { snapshotJson: JSON.stringify(snapshot) } : {}),
+    updatedAt: now(),
+  }).where(eq(schema.storyboardPipelineJobs.id, jobId)).run()
+  logTaskProgress('StoryboardPipeline', 'max-silent-run-updated', {
+    jobId,
+    maxSilentRun,
+  })
+  return toView(getJobRow(jobId)!)
+}
+
 export async function resumeStoryboardPipelineJob(
   jobId: number,
   options: { autorun?: boolean; runners?: PipelineRunners } = {},
@@ -1671,7 +1697,7 @@ async function runSkeletonStage(
       props,
       previousShot,
       sceneContracts,
-      minDuration: 2,
+      minDuration: 6,
       maxDuration: maxSegmentSeconds,
       silentDuration: params.silentShotSeconds,
       narrationForm: params.narrationForm,

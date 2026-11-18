@@ -164,6 +164,8 @@ export const pipelineChainAPI = {
     api.post(`/pipelines/runs/${runId}/skip-shot`, { shot_number: shotNumber, reason }),
   setAutoSkip: (runId: number, attempts: number) =>
     api.post(`/pipelines/runs/${runId}/auto-skip`, { attempts }),
+  setMaxSilentRun: (runId: number, value: number) =>
+    api.post(`/pipelines/runs/${runId}/max-silent-run`, { value }),
   rerunSound: (runId: number) => api.post(`/pipelines/runs/${runId}/rerun-sound`, {}),
 }
 
@@ -293,6 +295,7 @@ export const storyboardV2API = {
 
 export const storyboardAPI = {
   create: (data: any) => api.post('/storyboards', data),
+  duplicate: (id: number) => api.post(`/storyboards/${id}/duplicate`, {}),
   update: (id: number, data: any) => api.put(`/storyboards/${id}`, data),
   del: (id: number) => api.del(`/storyboards/${id}`),
   generationGate: (id: number) => api.get(`/storyboards/${id}/generation-gate`),
@@ -1736,6 +1739,8 @@ export const settingsAPI = {
   saveDubbing: (patch: Partial<DubbingDefaults>) => api.put<{ defaults: DubbingDefaults }>('/settings/dubbing', patch),
   novel: () => api.get<{ settings: NovelSettings }>('/settings/novel'),
   saveNovel: (patch: Partial<NovelSettings>) => api.put<{ settings: NovelSettings }>('/settings/novel', patch),
+  h3Translation: () => api.get<{ enabled: boolean }>('/settings/h3-translation'),
+  saveH3Translation: (enabled: boolean) => api.put<{ enabled: boolean }>('/settings/h3-translation', { enabled }),
   media: () => api.get<MediaSettingsPayload>('/settings/media'),
   saveMedia: (ffmpegDir: string) => api.put<MediaSettingsPayload>('/settings/media', { ffmpegDir }),
 }

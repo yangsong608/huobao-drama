@@ -67,6 +67,35 @@
             <p class="config-empty">{{ t('settings.general.languageHint') }}</p>
           </section>
 
+          <!-- 本地 H3 提示词翻译 -->
+          <section v-if="!isGuest" class="card svc-group">
+            <div class="svc-group-head">
+              <div class="svc-group-heading">
+                <span class="svc-group-title">{{ t('settings.general.h3TranslationTitle') }}</span>
+                <div class="svc-group-sub">{{ t('settings.general.h3TranslationSub') }}</div>
+              </div>
+              <span v-if="h3TranslationSaving" class="tag tag-accent ml-auto">{{ t('settings.breakdown.saving') }}</span>
+            </div>
+            <div class="config-row">
+              <div class="provider-badge" style="background:var(--accent-bg);color:var(--accent)"><Languages :size="15" /></div>
+              <div class="config-main">
+                <div class="config-line"><span class="config-name">{{ t('settings.general.h3TranslationLabel') }}</span></div>
+                <div class="config-sub">{{ t('settings.general.h3TranslationNote') }}</div>
+              </div>
+              <label class="config-switch" :title="h3TranslationEnabled ? t('settings.general.h3TranslationOn') : t('settings.general.h3TranslationOff')">
+                <input
+                  type="checkbox"
+                  class="sr-only"
+                  :checked="h3TranslationEnabled"
+                  :disabled="h3TranslationSaving"
+                  @change="saveH3Translation($event.target.checked)"
+                />
+                <span class="switch" :class="{ on: h3TranslationEnabled }"></span>
+              </label>
+            </div>
+            <p v-if="!h3TranslationEnabled" class="config-empty">{{ t('settings.general.h3TranslationWarning') }}</p>
+          </section>
+
           <!-- 外观主题 -->
           <section class="card svc-group">
             <div class="svc-group-head">
@@ -4319,6 +4348,7 @@ function loadHostSettingsOnce() {
   loadMcp()
   loadDshBridge()
   loadMediaSettings()
+  loadH3Translation()
   if (tab.value === 'remote') void loadRemoteTab()
 }
 watch([() => remoteRole.ready, isGuest], ([ready]) => {
@@ -4375,7 +4405,7 @@ watch(tab, (active) => {
   if (active !== 'storage') stopUsagePoll()
   if (!remoteRole.ready) return
   if (active === 'storage' && !isGuest.value) loadStorage()
-  if (active === 'general' && !isGuest.value) loadMediaSettings()
+  if (active === 'general' && !isGuest.value) { loadMediaSettings(); loadH3Translation() }
   if (active === 'remote' && !isGuest.value) loadRemoteTab()
 })
 
@@ -4427,6 +4457,32 @@ const MEDIA_SOURCE_LABELS = {
 const mediaFfmpegDir = ref('')
 const mediaStatus = ref(null)
 const mediaSaving = ref(false)
+const h3TranslationEnabled = ref(true)
+const h3TranslationSaving = ref(false)
+
+async function loadH3Translation() {
+  try {
+    const res = await settingsAPI.h3Translation()
+    h3TranslationEnabled.value = Boolean(res?.enabled)
+  } catch (e) {
+    toastError(e, { fallback: 'settings.general.h3TranslationLoadFailed' })
+  }
+}
+
+async function saveH3Translation(enabled) {
+  if (h3TranslationSaving.value) return
+  h3TranslationSaving.value = true
+  try {
+    const res = await settingsAPI.saveH3Translation(Boolean(enabled))
+    h3TranslationEnabled.value = Boolean(res?.enabled)
+    toast.success(t('settings.general.h3TranslationSaved'))
+  } catch (e) {
+    toastError(e)
+    await loadH3Translation()
+  } finally {
+    h3TranslationSaving.value = false
+  }
+}
 
 function applyMediaPayload(payload) {
   mediaFfmpegDir.value = payload?.settings?.ffmpegDir || ''

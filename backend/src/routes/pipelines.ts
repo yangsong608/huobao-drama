@@ -21,6 +21,7 @@ import {
   resumeStoryboardPipelineJob,
   rerunStoryboardPipelineSound,
   setStoryboardPipelineAutoSkip,
+  setStoryboardPipelineMaxSilentRun,
   skipStoryboardPipelineShot,
 } from '../services/storyboard-pipeline.js'
 
@@ -166,6 +167,20 @@ app.post('/runs/:id/auto-skip', async (c) => {
       job: setStoryboardPipelineAutoSkip(
         Number(c.req.param('id')),
         Number(body.attempts || 0),
+      ),
+    })
+  } catch (error) {
+    return badRequest(c, errorMessage(error))
+  }
+})
+
+app.post('/runs/:id/max-silent-run', async (c) => {
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>))
+  try {
+    return success(c, {
+      job: setStoryboardPipelineMaxSilentRun(
+        Number(c.req.param('id')),
+        Number(body.value || 0),
       ),
     })
   } catch (error) {

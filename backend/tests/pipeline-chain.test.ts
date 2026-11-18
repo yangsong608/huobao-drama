@@ -201,6 +201,22 @@ test('自动跳过开关写入运行参数与快照', async () => {
   assert.equal(off.parameters?.autoSkipAfterAttempts, 0)
 })
 
+test('连续无声上限可写入当前运行参数与快照并限制在 1-4', async () => {
+  await chain.ensurePipelineSeeds()
+  const episodeId = newEpisode()
+  const created = await pipeline.createStoryboardPipelineJob({
+    episodeId,
+    dramaId: 1,
+    message: '连续无声上限测试',
+    chainKey: 'standard-four-stage',
+  }, { autorun: false })
+  const updated = pipeline.setStoryboardPipelineMaxSilentRun(created.job.id, 3)
+  assert.equal(updated.parameters?.maxSilentRun, 3)
+  assert.equal((updated.snapshot?.parameters as any)?.maxSilentRun, 3)
+  const clamped = pipeline.setStoryboardPipelineMaxSilentRun(created.job.id, 9)
+  assert.equal(clamped.parameters?.maxSilentRun, 4)
+})
+
 test('拆分预设 inherit 跟随剧集，显式 key 覆盖方案块与覆盖计算', async () => {
   await breakdownSvc.ensureBreakdownMethodsSeeded()
   const episodeId = newEpisode()

@@ -249,6 +249,99 @@ app.post('/', async (c) => {
   })
 })
 
+// POST /storyboards/:id/duplicate — 复制镜头计划与绑定，追加为最大镜头号 +1
+app.post('/:id/duplicate', async (c) => {
+  const id = Number(c.req.param('id'))
+  if (!Number.isInteger(id) || id <= 0) return badRequest(c, '分镜 id 无效')
+  const [source] = await db.select().from(schema.storyboards)
+    .where(and(eq(schema.storyboards.id, id), isNull(schema.storyboards.deletedAt)))
+  if (!source) return badRequest(c, '镜头不存在')
+  const ts = now()
+  const rows = await db.select({ storyboardNumber: schema.storyboards.storyboardNumber })
+    .from(schema.storyboards)
+    .where(and(eq(schema.storyboards.episodeId, source.episodeId), isNull(schema.storyboards.deletedAt)))
+  const storyboardNumber = rows.reduce((max, row) => Math.max(max, row.storyboardNumber || 0), 0) + 1
+  logTaskStart('StoryboardAPI', 'duplicate', { storyboardId: id, episodeId: source.episodeId })
+  const copy = db.transaction((tx) => {
+    const row = tx.insert(schema.storyboards).values({
+      episodeId: source.episodeId,
+      sceneId: source.sceneId,
+      storyboardNumber,
+      title: source.title ? `${source.title} 副本` : '副本',
+      location: source.location,
+      time: source.time,
+      shotType: source.shotType,
+      angle: source.angle,
+      movement: source.movement,
+      result: source.result,
+      atmosphere: source.atmosphere,
+      imagePrompt: source.imagePrompt,
+      videoPrompt: source.videoPrompt,
+      finalPromptOverride: source.finalPromptOverride,
+      bgmPrompt: source.bgmPrompt,
+      soundEffect: source.soundEffect,
+      description: source.description,
+      transition: source.transition,
+      continuity: source.continuity,
+      duration: source.duration,
+      composedImage: source.composedImage,
+      firstFrameImage: source.firstFrameImage,
+      lastFrameImage: source.lastFrameImage,
+      referenceImages: source.referenceImages,
+      status: 'pending',
+      sourceHash: null,
+      transitionKind: source.transitionKind,
+      transitionText: source.transitionText,
+      transitionSubtitle: source.transitionSubtitle,
+      coverageType: source.coverageType,
+      axisSide: source.axisSide,
+      screenLeft: source.screenLeft,
+      screenRight: source.screenRight,
+      foregroundShoulder: source.foregroundShoulder,
+      castOnScreen: source.castOnScreen,
+      castOffScreen: source.castOffScreen,
+      blockingStart: source.blockingStart,
+      blockingEnd: source.blockingEnd,
+      actionStart: source.actionStart,
+      actionEnd: source.actionEnd,
+      gazeTarget: source.gazeTarget,
+      cameraSide: source.cameraSide,
+      sceneGeographyId: source.sceneGeographyId,
+      negativeConstraints: source.negativeConstraints,
+      tags: source.tags,
+      backgroundLandmarks: source.backgroundLandmarks,
+      segmentPlan: source.segmentPlan,
+      contractVersion: source.contractVersion,
+      planUnitId: source.planUnitId,
+      soundCue: source.soundCue,
+      soundUnitKey: source.soundUnitKey,
+      createdAt: ts,
+      updatedAt: ts,
+    }).returning().get()
+    const characterLinks = tx.select().from(schema.storyboardCharacters)
+      .where(eq(schema.storyboardCharacters.storyboardId, id)).all()
+    for (const link of characterLinks) {
+      tx.insert(schema.storyboardCharacters).values({ storyboardId: row.id, characterId: link.characterId }).run()
+    }
+    const propLinks = tx.select().from(schema.storyboardProps)
+      .where(eq(schema.storyboardProps.storyboardId, id)).all()
+    for (const link of propLinks) {
+      tx.insert(schema.storyboardProps).values({ storyboardId: row.id, propId: link.propId }).run()
+    }
+    return row
+  })
+  logTaskSuccess('StoryboardAPI', 'duplicate', {
+    storyboardId: id,
+    copiedStoryboardId: copy.id,
+    storyboardNumber,
+  })
+  return created(c, {
+    ...toSnakeCase(copy),
+    character_ids: await getStoryboardCharacterIds(copy.id),
+    prop_ids: await getStoryboardPropIds(copy.id),
+  })
+})
+
 // PUT /storyboards/:id
 app.post('/:id/optimize', async (c) => {
   const id = Number(c.req.param('id'))

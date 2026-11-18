@@ -18,6 +18,8 @@ import {
   setStoryboardAuditPolicy,
   getDshBridgeEnabled,
   setDshBridgeEnabled,
+  isH3TranslationEnabled,
+  setH3TranslationEnabled,
   CONTENT_LANGUAGES,
   type ContentLanguage,
 } from '../services/app-settings.js'
@@ -81,6 +83,16 @@ app.put('/content-language', async (c) => {
   }
   const saved = await setContentLanguage(language as ContentLanguage)
   return success(c, { language: saved })
+})
+
+// GET /h3-translation — 本地 H3 视觉提示词英文化开关
+app.get('/h3-translation', (c) => success(c, { enabled: isH3TranslationEnabled() }))
+
+// PUT /h3-translation — 开关英文化；台词仍由编译器保留在 <d>[Chinese] 标签内
+app.put('/h3-translation', async (c) => {
+  const body = await c.req.json().catch(() => null)
+  if (!body || typeof body.enabled !== 'boolean') return badRequest(c, 'enabled 必须是布尔值')
+  return success(c, { enabled: setH3TranslationEnabled(body.enabled) })
 })
 
 // GET /tours-seen — 已看过的引导漫游 id 列表

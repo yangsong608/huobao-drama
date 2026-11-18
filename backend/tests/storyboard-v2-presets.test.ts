@@ -31,10 +31,12 @@ test('短剧快节奏预设提高近景倾向', () => {
 test('反应强调/对话优先预设会改变反应切镜倾向', () => {
   const reaction = V2_COVERAGE_PRESETS.find(preset => preset.key === 'reaction')!
   const dialogue = V2_COVERAGE_PRESETS.find(preset => preset.key === 'dialogue')!
-  const withReaction = buildStoryboardPlanV2({ script, shotStart: 1, maxDuration: 15, minDuration: 2 }, { coveragePreset: reaction })
-  const withDialogue = buildStoryboardPlanV2({ script, shotStart: 1, maxDuration: 15, minDuration: 2 }, { coveragePreset: dialogue })
+  const reactionScript = `${script}\n\n曹斌（冷笑）：为什么？\n\n沈砚低头不语。`
+  const withReaction = buildStoryboardPlanV2({ script: reactionScript, shotStart: 1, maxDuration: 15, minDuration: 2 }, { coveragePreset: reaction })
+  const withDialogue = buildStoryboardPlanV2({ script: reactionScript, shotStart: 1, maxDuration: 15, minDuration: 2 }, { coveragePreset: dialogue })
   assert.ok(withReaction.shots.length >= withDialogue.shots.length)
   assert.ok(withReaction.shots.some(shot => shot.coverage === 'reaction'))
+  assert.equal(withDialogue.shots.some(shot => shot.coverage === 'reaction'), false)
 })
 
 test('V2 Markdown 导出包含预设、镜头与结构问题', () => {

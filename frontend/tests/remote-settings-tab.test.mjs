@@ -171,7 +171,7 @@ test('访客不发起主机级请求：角色就绪后仅主机加载', () => {
 
   assert.match(settings, /if \(!remoteRole\.ready\) return/)
   assert.match(settings, /if \(active === 'storage' && !isGuest\.value\) loadStorage\(\)/)
-  assert.match(settings, /if \(active === 'general' && !isGuest\.value\) loadMediaSettings\(\)/)
+  assert.match(settings, /if \(active === 'general' && !isGuest\.value\) \{\s*loadMediaSettings\(\); loadH3Translation\(\)\s*\}/)
   assert.match(settings, /if \(active === 'remote' && !isGuest\.value\) loadRemoteTab\(\)/)
   assert.match(settings, /if \(t === 'about' && remoteRole\.ready && !isGuest\.value\) refreshUpdateState\(\)/)
   assert.match(settings, /if \(t === 'agents' && remoteRole\.ready && !isGuest\.value\) \{/)
@@ -189,7 +189,7 @@ test('访客保留创作设置；general 仅隐藏媒体，about 更新卡仅主
   assert.match(general, /t\('settings\.general\.contentLanguage'\)/)
   assert.match(general, /t\('settings\.general\.appearance'\)/)
   assert.match(general, /<section v-if="!isGuest" class="card svc-group">\s*\n\s*<div class="svc-group-head">\s*\n\s*<div class="svc-group-heading">\s*\n\s*<span class="svc-group-title">\{\{ t\('settings\.general\.mediaTitle'\) \}\}/)
-  assert.equal((general.match(/<section v-if="!isGuest"/g) || []).length, 1)
+  assert.equal((general.match(/<section v-if="!isGuest"/g) || []).length, 2)
 
   const about = panel(settings, 'about')
   assert.match(about, /<section v-if="!isGuest" class="card svc-group">/)

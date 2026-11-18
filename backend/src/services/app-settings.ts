@@ -75,6 +75,28 @@ export function setToursSeen(ids: unknown): string[] {
   return clean
 }
 
+const H3_TRANSLATION_ENABLED_KEY = 'h3.translation_enabled'
+
+/** 本地 H3 视觉提示词是否英文化；台词始终保留在 <d>[Chinese] 标签内。 */
+export function isH3TranslationEnabled(): boolean {
+  const row = db.select().from(schema.appSettings)
+    .where(eq(schema.appSettings.key, H3_TRANSLATION_ENABLED_KEY))
+    .get()
+  return row ? !(row.value === '0' || row.value === 'false') : true
+}
+
+export function setH3TranslationEnabled(enabled: boolean): boolean {
+  const value = enabled ? '1' : '0'
+  db.insert(schema.appSettings)
+    .values({ key: H3_TRANSLATION_ENABLED_KEY, value, updatedAt: now() })
+    .onConflictDoUpdate({
+      target: schema.appSettings.key,
+      set: { value, updatedAt: now() },
+    })
+    .run()
+  return enabled
+}
+
 const DSH_BRIDGE_ENABLED_KEY = 'dsh.bridge.enabled'
 
 /** 文本 AI 是否交给 DSH 桥；默认关闭，显式设置后长期生效。 */

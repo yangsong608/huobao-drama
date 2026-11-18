@@ -24,6 +24,7 @@ import {
   type ComfyTimelineStoryboardInput,
 } from './comfyui-timeline.js'
 import { compileH3Prompt, compileLocalH3Prompt } from './h3-prompt.js'
+import { isH3TranslationEnabled } from './app-settings.js'
 import { normalizeVideoAudioMode, type VideoAudioMode } from './video-audio.js'
 import { generateVideo } from './generation.js'
 import { readImageAsDataUrl } from '../utils/storage.js'
@@ -515,12 +516,13 @@ export async function runEpisodeComfy(
   const running = await findProcessingEpisodeTask(episodeId, ctx.episode.dramaId)
   if (running) throw new Error(`本集已有运行中的 ComfyUI 整集任务（#${running}），请等待完成或恢复该任务`)
 
+  const h3TranslationEnabled = isH3TranslationEnabled()
   const plan = await buildComfyTimelinePlan(ctx.storyboards, {
     mapping: ctx.mapping,
     audioMode: ctx.audioMode,
     uploadPrefix: `hb_ep${episodeId}`,
     maxRefs: MAX_SEGMENT_REFS,
-    compilePrompt: text => compileLocalH3Prompt(text, ctx.audioMode),
+    compilePrompt: text => compileLocalH3Prompt(text, ctx.audioMode, { translationEnabled: h3TranslationEnabled }),
   })
 
   const uploadedNames: Record<string, string> = {}

@@ -242,6 +242,20 @@ function normalizeTranslation(text: string): string {
 
 const DIALOGUE_TAG_RE = /<d>\[Chinese\][\s\S]*?<\/d>/g
 const DIALOGUE_PLACEHOLDER_RE = /\[\[H3_DLG_\d+\]\]/
+const TRANSLATION_REFUSAL_RE = /(?:I can(?:not|'t|’t)\s+(?:help|assist|translate|rewrite|produce|create|comply)|I(?:'m| am)\s+(?:unable|not able)|(?:unable|cannot|can't)\s+(?:to\s+)?(?:help|assist|translate|rewrite|produce|create|comply)|explicit sexual content|sexual content)/i
+
+/** 翻译模型可能把内容安全拒答当成英文正文返回；绝不能提交给视频模型。 */
+function assertTranslationUsable(translated: string, source?: string) {
+  if (TRANSLATION_REFUSAL_RE.test(translated)) {
+    throw new Error('翻译模型拒绝翻译（疑似内容安全拦截）')
+  }
+  if (!source) return
+  const sourceTimes = source.match(/\[\d+(?:\.\d+)?(?:[-–—~至到]\d+(?:\.\d+)?)?s\]/g)?.length || 0
+  const translatedTimes = translated.match(/\[\d+(?:\.\d+)?(?:[-–—~至到]\d+(?:\.\d+)?)?s\]/g)?.length || 0
+  if (sourceTimes && translatedTimes === 0) {
+    throw new Error('翻译结果丢失全部时间轴标记')
+  }
+}
 
 /** 翻译前把 <d> 标签换成占位符，避免模型改写台词原文 */
 function extractDialogueTags(text: string): { text: string; tags: string[] } {
@@ -338,6 +352,7 @@ export async function translateH3Text(
       options.translate ?? defaultTranslate,
       value => {
         // 翻译模型可能原样回显或只译了一部分；中文送进本地 H3 会被烧进画面，重试一次再放弃
+        assertTranslationUsable(value)
         if (CJK_RE.test(value)) throw new Error('翻译结果仍包含中文')
         if (/<\/?d>/i.test(value)) throw new Error('翻译结果包含意外的对白标签')
       },
@@ -352,6 +367,8 @@ export async function translateH3Text(
 
 export interface CompileLocalH3Options {
   translate?: H3Translate
+  /** 关闭后只做确定性结构转换；中文视觉描述原样保留，台词仍进入 <d>[Chinese] 标签。 */
+  translationEnabled?: boolean
 }
 
 /**
@@ -372,6 +389,9 @@ export async function compileLocalH3Prompt(
     : ''
   const finish = (text: string) => (nativeRule ? `${text}\n${nativeRule}` : text)
 
+  // 用户可在设置中关闭英文化；关闭时仍保留台词标签和结构规则。
+  if (options.translationEnabled === false) return finish(deterministic)
+
   // 标签外没有中文时无需翻译，直接保留原文台词
   if (!CJK_RE.test(stripDialogueTags(deterministic))) return finish(deterministic)
 
@@ -385,6 +405,7 @@ export async function compileLocalH3Prompt(
     try {
       const translated = normalizeTranslation(await (options.translate ?? defaultTranslate)(translatable, attempt))
       if (!translated) throw new Error('翻译结果为空')
+      assertTranslationUsable(translated, translatable)
       const restored = tags.length ? restoreDialogueTags(translated, tags) : translated
       if (CJK_RE.test(stripDialogueTags(restored))) throw new Error('翻译结果在 <d> 标签外仍包含中文')
       if ((restored.match(/<d>/g) || []).length !== tags.length) throw new Error('翻译结果包含多余的对白标签')

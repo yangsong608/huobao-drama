@@ -6,6 +6,7 @@ import { slimTaskParams } from '../utils/transform.js'
 import { generateImage, generateVideo, recoverVideoTask } from '../services/generation.js'
 import { safeTaskError } from '../services/video-download.js'
 import { getActiveConfig, getConfigById } from '../services/ai.js'
+import { isH3TranslationEnabled } from '../services/app-settings.js'
 import { getDramaStylePrompt } from '../services/style-preset.js'
 import {
   getDramaBackground,
@@ -249,6 +250,7 @@ app.post('/', async (c) => {
     let videoPrompt = videoBody?.prompt
     let visualBackgroundPrompt = ''
     let stylePromptText = ''
+    const h3TranslationEnabled = localVideoShim ? isH3TranslationEnabled() : true
     if (type === 'video' && String(videoPrompt || '').trim()) {
       const [stylePrompt, visualBackground] = await Promise.all([
         getDramaStylePrompt(promptDramaId),
@@ -256,14 +258,18 @@ app.post('/', async (c) => {
       ])
       if (stylePrompt) {
         if (localVideoShim) {
-          const translated = await translateH3Text(stylePrompt)
-          if (translated) {
-            stylePromptText = translated
+          if (!h3TranslationEnabled) {
+            stylePromptText = stylePrompt
           } else {
-            logTaskWarn('TaskAPI', 'style-skipped', {
-              dramaId: promptDramaId,
-              reason: 'translate-failed',
-            })
+            const translated = await translateH3Text(stylePrompt)
+            if (translated) {
+              stylePromptText = translated
+            } else {
+              logTaskWarn('TaskAPI', 'style-skipped', {
+                dramaId: promptDramaId,
+                reason: 'translate-failed',
+              })
+            }
           }
         } else {
           videoPrompt = `${stylePrompt}，\n${videoPrompt}`
@@ -271,14 +277,18 @@ app.post('/', async (c) => {
       }
       if (visualBackground) {
         if (localVideoShim) {
-          const translated = await translateH3Text(visualBackground)
-          if (translated) {
-            visualBackgroundPrompt = translated
+          if (!h3TranslationEnabled) {
+            visualBackgroundPrompt = visualBackground
           } else {
-            logTaskWarn('TaskAPI', 'visual-background-skipped', {
-              dramaId: promptDramaId,
-              reason: 'translate-failed',
-            })
+            const translated = await translateH3Text(visualBackground)
+            if (translated) {
+              visualBackgroundPrompt = translated
+            } else {
+              logTaskWarn('TaskAPI', 'visual-background-skipped', {
+                dramaId: promptDramaId,
+                reason: 'translate-failed',
+              })
+            }
           }
         } else {
           visualBackgroundPrompt = visualBackground
@@ -303,10 +313,11 @@ app.post('/', async (c) => {
     if (type === 'video' && localVideoShim && String(videoPrompt || '').trim()) {
       const audioMode = normalizeVideoAudioMode(videoBody!.audio_mode, videoBody!.generate_audio)
       const rawPrompt = String(videoPrompt)
-      videoPrompt = await compileLocalH3Prompt(rawPrompt, audioMode)
+      videoPrompt = await compileLocalH3Prompt(rawPrompt, audioMode, { translationEnabled: h3TranslationEnabled })
       logTaskProgress('TaskAPI', 'h3-prompt-compiled', {
         storyboardId: body.storyboard_id,
         audioMode,
+        translation: h3TranslationEnabled,
         chars: `${rawPrompt.length}->${videoPrompt.length}`,
       })
       const dialogueLineCount = body.storyboard_id

@@ -37,6 +37,37 @@ test('V2 按语义节拍生成 Master 与反打，不按固定句数切', () => 
   assert.ok(plan.shots.every(shot => shot.duration <= 15))
 })
 
+test('V2 同一主体连续动作并入其台词镜，不固定切成短动作镜', () => {
+  const characters = [{ id: 53, name: '沈砚' }, { id: 54, name: '陆小满' }, { id: 55, name: '周屿' }]
+  const script = `## S01 | 外景 · 操场星火社招新棚 | 上午
+
+沈砚把推车推回棚下，蹲下去摸刹车片，发现松了半圈。
+
+沈砚：手没事吧？
+
+陆小满：手没事。
+
+周屿：我去拿扳手。
+
+周屿从配电箱旁起身，走向工具箱。
+
+周屿：扳手在第二层。`
+  const plan = buildStoryboardPlanV2({ script, characters, shotStart: 1, maxDuration: 15, minDuration: 2 })
+  assert.equal(plan.issues.length, 0)
+  assert.equal(plan.shots.length, 1)
+  assert.equal(plan.shots[0].coverage, 'master')
+  assert.ok(plan.shots[0].actions.some(action => action.subject === '沈砚'))
+  assert.ok(plan.shots[0].lines.some(line => line.speaker === '沈砚'))
+  assert.ok(plan.shots[0].lines.some(line => line.speaker === '周屿'))
+})
+
+test('V2 最小分镜时长 6 秒，规划不再产出短镜', () => {
+  const plan = buildStoryboardPlanV2({ script: dialogueScript, shotStart: 1, maxDuration: 15, minDuration: 6 })
+  assert.equal(plan.issues.length, 0)
+  assert.ok(plan.shots.length > 0)
+  assert.ok(plan.shots.every(shot => shot.duration >= 6))
+})
+
 test('V2 每个原文节拍只被一个镜头 claim', () => {
   const plan = buildStoryboardPlanV2({ script: dialogueScript, shotStart: 1, maxDuration: 15, minDuration: 2 })
   assert.equal(plan.diagnostics.unclaimedBeats.length, 0)

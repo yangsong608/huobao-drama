@@ -363,6 +363,46 @@ function frameSupportsPhrase(content: string, frameText: string): boolean {
   return false
 }
 
+const LANDMARK_POSITION_SOURCE = '(?:画面)?(?:左后|右后|左前|右前|左侧|右侧|左边|右边|左方|右方|上方|下方|中央|中间|正中|前景|后景|左|右)'
+const LANDMARK_POSITION_RE = new RegExp(LANDMARK_POSITION_SOURCE, 'g')
+const LANDMARK_POSITION_TEST_RE = new RegExp(LANDMARK_POSITION_SOURCE)
+const SHOT_SIZE_SUFFIX_RE = /\s*(?:位于|在)?\s*(?:大特写|特写|中近景|近景|中景|全景|远景)\s*$/
+const OVERHEAD_LANDMARK_RE = /(?:棚顶|顶棚|天花板|雨棚|遮阳棚|屋檐|横幅|招牌|树冠|天空|吊灯)/
+const GROUND_LANDMARK_RE = /(?:地面|地板|桌面|台阶|路面|水面|草地)/
+
+/** 调度行漏写地标屏幕侧时，从本镜时间帧里找同一地标附近的位置词补上。 */
+function ensureLandmarkSide(phrase: string, frameText: string): string {
+  const raw = String(phrase || '').trim().replace(SHOT_SIZE_SUFFIX_RE, '').trim()
+  if (!raw || /^(?:无|none|なし|없음)$/i.test(raw) || LANDMARK_POSITION_TEST_RE.test(raw)) return raw
+  const key = blockingPhraseContent(raw)
+  if (key.length < 2) return raw
+  let best: { side: string; score: number } | null = null
+  for (let length = Math.min(6, key.length); length >= 2; length -= 1) {
+    for (let offset = 0; offset + length <= key.length; offset += 1) {
+      const token = key.slice(offset, offset + length)
+      let from = 0
+      while (from < frameText.length) {
+        const index = frameText.indexOf(token, from)
+        if (index < 0) break
+        const windowStart = Math.max(0, index - 24)
+        const windowEnd = Math.min(frameText.length, index + token.length + 8)
+        const window = frameText.slice(windowStart, windowEnd)
+        for (const match of window.matchAll(LANDMARK_POSITION_RE)) {
+          const matchIndex = windowStart + (match.index ?? 0)
+          const distance = Math.abs(matchIndex - index)
+          const score = length * 1000 - distance
+          if (!best || score > best.score) best = { side: match[0], score }
+        }
+        from = index + token.length
+      }
+    }
+  }
+  if (best) return `${raw}位于${best.side}`
+  if (OVERHEAD_LANDMARK_RE.test(raw)) return `${raw}位于画面上方`
+  if (GROUND_LANDMARK_RE.test(raw)) return `${raw}位于画面下方`
+  return raw
+}
+
 function blockingFrameIssues(blocking: string, videoPrompt: string, label: string): string[] {
   const frameText = parsePromptSegments(videoPrompt).map(segment => segment.text).join('\n')
   if (!frameText) return []
@@ -403,7 +443,9 @@ export function alignBlockingToFrames(videoPrompt: string | null | undefined): s
     const phrases = raw.split(/[、，,；;与和/]/).map(item => item.trim()).filter(Boolean)
     const supported = phrases.filter(item => frameSupportsPhrase(item, frameText))
     const usedNames = names.filter(name => raw.includes(name))
-    let next = supported.join('、')
+    let next = side === 'background'
+      ? supported.map(item => ensureLandmarkSide(item, frameText)).join('、')
+      : supported.join('、')
     if (next && usedNames.length && !usedNames.some(name => next.includes(name))) {
       next = `${usedNames[0]}${next}`
     }

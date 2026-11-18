@@ -74,7 +74,7 @@ export async function createV2Plan(input: CreateV2PlanInput): Promise<V2PlanView
     characters,
     sceneGroups,
     sceneContracts,
-    minDuration: input.minDuration,
+    minDuration: input.minDuration ?? 6,
     maxDuration: input.maxDuration,
     narrationForm: drama?.narrationForm === 'narration' ? 'narration' : 'dialogue',
   }, { timingProfiles, coveragePreset })
