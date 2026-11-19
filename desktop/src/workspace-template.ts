@@ -21,6 +21,14 @@ export interface LegacyBuiltinFileRule {
  */
 export const LEGACY_BUILTIN_FILES: LegacyBuiltinFileRule[] = [
   {
+    // 4.0.95：旧版剧本改写技能仍在教“自然段落/旧对白格式”，与新版 △ 动作行契约冲突。
+    path: 'skills/script-rewriter/SKILL.md',
+    sha256: [
+      'a970313bac2b24e8f8a96cbbd57daabd0e9aa255b8b4e672da5587d2e9f31b80',
+      '704b8254b905638f30e441cfd845e6847ebaf007a1d06c6167cb3f8868b4f3e2',
+    ],
+  },
+  {
     path: 'skills/storyboard-breaker/SKILL.md',
     sha256: [
       'a4bd229ccc436e9f649399ff0f3cfef32bc51f9942461308b9e5655c1a851935',

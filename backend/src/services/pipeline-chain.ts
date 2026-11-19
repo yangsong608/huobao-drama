@@ -172,7 +172,7 @@ const PARAMETER_DEFS: PipelineParameterDefinition[] = [
   { key: 'coverageGateEnabled', label: '整集覆盖门禁', type: 'boolean', default: true, stepKey: 'skeleton-gate', description: '关闭后只提示覆盖不足，不阻断完成。' },
   { key: 'soundMaxAttempts', label: '声音设计尝试', type: 'number', default: 2, min: 1, max: 3, step: 1, stepKey: 'sound-design', description: '声音计划保存或校验失败时的重试次数。' },
   { key: 'maxWallClockMinutes', label: '单集墙钟上限', type: 'number', default: 60, min: 10, max: 240, step: 5, stepKey: 'finalize', description: '超过后暂停运行，等待人工处理。' },
-  { key: 'splitPresetKey', label: '拆分预设', type: 'string', default: 'inherit', options: ['inherit', 'standard', 'hook-beat-extended', 'h3-compact'], stepKey: 'skeleton-split', description: '默认跟随剧集选择；也可为本次运行覆盖。方案只影响风格与节奏，不覆盖 2–15 秒（按内容决定，不补时长）/单机位硬约束。' },
+  { key: 'splitPresetKey', label: '拆分预设', type: 'string', default: 'inherit', options: ['inherit', 'standard', 'hook-beat-extended', 'h3-compact'], stepKey: 'skeleton-split', description: '默认跟随剧集选择；也可为本次运行覆盖。方案只影响风格与节奏，不覆盖 6–15 秒（按内容决定，不补时长）/单机位硬约束。' },
 ]
 
 const PLUGIN_SEEDS: PipelineStepDefinition[] = [
@@ -210,7 +210,7 @@ const PLUGIN_SEEDS: PipelineStepDefinition[] = [
   },
   {
     key: 'shot-validate', name: '逐镜校验', version: '1', kind: 'validate', scope: 'shot',
-    description: '单机位、2–15 秒（按内容决定，不补时长）、四区、台词完整、发声动作与相邻镜配对。', required: true, defaultEnabled: true, available: true,
+    description: '单机位、6–15 秒（按内容决定，不补时长）、四区、台词完整、发声动作与相邻镜配对。', required: true, defaultEnabled: true, available: true,
     rulePacks: ['unit-contract', 'dialogue-integrity', 'dialogue-capacity', 'pair-continuity'],
   },
   {
@@ -272,7 +272,7 @@ const RULE_PACK_SEEDS: PipelineRulePackDefinition[] = [
     key: 'unit-contract', name: '分镜单位合同', version: '1',
     rules: [
       { key: 'single-camera', name: '单机位/单主体/连续动作', severity: 'error', locked: true, scope: 'shot', description: '不写任何【镜头N】编号；禁止子镜头切镜。' },
-      { key: 'duration', name: '2–15 秒（按内容决定，不补时长）', severity: 'error', locked: true, scope: 'shot', description: '镜头时长必须在 2–15 秒（按内容决定，不补时长）之间。' },
+      { key: 'duration', name: '6–15 秒（按内容决定，不补时长）', severity: 'error', locked: true, scope: 'shot', description: '镜头时长必须在 6–15 秒（按内容决定，不补时长）之间。' },
       { key: 'time-frames', name: '时间帧连续', severity: 'error', locked: true, scope: 'shot', description: '时间帧 1–6 秒、连续覆盖 duration。' },
       { key: 'four-sections', name: '固定四区', severity: 'error', locked: true, scope: 'shot', description: '信息头、画面调度、时间帧、负面约束。' },
       { key: 'action-endpoints', name: '动作端点', severity: 'error', locked: true, scope: 'shot', description: '有角色的镜头必须写动作起点/终点。' },

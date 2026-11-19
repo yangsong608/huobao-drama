@@ -677,6 +677,7 @@ test('预拆 v3：发声动作没有 inferred 台词时拒绝，补台词后锁�
     script,
     shotStart: 1,
     characters: [{ name: '贾婆子' }],
+    minDuration: 6,
     maxDuration: 15,
   })
   assert.ok(plan.shots.length >= 1)
@@ -730,4 +731,150 @@ test('有明确计划台词时，混合摘录不会把动作误判成漏台词',
     shotLabel: '第 2 镜',
   })
   assert.equal(result.errors.some(error => error.includes('漏掉了原剧本台词')), false)
+})
+
+test('单段拆分只替换目标场次并重排后续镜头号', async () => {
+  const script = [
+    '## S01 | 内景 · 大堂 | 日',
+    '',
+    '张三站在门口喊道：「快走！」',
+    '',
+    '## S02 | 外景 · 街道 | 夜',
+    '',
+    '王五：别追了。',
+    '',
+    '## S03 | 外景 · 街尾 | 夜',
+    '',
+    '王五拐进小巷，消失不见。',
+  ].join('\n')
+  const episodeId = newEpisode(script)
+  const lobbyId = newScene('大堂')
+  const streetId = newScene('街道')
+  const alleyId = newScene('街尾')
+  const zhangSan = newCharacter('张三')
+  const wangWu = newCharacter('王五')
+  const liSi = newCharacter('李四')
+
+  const oldJob = db.insert(schema.storyboardPipelineJobs).values({
+    episodeId,
+    dramaId: 1,
+    status: 'done',
+    stage: 'sound',
+    message: '旧整集拆分',
+    totalShots: 4,
+    createdAt: ts,
+    updatedAt: ts,
+  }).returning().get()
+  const oldShots = [
+    { number: 1, sceneId: lobbyId, location: '大堂', time: '日', excerpt: '张三站在门口喊道：「快走！」', prompt: '0-6秒：张三站在门口喊话' },
+    { number: 2, sceneId: streetId, location: '街道', time: '夜', excerpt: '王五：别追了。', prompt: '0-6秒：王五说话' },
+    { number: 3, sceneId: streetId, location: '街道', time: '夜', excerpt: '王五：别追了。', prompt: '0-6秒：王五说话' },
+    { number: 4, sceneId: alleyId, location: '街尾', time: '夜', excerpt: '王五拐进小巷，消失不见。', prompt: '0-6秒：王五拐进小巷 @镜头3末帧' },
+  ]
+  for (const shot of oldShots) {
+    const row = db.insert(schema.storyboards).values({
+      episodeId,
+      storyboardNumber: shot.number,
+      sceneId: shot.sceneId,
+      title: `旧镜${shot.number}`,
+      description: shot.excerpt,
+      videoPrompt: shot.prompt,
+      duration: 6,
+      status: 'pending',
+      createdAt: ts,
+      updatedAt: ts,
+    }).returning().get()
+    db.insert(schema.storyboardSkeletons).values({
+      jobId: oldJob.id,
+      episodeId,
+      dramaId: 1,
+      chunkIndex: 0,
+      storyboardNumber: shot.number,
+      sceneId: shot.sceneId,
+      title: `旧镜${shot.number}`,
+      location: shot.location,
+      time: shot.time,
+      characterIds: JSON.stringify(shot.sceneId === lobbyId ? [zhangSan] : [wangWu]),
+      propIds: JSON.stringify([]),
+      duration: 6,
+      transition: 'cut',
+      actionSummary: shot.excerpt,
+      sourceExcerpt: shot.excerpt,
+      status: 'validated',
+      storyboardId: row.id,
+      attempts: 1,
+      createdAt: ts,
+      updatedAt: ts,
+    }).run()
+  }
+
+  let repairCalls = 0
+  let soundCalls = 0
+  const created = await svc.createStoryboardPipelineJob(
+    { episodeId, dramaId: 1, message: '只拆分 S02', segmentKey: 'S02' },
+    { autorun: false },
+  )
+  assert.equal(created.job.segment_key, 'S02')
+
+  const runners = {
+    skeleton: async (input: any) => {
+      const state = input.requestContext.get('pipelineChunkState')
+      db.insert(schema.storyboardSkeletons).values({
+        jobId: input.jobId,
+        episodeId,
+        dramaId: 1,
+        chunkIndex: input.chunk.index,
+        storyboardNumber: state.nextShot,
+        sceneId: streetId,
+        title: '王五回头',
+        location: '街道',
+        time: '夜',
+        characterIds: JSON.stringify([wangWu]),
+        propIds: JSON.stringify([]),
+        duration: 6,
+        transition: 'cut',
+        actionSummary: '王五说话',
+        sourceExcerpt: '王五：别追了。',
+        status: 'draft',
+        createdAt: ts,
+        updatedAt: ts,
+      }).run()
+      state.nextShot += 1
+      state.saved += 1
+    },
+    repair: async (input: any) => {
+      repairCalls += 1
+      const prompt = [
+        '出场人物：@王五｜场景：@街道',
+        '画面调度：画面左：@王五；画面右：无；无过肩；背景地标：街口在左后；轴线无；动作起点：@王五跑到街口；动作终点：@王五回头',
+        '0-6秒：@王五说：「别追了。」',
+        '负面约束：只出现画内人物；不换脸/换装/加人；不生成字幕；不出现现代物品',
+      ].join('\n')
+      const saved = await (storyboardDirectorTools.saveRepairedStoryboard as any).execute({
+        skeleton_id: input.skeleton.id,
+        description: '@王五说：「别追了。」',
+        video_prompt: prompt,
+        duration: 6,
+      }, { requestContext: input.requestContext })
+      if (saved?.error) throw new Error(saved.error)
+    },
+    sound: async () => {
+      soundCalls += 1
+    },
+  }
+  await svc.runStoryboardPipelineJob(created.job.id, runners)
+  const job = svc.getStoryboardPipelineJob(created.job.id)!
+  assert.equal(job.status, 'done')
+  assert.equal(job.segment_key, 'S02')
+  assert.equal(job.sound_status, 'none')
+  assert.equal(repairCalls, 1)
+  assert.equal(soundCalls, 0)
+
+  const rows = liveStoryboards(episodeId)
+  assert.deepEqual(rows.map(row => row.storyboardNumber), [1, 2, 3])
+  assert.equal(rows[0].title, '旧镜1')
+  assert.match(rows[1].description || '', /别追了/)
+  assert.equal(rows[2].title, '旧镜4')
+  assert.match(rows[2].videoPrompt || '', /@镜头2末帧/)
+  assert.equal(rows[1].status, 'pending')
 })

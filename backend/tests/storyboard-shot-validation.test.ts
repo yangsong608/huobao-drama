@@ -40,6 +40,103 @@ test('横幅/招牌引号不算计划外台词', () => {
   assert.equal(result.errors.some(item => item.includes('计划外台词')), false)
 })
 
+test('计划台词用冒号格式写在 description 也算保留', () => {
+  const line = '你说"别动"的时候。'
+  const result = validateRepairedShot({
+    sourceExcerpt: `陆小满：${line}`,
+    description: `陆小满：${line}`,
+    videoPrompt: `出场人物：@陆小满｜场景：@操场
+画面调度：画面左：陆小满；画面右：沈砚；无过肩；背景地标：无；轴线A；动作起点：陆小满开口；动作终点：陆小满说完
+0-6秒：@陆小满说：「${line}」
+负面约束：只出现画内人物；不生成字幕`,
+    duration: 6,
+    shotLabel: '第 23 镜',
+    planSpeechSegments: [{ speaker: '陆小满', text: line }],
+  })
+  assert.equal(result.errors.some(item => item.includes('没有逐字保留计划台词')), false)
+})
+
+test('动作终点的“完成”哨兵不产生不一致', () => {
+  const result = validateRepairedShot({
+    sourceExcerpt: '郭凯转头看沈砚。',
+    description: '郭凯转头看沈砚。',
+    videoPrompt: `出场人物：@郭凯、@沈砚｜场景：@饭馆
+画面调度：画面左：郭凯；画面右：沈砚；无过肩；背景地标：无；轴线A；动作起点：转头看沈砚；动作终点：转头看沈砚
+0-6秒：郭凯转头看沈砚。
+负面约束：只出现画内人物；不生成字幕`,
+    duration: 6,
+    characterIds: [1, 2],
+    shotLabel: '第 37 镜',
+    expectedShotType: '中景',
+    expectedActionStart: '转头看沈砚。',
+    expectedActionEnd: '转头看沈砚。完成',
+  })
+  assert.equal(result.errors.some(item => item.includes('动作终点与计划不一致')), false)
+})
+
+test('内心OS必须绑定可见画面并保持嘴唇闭合', () => {
+  const base = {
+    sourceExcerpt: '△ 吕树把吕小鱼挡在身后，嘴唇闭着。\n吕树（内心OS，嘴唇闭合）：查消防……用麻醉针？',
+    planSpeechSegments: [{ speaker: '吕树', text: '查消防……用麻醉针？', os: true }],
+    characterIds: [1],
+    characters: [{ id: 1, name: '吕树' }],
+    duration: 6,
+    shotLabel: '第 4 镜',
+  }
+  const valid = validateRepairedShot({
+    ...base,
+    description: '吕树站在画面左，把吕小鱼挡在身后，嘴唇闭着。吕树（内心OS，嘴唇闭合）：「查消防……用麻醉针？」',
+    videoPrompt: `出场人物：@吕树｜场景：@庙会
+画面调度：画面左：吕树；画面右：无；无过肩；背景地标：无；轴线无；动作起点：吕树站着；动作终点：吕树嘴唇闭合
+0-6秒：吕树站在画面左，嘴唇闭着。吕树（内心OS，嘴唇闭合）：「查消防……用麻醉针？」
+负面约束：只出现画内人物；不生成字幕`,
+  })
+  assert.equal(valid.errors.some(item => item.includes('内心OS')), false)
+
+  const missing = validateRepairedShot({
+    ...base,
+    description: '吕树嘴唇闭着。',
+    videoPrompt: `出场人物：@吕树｜场景：@庙会
+画面调度：画面左：吕树；画面右：无；无过肩；背景地标：无；轴线无；动作起点：吕树站着；动作终点：吕树嘴唇闭合
+0-6秒：吕树站在画面左。
+负面约束：只出现画内人物；不生成字幕`,
+  })
+  assert.ok(missing.errors.some(item => item.includes('内心OS')))
+})
+
+test('多人分镜必须写清两侧站位和轴线', () => {
+  const result = validateRepairedShot({
+    sourceExcerpt: '张三和李四同时抬头。',
+    description: '张三在画面左抬头，李四在画面右抬头。',
+    videoPrompt: `出场人物：@张三、@李四｜场景：@房间
+画面调度：画面左：张三；画面右：无；无过肩；背景地标：无；轴线无；动作起点：张三抬头；动作终点：张三抬头
+0-6秒：张三在画面左抬头，李四在画面右抬头。
+负面约束：只出现画内人物；不生成字幕`,
+    duration: 6,
+    characterIds: [1, 2],
+    characters: [{ id: 1, name: '张三' }, { id: 2, name: '李四' }],
+    shotLabel: '第 3 镜',
+  })
+  assert.ok(result.errors.some(item => item.includes('两侧站位')))
+  assert.ok(result.errors.some(item => item.includes('缺少画内角色站位')))
+  assert.ok(result.errors.some(item => item.includes('轴线 A 或 B')))
+})
+
+test('写下/补上一行的板面文字不算计划外台词', () => {
+  const result = validateRepairedShot({
+    sourceExcerpt: '赵一鸣在立牌背面写：线下登记。下面又补一行：加群后可调换时段。赵一鸣：小程序崩了。',
+    description: '赵一鸣在立牌背面写下「线下登记」，又低头补上一行「加群后可调换时段」。赵一鸣：小程序崩了。',
+    videoPrompt: `出场人物：@赵一鸣｜场景：@报名桌
+画面调度：画面左：赵一鸣；画面右：报名桌；无过肩；背景地标：无；轴线无；动作起点：赵一鸣写字；动作终点：赵一鸣抬头
+0-6秒：赵一鸣写下「线下登记」，补上一行「加群后可调换时段」。
+负面约束：只出现画内人物；不生成字幕`,
+    duration: 6,
+    shotLabel: '第 19 镜',
+    planSpeechSegments: [{ speaker: '赵一鸣', text: '小程序崩了。' }],
+  })
+  assert.equal(result.errors.some(item => item.includes('出现计划外台词')), false)
+})
+
 test('开场上下文旁白不被当成计划外台词', () => {
   const excerpt = '邓州西市，清晨的街面渐渐热闹起来，唐记食铺门前排起了长队。'
   const plan = buildShotIntentPlan({ duration: 8, sourceExcerpt: excerpt, characterCount: 0, isOpeningShot: true })

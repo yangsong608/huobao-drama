@@ -18,10 +18,11 @@ export interface ExtractTask {
   started_at: string
   finished_at?: string
   error?: string
+  segment_key?: string
 }
 
 const tasks = new Map<string, ExtractTask>()
-const keyOf = (episodeId: number, target: string) => `${episodeId}:${target}`
+const keyOf = (episodeId: number, target: string, segmentKey = '') => `${episodeId}:${target}:${segmentKey || 'all'}`
 
 /**
  * 执行一次资产提取（可 await，供全自动流水线串行调用）。
@@ -31,7 +32,7 @@ export async function runExtraction(
   episodeId: number,
   dramaId: number,
   target: ExtractTarget,
-  opts: { model?: string; configId?: number } = {},
+  opts: { model?: string; configId?: number; segmentKey?: string } = {},
 ): Promise<void> {
   const agent = mastra.getAgent('extractor')
   if (!agent) throw new Error('提取 Agent 不可用')
@@ -40,6 +41,7 @@ export async function runExtraction(
     dramaId,
     modelOverride: opts.model || undefined,
     textConfigId: opts.configId || undefined,
+    scriptSegmentKey: opts.segmentKey || undefined,
   })
   const result = await agent.generate([{ role: 'user', content: withStoryBible(renderPipelineRule(`extract.${target}` as const), dramaId, 4000) }], {
     maxSteps: 20,
@@ -65,11 +67,15 @@ export async function runExtraction(
 }
 
 /** 启动异步提取任务（立即返回）；同集同类型已在运行时返回 false；可指定文本模型覆盖 */
-export function startExtraction(episodeId: number, dramaId: number, target: ExtractTarget, opts: { model?: string; configId?: number } = {}): boolean {
-  const key = keyOf(episodeId, target)
+export function startExtraction(episodeId: number, dramaId: number, target: ExtractTarget, opts: { model?: string; configId?: number; segmentKey?: string } = {}): boolean {
+  const key = keyOf(episodeId, target, opts.segmentKey)
   if (tasks.get(key)?.status === 'running') return false
 
-  const task: ExtractTask = { status: 'running', started_at: new Date().toISOString() }
+  const task: ExtractTask = {
+    status: 'running',
+    started_at: new Date().toISOString(),
+    ...(opts.segmentKey ? { segment_key: opts.segmentKey } : {}),
+  }
   tasks.set(key, task)
   const runTaskId = startAiTaskRun({
     type: 'text',
@@ -77,29 +83,29 @@ export function startExtraction(episodeId: number, dramaId: number, target: Extr
     episodeId,
     dramaId,
     model: opts.model || null,
-    params: { target },
+    params: { target, segmentKey: opts.segmentKey || null },
   })
 
-  logTaskStart('Extract', target, { episodeId, dramaId, model: opts.model || undefined, configId: opts.configId || undefined })
+  logTaskStart('Extract', target, { episodeId, dramaId, segmentKey: opts.segmentKey || undefined, model: opts.model || undefined, configId: opts.configId || undefined })
   runExtraction(episodeId, dramaId, target, opts)
     .then(() => {
       task.status = 'done'
       task.finished_at = new Date().toISOString()
-      finishAiTaskRun(runTaskId, { target })
+      finishAiTaskRun(runTaskId, { target, segmentKey: opts.segmentKey || null })
     })
     .catch((err: any) => {
       task.status = 'error'
       task.finished_at = new Date().toISOString()
       task.error = err?.message || '提取失败'
-      failAiTaskRun(runTaskId, task.error || '提取失败', { target })
-      logTaskError('Extract', target, { episodeId, error: err?.message })
+      failAiTaskRun(runTaskId, task.error || '提取失败', { target, segmentKey: opts.segmentKey || null })
+      logTaskError('Extract', target, { episodeId, segmentKey: opts.segmentKey || undefined, error: err?.message })
     })
   return true
 }
 
 /** 查询某集三类资产的提取任务状态（未启动过的类型为 null） */
-export function getExtractionStatus(episodeId: number): Record<ExtractTarget, ExtractTask | null> {
+export function getExtractionStatus(episodeId: number, segmentKey = ''): Record<ExtractTarget, ExtractTask | null> {
   const result = {} as Record<ExtractTarget, ExtractTask | null>
-  for (const target of EXTRACT_TARGETS) result[target] = tasks.get(keyOf(episodeId, target)) || null
+  for (const target of EXTRACT_TARGETS) result[target] = tasks.get(keyOf(episodeId, target, segmentKey)) || null
   return result
 }

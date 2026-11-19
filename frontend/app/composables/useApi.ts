@@ -103,9 +103,19 @@ export const episodeAPI = {
   scenes: (id: number, opts?: { scope?: 'all' }) => api.get(`/episodes/${id}/scenes${opts?.scope === 'all' ? '?scope=all' : ''}`),
   props: (id: number, opts?: { scope?: 'all' }) => api.get(`/episodes/${id}/props${opts?.scope === 'all' ? '?scope=all' : ''}`),
   storyboards: (id: number) => api.get(`/episodes/${id}/storyboards`),
+  scriptSegments: (id: number) => api.get(`/episodes/${id}/script-segments`),
+  updateScriptSegment: (id: number, key: string, content: string) =>
+    api.put(`/episodes/${id}/script-segments/${encodeURIComponent(key)}`, { content }),
   pipelineStatus: (id: number) => api.get(`/episodes/${id}/pipeline-status`),
-  extract: (id: number, target: string, model?: string, configId?: number) => api.post(`/episodes/${id}/extract`, { target, model: model || undefined, config_id: configId || undefined }),
-  extractStatus: (id: number) => api.get(`/episodes/${id}/extract-status`),
+  extract: (id: number, target: string, model?: string, configId?: number, segmentKey?: string) =>
+    api.post(`/episodes/${id}/extract`, {
+      target,
+      model: model || undefined,
+      config_id: configId || undefined,
+      segment_key: segmentKey || undefined,
+    }),
+  extractStatus: (id: number, segmentKey?: string) =>
+    api.get(`/episodes/${id}/extract-status${segmentKey ? `?segment_key=${encodeURIComponent(segmentKey)}` : ''}`),
   generateVideoPrompts: (id: number, model?: string, configId?: number, storyboardIds?: number[]) => api.post(`/episodes/${id}/generate-video-prompts`, { model: model || undefined, config_id: configId || undefined, storyboard_ids: storyboardIds?.length ? storyboardIds : undefined }),
   videoPromptsStatus: (id: number) => api.get(`/episodes/${id}/video-prompts-status`),
   // 后端持久批量视频：并发 1-5，返回最新批次进度
@@ -153,6 +163,7 @@ export const pipelineChainAPI = {
     config_id?: number
     chain_key?: string
     parameters?: Record<string, any>
+    segment_key?: string
   }) => api.post('/pipelines/runs', payload),
   latestRun: (episodeId: number) => api.get(`/pipelines/runs/latest/${episodeId}`),
   run: (runId: number) => api.get(`/pipelines/runs/${runId}`),
@@ -166,6 +177,8 @@ export const pipelineChainAPI = {
     api.post(`/pipelines/runs/${runId}/auto-skip`, { attempts }),
   setMaxSilentRun: (runId: number, value: number) =>
     api.post(`/pipelines/runs/${runId}/max-silent-run`, { value }),
+  revalidateSkipped: (runId: number) =>
+    api.post(`/pipelines/runs/${runId}/revalidate-skipped`, {}),
   rerunSound: (runId: number) => api.post(`/pipelines/runs/${runId}/rerun-sound`, {}),
 }
 

@@ -12,6 +12,7 @@
  * 保存工具会把 source_excerpt/duration/speech_segments 锁定为本算法的结果。
  */
 import { findQuotedSpans } from './dialogue-lines.js'
+import { OS_CUE_RE } from './dialogue-integrity.js'
 import { estimateActionTiming } from './action-timing.js'
 import { DIALOGUE_CHARS_PER_SECOND, DIALOGUE_LINE_PAUSE_SECONDS } from './dialogue-timing.js'
 import { isCombatOrCompetitionText } from './storyboard-content.js'
@@ -65,6 +66,10 @@ export interface PlannedStoryboardShot extends PlanShot {
   /** 本场第一个镜头且没有现成契约：由本镜建立画面常量 */
   establishesScene: boolean
   shotType: 'establishing' | 'action' | 'dialogue' | 'reaction' | 'insert' | 'transition'
+  renderMode?: 'cut' | 'long_take_segment'
+  longTakeUnitId?: string | null
+  longTakeIndex?: number
+  longTakeCount?: number
   coverageRole: 'master' | 'reverse' | 'reaction' | null
   subject: string | null
   subjects: string[]
@@ -87,6 +92,8 @@ export interface PlannedBeat {
   fragment: boolean
   semantics: BeatSemantics
   speechRequirement: string
+  os?: boolean
+  osCue?: string
 }
 
 export interface StoryboardPlanResult {
@@ -120,6 +127,12 @@ export interface RawBeat {
   paragraph: number
   scene: SceneBlock
   semantics: BeatSemantics
+  /** 同一时刻多人并行动作：整行作为一个群像节拍，不再按分句拆散 */
+  groupSubjects?: string[]
+  simultaneous?: boolean
+  /** 角色内心OS：按画外音计时，但保留角色归属和画面调度要求 */
+  os?: boolean
+  osCue?: string
 }
 
 interface DraftShot {
@@ -132,7 +145,7 @@ interface DraftShot {
 }
 
 const HEADER_RE = /^#{1,4}\s*(?:S\s*\d+|第\s*\d+\s*场|场景\s*[0-9一二三四五六七八九十百]+)\b.*$/i
-const SCRIPT_SPEAKER_RE = /^\s*(?:@)?([\u4e00-\u9fa5A-Za-z0-9·（）()\-]{1,16})\s*(?:[（(][^）)]*[）)])?\s*[：:]\s*(.+?)\s*$/
+const SCRIPT_SPEAKER_RE = /^\s*(?:@)?([\u4e00-\u9fa5A-Za-z0-9·\-]{1,16})\s*(?:[（(]([^）)]*)[）)])?\s*[：:]\s*(.+?)\s*$/
 const META_SPEAKER_RE = /^(?:出场人物|场景|画面调度|画面左|画面右|过肩|背景地标|轴线|动作|动作起点|动作终点|时间帧|负面约束|负面调度|镜头|时长|转场|连续性|声音|BGM|环境声|音效|字幕|标题|注|说明|来源|原文|摘录|source|location|time|duration|transition|continuity|action|sound|negative|characters|scene|style|audio)$/i
 const NARRATION_RE = /旁白|画外音|心声|内心独白|narration|voice[\s-]?over|inner\s+voice/i
 const SPEECH_TAIL_RE = /(?:说|道|问|喊|答|叫|嚷|吼|骂|开口|低声|轻声|高声|沉声|冷声|怒声|嘟囔|吆喝|唱喝|笑道|急道|叹道|招呼)[^，。！？!?]{0,12}[：:]?\s*$/
@@ -344,8 +357,22 @@ function makeBeat(input: {
   paragraph: number
   scene: SceneBlock
   semantics: BeatSemantics
+  groupSubjects?: string[]
+  simultaneous?: boolean
+  os?: boolean
+  osCue?: string
 }): RawBeat {
   return input
+}
+
+function simultaneousSubjects(text: string, input: StoryboardPlannerInput): string[] {
+  return [...new Set((input.characters || [])
+    .map(character => String(character.name || '').trim())
+    .filter(Boolean)
+    .map(name => ({ name, index: text.indexOf(name) }))
+    .filter(item => item.index >= 0)
+    .sort((a, b) => a.index - b.index)
+    .map(item => item.name))]
 }
 
 /** 从台词正文中带偏移地按标点切片；单片刻度超过上限时再硬切。 */
@@ -402,6 +429,8 @@ function dialogueBeats(input: {
   paragraph: number
   scene: SceneBlock
   maxSpeechChars: number
+  os?: boolean
+  osCue?: string
 }): RawBeat[] {
   const { source, contentStart, contentEnd, speaker, scene } = input
   const raw = source.slice(contentStart, contentEnd).trim()
@@ -424,6 +453,7 @@ function dialogueBeats(input: {
       paragraph: input.paragraph,
       scene,
       semantics: dialogueSemantics(speaker, dialogueText),
+      ...(input.os ? { os: true, osCue: input.osCue || '' } : {}),
     })]
   }
   const pieces = splitDialogueContent(source, contentStart, contentEnd, input.maxSpeechChars)
@@ -445,6 +475,7 @@ function dialogueBeats(input: {
       paragraph: input.paragraph,
       scene,
       semantics: dialogueSemantics(speaker, dialogueText),
+      ...(input.os ? { os: true, osCue: input.osCue || '' } : {}),
     })
   }).filter(beat => effectiveChars(beat.dialogueText) > 0)
 }
@@ -692,16 +723,51 @@ function parseSceneBeats(script: string, scene: SceneBlock, maxSpeechChars: numb
       paragraph += 1
       continue
     }
+    const actionLine = line.match(/^\s*[△▲]\s*(.*)$/)
+    if (actionLine) {
+      const rawAction = actionLine[1].trim()
+      if (rawAction) {
+        const simultaneousMatch = rawAction.match(/^(?:同时|与此同时|几乎同时|simultaneously|at the same time|同時に|동시에)\s*[：:，,]?\s*/i)
+        const actionText = simultaneousMatch ? rawAction.slice(simultaneousMatch[0].length).trim() : rawAction
+        if (actionText) {
+          const semantics = actionSemantics(actionText, input, context.subject)
+          const groupSubjects = simultaneousMatch ? simultaneousSubjects(actionText, input) : []
+          if (groupSubjects.length) semantics.subject = groupSubjects[0]
+          beats.push(makeBeat({
+            start: lineStart,
+            end: lineStart + line.length,
+            text: actionText,
+            kind: 'action',
+            speaker: '',
+            dialogueText: '',
+            sourceQuote: '',
+            contentStart: lineStart,
+            contentEnd: lineStart + line.length,
+            fragment: false,
+            paragraph,
+            scene,
+            semantics,
+            ...(groupSubjects.length ? { groupSubjects } : {}),
+            ...(simultaneousMatch ? { simultaneous: true } : {}),
+          }))
+          if (semantics.subject) context.subject = semantics.subject
+        }
+      }
+      paragraph += 1
+      continue
+    }
     const scriptMatch = line.match(SCRIPT_SPEAKER_RE)
     if (scriptMatch) {
       const speaker = scriptMatch[1].replace(/^@/, '').trim()
-      const content = scriptMatch[2].trim()
+      const cue = scriptMatch[2]?.trim() || ''
+      const content = scriptMatch[3].trim()
+      const os = OS_CUE_RE.test(cue)
       const narrativeColon = NARRATIVE_SPEAKER_RE.test(speaker) && !INNER_MONOLOGUE_SPEAKER_RE.test(speaker)
       if (!speaker || META_SPEAKER_RE.test(speaker) || narrativeColon || /^\d+(?:-\d+)?秒?$/.test(speaker) || !content) {
         // 继续按普通叙述处理；「更不对的是姿态：」这类冒号不是台词
       } else {
         const exactAlias = aliases.some(entry => entry.alias === speaker)
-        const leading = exactAlias ? null : leadingSpeaker(speaker, aliases)
+        const leading = !os && !exactAlias ? leadingSpeaker(speaker, aliases) : null
         if (leading) {
           const actionLed = actionLedDialogue(line, lineStart, script, paragraph, scene, aliases, context, maxSpeechChars)
           if (actionLed) {
@@ -724,8 +790,10 @@ function parseSceneBeats(script: string, scene: SceneBlock, maxSpeechChars: numb
           paragraph,
           scene,
           maxSpeechChars,
+          os,
+          osCue: cue,
         }))
-        if (effectiveSpeaker !== '旁白') context.subject = effectiveSpeaker
+        if (!os && effectiveSpeaker !== '旁白') context.subject = effectiveSpeaker
         paragraph += 1
         continue
       }
@@ -808,7 +876,7 @@ function bucketOf(beats: RawBeat[]): BeatSemantics {
 }
 
 function lastDialogueSpeaker(beats: RawBeat[]): string {
-  const dialogue = [...beats].reverse().find(beat => beat.kind === 'dialogue')
+  const dialogue = [...beats].reverse().find(beat => beat.kind === 'dialogue' && !beat.os)
   return dialogue?.speaker || ''
 }
 
@@ -831,6 +899,10 @@ function isQuestionText(text: string): boolean {
 }
 
 function boundaryBetween(previous: RawBeat[], next: RawBeat): string | null {
+  // 内心OS是画外音，不按普通换说话人切镜；它应叠加在当前/相邻画面调度上。
+  if (next.os) return null
+  // 群像并行动作是独立的建立镜，不能被相邻单人动作或台词吞并。
+  if (previous.some(beat => beat.simultaneous)) return 'simultaneous_group'
   const prev = bucketOf(previous)
   const sem = groupSemantics(next)
   const prevSpeaker = lastDialogueSpeaker(previous)
@@ -942,7 +1014,10 @@ function compressSilentRuns(drafts: DraftShot[], form: NarrationForm = 'dialogue
       beat.kind === 'action' && !isSpeechLeadInBeat(beat.text) && effectiveChars(beat.text) > 0
     )))
   for (const draft of drafts) {
-    if (hasVoice(draft)) {
+    if (draft.beats.some(beat => beat.simultaneous)) {
+      flush()
+      result.push(draft)
+    } else if (hasVoice(draft)) {
       flush()
       result.push(draft)
     } else {
@@ -1096,10 +1171,16 @@ function splitInitialState(text: string, subject: string): string {
 }
 
 function uniqueBeatSubjects(beats: RawBeat[]): string[] {
-  return [...new Set(beats
-    .map(beat => beat.kind === 'dialogue' ? (beat.speaker === '旁白' ? '' : beat.speaker) : beat.semantics.subject)
-    .map(value => String(value || '').trim())
-    .filter(Boolean))]
+  const values: string[] = []
+  for (const beat of beats) {
+    if (beat.kind === 'dialogue') {
+      if (beat.speaker && beat.speaker !== '旁白') values.push(beat.speaker)
+      continue
+    }
+    if (beat.groupSubjects?.length) values.push(...beat.groupSubjects)
+    else if (beat.semantics.subject) values.push(beat.semantics.subject)
+  }
+  return [...new Set(values.map(value => String(value || '').trim()).filter(Boolean))]
 }
 
 function determineShotType(beats: RawBeat[], speech: PlanSpeechSegment[]): PlannedStoryboardShot['shotType'] {
@@ -1171,6 +1252,7 @@ function plannedBeatsOf(beats: RawBeat[]): PlannedBeat[] {
     fragment: beat.fragment,
     semantics: beat.semantics,
     speechRequirement: beat.kind === 'action' && beat.semantics.vocalAction ? beat.semantics.vocalAction : '',
+    ...(beat.os ? { os: true, osCue: beat.osCue || '' } : {}),
   }))
 }
 
@@ -1182,6 +1264,7 @@ function speechSegmentsOf(beats: RawBeat[]): PlanSpeechSegment[] {
       text: beat.dialogueText,
       sourceQuote: beat.sourceQuote,
       order: index + 1,
+      ...(beat.os ? { os: true, osCue: beat.osCue || '' } : {}),
     }))
 }
 
@@ -1279,7 +1362,7 @@ export function planStoryboardShots(input: StoryboardPlannerInput): StoryboardPl
     const speechSpeaker = speech.length ? [...new Set(speech.map(item => item.speaker).filter(Boolean))][0] || null : null
     const shotType = determineShotType(draft.beats, speech)
     const subjects = uniqueBeatSubjects(draft.beats)
-    const subject = speechSpeaker || subjects[0] || null
+    const subject = speechSpeaker || (subjects.length > 1 ? subjects.join('、') : subjects[0]) || null
     const speechRequirement = speechRequirementOf(draft.beats, speech, subject)
     const speaker = speechSpeaker || speechRequirement?.speaker || null
     const weight = shotWeight(draft.beats, form)
@@ -1372,6 +1455,12 @@ export function buildPlannedShotsBlock(shots: PlannedStoryboardShot[], form: Nar
     `本段固定 ${shots.length} 个骨架：下面每一行对应一个骨架，必须按原顺序调用 save_storyboard_skeletons 保存同样数量；禁止增删、合并、拆分或改边界。`,
     'source_excerpt、duration、台词、动作起点/终点、shot_type 由系统锁定；scene_id 已给出时必须沿用，显示“场景待绑定”的由模型补绑 canonical 场景。',
     '模型只补 action_summary、character_ids、prop_ids、title、transition、continuity 和画面常量；有“发声要求”的镜头必须填写 inferred_dialogue（由发声动作推导的具体台词）和 inferred_speaker。',
+    ...(shots.some(shot => shot.renderMode === 'long_take_segment')
+      ? ['长镜头连续段：同一长镜头单元内的分段必须沿用同一机位、同一轴线、同一场景空间；段间是生成接缝，不是导演切镜。']
+      : []),
+    ...(shots.some(shot => shot.speechSegments.some(item => item.os))
+      ? ['内心OS段：OS必须绑定本镜可见人物和场景调度；description/video_prompt 必须写明角色嘴唇闭合，OS按画外音计时，禁止写成角色开口说。']
+      : []),
     ...(form === 'narration'
       ? ['旁白驱动形态：时长已按对白+旁白字数折算锁定；每镜旁白不得超过「旁白预算」字数，超预算的叙述按标点拆到相邻镜，禁止词中断开。']
       : []),
@@ -1379,15 +1468,16 @@ export function buildPlannedShotsBlock(shots: PlannedStoryboardShot[], form: Nar
   for (const shot of shots) {
     const speakers = [...new Set(shot.speechSegments.map(item => String(item.speaker || '').trim()).filter(Boolean))]
     const speech = shot.speechSegments.length
-      ? shot.speechSegments.map(item => `${item.speaker || '角色'}「${item.text}」`).join('；')
+      ? shot.speechSegments.map(item => `${item.speaker || '角色'}${item.os ? '（内心OS，嘴唇闭合）' : ''}「${item.text}」`).join('；')
       : '无'
+    const osTag = shot.speechSegments.some(item => item.os) ? '｜含内心OS' : ''
     const sidesLine = (shot.screenLeft || shot.screenRight || shot.axisSide || shot.landmarkSide)
       ? `画面左 ${shot.screenLeft || '待定'}；画面右 ${shot.screenRight || '待定'}；轴线 ${shot.axisSide || '待定'}；地标 ${shot.landmarkSide || '待定'}`
       : (shot.establishesScene
           ? '建立镜：本镜必须补全画面左/右、轴线、地标，后续镜头逐字沿用'
           : '沿用本场建立镜：可留空，服务端按场景契约补齐；不得自行改写或翻转')
     lines.push([
-      `- 第 ${shot.storyboardNumber} 镜｜${shot.sceneLabel}｜${shot.location || '场景待绑定'} / ${shot.time || '时间未写'}｜${shot.duration} 秒｜${shot.shotType}${shot.coverageRole ? `｜覆盖：${shot.coverageRole === 'master' ? '双人Master/过肩' : shot.coverageRole === 'reverse' ? '反打单人' : '反应特写'}` : ''}｜主体：${shot.subject || '场景'}｜说话人：${speakers.length ? speakers.join('、') : '无'}`,
+      `- 第 ${shot.storyboardNumber} 镜｜${shot.sceneLabel}｜${shot.location || '场景待绑定'} / ${shot.time || '时间未写'}｜${shot.duration} 秒｜${shot.shotType}${shot.coverageRole ? `｜覆盖：${shot.coverageRole === 'master' ? '双人Master/过肩' : shot.coverageRole === 'reverse' ? '反打单人' : '反应特写'}` : ''}${shot.renderMode === 'long_take_segment' ? `｜长镜头连续段 ${shot.longTakeIndex}/${shot.longTakeCount}` : ''}${osTag}｜主体：${shot.subject || '场景'}｜说话人：${speakers.length ? speakers.join('、') : '无'}`,
       `  锁定摘录：${shot.sourceExcerpt.replace(/\s+/g, ' ').slice(0, 220)}`,
       `  锁定台词：${speech}`,
       `  锁定动作弧：${shot.actionArc.initial} → ${shot.actionArc.result}`,

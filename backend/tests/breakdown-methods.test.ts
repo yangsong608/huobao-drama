@@ -229,7 +229,7 @@ test('扩展版预置方案覆盖开场、钩子节点、机位、台词与自�
   assert.equal(extended.sortOrder, 25)
   assert.ok(extended.description.includes('参考'))
   for (const word of [
-    '外力施压', '开场 0–3 秒', '段尾钩子', '2–15 秒', '一个机位、一个主体、一个连续动作',
+    '外力施压', '开场 0–3 秒', '段尾钩子', '6–15 秒', '一个机位、一个主体、一个连续动作',
     'A 主镜', 'B 反打', 'C 特写', 'D 环境', '台词', '自检',
   ]) {
     assert.ok(extended.skill.includes(word), `扩展版 Skill 缺少 ${word}`)
@@ -280,21 +280,14 @@ test('六个内置方案声明单段最长秒数，用于计算覆盖下限', ()
   }
 })
 
-test('五个启用方案的规则都包含剧本全覆盖、段落数下限与逐场自检', () => {
-  const expectedFloor: Record<string, string> = {
-    'hook-beat': '27 段',
-    'hook-beat-extended': '27 段',
-    'director-board': '33 段',
-    'h3-compact': '41 段',
-    'trailer-cut': '54 段',
-  }
-  for (const key of Object.keys(expectedFloor)) {
+test('启用方案的规则包含剧本全覆盖、内容驱动拆镜与逐场自检', () => {
+  for (const key of ['hook-beat-extended', 'h3-compact']) {
     const seed = DEFAULT_BREAKDOWN_METHODS.find(item => item.key === key)!
-    for (const word of ['剧本全覆盖', '段落数下限', '逐场', '不得删场']) {
+    for (const word of ['剧本全覆盖', '逐场', '不得删场']) {
       assert.ok(seed.skill.includes(word), `${key} Skill 缺少 ${word}`)
     }
     assert.ok(seed.prompt.includes('剧本全覆盖'), `${key} 提示词缺少剧本全覆盖`)
-    assert.ok(seed.skill.includes(`至少 ${expectedFloor[key]}`), `${key} 缺少 3000 字样例下限`)
+    assert.ok(!seed.skill.includes('段落数下限'), `${key} 不应再使用固定段落数下限`)
   }
 })
 

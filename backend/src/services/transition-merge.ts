@@ -107,6 +107,19 @@ export function buildTransitionInsertion(
 
   for (let i = 0; i < storyboards.length; i++) {
     const storyboard = storyboards[i]
+    // 长镜头生成段是同一镜头的内部接缝，不能被 AI/文字/空镜过渡片段切开。
+    if (i > 0 && String(storyboard.transition || '').toLowerCase() === 'seamless') {
+      clips.push({ url: storyboard.url, transition: 'seamless' })
+      snapshot.push({
+        from_storyboard_id: storyboards[i - 1].id,
+        to_storyboard_id: storyboard.id,
+        transition_id: null,
+        status: 'fallback',
+        reason: 'long-take-seam',
+      })
+      fallback++
+      continue
+    }
     if (i > 0) {
       const previous = storyboards[i - 1]
       const candidate = byKey.get(`${previous.id}:${storyboard.id}`)

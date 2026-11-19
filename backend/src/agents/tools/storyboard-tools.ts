@@ -176,6 +176,7 @@ function isChunkMode(chunk: StoryboardChunkRuntime) {
 interface StoryboardPipelineRuntime {
   jobId?: number
   stage?: 'skeleton' | 'repair' | 'sound'
+  segmentSplit?: boolean
   chunk?: {
     script?: string
     index?: number
@@ -230,6 +231,7 @@ function getPipelineRuntime(context: ToolContext): StoryboardPipelineRuntime {
   return {
     jobId: rc?.get('pipelineJobId' as never) as number | undefined,
     stage: rc?.get('pipelineStage' as never) as StoryboardPipelineRuntime['stage'],
+    segmentSplit: rc?.get('pipelineSegmentSplit' as never) === true,
     chunk: {
       script: rc?.get('pipelineChunkScript' as never) as string | undefined,
       index: rc?.get('pipelineChunkIndex' as never) as number | undefined,
@@ -444,7 +446,7 @@ const storyboardFields = z.object({
   video_prompt: z.string().optional(),
   bgm_prompt: z.string().optional(),
   sound_effect: z.string().optional(),
-  transition: z.enum(['cut', 'fade', 'dissolve', 'wipe']).optional(),
+  transition: z.enum(['cut', 'fade', 'dissolve', 'wipe', 'seamless']).optional(),
   continuity: z.string().optional(),
   duration: z.number().optional(),
   scene_id: z.number().nullable().optional(),
@@ -927,7 +929,7 @@ const updateStoryboard = createTool({
     bgm_prompt: z.string().optional(),
     sound_effect: z.string().optional(),
     description: z.string().optional(),
-    transition: z.enum(['cut', 'fade', 'dissolve', 'wipe']).optional(),
+    transition: z.enum(['cut', 'fade', 'dissolve', 'wipe', 'seamless']).optional(),
     continuity: z.string().optional(),
     scene_id: z.number().nullable().optional(),
     character_ids: z.array(z.number()).optional(),
@@ -1213,7 +1215,7 @@ const skeletonFields = z.object({
   character_ids: z.array(z.number()).optional(),
   prop_ids: z.array(z.number()).optional(),
   duration: z.number(),
-  transition: z.enum(['cut', 'fade', 'dissolve', 'wipe']).optional(),
+  transition: z.enum(['cut', 'fade', 'dissolve', 'wipe', 'seamless']).optional(),
   continuity: z.string().optional(),
   action_summary: z.string(),
   source_excerpt: z.string(),
@@ -1282,6 +1284,7 @@ const saveStoryboardSkeletons = createTool({
         text: item.text,
         sourceQuote: item.sourceQuote,
         order: order + 1,
+        ...(item.os ? { os: true, osCue: item.osCue || '' } : {}),
       })) || []
       const inferredDialogue = String(skeleton.inferred_dialogue || '').trim()
       if (planned?.speechRequirement && !plannedSpeech.length && !inferredDialogue) {
@@ -1300,7 +1303,7 @@ const saveStoryboardSkeletons = createTool({
         : (inferredSpeech.length ? inferredSpeech : extractPlanSpeechSegments(excerpt))
       const speechSource = inferredSpeech.length ? 'inferred' as const : planned?.speechSource
       const duration = Number(planned?.duration || skeleton.duration || 0)
-      if (duration < 2 || duration > 15) errors.push(`${label}时长 ${duration} 秒，必须在 2-15 秒（按内容决定，不补时长）之间。`)
+      if (duration < 6 || duration > 15) errors.push(`${label}时长 ${duration} 秒，必须在 6-15 秒（按内容决定，不补时长）之间。`)
       if (excerpt) {
         const normalizedExcerpt = normalizeExcerptText(excerpt)
         const position = normalizedScript.indexOf(normalizedExcerpt, cursor)
@@ -1354,7 +1357,9 @@ const saveStoryboardSkeletons = createTool({
         characterIds: JSON.stringify(uniqueCharacterIds),
         propIds: JSON.stringify([...new Set(skeleton.prop_ids || [])]),
         duration,
-        transition: skeleton.transition || planned?.transition || 'cut',
+        transition: (planned?.renderMode === 'long_take_segment' && Number(planned.longTakeIndex) > 1)
+          ? 'seamless'
+          : (skeleton.transition || planned?.transition || 'cut'),
         continuity: skeleton.continuity || null,
         actionStart,
         actionEnd,
@@ -1485,7 +1490,7 @@ const saveStoryboardSkeletons = createTool({
       let effectiveNew = withContracts(planShots, contractMap)
       const planGate = validatePlanSequence(
         [...effectiveHistory, ...effectiveNew],
-        { minDuration: 2, maxDuration, sceneContracts: contractMap },
+        { minDuration: 6, maxDuration, sceneContracts: contractMap },
       )
       if (planGate.issues.some(item => item.severity === 'error')) {
         const messages = planGate.issues.filter(item => item.severity === 'error').map(item => item.message)
@@ -1502,7 +1507,7 @@ const saveStoryboardSkeletons = createTool({
       effectiveNew = withContracts(effectiveNew, synced)
       const finalGate = validatePlanSequence(
         [...effectiveHistory, ...effectiveNew],
-        { minDuration: 2, maxDuration, sceneContracts: synced },
+        { minDuration: 6, maxDuration, sceneContracts: synced },
       )
       if (finalGate.issues.some(item => item.severity === 'error')) {
         throw new Error(`拒绝保存骨架：${planIssuesText(finalGate.issues.filter(item => item.severity === 'error'))}。`)
@@ -1565,7 +1570,7 @@ const repairedShotFields = z.object({
   image_prompt: z.string().optional(),
   description: z.string(),
   video_prompt: z.string(),
-  transition: z.enum(['cut', 'fade', 'dissolve', 'wipe']).optional(),
+  transition: z.enum(['cut', 'fade', 'dissolve', 'wipe', 'seamless']).optional(),
   continuity: z.string().optional(),
   duration: z.number().optional(),
   scene_id: z.number().nullable().optional(),
@@ -1660,7 +1665,7 @@ const saveRepairedStoryboard = createTool({
       imagePrompt: input.image_prompt,
       videoPrompt,
       finalPromptOverride: null,
-      transition: input.transition || skeleton.transition || 'cut',
+      transition: skeleton.transition === 'seamless' ? 'seamless' : (input.transition || skeleton.transition || 'cut'),
       continuity: input.continuity || skeleton.continuity,
       sceneId: canonicalScene,
       duration,
@@ -1675,12 +1680,16 @@ const saveRepairedStoryboard = createTool({
         ))
       let storyboardId = existing?.id
       if (existing) {
-        db.update(schema.storyboards).set(values).where(eq(schema.storyboards.id, existing.id)).run()
+        db.update(schema.storyboards).set({
+          ...values,
+          ...(runtime.segmentSplit ? { status: 'staging' } : {}),
+        }).where(eq(schema.storyboards.id, existing.id)).run()
       } else {
         const res = await db.insert(schema.storyboards).values({
           episodeId,
           storyboardNumber: shotNumber,
           ...values,
+          ...(runtime.segmentSplit ? { status: 'staging' } : {}),
           createdAt: ts,
         })
         storyboardId = getInsertId(res)
@@ -1700,7 +1709,11 @@ const saveRepairedStoryboard = createTool({
       } catch {
         // 旧骨架没有计划台词字段，从原文摘录补算
       }
-      return extractPlanSpeechSegments(skeleton.sourceExcerpt).map(item => ({ speaker: item.speaker, text: item.text }))
+      return extractPlanSpeechSegments(skeleton.sourceExcerpt).map(item => ({
+        speaker: item.speaker,
+        text: item.text,
+        ...(item.os ? { os: true, osCue: item.osCue || '' } : {}),
+      }))
     })()
     const intentPlan = intentPlanFromRow(skeleton as any)
     const validation = validateRepairedShot({
@@ -1725,7 +1738,7 @@ const saveRepairedStoryboard = createTool({
         transition: previous.transition || 'cut',
         characterIds: previous.characterIds || [],
       } : null,
-      transition: input.transition || skeleton.transition || 'cut',
+      transition: skeleton.transition === 'seamless' ? 'seamless' : (input.transition || skeleton.transition || 'cut'),
     })
     if (validation.errors.length) {
       const draftId = await persistCandidate()

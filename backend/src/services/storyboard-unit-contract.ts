@@ -8,11 +8,12 @@
 import { parsePromptSections, parsePromptSegments } from './storyboard-audit-rules.js'
 import { estimateActionTiming } from './action-timing.js'
 import { DIALOGUE_CHARS_PER_SECOND } from './dialogue-timing.js'
+import { speechQuoteText } from './dialogue-integrity.js'
 
 export const STORYBOARD_UNIT_RULES = `### 分镜单位与提示词硬约束（最高优先级，覆盖之前任何相反表述）
 - 一个分镜 = 一个机位 + 一个主体 + 一个连续动作。需要换机位、换主体、换动作/情绪节点时，必须新开分镜；不要在一个分镜里切镜。
 - description 只能写一个连续镜头：直接写谁、动作、表情、站位/视线，不要写【镜头1】【镜头2】等任何编号。同一机位内的连续运动可写成多个时间帧，但那些时间帧不是子镜头。
-- 每个分镜 2-15 秒（按内容决定，不补时长）；分镜内部时间帧每段 1-6 秒，连续不重叠，最后一段结束时间等于 duration。
+- 每个分镜 6-15 秒（按内容决定，不补时长）；分镜内部时间帧每段 1-6 秒，连续不重叠，最后一段结束时间等于 duration。
 - video_prompt 固定四区，顺序不可变：
   1. 第一行信息头「出场人物：@角色A、@角色B｜场景：@场景名」；
   2. 「画面调度：画面左：…；画面右：…；过…肩；窗/门/桌在…；动作起点：…；动作终点：…」；
@@ -279,7 +280,7 @@ export function fitPromptTimeline(
   let total = targets.reduce((sum, value) => sum + value, 0)
   // 只裁掉多余时长，不为画面描述反推更长镜头；内容需要更长时由 planner/拆镜处理。
   if (total > currentDuration + 0.01 || !targets.length) return { prompt, duration: currentDuration }
-  const duration = Math.max(2, Math.min(currentDuration, maxDuration, Math.ceil(total)))
+  const duration = Math.max(6, Math.min(currentDuration, maxDuration, Math.ceil(total)))
   let remainder = duration - total
   if (remainder > 0.01) {
     let best = 0
@@ -480,8 +481,8 @@ export function validateStoryboardUnit(input: StoryboardUnitInput): string[] {
   const label = input.shotLabel || '本分镜'
   const description = String(input.description || '')
   const duration = Number(input.duration || 0)
-  if (duration > 0 && (duration < 2 || duration > 15)) {
-    errors.push(`${label}时长 ${duration} 秒，必须在 2-15 秒（按内容决定，不补时长）之间。`)
+  if (duration > 0 && (duration < 6 || duration > 15)) {
+    errors.push(`${label}时长 ${duration} 秒，必须在 6-15 秒（按内容决定，不补时长）之间。`)
   }
   const prompt = String(input.videoPrompt || '')
   const subshots = [...description.matchAll(/【镜头\s*\d+】/g)].length
@@ -536,15 +537,13 @@ export function validateStoryboardUnit(input: StoryboardUnitInput): string[] {
     }
   }
   const segments = parsePromptSegments(promptBody)
-  const spokenText = segments
-    .flatMap(segment => [...String(segment.text || '').matchAll(/「([^」]*)」/g)].map(match => match[1]))
-    .join('')
+  const spokenText = segments.map(segment => speechQuoteText(segment.text)).join('')
   const spokenChars = spokenText.replace(/[\s，。！？；：、“”‘’（）《》【】…—,.!?;:\"\'()\[\]]/g, '').length
   if (duration > 0 && spokenChars > Math.max(0, duration - 0.25) * DIALOGUE_CHARS_PER_SECOND) {
     errors.push(`${label}台词+旁白约 ${spokenChars} 字，按正常语速（最终以 TTS 为准）需要约 ${(spokenChars / DIALOGUE_CHARS_PER_SECOND).toFixed(1)} 秒，镜头只有 ${duration} 秒；请拆到相邻分镜或延长时长。`)
   }
   for (const segment of segments) {
-    const segmentText = [...String(segment.text || '').matchAll(/「([^」]*)」/g)].map(match => match[1]).join('')
+    const segmentText = speechQuoteText(segment.text)
     const segmentChars = segmentText.replace(/[\s，。！？；：、“”‘’（）《》【】…—,.!?;:\"\'()\[\]]/g, '').length
     const segmentSeconds = Math.max(0, Math.round((segment.endSec - segment.startSec) * 10) / 10)
     if (segmentChars > segmentSeconds * DIALOGUE_CHARS_PER_SECOND) {

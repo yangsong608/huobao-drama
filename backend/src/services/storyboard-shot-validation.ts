@@ -6,7 +6,7 @@
  * 规则层负责：合同/分区/台词完整性、发声动作必须有具体台词、原剧本台词不丢、相邻镜方向与动作端点。
  */
 import { validateStoryboardUnit } from './storyboard-unit-contract.js'
-import { extractSpokenQuotes, extractScriptDialogueSegments, inspectDialogueIntegrity } from './dialogue-integrity.js'
+import { OS_CUE_RE, extractSpokenQuotes, extractScriptDialogueSegments, inspectDialogueIntegrity, NON_SPEECH_PREFIX_RE } from './dialogue-integrity.js'
 import { findQuotedSpans } from './dialogue-lines.js'
 import { validateIntentAdherence, type ShotIntentPlan } from './shot-intent-plan.js'
 import { parseContractFromPrompt, type ParsedContract } from './storyboard-contract.js'
@@ -49,8 +49,6 @@ export function detectVocalIntent(text: string | null | undefined): VocalIntent 
 function normalizedQuotes(text: string) {
   return extractSpokenQuotes(text).map(quote => quote.text)
 }
-
-const NON_SPEECH_PREFIX_RE = /(?:招牌|告示|字幕|标题|牌匾|匾额|书信|信上|榜文|写着|印着|刻着|上书)\s*[：:]?\s*$/
 
 /** 旁白/画外音引号不是角色台词：台词完整性检查前先剥离，由意图计划门禁单独裁定。 */
 const NARRATION_QUOTE_RE = /(?:旁白|画外音|解说词?|内心独白|心声)\s*(?:（[^）]*）|\([^)]*\))?\s*[：:]\s*[「“"][^」”"]*[」”"]/g
@@ -96,10 +94,10 @@ export interface RepairedShotInput {
   characters?: Array<{ id: number; name: string }>
   shotLabel?: string
   /** 计划层台词原子单元；渲染只能逐字使用，不能新增或删除 */
-  planSpeechSegments?: Array<{ speaker?: string; text: string }>
+  planSpeechSegments?: Array<{ speaker?: string; text: string; os?: boolean; osCue?: string }>
   /** 意图/旁白/动作计划；战斗、比拼、动作镜没有原文旁白依据时禁止旁白 */
   intentPlan?: ShotIntentPlan | null
-  /** 当前拆分方案的单段上限；空表示只按平台 2–15 秒（按内容决定，不补时长）合同 */
+  /** 当前拆分方案的单段上限；空表示只按平台 6–15 秒（按内容决定，不补时长）合同 */
   maxAllowedSeconds?: number | null
   expectedActionStart?: string | null
   expectedActionEnd?: string | null
@@ -128,6 +126,9 @@ export function validateRepairedShot(input: RepairedShotInput): RepairedShotVali
   const description = String(input.description || '')
   const prompt = String(input.videoPrompt || '')
   const source = String(input.sourceExcerpt || '')
+  if (/[△▲]/.test(description)) {
+    errors.push(`${label}description 不能包含剧本动作标记「△/▲」；动作标记只用于剧本格式。`)
+  }
   if (input.maxAllowedSeconds && Number(input.duration) > input.maxAllowedSeconds) {
     errors.push(`${label}时长 ${input.duration} 秒，超过当前拆分方案单段上限 ${input.maxAllowedSeconds} 秒。`)
   }
@@ -164,11 +165,18 @@ export function validateRepairedShot(input: RepairedShotInput): RepairedShotVali
   if (planTexts.length) {
     const descriptionAll = allQuoted(description)
     const promptAll = allQuoted(prompt)
-    const missingDescription = planTexts.filter(text => !descriptionAll.join('').includes(text))
+    const plainText = (text: string) => String(text || '').replace(/[\s\u3000]+/g, '')
+    const descriptionPlain = plainText(description)
+    const promptPlain = plainText(prompt)
+    const descriptionQuoted = descriptionAll.join('')
+    const promptQuoted = promptAll.join('')
+    const missingDescription = planTexts.filter(text =>
+      !descriptionPlain.includes(plainText(text)) && !descriptionQuoted.includes(text))
     if (missingDescription.length) {
       errors.push(`${label}description 没有逐字保留计划台词：${missingDescription.map(text => `「${text.slice(0, 30)}${text.length > 30 ? '…' : ''}」`).join('、')}。`)
     }
-    const missingPrompt = planTexts.filter(text => !promptAll.join('').includes(text))
+    const missingPrompt = planTexts.filter(text =>
+      !promptPlain.includes(plainText(text)) && !promptQuoted.includes(text))
     if (missingPrompt.length) {
       errors.push(`${label}video_prompt 没有逐字保留计划台词：${missingPrompt.map(text => `「${text.slice(0, 30)}${text.length > 30 ? '…' : ''}」`).join('、')}。`)
     }
@@ -219,6 +227,23 @@ export function validateRepairedShot(input: RepairedShotInput): RepairedShotVali
     }
   }
 
+  const osLines = (input.planSpeechSegments || []).filter(item => item.os)
+  if (osLines.length) {
+    if (!OS_CUE_RE.test(description)) {
+      errors.push(`${label}含内心OS，但 description 没有写明「内心OS，嘴唇闭合」；OS必须绑定可见人物，不能写成角色开口。`)
+    }
+    if (!OS_CUE_RE.test(prompt)) {
+      errors.push(`${label}含内心OS，但 video_prompt 没有保留「内心OS，嘴唇闭合」提示；OS必须作为画外音书写。`)
+    }
+    const visualText = description
+      .replace(/「[^」]*」|“[^”]*”|"[^"]*"/g, '')
+      .replace(/[（(][^）)]*[）)]/g, '')
+      .replace(/\s+/g, '')
+    if (visualText.length < 6) {
+      errors.push(`${label}内心OS缺少可见画面调度；必须绑定本镜人物、站位、场景和嘴唇闭合的动作。`)
+    }
+  }
+
   const integrity = inspectDialogueIntegrity(description, prompt)
   if (integrity && !integrity.ok) {
     errors.push(`${label}video_prompt 没有逐字保留 description 台词和标点，缺少「${integrity.missing.slice(0, 40)}」。`)
@@ -231,9 +256,33 @@ export function validateRepairedShot(input: RepairedShotInput): RepairedShotVali
   }
 
   const parsedContract = parseContractFromPrompt(prompt, input.characters || [], input.characterIds || [])
+  const onScreenIds = [...new Set((input.characterIds || []).filter(Boolean))]
+  if (onScreenIds.length >= 2 && parsedContract.contractVersion > 0) {
+    const sideNames = [...new Set([
+      ...parsedContract.screenLeft,
+      ...parsedContract.screenRight,
+    ].map(name => String(name || '').trim()).filter(Boolean))]
+    if (sideNames.length < 2) {
+      errors.push(`${label}有 ${onScreenIds.length} 个画内角色，但画面调度没有写清至少两侧站位；必须写「画面左：…；画面右：…」。`)
+    }
+    if (!parsedContract.axisSide || /无/.test(parsedContract.axisSide)) {
+      errors.push(`${label}有 ${onScreenIds.length} 个画内角色，必须写明轴线 A 或 B；多人同场不能写「轴线无」。`)
+    }
+    const castNames = (input.characters || [])
+      .filter(character => onScreenIds.includes(character.id))
+      .map(character => String(character.name || '').trim())
+      .filter(Boolean)
+    const missing = castNames.filter(name => !sideNames.some(side => (
+      side === name || side.includes(name) || name.includes(side)
+    )))
+    if (missing.length) {
+      errors.push(`${label}画面调度缺少画内角色站位：${missing.join('、')}；所有画内角色都必须落在画面左或画面右。`)
+    }
+  }
   const normalizePoint = (value: string | null | undefined) => String(value || '')
     .replace(/^@/, '')
     .replace(/\s+/g, '')
+    .replace(/完成$/, '')
     .replace(/[；;。，,]+$/g, '')
   if (input.expectedShotType && !['establishing', 'insert'].includes(input.expectedShotType)) {
     const checks: Array<[string, string | null | undefined, string | null]> = [
@@ -242,7 +291,12 @@ export function validateRepairedShot(input: RepairedShotInput): RepairedShotVali
     ]
     for (const [labelText, expected, actual] of checks) {
       if (!expected) continue
-      if (normalizePoint(expected) !== normalizePoint(actual)) {
+      const wanted = normalizePoint(expected)
+      const got = normalizePoint(actual)
+      const compatible = wanted === got
+        || (got.length >= 4 && wanted.startsWith(got))
+        || (wanted.length >= 4 && got.startsWith(wanted))
+      if (!compatible) {
         errors.push(`${label}video_prompt 的${labelText}与计划不一致：计划「${expected}」，提示词「${actual || '空'}」。请按计划逐字写入，不要改写动作弧。`)
       }
     }

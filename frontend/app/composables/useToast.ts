@@ -13,7 +13,7 @@ import { i18n } from '~/composables/i18n'
 const t = (key: string, params?: Record<string, unknown>) => i18n.global.t(key, params)
 
 /** 内容审核特征（从 episode.vue 的 videoModerationHint 上移，全站复用） */
-export const MODERATION_RE = /sensitive|moderation|真人|人脸|real[\s_-]?person|审核|内容.*(违规|不合规|未通过)|content[\s_-]?policy|risk[\s_-]?control|violation|blocked/i
+export const MODERATION_RE = /sensitive|moderation|真人|人脸|real[\s_-]?person|审核|内容.{0,12}(违规|未通过审核|审核不通过)|content[\s_-]?policy|risk[\s_-]?control|violation|blocked/i
 
 const NETWORK_RE = /failed to fetch|network ?error|load failed|network request failed|fetch failed/i
 const NONJSON_RE = /unexpected token|not valid json|failed to parse/i
@@ -50,7 +50,7 @@ export function mapError(err: unknown, opts?: { fallback?: string }): string {
   if (TIMEOUT_RE.test(msg)) return t('errors.timeout')
 
   // 后端友好中文（短、含中文、无技术特征）直接透传
-  if (msg.length <= 40 && CJK_RE.test(msg) && !TECHY_RE.test(msg)) return msg
+  if (msg.length <= 240 && CJK_RE.test(msg) && !TECHY_RE.test(msg)) return msg
 
   if (/^\d{3}$/.test(msg)) return t('errors.requestFailed', { status: msg })
 

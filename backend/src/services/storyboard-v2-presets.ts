@@ -3,6 +3,7 @@ export type V2DialogueCoverage = 'continuous' | 'speaker_cut'
 export type V2ReactionCoverage = 'information' | 'minimal' | 'always'
 export type V2ActionSubjectPolicy = 'cut' | 'follow'
 export type V2CloseUpBias = 'low' | 'balanced' | 'high'
+export type V2SceneStrategyMode = 'auto' | 'long_take' | 'coverage'
 
 export interface V2CoveragePreset {
   key: string
@@ -12,6 +13,8 @@ export interface V2CoveragePreset {
   reactionCoverage: V2ReactionCoverage
   actionSubject: V2ActionSubjectPolicy
   closeUpBias: V2CloseUpBias
+  /** 场景导演策略：auto 按内容选择长镜头/覆盖，long_take 强制长镜头，coverage 强制切镜覆盖。 */
+  sceneStrategy?: V2SceneStrategyMode
   /** 只用于验收提示，不是每镜时长配额。 */
   targetAverageSeconds: number
   guidance: string[]
@@ -26,6 +29,7 @@ const BALANCED: V2CoveragePreset = {
   reactionCoverage: 'information',
   actionSubject: 'cut',
   closeUpBias: 'balanced',
+  sceneStrategy: 'auto',
   targetAverageSeconds: 5,
   guidance: [
     '同一场先给 Master，空间和轴线一次建立，不靠每个说话人重新交代。',
@@ -45,6 +49,7 @@ const FAST: V2CoveragePreset = {
   reactionCoverage: 'information',
   actionSubject: 'cut',
   closeUpBias: 'high',
+  sceneStrategy: 'coverage',
   targetAverageSeconds: 4.5,
   guidance: [
     '开场先给冲突、异常或明确问题，不用环境铺陈占掉第一个节拍。',
@@ -64,6 +69,7 @@ const DIALOGUE: V2CoveragePreset = {
   reactionCoverage: 'minimal',
   actionSubject: 'follow',
   closeUpBias: 'balanced',
+  sceneStrategy: 'auto',
   targetAverageSeconds: 6,
   guidance: [
     '对话戏优先保持 Master，让观众听清信息和关系变化。',
@@ -71,6 +77,25 @@ const DIALOGUE: V2CoveragePreset = {
     '听者的小动作尽量留在当前镜；只有形成独立信息时才单独成镜。',
     '动作跟随当前说话主体，不因背景人物经过而打断对话。',
     '长对话按语义节拍和真实音频容量拆，不按固定句数/字数拆。',
+  ],
+  builtin: true,
+}
+
+const LONG_TAKE: V2CoveragePreset = {
+  key: 'long-take',
+  name: '长镜头优先',
+  description: '同一场景先建立空间与轴线，用连续机位和人物走位完成动作/对白；只有空间、信息或关系必须变化时才切镜。',
+  dialogueCoverage: 'continuous',
+  reactionCoverage: 'minimal',
+  actionSubject: 'follow',
+  closeUpBias: 'balanced',
+  sceneStrategy: 'long_take',
+  targetAverageSeconds: 10,
+  guidance: [
+    '先分析整段场景：人物初始位置、门窗地标、轴线、同时动作、移动路径。',
+    '能在同一机位和连续走位内完成的内容不切镜；切换信息、关系或空间时才切。',
+    '长镜头超过单次生成上限时拆成连续生成段，不改变机位和轴线，段间按动作接缝拼接。',
+    '不按台词句数或动作主体逐个切镜；先保证连续空间和表演，再考虑插入镜头。',
   ],
   builtin: true,
 }
@@ -83,6 +108,7 @@ const REACTION: V2CoveragePreset = {
   reactionCoverage: 'always',
   actionSubject: 'cut',
   closeUpBias: 'high',
+  sceneStrategy: 'coverage',
   targetAverageSeconds: 4.5,
   guidance: [
     '对话仍以信息为主，但每个听者反应都要判断是否带来新的关系信息。',
@@ -94,7 +120,7 @@ const REACTION: V2CoveragePreset = {
   builtin: true,
 }
 
-export const V2_COVERAGE_PRESETS: V2CoveragePreset[] = [BALANCED, FAST, DIALOGUE, REACTION]
+export const V2_COVERAGE_PRESETS: V2CoveragePreset[] = [BALANCED, LONG_TAKE, FAST, DIALOGUE, REACTION]
 
 export const DEFAULT_V2_COVERAGE_PRESET = BALANCED
 

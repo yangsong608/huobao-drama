@@ -46,7 +46,7 @@ export const DEFAULT_PIPELINE_RULES: Record<PipelineRuleKey, string> = {
 
 固定字段：
 - description：只写一个连续镜头的可见画面、动作、表情、站位、视线、道具；不要写【镜头1】【镜头2】等任何编号，禁止子镜头切镜
-- duration：每个分镜 2-15 秒（按内容决定，不补时长）
+- duration：每个分镜 6-15 秒（按内容决定，不补时长）
 - transition：cut / fade / dissolve / wipe
 - continuity：承接上一镜的尾动作、视线、站位、环境声；第一镜写「开场」
 - video_prompt：固定四区，顺序为信息头 → 画面调度 → 时间帧 → 负面约束；画面调度必须写屏幕左右、过肩、地标、动作起点/终点；有角色的分镜动作端点必须写，空镜写「无」。声音不逐镜写完整风格，由校验后的第四步按场景/剧情声音单元写入短增量

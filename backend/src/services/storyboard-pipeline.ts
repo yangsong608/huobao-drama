@@ -13,6 +13,14 @@ import { now } from '../utils/response.js'
 import { buildAgentRequestContext, getContentLanguageFromRC, type AgentRequestContextValues } from '../agents/context.js'
 import { getEpisodeCoverage, getMaxSegmentSeconds, type EpisodeCoverage } from './breakdown-methods.js'
 import { splitScriptIntoChunks } from './storyboard-split-jobs.js'
+import { buildEpisodeSegmentShotMap } from './storyboard-segment-map.js'
+import {
+  cleanupStagingStoryboards,
+  finalizeScopedSegmentSplit,
+  rollbackScopedSegmentSplit,
+  type SegmentStageScope,
+} from './storyboard-segment-split.js'
+import { normalizeSegmentKey } from './script-segments.js'
 import { buildSceneBindingBlock, getCanonicalSceneGroups } from './scene-canonical.js'
 import { buildSceneContractBlock, getSceneContractMap } from './scene-contract.js'
 import { deriveProjectNegativeConstraints, formatProjectNegativeAnalysis } from './project-negative-constraints.js'
@@ -67,6 +75,23 @@ export interface PipelineChunkRecord {
   finishedAt?: string
 }
 
+export interface PipelineSegmentScope extends SegmentStageScope {
+  previousStoryboard?: {
+    id: number
+    storyboardNumber: number
+    sceneId: number | null
+    location: string | null
+    time: string | null
+    screenLeft: string | null
+    screenRight: string | null
+    axisSide: string | null
+    landmarkSide: string | null
+    videoPrompt: string | null
+    transition: string | null
+    characterIds: number[]
+  } | null
+}
+
 export interface PipelineState {
   chunks: PipelineChunkRecord[]
   skeletonsInitialized?: boolean
@@ -74,6 +99,10 @@ export interface PipelineState {
   soundPlanId?: number
   /** 任务创建时锁定规划器；续跑时不受全局开关变化影响。 */
   plannerMode?: 'v1' | 'v2'
+  /** 单段拆分：只处理目标场次，分镜先以 staging 状态保存在高编号区，成功后合并。 */
+  scope?: PipelineSegmentScope
+  /** staging 已被回滚的异常任务不允许继续 */
+  scopeRolledBack?: boolean
 }
 
 export type PipelineJobRow = typeof schema.storyboardPipelineJobs.$inferSelect
@@ -116,6 +145,9 @@ export interface PipelineJobView {
   pause_requested: boolean
   chunks: Array<{ index: number; label: string; status: string; shots: number; error: string | null }>
   shots: PipelineShotView[]
+  /** 单段拆分的目标场次；null 表示整集拆分 */
+  segment_key: string | null
+  scope_rolled_back: boolean
   /** 兼容视频制作页的分块进度展示 */
   completed_chunks: number
   total_chunks: number
@@ -135,6 +167,8 @@ export interface CreatePipelineInput {
   budgetChars?: number
   chainKey?: string
   parameters?: Record<string, unknown>
+  /** 只拆分指定 S 段；其他段分镜保持不动 */
+  segmentKey?: string
 }
 
 export interface SkeletonRunnerInput {
@@ -229,7 +263,7 @@ function stepVersion(stepKey: string): string {
   return stepDefinition(stepKey)?.version || '1'
 }
 
-function skeletonSpeechSegments(skeleton: SkeletonRow): Array<{ speaker?: string; text: string }> {
+function skeletonSpeechSegments(skeleton: SkeletonRow): Array<{ speaker?: string; text: string; os?: boolean; osCue?: string }> {
   try {
     const parsed = JSON.parse(skeleton.speechSegmentsJson || '[]')
     if (Array.isArray(parsed) && parsed.length) {
@@ -238,7 +272,11 @@ function skeletonSpeechSegments(skeleton: SkeletonRow): Array<{ speaker?: string
   } catch {
     // 旧骨架没有计划台词字段，从原文摘录补算
   }
-  return extractPlanSpeechSegments(skeleton.sourceExcerpt).map(item => ({ speaker: item.speaker, text: item.text }))
+  return extractPlanSpeechSegments(skeleton.sourceExcerpt).map(item => ({
+    speaker: item.speaker,
+    text: item.text,
+    ...(item.os ? { os: true, osCue: item.osCue || '' } : {}),
+  }))
 }
 
 function skeletonHasSpeechRequirement(skeleton: SkeletonRow): boolean {
@@ -310,6 +348,10 @@ function parseState(row: PipelineJobRow): PipelineState {
       storyboardsCleared: parsed.storyboardsCleared === true,
       soundPlanId: typeof parsed.soundPlanId === 'number' ? parsed.soundPlanId : undefined,
       plannerMode: parsed.plannerMode === 'v2' ? 'v2' : parsed.plannerMode === 'v1' ? 'v1' : undefined,
+      scope: parsed.scope && typeof parsed.scope === 'object' && typeof parsed.scope.segmentKey === 'string'
+        ? parsed.scope as PipelineSegmentScope
+        : undefined,
+      scopeRolledBack: parsed.scopeRolledBack === true,
     }
   } catch {
     return { chunks: [] }
@@ -406,6 +448,8 @@ function toView(row: PipelineJobRow): PipelineJobView {
     sound_status: row.soundStatus || 'none',
     skipped_shots: skeletons.filter(item => item.status === 'skipped').length,
     skipped_shot_numbers: skeletons.filter(item => item.status === 'skipped').map(item => item.storyboardNumber),
+    segment_key: state.scope?.segmentKey || null,
+    scope_rolled_back: state.scopeRolledBack === true,
     error: row.errorMsg || null,
     pause_requested: Boolean(row.pauseRequested),
     chunks: state.chunks.map(chunk => ({
@@ -440,7 +484,7 @@ function toView(row: PipelineJobRow): PipelineJobView {
     completed_chunks: state.chunks.filter(chunk => chunk.status === 'done').length,
     total_chunks: state.chunks.length,
     shot_count: skeletons.length,
-    coverage: (() => {
+    coverage: state.scope ? null : (() => {
       const parameters = parseJsonObject(row.parametersJson)
       const method = typeof parameters.splitPresetKey === 'string' && parameters.splitPresetKey !== 'inherit'
         ? parameters.splitPresetKey
@@ -730,6 +774,25 @@ function previousShotPayload(row: typeof schema.storyboards.$inferSelect) {
   }
 }
 
+/** 单段拆分的 staging 镜头号在远离旧分镜的高位；衔接上下文只取本条新链或目标段之前的旧镜。 */
+function repairPreviousStoryboards(
+  row: PipelineJobRow,
+  state: PipelineState,
+  skeleton: SkeletonRow,
+): Array<typeof schema.storyboards.$inferSelect> {
+  const before = liveStoryboards(row.episodeId)
+    .filter(item => item.storyboardNumber < skeleton.storyboardNumber)
+  if (!state.scope) return before.slice(-2)
+  const staging = before.filter(item => String(item.status || '') === 'staging')
+  if (staging.length) return staging.slice(-2)
+  const previous = state.scope.previousStoryboard
+  if (!previous) return []
+  const previousRow = db.select().from(schema.storyboards)
+    .where(eq(schema.storyboards.id, previous.id))
+    .get()
+  return previousRow && !previousRow.deletedAt ? [previousRow] : []
+}
+
 function buildSkeletonMessage(input: SkeletonRunnerInput, sceneBindingBlock: string, sceneContractBlock: string) {
   const chunkChars = nonWsLength(input.chunk.script)
   const previousBlock = input.previousDrafts.length
@@ -870,6 +933,10 @@ async function buildRepairMessage(input: RepairRunnerInput) {
     '11. 服务端拒绝时按错误清单修同一镜后重试，最多 2 次；不要跳过。',
     `12. 负面约束按项目分析生成：只出现画内人物；不换脸/换装/加人；不生成字幕；${projectNegative.rule}。`,
     `13. ${formatProjectNegativeAnalysis(projectNegative)}。`,
+    ...(Array.isArray(skeleton.speech_segments) && skeleton.speech_segments.length ? [
+      '14. 保存前逐句核对：以下台词必须原样出现在 description 和 video_prompt，缺任意一句都会被拒绝并重试：',
+      speechBlock,
+    ] : []),
   ].join('\n')
 }
 
@@ -972,8 +1039,8 @@ export async function createStoryboardPipelineJob(
     .get()
   if (!episode || episode.deletedAt) throw new Error('剧集不存在')
   if (episode.dramaId !== dramaId) throw new Error('剧集不属于当前项目')
-  const script = String(episode.scriptContent || episode.content || '').trim()
-  if (!script) throw new Error('该集还没有剧本，无法拆分分镜')
+  const fullScript = String(episode.scriptContent || episode.content || '').trim()
+  if (!fullScript) throw new Error('该集还没有剧本，无法拆分分镜')
   if (optimizingEpisodes.has(episodeId)) throw new Error('该集正在优化单镜，请稍后再拆分')
 
   const active = db.select().from(schema.storyboardPipelineJobs)
@@ -985,6 +1052,61 @@ export async function createStoryboardPipelineJob(
     .limit(1)
     .get()
   if (active) return { job: toView(active), alreadyRunning: true }
+
+  // 新任务启动前清掉上一次未完成单段拆分遗留的 staging 分镜；旧场次分镜未被移动。
+  cleanupStagingStoryboards(episodeId)
+
+  let scope: PipelineSegmentScope | undefined
+  let script = fullScript
+  if (input.segmentKey) {
+    const segmentKey = normalizeSegmentKey(input.segmentKey)
+    const map = buildEpisodeSegmentShotMap(episodeId, fullScript)
+    const targetIndex = map.segments.findIndex(segment => segment.key === segmentKey)
+    if (targetIndex < 0) throw new Error(`剧本中不存在 ${segmentKey} 段`)
+    const orderByKey = new Map(map.segments.map((segment, index) => [segment.key, index]))
+    const oldShots = (map.byKey.get(segmentKey) || []).sort((a, b) => a.storyboard_number - b.storyboard_number)
+    const preceding = map.shots
+      .filter(shot => shot.segment_key && (orderByKey.get(shot.segment_key) ?? targetIndex) < targetIndex)
+      .sort((a, b) => a.storyboard_number - b.storyboard_number)
+    const previousShot = preceding[preceding.length - 1] || null
+    const liveRows = db.select().from(schema.storyboards)
+      .where(and(eq(schema.storyboards.episodeId, episodeId), isNull(schema.storyboards.deletedAt)))
+      .all()
+      .filter(row => String(row.status || '') !== 'staging')
+    const maxNumber = liveRows.reduce((max, row) => Math.max(max, Number(row.storyboardNumber) || 0), 0)
+    let previousStoryboard: PipelineSegmentScope['previousStoryboard'] = null
+    if (previousShot?.storyboard_id) {
+      const row = liveRows.find(item => item.id === previousShot.storyboard_id)
+      if (row) {
+        previousStoryboard = {
+          id: row.id,
+          storyboardNumber: row.storyboardNumber,
+          sceneId: row.sceneId,
+          location: row.location,
+          time: row.time,
+          screenLeft: row.screenLeft,
+          screenRight: row.screenRight,
+          axisSide: row.axisSide,
+          landmarkSide: null,
+          videoPrompt: row.videoPrompt,
+          transition: row.transition,
+          characterIds: db.select().from(schema.storyboardCharacters)
+            .where(eq(schema.storyboardCharacters.storyboardId, row.id))
+            .all()
+            .map(link => link.characterId),
+        }
+      }
+    }
+    scope = {
+      segmentKey,
+      shotNumberBase: maxNumber + 1000,
+      oldStoryboardIds: oldShots.map(shot => Number(shot.storyboard_id)).filter(Boolean),
+      oldStoryboardNumbers: oldShots.map(shot => shot.storyboard_number),
+      previousStoryboardNumber: previousStoryboard?.storyboardNumber ?? null,
+      previousStoryboard,
+    }
+    script = map.segments[targetIndex].text
+  }
 
   const chainKey = String(input.chainKey || 'standard-four-stage')
   const chainResolution = resolveChainForRun(chainKey, dramaId, episodeId)
@@ -1036,10 +1158,12 @@ export async function createStoryboardPipelineJob(
     snapshotJson: snapshot ? JSON.stringify(snapshot) : null,
     currentStepKey: 'prepare',
     runStartedAt: ts,
-    message: String(input.message || '').trim() || '请按四段式管线拆分本集分镜',
+    message: scope
+      ? `单段拆分 ${scope.segmentKey}：${String(input.message || '').trim() || '请拆分目标场次'}`
+      : String(input.message || '').trim() || '请按四段式管线拆分本集分镜',
     model: input.model || null,
     configId: input.configId || null,
-    stateJson: JSON.stringify({ chunks }),
+    stateJson: JSON.stringify({ chunks, ...(scope ? { scope } : {}) }),
     totalShots: 0,
     soundStatus: 'none',
     createdAt: ts,
@@ -1050,13 +1174,13 @@ export async function createStoryboardPipelineJob(
     jobId: row.id,
     stepKey: 'prepare',
     stepVersion: stepVersion('prepare'),
-    scope: 'episode',
-    itemKey: 'episode',
-    input: { episodeId, dramaId, chunks: chunks.length, chain: chainResolution.chain.key },
+    scope: scope ? 'chunk' : 'episode',
+    itemKey: scope ? `chunk-0` : 'episode',
+    input: { episodeId, dramaId, chunks: chunks.length, chain: chainResolution.chain.key, segmentKey: scope?.segmentKey },
   })
   finishStepRun(prepareRun, {
     status: 'passed',
-    output: { chunks: chunks.length, scriptChars: nonWsLength(script) },
+    output: { chunks: chunks.length, scriptChars: nonWsLength(script), segmentKey: scope?.segmentKey },
   })
   setCurrentStep(row.id, 'skeleton-split')
 
@@ -1142,6 +1266,101 @@ export function setStoryboardPipelineMaxSilentRun(jobId: number, value: number):
   return toView(getJobRow(jobId)!)
 }
 
+export async function revalidateSkippedStoryboardPipelineShots(jobId: number) {
+  const row = getJobRow(jobId)
+  if (!row) throw new Error('分镜管线任务不存在')
+  if (['pending', 'running'].includes(String(row.status || '')) || runningJobs.has(jobId)) {
+    throw new Error('流水线正在运行，不能重新校验跳过镜头')
+  }
+  const skeletons = skeletonShots(jobId)
+  const live = liveStoryboards(row.episodeId)
+  const byNumber = new Map(live.map(item => [item.storyboardNumber, item]))
+  const params = runParameters(row)
+  const splitPresetKey = params.splitPresetKey && params.splitPresetKey !== 'inherit'
+    ? params.splitPresetKey
+    : (db.select({ method: schema.episodes.breakdownMethod }).from(schema.episodes)
+        .where(eq(schema.episodes.id, row.episodeId)).get()?.method || null)
+  const schemeMaxSeconds = getMaxSegmentSeconds(splitPresetKey)
+  const styleText = await projectStyleText(row.dramaId)
+  const characters = db.select({ id: schema.characters.id, name: schema.characters.name })
+    .from(schema.characters)
+    .where(and(eq(schema.characters.dramaId, row.dramaId), isNull(schema.characters.deletedAt)))
+    .all()
+  const openingShotNumber = skeletons[0]?.storyboardNumber
+  const revalidateRunId = startStepRun(runStepInput(row, 'shot-validate', 'episode', 'revalidate-skipped', {
+    skipped: skeletons.filter(item => item.status === 'skipped').length,
+  }))
+  let recovered = 0
+  let remaining = 0
+  let seenCharacterIds: number[] = []
+  for (const skeleton of skeletons) {
+    const intentPlan = ensureSkeletonIntentPlan(
+      skeleton,
+      styleText,
+      seenCharacterIds,
+      skeleton.storyboardNumber === openingShotNumber,
+      params.narrationForm,
+    )
+    seenCharacterIds.push(...skeletonCharacterIds(skeleton))
+    if (skeleton.status !== 'skipped') continue
+    const storyboard = byNumber.get(skeleton.storyboardNumber)
+    if (!storyboard) {
+      remaining += 1
+      continue
+    }
+    const previous = live.filter(item => item.storyboardNumber < skeleton.storyboardNumber).slice(-1)[0]
+    const validation = validateRepairedShot({
+      sourceExcerpt: skeleton.sourceExcerpt,
+      planSpeechSegments: skeletonSpeechSegments(skeleton),
+      intentPlan,
+      maxAllowedSeconds: schemeMaxSeconds,
+      expectedActionStart: skeleton.actionStart,
+      expectedActionEnd: skeleton.actionEnd,
+      expectedShotType: skeleton.shotType,
+      description: storyboard.description,
+      videoPrompt: storyboard.videoPrompt,
+      characterIds: storyboardCharacterIds(storyboard.id),
+      characters,
+      duration: storyboard.duration,
+      sceneId: storyboard.sceneId,
+      shotLabel: `第 ${skeleton.storyboardNumber} 镜`,
+      previous: previous ? {
+        storyboardNumber: previous.storyboardNumber,
+        sceneId: previous.sceneId,
+        videoPrompt: previous.videoPrompt,
+        transition: previous.transition,
+        characterIds: storyboardCharacterIds(previous.id),
+      } : null,
+      transition: storyboard.transition,
+    })
+    if (!validation.errors.length) {
+      db.update(schema.storyboardSkeletons).set({
+        status: 'validated',
+        issuesJson: validation.warnings.length ? JSON.stringify(validation.warnings) : null,
+        updatedAt: now(),
+      }).where(eq(schema.storyboardSkeletons.id, skeleton.id)).run()
+      recovered += 1
+    } else {
+      db.update(schema.storyboardSkeletons).set({
+        issuesJson: JSON.stringify(validation.errors),
+        updatedAt: now(),
+      }).where(eq(schema.storyboardSkeletons.id, skeleton.id)).run()
+      remaining += 1
+    }
+  }
+  syncJobShotCounts(jobId)
+  finishStepRun(revalidateRunId, {
+    status: 'passed',
+    output: { recovered, remaining },
+  })
+  logTaskSuccess('StoryboardPipeline', 'revalidate-skipped', { jobId, recovered, remaining })
+  return {
+    job: toView(getJobRow(jobId)!),
+    recovered,
+    remaining,
+  }
+}
+
 export async function resumeStoryboardPipelineJob(
   jobId: number,
   options: { autorun?: boolean; runners?: PipelineRunners } = {},
@@ -1152,6 +1371,9 @@ export async function resumeStoryboardPipelineJob(
   if (row.status === 'done') return toView(row)
   if (runningJobs.has(jobId)) return toView(row)
   const state = parseState(row)
+  if (state.scope && state.scopeRolledBack) {
+    throw new Error('单段拆分失败后已回滚，请重新拆分本段')
+  }
   await interruptStoryboardAuditForEpisode(row.episodeId, '重新拆分，检验作废')
   // 失败/中断的预拆块重新开始，并清掉该块半截骨架
   for (const chunk of state.chunks) {
@@ -1610,8 +1832,8 @@ export async function skipStoryboardPipelineShot(
   return toView(getJobRow(jobId)!)
 }
 
-function chunkStartShot(chunks: PipelineChunkRecord[], chunk: PipelineChunkRecord) {
-  return 1 + chunks
+function chunkStartShot(chunks: PipelineChunkRecord[], chunk: PipelineChunkRecord, base = 1) {
+  return base + chunks
     .filter(item => item.index < chunk.index && item.status === 'done')
     .reduce((sum, item) => sum + (item.shots || 0), 0)
 }
@@ -1665,7 +1887,7 @@ async function runSkeletonStage(
     chunk.error = undefined
     chunk.shots = 0
     persistState(row.id, state, { status: 'running', errorMsg: null })
-    const shotStart = chunkStartShot(state.chunks, chunk)
+    const shotStart = chunkStartShot(state.chunks, chunk, state.scope?.shotNumberBase || 1)
     const allHistory = skeletonShots(row.id).filter(item => item.storyboardNumber < shotStart)
     const previousDrafts = allHistory.slice(-2).map(skeletonPayload)
     const previousSkeleton = allHistory[allHistory.length - 1]
@@ -1688,6 +1910,15 @@ async function runSkeletonStage(
       screenRight: previousSkeleton.screenRight,
       axisSide: previousSkeleton.axisSide,
       landmarkSide: previousSkeleton.landmarkSide,
+    } : state.scope?.previousStoryboard ? {
+      shotNumber: state.scope.previousStoryboard.storyboardNumber,
+      sceneId: state.scope.previousStoryboard.sceneId,
+      location: state.scope.previousStoryboard.location,
+      time: state.scope.previousStoryboard.time,
+      screenLeft: state.scope.previousStoryboard.screenLeft,
+      screenRight: state.scope.previousStoryboard.screenRight,
+      axisSide: state.scope.previousStoryboard.axisSide,
+      landmarkSide: state.scope.previousStoryboard.landmarkSide,
     } : null
     const planned = planProductionStoryboardShots({
       script: chunk.script,
@@ -1960,8 +2191,9 @@ async function runSkeletonStage(
     coverage,
     coverageGateEnabled: params.coverageGateEnabled,
     coverageFloorRatio: params.coverageFloorRatio,
+    segmentKey: state.scope?.segmentKey,
   }))
-  if (params.coverageGateEnabled && coverage && coverage.floor > 0 && !coverage.ok) {
+  if (!state.scope && params.coverageGateEnabled && coverage && coverage.floor > 0 && !coverage.ok) {
     const issue = `整集只有 ${coverage.actual} 个分镜，低于方案下限 ${coverage.floor} 个（单段最长 ${coverage.maxSegmentSeconds} 秒，覆盖比例 ${params.coverageFloorRatio}）。`
     logTaskError('StoryboardPipeline', 'coverage-gate-failed', {
       jobId: row.id,
@@ -2091,7 +2323,7 @@ async function runRepairStage(
   const schemeMaxSeconds = getMaxSegmentSeconds(splitPresetKey)
   const styleText = await projectStyleText(row.dramaId)
   if (!state.storyboardsCleared) {
-    clearEpisodeStoryboards(row.episodeId)
+    if (!state.scope) clearEpisodeStoryboards(row.episodeId)
     state.storyboardsCleared = true
     persistState(row.id, state, { status: 'running', stage: 'repair' })
     emitChange({ method: 'POST', path: `/api/v1/episodes/${row.episodeId}`, source: 'pipeline' })
@@ -2152,9 +2384,7 @@ async function runRepairStage(
         .where(eq(schema.storyboards.id, skeleton.storyboardId))
         .get()
       if (existing && !existing.deletedAt) {
-        const previous = liveStoryboards(row.episodeId)
-          .filter(item => item.storyboardNumber < skeleton.storyboardNumber)
-          .slice(-1)[0]
+        const previous = repairPreviousStoryboards(row, state, skeleton).slice(-1)[0]
         const validation = validateRepairedShot({
           sourceExcerpt: skeleton.sourceExcerpt,
           planSpeechSegments: skeletonSpeechSegments(skeleton),
@@ -2209,10 +2439,7 @@ async function runRepairStage(
         .where(eq(schema.storyboardSkeletons.id, skeleton.id))
         .get()!
       const currentIntentPlan = intentPlanFromSkeleton(current) || skeletonIntentPlan
-      const previousShots = liveStoryboards(row.episodeId)
-        .filter(item => item.storyboardNumber < skeleton.storyboardNumber)
-        .slice(-2)
-        .map(previousShotPayload)
+      const previousShots = repairPreviousStoryboards(row, state, skeleton).map(previousShotPayload)
       const nextDrafts = skeletons
         .filter(item => item.storyboardNumber > skeleton.storyboardNumber && item.status === 'draft')
         .slice(0, 2)
@@ -2226,6 +2453,7 @@ async function runRepairStage(
         pipelineJobId: row.id,
         pipelineStage: 'repair',
         pipelineStepKey: 'shot-repair',
+        pipelineSegmentSplit: Boolean(state.scope),
         ...(knowledgeIds.length ? { pipelineKnowledgeIds: knowledgeIds } : {}),
         ...(splitPresetKey ? { pipelineBreakdownMethod: splitPresetKey } : {}),
         pipelineShotNumber: skeleton.storyboardNumber,
@@ -2305,9 +2533,7 @@ async function runRepairStage(
       if (!storyboard) {
         lastIssues = [...lastIssues, `第 ${skeleton.storyboardNumber} 镜没有保存成稿。`]
       } else {
-        const previous = liveStoryboards(row.episodeId)
-          .filter(item => item.storyboardNumber < skeleton.storyboardNumber)
-          .slice(-1)[0]
+        const previous = repairPreviousStoryboards(row, state, skeleton).slice(-1)[0]
         const validation = validateRepairedShot({
           sourceExcerpt: skeleton.sourceExcerpt,
           planSpeechSegments: skeletonSpeechSegments(skeleton),
@@ -2614,6 +2840,22 @@ async function runSoundStage(
   }
 }
 
+function rollbackScopedSplitIfFailed(jobId: number, state: PipelineState): void {
+  if (!state.scope) return
+  const latest = getJobRow(jobId)
+  if (!latest || latest.status !== 'failed') return
+  const removed = rollbackScopedSegmentSplit(latest.episodeId, jobId)
+  if (removed) {
+    state.scopeRolledBack = true
+    persistState(jobId, state, {})
+    logTaskWarn('StoryboardPipeline', 'segment-split-rolled-back', {
+      jobId,
+      segmentKey: state.scope.segmentKey,
+      removed,
+    })
+  }
+}
+
 export async function runStoryboardPipelineJob(
   jobId: number,
   runners: PipelineRunners = {},
@@ -2658,6 +2900,52 @@ export async function runStoryboardPipelineJob(
       setCurrentStep(jobId, 'shot-repair')
       const ok = await runRepairStage(row, state, resolved as any)
       if (!ok) return
+      if (state.scope) {
+        const finalizeRunId = startStepRun(runStepInput(row, 'finalize', 'episode', `segment-${state.scope.segmentKey}`, {
+          segmentKey: state.scope.segmentKey,
+        }))
+        let mergedCommitted = false
+        try {
+          const merged = finalizeScopedSegmentSplit(row.episodeId, jobId, state.scope)
+          mergedCommitted = true
+          finishStepRun(finalizeRunId, { status: 'passed', output: merged })
+          const updated = skeletonShots(jobId)
+          persistState(jobId, state, {
+            status: 'done',
+            stage: 'sound',
+            soundStatus: 'none',
+            soundUnits: 0,
+            totalShots: updated.length,
+            validatedShots: updated.filter(item => item.status === 'validated').length,
+            failedShots: 0,
+            currentShotNumber: null,
+            errorMsg: null,
+            finishedAt: now(),
+          })
+          setCurrentStep(jobId, null)
+          logTaskSuccess('StoryboardPipeline', 'segment-split-done', {
+            jobId,
+            episodeId: row.episodeId,
+            ...merged,
+          })
+          emitChange({ method: 'POST', path: `/api/v1/episodes/${row.episodeId}`, source: 'pipeline' })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          finishStepRun(finalizeRunId, { status: 'failed', issues: [message] })
+          // finalize 事务提交后再失败（如状态写入异常）不能删已合并的新分镜
+          if (!mergedCommitted) {
+            rollbackScopedSegmentSplit(row.episodeId, jobId)
+            state.scopeRolledBack = true
+          }
+          persistState(jobId, state, {
+            status: 'failed',
+            errorMsg: `单段拆分合并${mergedCommitted ? '后收尾' : ''}失败：${message}`,
+          })
+          logTaskError('StoryboardPipeline', 'segment-split-merge-failed', { jobId, error: message })
+          emitChange({ method: 'POST', path: `/api/v1/episodes/${row.episodeId}`, source: 'pipeline' })
+        }
+        return
+      }
       stage = 'sound'
       const next = getJobRow(jobId)
       if (!next) return
@@ -2689,6 +2977,7 @@ export async function runStoryboardPipelineJob(
         errorMsg: budgetExceeded ? message : `分镜管线异常终止：${message}`,
         updatedAt: now(),
       }).where(eq(schema.storyboardPipelineJobs.id, jobId)).run()
+      if (!budgetExceeded) rollbackScopedSplitIfFailed(jobId, parseState(latest))
     }
     failRunningStepRuns(jobId, message)
     logTaskError('StoryboardPipeline', 'job-crashed', { jobId, error: message })

@@ -17,7 +17,7 @@ import { ensureNegativeConsistency } from '../services/storyboard-negative.js'
 import { previewShotTimingRecalc, applyShotTimingRecalc } from '../services/storyboard-timing-recalc.js'
 
 const app = new Hono()
-const TRANSITIONS = new Set(['cut', 'fade', 'dissolve', 'wipe'])
+const TRANSITIONS = new Set(['cut', 'fade', 'dissolve', 'wipe', 'seamless'])
 const normalizeTransition = (value: unknown) => (TRANSITIONS.has(String(value)) ? String(value) : 'cut')
 
 async function syncStoryboardCharacters(storyboardId: number, characterIds: number[]) {

@@ -117,6 +117,16 @@ test('different speakers keep separate H3 dialogue tags', () => {
   assert.match(out, /贾婆子 says, <d>\[Chinese\] 第二句。<\/d>/)
 })
 
+test('A-B-A alternating dialogue keeps turn order instead of merging by speaker', () => {
+  const prompt = '0-6秒：@沈砚说：「第一句。」@陆小满说：「第二句。」@沈砚说：「第三句。」'
+  const out = compileH3Prompt(prompt, 'native')
+  assert.equal((out.match(/<d>/g) || []).length, 3)
+  assert.match(out, /沈砚 says, <d>\[Chinese\] 第一句。<\/d>/)
+  assert.match(out, /陆小满 says, <d>\[Chinese\] 第二句。<\/d>/)
+  assert.match(out, /沈砚 says, <d>\[Chinese\] 第三句。<\/d>/)
+  assert.doesNotMatch(out, /continues speaking/)
+})
+
 test('dialogue tags end at a sentence boundary before following visual description', () => {
   const prompt = [
     '0-3秒：@范公子怒目而视，@范公子说：「一心图强」满脸激愤。',

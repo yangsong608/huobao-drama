@@ -168,7 +168,8 @@ async function doMerge(mergeId: number, episodeId: number, dramaId: number, clip
   // concat 要求各路流参数一致，尺寸不同会拼出花屏/截断，这里先统一到多数派的画布。
   let preparedVideos = await normalizeCanvasIfNeeded(videos, canvasDir)
   // AI 过渡片段可能无音轨（Wan 2.2 kf2v / 部分 ComfyUI 工作流）；补静音轨后才能走 xfade。
-  const audioFillDir = clips.some(clip => clip.transitionId) && audioMode !== 'silent'
+  // 转场/长镜头接缝需要所有片段有音轨；缺音轨的片段先补静音，避免无缝接缝退化成硬切。
+  const audioFillDir = clips.some(clip => clip.transitionId || mergeTransitionStyle(clip.transition)) && audioMode !== 'silent'
     ? path.join(listDir, `audio-${uuid()}`)
     : null
   if (audioFillDir) {

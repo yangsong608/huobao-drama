@@ -4,7 +4,7 @@
  */
 import { createHash } from 'node:crypto'
 
-export type MergeTransition = 'cut' | 'fade' | 'dissolve' | 'wipe'
+export type MergeTransition = 'cut' | 'fade' | 'dissolve' | 'wipe' | 'seamless'
 
 export interface MergeClipPlan {
   durationMs: number
@@ -18,11 +18,15 @@ const TRANSITION_STYLES: Record<string, string> = {
   fade: 'fade',
   dissolve: 'dissolve',
   wipe: 'wipeleft',
+  // 长镜头生成段接缝：短交叉淡化隐藏模型段间差异，保持同一镜头观感；不是叙事转场。
+  seamless: 'fade',
 }
 
 /** 最短转场：低于该值时退化为硬切，避免 xfade 时长为 0 或吞掉整段画面 */
 export const MIN_TRANSITION_MS = 120
 export const MAX_TRANSITION_MS = 500
+/** 长镜头生成段接缝：短到接近硬切，只用于隐藏模型段间差异 */
+export const SEAMLESS_TRANSITION_MS = 160
 
 export function mergeTransitionStyle(value: unknown): string | null {
   return TRANSITION_STYLES[String(value ?? 'cut').toLowerCase()] || null
@@ -62,12 +66,13 @@ export function buildMergeTransitionGraph(clips: MergeClipPlan[], width: number,
     const outV = `v${i}x`
     const outA = `a${i}x`
     const style = mergeTransitionStyle(clips[i].transition)
+    const seamless = String(clips[i].transition || '').toLowerCase() === 'seamless'
     const explicitMs = Number(clips[i].transitionMs)
     const hasExplicit = Number.isFinite(explicitMs) && explicitMs > 0
     const rawDurationMs = Math.round(Math.min(durations[i - 1], durations[i]) * 0.2)
     const durationMs = hasExplicit
       ? Math.min(MAX_TRANSITION_MS, Math.max(MIN_TRANSITION_MS, Math.round(explicitMs)))
-      : style ? mergeTransitionDurationMs(durations[i - 1], durations[i]) : 0
+      : seamless ? SEAMLESS_TRANSITION_MS : style ? mergeTransitionDurationMs(durations[i - 1], durations[i]) : 0
     const explicitInvalid = hasExplicit
       && (Math.round(explicitMs) < MIN_TRANSITION_MS || Math.round(explicitMs) > Math.min(durations[i - 1], durations[i]) / 2)
     const useCut = !style || explicitInvalid || (!hasExplicit && rawDurationMs < MIN_TRANSITION_MS)

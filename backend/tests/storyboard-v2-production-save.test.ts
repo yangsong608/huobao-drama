@@ -39,7 +39,7 @@ const scene = db.insert(schema.scenes).values({ dramaId: drama.id, location: '�
 
 test('V2 投影的锁定镜头可通过现有骨架保存门禁', async () => {
   const script = String(episode.scriptContent)
-  const plan = buildStoryboardPlanV2({ script, shotStart: 1, maxDuration: 15, minDuration: 2, characters: [{ name: '唐奕' }, { name: '沈砚' }] })
+  const plan = buildStoryboardPlanV2({ script, shotStart: 1, maxDuration: 15, minDuration: 6, characters: [{ name: '唐奕' }, { name: '沈砚' }] })
   const shots = v2PlanToPlannedShots(plan, { script, shotStart: 1 })
   const rc = new RequestContext()
   rc.set('episodeId', episode.id)
@@ -72,7 +72,7 @@ test('V2 投影的锁定镜头可通过现有骨架保存门禁', async () => {
   assert.equal(result.error, undefined)
   const rows = db.select().from(schema.storyboardSkeletons).all()
   assert.equal(rows.length, shots.length)
-  assert.ok(rows.every(row => row.sourceExcerpt && row.duration >= 2))
+  assert.ok(rows.every(row => row.sourceExcerpt && row.duration >= 6))
 })
 
 test('长台词拆片投影后仍可逐条保存骨架', async () => {

@@ -294,8 +294,8 @@ export function createBreakdownMethod(input: BreakdownMethodInput): BreakdownMet
     prompt,
     skill,
     maxDurationSeconds: 15,
-    minDurationSeconds: 2,
-    policyJson: '{"speechAtomic":true,"boundary":"single_side","minDuration":2,"maxDuration":15}',
+    minDurationSeconds: 6,
+    policyJson: '{"speechAtomic":true,"boundary":"single_side","minDuration":6,"maxDuration":15}',
     archived: 0,
     builtin: 0,
     sortOrder: nextSortOrder(),
@@ -369,7 +369,7 @@ export function duplicateBreakdownMethod(key: string): BreakdownMethodRow {
     prompt: source.prompt,
     skill: source.skill,
     maxDurationSeconds: source.maxDurationSeconds || 15,
-    minDurationSeconds: source.minDurationSeconds || 2,
+    minDurationSeconds: source.minDurationSeconds || 6,
     policyJson: source.policyJson,
     archived: 0,
     builtin: 0,
@@ -385,7 +385,7 @@ const PLATFORM_VIDEO_PROMPT_RULES = [
   '以下规则优先于本方案和基础提示词中的任何相反描述；旧方案里的「段落/子镜头/2-4 个子镜头」一律按本硬约束改写。',
   '- 拆分单位：一个分镜 = 一个机位 + 一个主体 + 一个连续动作。需要换机位、换主体、换动作/情绪节点时，必须新开分镜；禁止在一个分镜里切镜。',
   '- description 直接写一个连续镜头，不要写【镜头1】【镜头2】等任何编号；一个分镜只有一个机位/主体/连续动作，禁止子镜头切镜。',
-  '- 每个分镜 2-15 秒（按内容决定，不补时长）；内部时间帧每段 1-6 秒，连续不重叠，最后一段结束时间等于 duration。',
+  '- 每个分镜 6-15 秒（按内容决定，不补时长）；内部时间帧每段 1-6 秒，连续不重叠，最后一段结束时间等于 duration。',
   '- video_prompt 固定四区，顺序不可变：第一行信息头；第二行「画面调度」；中间时间帧；最后「负面约束」。',
   '- 信息头固定为「出场人物：@角色A、@角色B｜场景：@场景名」（英文 Characters/Scene，日文 登場人物/シーン，韩文 등장인물/장면）；没有角色写「出场人物：无」，没有场景写「场景：未指定」；信息头独立一行，不加句号。',
   '- 画面调度固定写「画面调度：画面左：…；画面右：…；过…肩；背景地标：窗在左后、门在右后；轴线A；动作起点：…；动作终点：…」；没有过肩写「无过肩」，没有地标写「背景地标：无」，单人/空镜写「轴线无」，双人及以上必须写「轴线A」或「轴线B」；有角色的分镜必须写动作起点和动作终点。',
@@ -411,7 +411,7 @@ export function buildBreakdownMethodBlock(
     `## 当前分镜拆分方案：${method.name}`,
     '本集已指定分镜拆分方案。以下要求与基础提示词或基础 Skill 冲突时，以本方案为准；字段、ID、分批保存与 shot_number 递增等基础规范不可改动。',
     '### 新拆分单位（覆盖本方案内任何旧表述）',
-    '本方案中所有「分镜段落」「段内 2-4 个子镜头」「子镜头」的旧表述，一律按以下新规则改写：一个分镜 = 一个机位 + 一个主体 + 一个连续动作；需要换机位、换主体、换动作/情绪节点时新开分镜；一个分镜 2-15 秒（按内容决定，不补时长）；description 不写任何【镜头N】编号。方案里的钩子、覆盖、节奏建议保留，但不得再把多个机位合并进一个分镜。',
+    '本方案中所有「分镜段落」「段内 2-4 个子镜头」「子镜头」的旧表述，一律按以下新规则改写：一个分镜 = 一个机位 + 一个主体 + 一个连续动作；需要换机位、换主体、换动作/情绪节点时新开分镜；一个分镜 6-15 秒（按内容决定，不补时长）；description 不写任何【镜头N】编号。方案里的钩子、覆盖、节奏建议保留，但不得再把多个机位合并进一个分镜。',
   ]
   if (prompt) sections.push(`### 方案提示词\n${prompt}`)
   if (skill) sections.push(`### 方案 Skill\n${skill}`)

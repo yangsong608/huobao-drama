@@ -9,10 +9,11 @@ import {
   mergeTransitionStyle,
 } from '../src/services/merge-plan.js'
 
-test('转场类型只认 fade/dissolve/wipe，其余按硬切', () => {
+test('转场类型识别 fade/dissolve/wipe/seamless，其余按硬切', () => {
   assert.equal(mergeTransitionStyle('fade'), 'fade')
   assert.equal(mergeTransitionStyle('dissolve'), 'dissolve')
   assert.equal(mergeTransitionStyle('wipe'), 'wipeleft')
+  assert.equal(mergeTransitionStyle('seamless'), 'fade')
   assert.equal(mergeTransitionStyle('cut'), null)
   assert.equal(mergeTransitionStyle('unknown'), null)
 })
@@ -31,17 +32,20 @@ test('硬切用 concat，转场用 xfade 且 offset 扣掉重叠时长', () => {
     { durationMs: 10_000, transition: 'fade' },
     { durationMs: 10_000, transition: 'cut' },
     { durationMs: 10_000, transition: 'dissolve' },
+    { durationMs: 10_000, transition: 'seamless' },
   ], 1920, 1080)
 
   assert.match(graph, /\[v0\]\[v1\]xfade=transition=fade:duration=0\.500:offset=9\.500\[v1x\]/)
   assert.match(graph, /\[a0\]\[a1\]acrossfade=d=0\.500:c1=tri:c2=tri\[a1x\]/)
   assert.match(graph, /\[v1x\]\[v2\]concat=n=2:v=1:a=0\[v2x\]/)
   assert.match(graph, /\[v2x\]\[v3\]xfade=transition=dissolve:duration=0\.500:offset=29\.000\[v3x\]/)
-  assert.match(graph, /\[a3x\]loudnorm=I=-16\.5:TP=-3\.0:LRA=11\[aout\]/)
-  assert.match(graph, /\[v3x\]null\[vout\]/)
-  assert.equal(usedTransitions.length, 2)
-  // 10 + (10 - 0.5) + 10 + (10 - 0.5)
-  assert.equal(totalMs, 39_000)
+  assert.match(graph, /\[a3x\]\[a4\]acrossfade=d=0\.160:c1=tri:c2=tri\[a4x\]/)
+  assert.match(graph, /\[a4x\]loudnorm=I=-16\.5:TP=-3\.0:LRA=11\[aout\]/)
+  assert.match(graph, /\[v4x\]null\[vout\]/)
+  assert.equal(usedTransitions.length, 3)
+  // 10 + (10 - 0.5) + 10 + (10 - 0.5) + (10 - 0.5)
+  // seamless 使用固定的 160ms 接缝，不是 500ms 叙事转场
+  assert.equal(totalMs, 48_840)
 })
 
 test('相邻镜头过短时退化为硬切，避免 xfade 吞掉画面', () => {

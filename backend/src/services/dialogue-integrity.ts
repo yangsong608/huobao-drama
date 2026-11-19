@@ -24,12 +24,24 @@ export interface DialogueIntegrityReport {
 
 const NARRATION_PREFIX_RE = /(?:旁白|画外音|心声|内心独白|narration|voice[\s-]?over|inner\s+voice|ナレーション|心の声|내레이션|속마음)\s*(?:[（(][^）)]*[）)])?\s*[：:]?\s*$/i
 
+/** 招牌、字幕、板面文字、看到/听到等非口白引号：不参与台词校验。 */
+export const NON_SPEECH_PREFIX_RE = /(?:招牌|告示|字幕|标题|牌匾|匾额|书信|信上|榜文|写|印|刻|绣|标|题|显示|上书|挂着|贴着|听到|听见|看到|看见|读到|念到|提到|说到|讲到|谈到|说起|讲起|记起|想起|补上一行|又补一行|补一行)\s*(?:着|道|了|有|下|上|注)?\s*[：:]?\s*$/
+
+export function speechQuoteText(text: string): string {
+  const source = String(text || '')
+  return findQuotedSpans(source)
+    .filter((span) => {
+      const before = source.slice(Math.max(0, span.start - 24), span.start).replace(/\s+$/, '')
+      return !NON_SPEECH_PREFIX_RE.test(before)
+    })
+    .map(span => span.inner)
+    .join('')
+}
+
 const SPEECH_VERB_RE = /(?:说|道|问|喊|答|唱喝|唱喏|嘟囔|自语|吼|叫|嘀咕|念|叹|哼|嚷|骂|(?<![A-Za-z])(?:says?|said|asks?|asked|shouts?|shouted|whispers?|whispered|replies?|replied|answers?|answered|murmurs?|murmured|mutters?|muttered|yells?|yelled|calls?|called)|言う|言った|話す|話した|叫ぶ|叫んだ|問う|答える|つぶやく|呟く|말한다|말했다|외친다|외쳤다|묻는다|물었다|대답한다|대답했다|중얼거린다|중얼거렸다)\s*(?:[（(][^）)]*[）)])?\s*[：:]?\s*$/i
 
 const SPEAKER_COLON_RE = /@[^\s，。！？；：、,.!?;:]{1,24}\s*(?:[（(][^）)]*[）)])?\s*[：:]\s*$/
 
-/** 招牌、字幕、书面语等非口白引号：不参与台词完整性比对 */
-const NON_SPEECH_PREFIX_RE = /(?:写|印|刻|绣|标|题|显示|上书|挂着|贴着|听到|听见|看到|看见|读到|念到|提到|说到|讲到|谈到|说起|讲起|记起|想起)\s*(?:着|道|了|有)?\s*[：:]?\s*$/
 
 function stripStageDirections(text: string): string {
   return text
@@ -46,12 +58,18 @@ export interface ScriptDialogueSegment {
   speaker: string
   text: string
   raw: string
+  /** 角色内心OS：保留角色名、OS提示和台词；不是普通开口对白 */
+  os?: boolean
+  osCue?: string
 }
+
+/** 角色台词括注中的内心OS标记；嘴唇闭合用于约束画面不生成口型。 */
+export const OS_CUE_RE = /(?:内心\s*OS|内心独白|心声|嘴唇闭合)/i
 
 const SCRIPT_META_SPEAKER_RE = /^(?:出场人物|场景|画面调度|画面左|画面右|过肩|背景地标|轴线|动作|动作起点|动作终点|时间帧|负面约束|负面调度|镜头|时长|转场|连续性|声音|BGM|环境声|音效|字幕|标题|注|说明|来源|原文|摘录|source|location|time|duration|transition|continuity|action|sound|negative|characters|scene)$/i
 /** 叙述句冒号不是台词：「更不对的是姿态：…」这类假说话人必须排除 */
 const NARRATIVE_SPEAKER_RE = /[的了着这那他她它我你更也都就才又还却的是]/
-const SCRIPT_SPEAKER_RE = /^\s*(?:@)?([\u4e00-\u9fa5A-Za-z0-9·（）()\-]{1,16})\s*(?:[（(][^）)]*[）)])?\s*[：:]\s*(.+?)\s*$/
+const SCRIPT_SPEAKER_RE = /^\s*(?:@)?([\u4e00-\u9fa5A-Za-z0-9·\-]{1,16})\s*(?:[（(]([^）)]*)[）)])?\s*[：:]\s*(.+?)\s*$/
 
 /**
  * 剧本格式化台词：`角色：（情绪）台词`，没有引号也要算作原文台词。
@@ -68,10 +86,16 @@ export function extractScriptDialogueSegments(text: string): ScriptDialogueSegme
     if (!speaker || SCRIPT_META_SPEAKER_RE.test(speaker)) continue
     if (NARRATIVE_SPEAKER_RE.test(speaker)) continue
     if (/^\d+(?:-\d+)?秒?$/.test(speaker)) continue
-    const rawContent = match[2].trim()
+    const osCue = match[2]?.trim() || ''
+    const rawContent = match[3].trim()
     const content = normalizeSpokenText(rawContent.replace(/^[「『“"]|[」』”"]$/g, ''))
     if (!content || !/[\u4e00-\u9fa5A-Za-z0-9]/.test(content)) continue
-    result.push({ speaker, text: content, raw: rawContent })
+    result.push({
+      speaker,
+      text: content,
+      raw: rawContent,
+      ...(OS_CUE_RE.test(osCue) ? { os: true, osCue } : {}),
+    })
   }
   return result
 }

@@ -6,6 +6,8 @@ import { i18n } from './i18n'
 export interface AgentRunOptions {
   /** 成功响应里必须出现的工具调用；缺失说明模型只回复了文字、没有落库，按失败处理 */
   requireTool?: string
+  /** 附加到 chat 请求体（如单段重写的 segment_key） */
+  extraBody?: Record<string, any>
 }
 
 function normalizeToolName(name: unknown) {
@@ -42,6 +44,7 @@ export function useAgent() {
         episode_id: episodeId,
         model: model || undefined,
         config_id: configId || undefined,
+        ...(options.extraBody || {}),
       })
       if (!hasAgentToolCall(data, options.requireTool)) {
         toast.error(i18n.global.t('composables.agent.noSave'))

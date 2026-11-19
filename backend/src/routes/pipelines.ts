@@ -18,6 +18,7 @@ import {
   getStoryboardPipelineJob,
   getStoryboardPipelineTrace,
   pauseStoryboardPipelineJob,
+  revalidateSkippedStoryboardPipelineShots,
   resumeStoryboardPipelineJob,
   rerunStoryboardPipelineSound,
   setStoryboardPipelineAutoSkip,
@@ -129,6 +130,7 @@ app.post('/runs', async (c) => {
       parameters: body.parameters && typeof body.parameters === 'object' && !Array.isArray(body.parameters)
         ? body.parameters as Record<string, unknown>
         : undefined,
+      segmentKey: body.segment_key ? String(body.segment_key) : undefined,
     })
     return success(c, { job: result.job, already_running: result.alreadyRunning })
   } catch (error) {
@@ -198,6 +200,14 @@ app.post('/runs/:id/skip-shot', async (c) => {
         body.reason ? String(body.reason) : undefined,
       ),
     })
+  } catch (error) {
+    return badRequest(c, errorMessage(error))
+  }
+})
+
+app.post('/runs/:id/revalidate-skipped', async (c) => {
+  try {
+    return success(c, await revalidateSkippedStoryboardPipelineShots(Number(c.req.param('id'))))
   } catch (error) {
     return badRequest(c, errorMessage(error))
   }

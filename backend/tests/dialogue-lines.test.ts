@@ -80,6 +80,24 @@ describe('裸旁白（第 5 集真实写法）', () => {
     assert.equal(lines[0].speakerType, 'inner')
   })
 
+  it('角色内心OS归为 inner，并保留角色名和嘴唇闭合提示', () => {
+    const prompt = '0-6秒：@唐大郎 站在画面左，嘴唇闭着。唐大郎（内心OS，嘴唇闭合）：「查消防……用麻醉针？」'
+    const lines = parseVideoPrompt(prompt, { cast: CAST })
+    assert.equal(lines.length, 1)
+    assert.equal(lines[0].speakerType, 'inner')
+    assert.equal(lines[0].speakerName, '唐大郎')
+    assert.equal(lines[0].characterId, 11)
+    assert.equal(lines[0].text, '查消防…用麻醉针？')
+  })
+
+  it('无引号角色内心OS也归为 inner，不变成普通对白', () => {
+    const prompt = '0-6秒：@唐大郎 站在画面左，嘴唇闭着。唐大郎（内心OS，嘴唇闭合）：查消防……用麻醉针？'
+    const lines = parseVideoPrompt(prompt, { cast: CAST })
+    assert.equal(lines.length, 1)
+    assert.equal(lines[0].speakerType, 'inner')
+    assert.equal(lines[0].speakerName, '唐大郎')
+  })
+
   it('裸旁白超过 80 字标 needs_review', () => {
     const long = '旁白：' + '这是一段很长的旁白。'.repeat(12)
     const lines = parseVideoPrompt(`0-20秒：${long}`, { cast: CAST })

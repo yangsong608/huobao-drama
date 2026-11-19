@@ -12,6 +12,7 @@ const CUT_TO_BOUNDARY: Record<string, string | null> = {
   coverage_change: 'speech',
   action_change: 'action',
   duration_limit: 'speech',
+  long_take_continue: null,
 }
 
 function shotTypeOf(shot: V2Shot): PlannedStoryboardShot['shotType'] {
@@ -23,6 +24,7 @@ function shotTypeOf(shot: V2Shot): PlannedStoryboardShot['shotType'] {
 }
 
 function coverageRoleOf(shot: V2Shot): PlannedStoryboardShot['coverageRole'] {
+  if (shot.coverage === 'long_take') return 'master'
   return shot.coverage === 'master' || shot.coverage === 'reverse' || shot.coverage === 'reaction'
     ? shot.coverage
     : null
@@ -87,7 +89,7 @@ function endpointsOf(
     const who = speaker || '角色'
     return { start: `${who}开口`, end: `${who}说完` }
   }
-  if (start) return { start, end: `${start}完成` }
+  if (start) return { start, end: start }
   return { start: '动作开始', end: '动作结束' }
 }
 
@@ -105,6 +107,7 @@ function beatOf(beat: V2Beat, index: number): PlannedBeat {
     fragment: beat.fragment,
     semantics: beat.semantics,
     speechRequirement: '',
+    ...(beat.os ? { os: true, osCue: beat.osCue || '' } : {}),
   }
 }
 
@@ -121,13 +124,12 @@ export function v2PlanToPlannedShots(
       text: line.text,
       sourceQuote: line.sourceQuote,
       order: order + 1,
+      ...(line.os ? { os: true, osCue: line.osCue || '' } : {}),
     }))
     const actionTexts = shot.actions.map(action => action.text)
     const speaker = shot.lines[0]?.speaker || shot.actions[0]?.subject || null
-    const rawStart = actionTexts[0] || speech[0]?.text || null
-    const rawEnd = actionTexts.length > 1
-      ? actionTexts[actionTexts.length - 1]
-      : (speech[speech.length - 1]?.text || actionTexts[0] || null)
+    const rawStart = actionTexts[0] || null
+    const rawEnd = actionTexts.length ? actionTexts[actionTexts.length - 1] : null
     const endpoints = endpointsOf(rawStart, rawEnd, speaker, shot.lines.length > 0)
     const sceneLabel = shot.sceneLabel
     const firstText = speech[0]?.text || actionTexts[0] || sceneLabel
@@ -147,6 +149,10 @@ export function v2PlanToPlannedShots(
       coverageType: shot.coverage,
       speechSegments: speech,
       boundaryType: CUT_TO_BOUNDARY[shot.cutReason] ?? null,
+      renderMode: shot.renderMode || 'cut',
+      longTakeUnitId: shot.longTakeUnitId || null,
+      longTakeIndex: shot.longTakeIndex,
+      longTakeCount: shot.longTakeCount,
       boundaryWord: null,
       screenLeft: shot.screenLeft,
       screenRight: shot.screenRight,
@@ -168,10 +174,11 @@ export function v2PlanToPlannedShots(
       sceneLabel,
       titleHint: speaker ? `${speaker}：${firstText.slice(0, 14)}` : firstText.slice(0, 18),
       summaryHint: summary,
-      transition: 'cut',
+      transition: shot.renderMode === 'long_take_segment' && Number(shot.longTakeIndex) > 1 ? 'seamless' : 'cut',
       speaker,
       segmentKind: shot.lines.length ? 'dialogue' : (shot.coverage === 'reaction' ? 'reaction' : 'action'),
-      establishesScene: shot.coverage === 'establishing',
+      establishesScene: shot.coverage === 'establishing'
+        || (shot.coverage === 'long_take' && shot.longTakeIndex === 1),
       coverageRole: coverageRoleOf(shot),
       beats: beats.map(beatOf),
     }

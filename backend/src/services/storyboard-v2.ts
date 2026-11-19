@@ -13,13 +13,15 @@ import {
 import { estimateActionTiming } from './action-timing.js'
 import { speechTextChars } from './dialogue-timing.js'
 import { estimateLineSeconds, type VoiceTimingProfile } from './voice-timing-fit.js'
+import { isCombatOrCompetitionText } from './storyboard-content.js'
 import {
   DEFAULT_V2_COVERAGE_PRESET,
   type V2CloseUpBias,
   type V2CoveragePreset,
+  type V2SceneStrategyMode,
 } from './storyboard-v2-presets.js'
 
-export type V2Coverage = 'master' | 'over_shoulder' | 'reverse' | 'reaction' | 'insert' | 'establishing'
+export type V2Coverage = 'master' | 'over_shoulder' | 'reverse' | 'reaction' | 'insert' | 'establishing' | 'long_take'
 
 export type V2CutReason =
   | 'scene_open'
@@ -29,6 +31,7 @@ export type V2CutReason =
   | 'coverage_change'
   | 'action_change'
   | 'duration_limit'
+  | 'long_take_continue'
 
 export type V2RuleTier = 'structural_invariant' | 'reviewed_invariant' | 'craft_default' | 'taste_option'
 
@@ -49,6 +52,10 @@ export interface V2Beat {
   fragmentIndex: number
   fragmentTotal: number
   semantics: RawBeat['semantics']
+  groupSubjects?: string[]
+  simultaneous?: boolean
+  os?: boolean
+  osCue?: string
   order: number
 }
 
@@ -60,6 +67,8 @@ export interface V2Line {
   sourceStart: number
   sourceEnd: number
   estimatedSeconds: number
+  os?: boolean
+  osCue?: string
 }
 
 export interface V2Action {
@@ -78,7 +87,52 @@ export interface V2Camera {
   movement: 'static' | 'follow' | 'push_in'
 }
 
+export type V2SceneStrategy = 'long_take' | 'coverage'
+
+export interface V2SceneDirection {
+  sceneDirectionId: string
+  sceneId: number | null
+  sceneLabel: string
+  location: string | null
+  time: string | null
+  cast: string[]
+  strategy: V2SceneStrategy
+  strategyReason: string[]
+  camera: V2Camera
+  screenLeft: string | null
+  screenRight: string | null
+  axisSide: string | null
+  landmarkSide: string | null
+  actionGroups: Array<{
+    beatIds: string[]
+    subjects: string[]
+    simultaneous: boolean
+  }>
+  longTakeUnitId: string | null
+}
+
+export interface V2LongTakeUnit {
+  unitId: string
+  sceneDirectionId: string
+  sceneId: number | null
+  sceneLabel: string
+  location: string | null
+  time: string | null
+  camera: V2Camera
+  subject: string | null
+  beatIds: string[]
+  generationSliceIds: string[]
+  duration: number
+  startBlocking: string
+  endBlocking: string
+}
+
 export interface V2Shot {
+  sceneDirectionId?: string
+  longTakeUnitId?: string | null
+  renderMode?: 'cut' | 'long_take_segment'
+  longTakeIndex?: number
+  longTakeCount?: number
   shotId: string
   sceneId: number | null
   sceneLabel: string
@@ -98,7 +152,7 @@ export interface V2Shot {
   actions: V2Action[]
   speakers: string[]
   duration: number
-  durationSource: 'dialogue_audio_estimate' | 'narration_audio_estimate' | 'action_events' | 'mixed' | 'platform_minimum'
+  durationSource: 'dialogue_audio_estimate' | 'narration_audio_estimate' | 'action_events' | 'mixed' | 'platform_minimum' | 'long_take_window'
 }
 
 export interface V2Issue {
@@ -114,12 +168,15 @@ export interface V2PlanConfig {
   coveragePresetName: string
   rhythmTargetSeconds: number
   closeUpBias: V2CloseUpBias
+  sceneStrategyMode?: 'auto' | 'long_take' | 'coverage'
 }
 
 export interface V2Plan {
   version: 2
   sourceChars: number
   config: V2PlanConfig
+  scenes?: V2SceneDirection[]
+  longTakeUnits?: V2LongTakeUnit[]
   beats: V2Beat[]
   shots: V2Shot[]
   issues: V2Issue[]
@@ -133,6 +190,9 @@ export interface V2Plan {
     coverageCounts: Record<string, number>
     cutReasonCounts: Record<string, number>
     timingProfileSources: Record<string, string>
+    sceneStrategyCounts?: Record<string, number>
+    longTakeUnitCount?: number
+    longTakeSegmentCount?: number
     unclaimedBeats: string[]
   }
 }
@@ -180,6 +240,11 @@ function beatToV2(beat: RawBeat, scene: SceneBlock, order: number, part?: {
     fragmentIndex: part?.index ?? 0,
     fragmentTotal: part?.total ?? 1,
     semantics: beat.semantics,
+    ...((beat as RawBeat & { groupSubjects?: string[] }).groupSubjects?.length
+      ? { groupSubjects: (beat as RawBeat & { groupSubjects?: string[] }).groupSubjects }
+      : {}),
+    ...((beat as RawBeat & { simultaneous?: boolean }).simultaneous ? { simultaneous: true } : {}),
+    ...((beat as RawBeat & { os?: boolean }).os ? { os: true, osCue: (beat as RawBeat & { osCue?: string }).osCue || '' } : {}),
     order,
   }
 }
@@ -193,6 +258,7 @@ function lineOf(beat: V2Beat, profiles: Record<string, VoiceTimingProfile> | und
     sourceStart: beat.sourceStart,
     sourceEnd: beat.sourceEnd,
     estimatedSeconds: lineSeconds(beat.dialogueText || beat.text, profiles, beat.speaker),
+    ...(beat.os ? { os: true, osCue: beat.osCue || '' } : {}),
   }
 }
 
@@ -306,6 +372,12 @@ function cutForAppending(
 ): { reason: V2CutReason; detail: string } | null {
   const duration = projectedDuration(shot, beat, profiles, narrationForm)
   if (beat.kind === 'dialogue') {
+    // 内心OS是画外音，不能按普通换说话人切镜；只要时长允许就叠加在当前画面。
+    if (beat.os) {
+      return duration > maxDuration
+        ? { reason: 'duration_limit', detail: `当前镜加内心OS预计超过 ${maxDuration} 秒` }
+        : null
+    }
     if (!shot.lines.length) {
       const actionSubject = String(shot.subject || shot.actions[shot.actions.length - 1]?.subject || '').trim()
       const speaker = String(beat.speaker || '').trim()
@@ -530,51 +602,264 @@ function sceneKey(beat: V2Beat): string {
   return `${beat.sceneId ?? ''}|${beat.sceneLabel}|${beat.location ?? ''}|${beat.time ?? ''}`
 }
 
-/** 生成 V2 计划；当前先用 v1 只负责剧本节拍解析，覆盖与时长在 V2 内重新计算。 */
-export function buildStoryboardPlanV2(input: StoryboardPlannerInput, options: V2PlanOptions = {}): V2Plan {
-  const minDuration = Math.max(2, Math.min(15, options.minDuration ?? input.minDuration ?? 2))
-  const maxDuration = Math.max(minDuration, Math.min(20, options.maxDuration ?? input.maxDuration ?? 15))
-  const timingProfiles = options.timingProfiles
-  const preset = options.coveragePreset || DEFAULT_V2_COVERAGE_PRESET
-  const narrationForm: NarrationForm = input.narrationForm === 'narration' ? 'narration' : 'dialogue'
-  const beats = flattenBeats(input, maxDuration, timingProfiles, narrationForm)
+function sceneCast(beats: V2Beat[]): string[] {
+  const values: string[] = []
+  for (const beat of beats) {
+    if (beat.kind === 'dialogue') {
+      if (beat.speaker && beat.speaker !== '旁白') values.push(beat.speaker)
+      continue
+    }
+    const subjects = beat.groupSubjects?.length ? beat.groupSubjects : [beat.semantics.subject]
+    values.push(...subjects.map(value => String(value || '').trim()).filter(Boolean))
+  }
+  return [...new Set(values)]
+}
+
+function sceneActionSubjects(beats: V2Beat[]): string[] {
+  const values = beats
+    .filter(beat => beat.kind === 'action')
+    .map(beat => String(beat.semantics.subject || '').trim())
+    .filter(Boolean)
+  return [...new Set(values)]
+}
+
+function buildSceneDirections(
+  beats: V2Beat[],
+  input: StoryboardPlannerInput,
+  preset: V2CoveragePreset,
+): V2SceneDirection[] {
+  const groups = new Map<string, V2Beat[]>()
+  for (const beat of beats) {
+    const key = sceneKey(beat)
+    const list = groups.get(key) || []
+    list.push(beat)
+    groups.set(key, list)
+  }
+  const mode: V2SceneStrategyMode = preset.sceneStrategy || 'auto'
+  return [...groups.entries()].map(([key, sceneBeats], index) => {
+    const first = sceneBeats[0]
+    const cast = sceneCast(sceneBeats)
+    const actionSubjects = sceneActionSubjects(sceneBeats)
+    const simultaneous = sceneBeats.some(beat => Boolean(beat.simultaneous))
+    const text = sceneBeats.map(beat => beat.text).join(' ')
+    const contract = first.sceneId != null ? input.sceneContracts?.get(first.sceneId) : undefined
+    const strategy: V2SceneStrategy = mode === 'long_take'
+      ? 'long_take'
+      : mode === 'coverage'
+        ? 'coverage'
+        : ((simultaneous || (cast.length >= 4 && actionSubjects.length >= 3))
+          && !isCombatOrCompetitionText(text)
+          ? 'long_take'
+          : 'coverage')
+    const strategyReason = strategy === 'long_take'
+      ? [
+          mode === 'long_take' ? '预设选择长镜头优先' : (simultaneous ? '同一场景存在同时并行动作，适合连续机位建立空间' : '多人物连续动作适合长镜头调度'),
+          '先建立场景空间、轴线和人物走位，再由连续生成段覆盖，不按台词/动作主体逐句切镜',
+        ]
+      : [
+          mode === 'coverage' ? '预设要求覆盖切镜' : '当前内容没有形成可连续承载的多人动作窗口',
+          '按信息、关系或空间变化组织机位覆盖',
+        ]
+    const camera = strategy === 'long_take'
+      ? longTakeCamera(sceneBeats, cast)
+      : cameraForCoverage('master', preset)
+    return {
+      sceneDirectionId: `scene-${index + 1}-${first.sceneId ?? 'x'}`,
+      sceneId: first.sceneId,
+      sceneLabel: first.sceneLabel,
+      location: first.location,
+      time: first.time,
+      cast,
+      strategy,
+      strategyReason,
+      camera,
+      screenLeft: contract?.screenLeft || null,
+      screenRight: contract?.screenRight || null,
+      axisSide: contract?.axisSide || null,
+      landmarkSide: contract?.landmarkSide || null,
+      actionGroups: sceneBeats.map(beat => ({
+        beatIds: [beat.beatId],
+        subjects: beat.kind === 'dialogue' ? (beat.speaker ? [beat.speaker] : []) : (beat.groupSubjects?.length ? beat.groupSubjects : [beat.semantics.subject].filter(Boolean) as string[]),
+        simultaneous: Boolean(beat.simultaneous),
+      })),
+      longTakeUnitId: strategy === 'long_take' ? `lt-${index + 1}-${first.sceneId ?? 'x'}` : null,
+    }
+  })
+}
+
+function longTakeBeatSeconds(
+  beat: V2Beat,
+  profiles: Record<string, VoiceTimingProfile> | undefined,
+  narrationForm: NarrationForm,
+): number {
+  if (beat.kind === 'dialogue') return lineSeconds(beat.dialogueText || beat.text, profiles, beat.speaker)
+  return actionTimingFor(beat, narrationForm, profiles).seconds
+}
+
+function splitLongTakeSlices(
+  beats: V2Beat[],
+  maxDuration: number,
+  profiles: Record<string, VoiceTimingProfile> | undefined,
+  narrationForm: NarrationForm,
+): V2Beat[][] {
+  const slices: V2Beat[][] = []
+  let current: V2Beat[] = []
+  let seconds = 0
+  const flush = () => {
+    if (current.length) slices.push(current)
+    current = []
+    seconds = 0
+  }
+  for (const beat of beats) {
+    const value = Math.max(0.5, longTakeBeatSeconds(beat, profiles, narrationForm))
+    if (current.length && seconds + value > maxDuration) flush()
+    current.push(beat)
+    seconds += value
+    if (seconds >= maxDuration) flush()
+  }
+  flush()
+  if (slices.length > 1) {
+    // 避免最后一段只剩一两个短节拍：能并回上一段就并，保证连续镜头的尾部完整。
+    const last = slices[slices.length - 1]
+    const lastSeconds = last.reduce((sum, beat) => sum + Math.max(0.5, longTakeBeatSeconds(beat, profiles, narrationForm)), 0)
+    const previous = slices[slices.length - 2]
+    const previousSeconds = previous.reduce((sum, beat) => sum + Math.max(0.5, longTakeBeatSeconds(beat, profiles, narrationForm)), 0)
+    if (lastSeconds < 6 && previousSeconds + lastSeconds <= maxDuration) {
+      slices[slices.length - 2] = [...previous, ...last]
+      slices.pop()
+    }
+  }
+  return slices
+}
+
+function longTakeCamera(beats: V2Beat[], cast: string[]): V2Camera {
+  const simultaneous = beats.some(beat => Boolean(beat.simultaneous))
+  const moving = beats.some(beat => beat.kind === 'action' && (beat.semantics.target || beat.semantics.subject))
+  if (cast.length >= 3 || simultaneous) {
+    return { shotSize: 'wide', angle: 'eye_level', movement: moving ? 'follow' : 'static' }
+  }
+  if (cast.length === 2) return { shotSize: 'medium', angle: 'eye_level', movement: moving ? 'follow' : 'push_in' }
+  return { shotSize: 'medium_close', angle: 'eye_level', movement: 'static' }
+}
+
+function buildLongTakeShots(
+  sceneBeats: V2Beat[],
+  direction: V2SceneDirection,
+  sceneIndex: number,
+  minDuration: number,
+  maxDuration: number,
+  profiles: Record<string, VoiceTimingProfile> | undefined,
+  narrationForm: NarrationForm,
+): { shots: V2Shot[]; unit: V2LongTakeUnit } {
+  const slices = splitLongTakeSlices(sceneBeats, maxDuration, profiles, narrationForm)
+  const camera = longTakeCamera(sceneBeats, direction.cast)
+  const unitId = direction.longTakeUnitId || `lt-${sceneIndex + 1}`
+  const firstAction = sceneBeats.find(beat => beat.kind === 'action')
+  const lastAction = [...sceneBeats].reverse().find(beat => beat.kind === 'action')
+  const startBlocking = firstAction?.text || sceneBeats[0]?.text || ''
+  const endBlocking = lastAction?.text || sceneBeats[sceneBeats.length - 1]?.text || ''
+  const subject = sceneBeats.find(beat => beat.kind === 'dialogue' && beat.speaker)?.speaker
+    || sceneBeats.find(beat => beat.kind === 'action' && beat.semantics.subject)?.semantics.subject
+    || direction.cast[0]
+    || null
+  const shots: V2Shot[] = slices.map((slice, index) => {
+    const bytes = slice.reduce((sum, beat) => sum + Math.max(0.5, longTakeBeatSeconds(beat, profiles, narrationForm)), 0)
+    const duration = Math.min(maxDuration, Math.max(minDuration, Math.ceil(bytes)))
+    const shot: V2Shot = {
+      sceneDirectionId: direction.sceneDirectionId,
+      longTakeUnitId: unitId,
+      renderMode: 'long_take_segment',
+      longTakeIndex: index + 1,
+      longTakeCount: slices.length,
+      shotId: '',
+      sceneId: direction.sceneId,
+      sceneLabel: direction.sceneLabel,
+      location: direction.location,
+      time: direction.time,
+      beatIds: [],
+      coverage: 'long_take',
+      cutReason: index === 0 ? (sceneIndex === 0 ? 'scene_open' : 'scene_change') : 'long_take_continue',
+      cutDetail: index === 0
+        ? '场景建立长镜头；连续机位覆盖整段调度'
+        : `长镜头连续生成段 ${index + 1}/${slices.length}；不是切镜，保持同一机位与轴线`,
+      subject,
+      camera,
+      screenLeft: direction.screenLeft,
+      screenRight: direction.screenRight,
+      axisSide: direction.axisSide,
+      landmarkSide: direction.landmarkSide,
+      lines: [],
+      actions: [],
+      speakers: [],
+      duration,
+      durationSource: 'long_take_window',
+    }
+    for (const beat of slice) appendBeat(shot, beat, profiles, narrationForm)
+    return shot
+  })
+  return {
+    shots,
+    unit: {
+      unitId,
+      sceneDirectionId: direction.sceneDirectionId,
+      sceneId: direction.sceneId,
+      sceneLabel: direction.sceneLabel,
+      location: direction.location,
+      time: direction.time,
+      camera,
+      subject,
+      beatIds: sceneBeats.map(beat => beat.beatId),
+      generationSliceIds: [],
+      duration: shots.reduce((sum, shot) => sum + shot.duration, 0),
+      startBlocking,
+      endBlocking,
+    },
+  }
+}
+
+function buildCoverageShots(
+  sceneBeats: V2Beat[],
+  direction: V2SceneDirection,
+  sceneIndex: number,
+  minDuration: number,
+  maxDuration: number,
+  profiles: Record<string, VoiceTimingProfile> | undefined,
+  sceneContracts: StoryboardPlannerInput['sceneContracts'],
+  preset: V2CoveragePreset,
+  narrationForm: NarrationForm,
+): V2Shot[] {
   const shots: V2Shot[] = []
   let current: V2Shot | null = null
-  let currentSceneKey = ''
   let sceneHasMaster = false
-
-  for (const beat of beats) {
-    const nextSceneKey = sceneKey(beat)
-    const sceneChanged = Boolean(current && currentSceneKey !== nextSceneKey)
-    if (sceneChanged || !current) {
-      const proof = sceneChanged ? 'scene_change' : 'scene_open'
+  for (const beat of sceneBeats) {
+    if (!current) {
       current = makeShot(
         beat,
         true,
         false,
-        proof,
-        sceneChanged ? '场景变化，必须新开镜' : '本场建立镜',
+        sceneIndex === 0 ? 'scene_open' : 'scene_change',
+        sceneIndex === 0 ? '本场建立镜' : '场景变化，必须新开镜',
         minDuration,
-        timingProfiles,
-        input.sceneContracts,
+        profiles,
+        sceneContracts,
         preset,
         narrationForm,
       )
+      current.sceneDirectionId = direction.sceneDirectionId
+      current.renderMode = 'cut'
       if (current.lines.length && !sceneHasMaster) {
         current.coverage = 'master'
         current.camera = cameraForCoverage('master', preset)
         sceneHasMaster = true
       }
       shots.push(current)
-      currentSceneKey = nextSceneKey
-      sceneHasMaster = current.coverage === 'master'
+      sceneHasMaster = current.coverage === 'master' || sceneHasMaster
       continue
     }
-
     const explanatory = beat.kind === 'dialogue'
       && Boolean(lastLine(current) && QUESTION_END_RE.test(lastLine(current)!.text))
       && EXPLANATORY_ANSWER_RE.test(beat.dialogueText || beat.text)
-    const cut = cutForAppending(current, beat, maxDuration, timingProfiles, preset, narrationForm)
+    const cut = cutForAppending(current, beat, maxDuration, profiles, preset, narrationForm)
     if (cut || explanatory) {
       const reason = explanatory ? 'new_beat' : cut!.reason
       const detail = explanatory ? '问题之后的解释性回答开启新节拍' : cut!.detail
@@ -585,11 +870,13 @@ export function buildStoryboardPlanV2(input: StoryboardPlannerInput, options: V2
         reason,
         detail,
         minDuration,
-        timingProfiles,
-        input.sceneContracts,
+        profiles,
+        sceneContracts,
         preset,
         narrationForm,
       )
+      next.sceneDirectionId = direction.sceneDirectionId
+      next.renderMode = 'cut'
       if (next.lines.length && !sceneHasMaster && !explanatory) {
         next.coverage = 'master'
         next.camera = cameraForCoverage('master', preset)
@@ -600,7 +887,7 @@ export function buildStoryboardPlanV2(input: StoryboardPlannerInput, options: V2
       continue
     }
     const hadLines = current.lines.length > 0
-    appendBeat(current, beat, timingProfiles, narrationForm)
+    appendBeat(current, beat, profiles, narrationForm)
     if (!hadLines && current.lines.length > 0
       && (current.coverage === 'establishing' || current.coverage === 'reaction')) {
       current.coverage = 'master'
@@ -609,19 +896,66 @@ export function buildStoryboardPlanV2(input: StoryboardPlannerInput, options: V2
     }
     finalizeDuration(current, minDuration)
   }
+  return shots
+}
 
+/** 生成 V2 计划；当前先用 v1 只负责剧本节拍解析，覆盖与时长在 V2 内重新计算。 */
+export function buildStoryboardPlanV2(input: StoryboardPlannerInput, options: V2PlanOptions = {}): V2Plan {
+  const minDuration = Math.max(2, Math.min(15, options.minDuration ?? input.minDuration ?? 2))
+  const maxDuration = Math.max(minDuration, Math.min(20, options.maxDuration ?? input.maxDuration ?? 15))
+  const timingProfiles = options.timingProfiles
+  const preset = options.coveragePreset || DEFAULT_V2_COVERAGE_PRESET
+  const narrationForm: NarrationForm = input.narrationForm === 'narration' ? 'narration' : 'dialogue'
+  const beats = flattenBeats(input, maxDuration, timingProfiles, narrationForm)
+  const directions = buildSceneDirections(beats, input, preset)
+  const beatsByScene = new Map<string, V2Beat[]>()
+  for (const beat of beats) {
+    const key = sceneKey(beat)
+    const list = beatsByScene.get(key) || []
+    list.push(beat)
+    beatsByScene.set(key, list)
+  }
+  const shots: V2Shot[] = []
+  const longTakeUnits: V2LongTakeUnit[] = []
+  const sceneBeatGroups = [...beatsByScene.values()]
+  directions.forEach((direction, index) => {
+    const actualBeats = sceneBeatGroups[index] || []
+    if (direction.strategy === 'long_take') {
+      const built = buildLongTakeShots(actualBeats, direction, index, minDuration, maxDuration, timingProfiles, narrationForm)
+      shots.push(...built.shots)
+      longTakeUnits.push(built.unit)
+    } else {
+      shots.push(...buildCoverageShots(
+        actualBeats,
+        direction,
+        index,
+        minDuration,
+        maxDuration,
+        timingProfiles,
+        input.sceneContracts,
+        preset,
+        narrationForm,
+      ))
+    }
+  })
   shots.forEach((shot, index) => { shot.shotId = `S${String(index + 1).padStart(3, '0')}` })
+  for (const unit of longTakeUnits) {
+    unit.generationSliceIds = shots.filter(shot => shot.longTakeUnitId === unit.unitId).map(shot => shot.shotId)
+  }
   const config: V2PlanConfig = {
     coveragePresetKey: preset.key,
     coveragePresetName: preset.name,
     rhythmTargetSeconds: preset.targetAverageSeconds,
     closeUpBias: preset.closeUpBias,
+    sceneStrategyMode: preset.sceneStrategy || 'auto',
   }
   const issues = validateStoryboardPlanV2(
     {
       version: 2,
       sourceChars: input.script.length,
       config,
+      scenes: directions,
+      longTakeUnits,
       beats,
       shots,
       issues: [],
@@ -633,10 +967,12 @@ export function buildStoryboardPlanV2(input: StoryboardPlannerInput, options: V2
     version: 2,
     sourceChars: input.script.length,
     config,
+    scenes: directions,
+    longTakeUnits,
     beats,
     shots,
     issues,
-    diagnostics: summarizePlan(beats, shots, timingProfiles),
+    diagnostics: summarizePlan(beats, shots, timingProfiles, directions, longTakeUnits),
   }
 }
 
@@ -651,6 +987,9 @@ function emptyDiagnostics() {
     coverageCounts: {},
     cutReasonCounts: {},
     timingProfileSources: {},
+    sceneStrategyCounts: {},
+    longTakeUnitCount: 0,
+    longTakeSegmentCount: 0,
     unclaimedBeats: [],
   }
 }
@@ -659,6 +998,8 @@ function summarizePlan(
   beats: V2Beat[],
   shots: V2Shot[],
   profiles: Record<string, VoiceTimingProfile> | undefined,
+  directions: V2SceneDirection[] = [],
+  longTakeUnits: V2LongTakeUnit[] = [],
 ): V2Plan['diagnostics'] {
   const coverageCounts: Record<string, number> = {}
   const cutReasonCounts: Record<string, number> = {}
@@ -676,6 +1017,8 @@ function summarizePlan(
   }
   const claimed = new Set(shots.flatMap(shot => shot.beatIds))
   const unclaimedBeats = beats.filter(beat => !claimed.has(beat.beatId)).map(beat => beat.beatId)
+  const sceneStrategyCounts: Record<string, number> = {}
+  for (const direction of directions) sceneStrategyCounts[direction.strategy] = (sceneStrategyCounts[direction.strategy] || 0) + 1
   return {
     sceneCount: new Set(shots.map(shot => `${shot.sceneId ?? ''}|${shot.sceneLabel}|${shot.location ?? ''}|${shot.time ?? ''}`)).size,
     beatCount: beats.length,
@@ -686,6 +1029,9 @@ function summarizePlan(
     coverageCounts,
     cutReasonCounts,
     timingProfileSources,
+    sceneStrategyCounts,
+    longTakeUnitCount: longTakeUnits.length,
+    longTakeSegmentCount: shots.filter(shot => shot.renderMode === 'long_take_segment').length,
     unclaimedBeats,
   }
 }
@@ -698,6 +1044,8 @@ export function validateStoryboardPlanV2(plan: V2Plan, options: V2PlanOptions = 
   const claimed = new Map<string, string>()
   const beatsById = new Map(plan.beats.map(beat => [beat.beatId, beat]))
   const sceneSides = new Map<string, Pick<V2Shot, 'screenLeft' | 'screenRight' | 'axisSide' | 'landmarkSide'>>()
+  const sceneMaster = new Set<string>()
+  const longTakeCameras = new Map<string, string>()
   for (const shot of plan.shots) {
     if (shot.duration < minDuration || shot.duration > maxDuration) {
       issues.push({ ruleId: 'SHT-16', tier: 'structural_invariant', shotId: shot.shotId, message: '镜头时长超出平台可执行范围', evidence: `${shot.duration}s` })
@@ -708,8 +1056,34 @@ export function validateStoryboardPlanV2(plan: V2Plan, options: V2PlanOptions = 
     if (!shot.camera) {
       issues.push({ ruleId: 'COV-05', tier: 'structural_invariant', shotId: shot.shotId, message: '镜头缺少景别/机位', evidence: shot.coverage })
     }
+    const requiredSeconds = Math.max(
+      shot.lines.reduce((sum, line) => sum + line.estimatedSeconds, 0),
+      shot.actions.reduce((sum, action) => sum + action.estimatedSeconds, 0),
+    )
+    if (requiredSeconds > 0.01 && shot.duration + 0.01 < requiredSeconds) {
+      issues.push({ ruleId: 'SHT-28', tier: 'structural_invariant', shotId: shot.shotId, message: '镜头时长容纳不下台词/动作时间线', evidence: `${shot.duration}s < ${requiredSeconds.toFixed(2)}s` })
+    }
     const shotSceneKey = `${shot.sceneId ?? ''}|${shot.sceneLabel}|${shot.location ?? ''}|${shot.time ?? ''}`
     const sceneIdentity = shot.sceneId != null ? `scene:${shot.sceneId}` : shotSceneKey
+    if (shot.lines.length > 0 && (shot.coverage === 'reverse' || shot.coverage === 'over_shoulder') && !sceneMaster.has(sceneIdentity)) {
+      issues.push({ ruleId: 'COV-04', tier: 'structural_invariant', shotId: shot.shotId, message: '反打/过肩前缺少同场 Master 建立空间', evidence: shot.sceneLabel })
+    }
+    if (shot.coverage === 'master' || shot.coverage === 'over_shoulder' || shot.coverage === 'long_take') sceneMaster.add(sceneIdentity)
+    if (shot.coverage === 'long_take') {
+      if (!shot.longTakeUnitId) {
+        issues.push({ ruleId: 'COV-07', tier: 'structural_invariant', shotId: shot.shotId, message: '长镜头生成段缺少长镜头单元编号', evidence: shot.sceneLabel })
+      } else {
+        const cameraKey = JSON.stringify(shot.camera)
+        const previousCamera = longTakeCameras.get(shot.longTakeUnitId)
+        if (previousCamera && previousCamera !== cameraKey) {
+          issues.push({ ruleId: 'COV-08', tier: 'structural_invariant', shotId: shot.shotId, message: '同一长镜头单元的生成段机位不一致', evidence: shot.longTakeUnitId })
+        }
+        longTakeCameras.set(shot.longTakeUnitId, cameraKey)
+      }
+      if (shot.renderMode !== 'long_take_segment') {
+        issues.push({ ruleId: 'COV-09', tier: 'structural_invariant', shotId: shot.shotId, message: '长镜头覆盖必须标记为连续生成段而不是切镜', evidence: shot.shotId })
+      }
+    }
     if (shot.screenLeft || shot.screenRight || shot.axisSide || shot.landmarkSide) {
       const previous = sceneSides.get(sceneIdentity)
       if (!previous) {
@@ -745,8 +1119,8 @@ export function validateStoryboardPlanV2(plan: V2Plan, options: V2PlanOptions = 
         issues.push({ ruleId: 'SHT-02', tier: 'structural_invariant', shotId: shot.shotId, message: '台词没有逐字对应原文节拍', evidence: line.text.slice(0, 60) })
       }
     }
-    if (!shot.cutReason) {
-      issues.push({ ruleId: 'COV-02', tier: 'structural_invariant', shotId: shot.shotId, message: '镜头缺少切镜/合镜理由', evidence: shot.sceneLabel })
+    if (!shot.cutReason || !String(shot.cutDetail || '').trim()) {
+      issues.push({ ruleId: 'COV-02', tier: 'structural_invariant', shotId: shot.shotId, message: '镜头缺少切镜理由或机位理由', evidence: shot.sceneLabel })
     }
   }
   for (const beat of plan.beats) {

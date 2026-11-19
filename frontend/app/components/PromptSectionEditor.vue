@@ -203,6 +203,7 @@ const segments = ref([])
 const unrecognized = ref([])
 const lockTotal = ref(true)
 const segmentWarning = ref('')
+const dirty = ref(false)
 let nextSegmentId = 1
 let autoSaveTimer = null
 function cancelAutoSave() {
@@ -305,17 +306,22 @@ function parsePrompt(value) {
   segments.value = nextSegments
   unrecognized.value = nextUnrecognized
   segmentWarning.value = ''
+  dirty.value = false
   normalizeSegmentTimes()
 }
 
-function onCastInput(value) { castText.value = value; emitPrompt() }
-function onSceneInput(value) { sceneText.value = value; emitPrompt() }
-function onBlockingInput(value) { blocking.value = value; emitPrompt() }
-function onSoundInput(value) { sound.value = value; emitPrompt() }
-function onNegativeInput(value) { negative.value = value; emitPrompt() }
+function markDirty() {
+  dirty.value = true
+}
+function onCastInput(value) { markDirty(); castText.value = value; emitPrompt() }
+function onSceneInput(value) { markDirty(); sceneText.value = value; emitPrompt() }
+function onBlockingInput(value) { markDirty(); blocking.value = value; emitPrompt() }
+function onSoundInput(value) { markDirty(); sound.value = value; emitPrompt() }
+function onNegativeInput(value) { markDirty(); negative.value = value; emitPrompt() }
 function onSegmentInput(index, value) {
   const segment = segments.value[index]
   if (!segment) return
+  markDirty()
   segment.text = value
   emitPrompt()
 }
@@ -345,10 +351,11 @@ function emitPrompt() {
 
 function commitAll() {
   cancelAutoSave()
+  markDirty()
   const value = buildPrompt()
+  emit('duration', totalDuration.value)
   emit('update:modelValue', value)
   emit('commit', value)
-  emit('duration', totalDuration.value)
 }
 
 function normalizeSegmentTimes() {
@@ -503,7 +510,11 @@ function fitDialogue() {
 
 watch(() => props.modelValue, (value) => {
   cancelAutoSave()
-  if (String(value || '') === rendered.value) return
+  if (String(value || '') === rendered.value) {
+    dirty.value = false
+    return
+  }
+  if (dirty.value) return
   parsePrompt(value)
 }, { immediate: true })
 

@@ -8,6 +8,7 @@ const COVERAGE_LABELS: Record<string, string> = {
   reverse: '反打',
   reaction: '反应',
   insert: '插入',
+  long_take: '长镜头',
 }
 
 const CUT_LABELS: Record<string, string> = {
@@ -18,6 +19,7 @@ const CUT_LABELS: Record<string, string> = {
   coverage_change: '覆盖变化',
   action_change: '动作主体变化',
   duration_limit: '容量上限',
+  long_take_continue: '长镜头连续段',
 }
 
 const SIZE_LABELS: Record<string, string> = {
@@ -57,6 +59,9 @@ function shotMarkdown(shot: V2Shot): string[] {
     `- 时长来源：${shot.durationSource}`,
     `- 机位：${cameraText}`,
     `- 空间：${spatial(shot)}`,
+    ...(shot.renderMode === 'long_take_segment'
+      ? [`- 长镜头：${shot.longTakeUnitId} · 连续生成段 ${shot.longTakeIndex}/${shot.longTakeCount}（不是切镜）`]
+      : []),
   ]
   if (shot.lines.length) {
     lines.push('', '**台词**')
@@ -84,8 +89,29 @@ export function renderV2PlanMarkdown(plan: V2Plan): string {
     `- 平均时长：${d.averageDuration}s`,
     `- 台词估算 / 动作估算：${d.estimatedDialogueSeconds}s / ${d.estimatedActionSeconds}s`,
     `- 结构问题：${plan.issues.length}`,
+    ...(plan.diagnostics.sceneStrategyCounts
+      ? [`- 场景策略：${Object.entries(plan.diagnostics.sceneStrategyCounts).map(([key, value]) => `${key === 'long_take' ? '长镜头' : '覆盖切镜'} ${value}`).join(' / ')}`]
+      : []),
+    ...(plan.diagnostics.longTakeUnitCount != null ? [`- 长镜头单元 / 连续生成段：${plan.diagnostics.longTakeUnitCount} / ${plan.diagnostics.longTakeSegmentCount || 0}`] : []),
     '',
   ]
+  const scenes = plan.scenes?.length
+    ? [
+      '## 场景导演计划',
+      '',
+      ...plan.scenes.flatMap(scene => [
+        `### ${scene.sceneLabel}${scene.location ? ` · ${scene.location}` : ''}${scene.time ? ` · ${scene.time}` : ''}`,
+        '',
+        `- 策略：${scene.strategy === 'long_take' ? '长镜头' : '覆盖切镜'}`,
+        `- 人物：${scene.cast.join('、') || '未识别'}`,
+        `- 空间：${[scene.screenLeft ? `左：${scene.screenLeft}` : '', scene.screenRight ? `右：${scene.screenRight}` : '', scene.axisSide ? `轴线：${scene.axisSide}` : '', scene.landmarkSide ? `地标：${scene.landmarkSide}` : ''].filter(Boolean).join('；') || '未绑定场景空间契约'}`,
+        `- 主建立机位：${scene.camera ? `${SIZE_LABELS[scene.camera.shotSize] || scene.camera.shotSize} / ${ANGLE_LABELS[scene.camera.angle] || scene.camera.angle} / ${scene.camera.movement}` : '未定义'}`,
+        `- 理由：${scene.strategyReason.join('；')}`,
+        ...(scene.longTakeUnitId ? [`- 长镜头单元：${scene.longTakeUnitId}`] : []),
+        '',
+      ]),
+    ]
+    : []
   const issues = plan.issues.length
     ? [
       '## 结构问题',
@@ -94,5 +120,5 @@ export function renderV2PlanMarkdown(plan: V2Plan): string {
       '',
     ]
     : ['## 结构问题', '', '无。', '']
-  return [...header, ...issues, '## 镜头', '', ...plan.shots.flatMap(shotMarkdown)].join('\n')
+  return [...header, ...scenes, ...issues, '## 镜头', '', ...plan.shots.flatMap(shotMarkdown)].join('\n')
 }

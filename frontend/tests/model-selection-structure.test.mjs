@@ -50,7 +50,7 @@ test('selected models are sent with rewrite, image and video generation requests
   // 改写（Agent）透传模型与配置
   assert.match(useAgent, /model: model \|\| undefined/)
   assert.match(useAgent, /config_id: configId \|\| undefined/)
-  assert.match(page, /runAgent\('script_rewriter'[\s\S]*?chatModelOverride\(\), chatConfigId\(\)\)/)
+  assert.match(page, /runAgent\(\s*'script_rewriter'[\s\S]*?chatModelOverride\(\)[\s\S]*?chatConfigId\(\)/)
   // 图片生成透传模型与配置（复合键先还原裸模型名）
   assert.match(useApi, /generateImage: \(id: number, episodeId: number, model\?: string, configId\?: number, textModel\?: string, textConfigId\?: number, referenceImages\?: string\[\]\)/)
   // 文本模型覆盖随生图/提取请求透传（缺提示词时后端触发提示词 Agent）

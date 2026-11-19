@@ -60,6 +60,57 @@ test('planner splits by dialogue speaker and keeps every line inside one shot', 
   assert.ok(lines.includes('胡说！怎是蹭食？老夫前些天还给你提了几斤牛肉来，全当饭资！'))
 })
 
+test('△ 同时并行动作保持为一个群像建立镜，不拆成多个单人镜', () => {
+  const script = `## S02 | 内景 · 412宿舍 | 清晨
+
+△ 同时：林知夏在镜前扎头发；许棠往帆布包里塞相机电池；王珊站在门口举着授权须知；陆小满从里侧冲出，相机包还没扣好。
+
+林知夏（对镜）：你们去哪个社团？
+陆小满（蹲下）：星火。`
+  const characters = ['林知夏', '许棠', '王珊', '陆小满'].map(name => ({ name }))
+  const result = planStoryboardShots({
+    script,
+    shotStart: 1,
+    characters,
+    maxDuration: 15,
+    minDuration: 6,
+  })
+  const groups = result.shots.filter(shot => shot.sourceExcerpt.includes('△ 同时'))
+  assert.equal(groups.length, 1)
+  const group = groups[0]
+  assert.equal(group.speechSegments.length, 0)
+  assert.equal(group.beats.length, 1)
+  assert.deepEqual(group.subjects, ['林知夏', '许棠', '王珊', '陆小满'])
+  assert.match(group.subject || '', /林知夏.*许棠.*王珊.*陆小满/)
+  assert.equal(result.shots.filter(shot => shot.sourceExcerpt.includes('林知夏在镜前扎头发')).length, 1)
+  assert.ok(result.shots.some(shot => shot.speechSegments.length > 0 && shot.storyboardNumber > group.storyboardNumber))
+})
+
+test('内心OS保留角色归属和嘴唇闭合，并叠加在当前画面调度上', () => {
+  const script = `## S01 | 外景 · 庙会主街 | 傍晚
+
+△ 吕树把吕小鱼挡在身后，嘴唇闭着。
+
+吕树（内心OS，嘴唇闭合）：查消防……用麻醉针？
+
+△ 黑风衣人抬眼看向吕树。`
+  const result = planStoryboardShots({
+    script,
+    shotStart: 1,
+    characters: [{ name: '吕树' }, { name: '黑风衣人' }],
+    maxDuration: 15,
+    minDuration: 6,
+  })
+  const shot = result.shots.find(item => item.speechSegments.some(line => line.os))
+  assert.ok(shot)
+  assert.equal(shot.speechSegments[0].speaker, '吕树')
+  assert.equal(shot.speechSegments[0].os, true)
+  assert.match(shot.speechSegments[0].osCue || '', /内心OS/)
+  assert.ok(shot.sourceExcerpt.includes('内心OS'))
+  assert.ok(shot.beats.some(beat => beat.kind === 'action'))
+  assert.ok(shot.beats.some(beat => beat.os))
+})
+
 test('planner carries the same-scene constants from the scene contract', () => {
   const contracts = new Map([[38, {
     sceneId: 38,

@@ -14,6 +14,14 @@ import { createComfyUiSession, previewEpisodeComfyRun, runEpisodeComfy } from '.
 import { getBreakdownMethod } from '../services/breakdown-methods.js'
 import { cleanupFrameAssetsForEpisode } from '../services/storyboard-frame-assets.js'
 import { deriveStoryboardTags, parseStoryboardTags } from '../services/storyboard-tags.js'
+import { getLatestStoryboardPipelineJob } from '../services/storyboard-pipeline.js'
+import { buildEpisodeSegmentShotMap } from '../services/storyboard-segment-map.js'
+import {
+  normalizeSegmentKey,
+  parseScriptSegments,
+  replaceScriptSegment,
+  type SegmentShot,
+} from '../services/script-segments.js'
 import {
   SoundPlanError,
   attachSoundCue,
@@ -80,6 +88,108 @@ app.get('/:id', async (c) => {
   const [row] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, id))
   if (!row || row.deletedAt) return notFound(c, '剧集不存在')
   return success(c, toSnakeCase(row))
+})
+
+function segmentShotView(shot: SegmentShot) {
+  return {
+    storyboard_id: shot.storyboard_id,
+    storyboard_number: shot.storyboard_number,
+    title: shot.title,
+    description: shot.description,
+    scene_id: shot.scene_id,
+    duration: shot.duration,
+    status: shot.status,
+    validation_status: shot.validation_status,
+    source_excerpt: shot.source_excerpt,
+    source_missing: shot.source_missing,
+    segment_key: shot.segment_key,
+    segment_inferred: shot.segment_inferred,
+  }
+}
+
+// GET /episodes/:id/script-segments — 剧本场次 + 场次内分镜映射
+app.get('/:id/script-segments', async (c) => {
+  const id = Number(c.req.param('id'))
+  const [episode] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, id))
+  if (!episode || episode.deletedAt) return notFound(c, '剧集不存在')
+  const script = String(episode.scriptContent || '')
+  const mapped = buildEpisodeSegmentShotMap(id, script)
+  if (!script.trim() || !mapped.segments.length) {
+    return success(c, {
+      episode_id: id,
+      script_chars: script.replace(/\s+/g, '').length,
+      segment_count: 0,
+      shot_count: 0,
+      has_scene_headers: false,
+      pipeline_job_id: null,
+      pipeline_status: null,
+      segments: [],
+      unassigned_shots: [],
+    })
+  }
+
+  const pipelineJob = getLatestStoryboardPipelineJob(id)
+  const resultSegments = mapped.segments.map(segment => {
+    const segmentShots = mapped.byKey.get(segment.key) || []
+    return {
+      key: segment.key,
+      header: segment.header,
+      scene_type: segment.sceneType,
+      location: segment.location,
+      time: segment.time,
+      chars: segment.chars,
+      text: segment.text,
+      body: segment.body,
+      shot_count: segmentShots.length,
+      total_duration: segmentShots.reduce((sum, shot) => sum + shot.duration, 0),
+      stale: mapped.stale.has(segment.key),
+      shots: segmentShots.map(segmentShotView),
+    }
+  })
+  return success(c, {
+    episode_id: id,
+    script_chars: script.replace(/\s+/g, '').length,
+    segment_count: resultSegments.length,
+    shot_count: mapped.shots.length,
+    has_scene_headers: true,
+    pipeline_job_id: pipelineJob?.id ?? null,
+    pipeline_status: pipelineJob?.status ?? null,
+    segments: resultSegments,
+    unassigned_shots: mapped.unassigned.map(segmentShotView),
+  })
+})
+
+// PUT /episodes/:id/script-segments/:key — 只替换目标场次，其他场次逐字不变
+app.put('/:id/script-segments/:key', async (c) => {
+  const id = Number(c.req.param('id'))
+  const key = normalizeSegmentKey(c.req.param('key'))
+  const body = await c.req.json().catch(() => ({}))
+  if (typeof body.content !== 'string') return badRequest(c, 'content 必须为字符串')
+  const [episode] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, id))
+  if (!episode || episode.deletedAt) return notFound(c, '剧集不存在')
+  if (!episode.scriptContent) return badRequest(c, '该集还没有格式化剧本')
+  let replaced
+  try {
+    replaced = replaceScriptSegment(episode.scriptContent, key, body.content)
+  } catch (error: any) {
+    return badRequest(c, error?.message || '场次替换失败')
+  }
+  await db.update(schema.episodes)
+    .set({ scriptContent: replaced.script, updatedAt: now() })
+    .where(eq(schema.episodes.id, id))
+  return success(c, {
+    script_content: replaced.script,
+    segment: {
+      key: replaced.segment.key,
+      header: replaced.segment.header,
+      scene_type: replaced.segment.sceneType,
+      location: replaced.segment.location,
+      time: replaced.segment.time,
+      chars: replaced.segment.chars,
+      text: replaced.segment.text,
+      body: replaced.segment.body,
+    },
+  })
 })
 
 // POST /episodes — Create a new episode
@@ -373,14 +483,23 @@ app.post('/:id/extract', async (c) => {
   if (!EXTRACT_TARGETS.includes(target)) return badRequest(c, 'target 必须是 characters / scenes / props')
   const [ep] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, id))
   if (!ep) return notFound(c, '剧集不存在')
-  const started = startExtraction(ep.id, ep.dramaId, target, { model: body.model || undefined, configId: body.config_id ?? undefined })
-  return success(c, { target, status: 'running', already_running: !started })
+  const segmentKey = body.segment_key ? normalizeSegmentKey(body.segment_key) : ''
+  if (segmentKey && !parseScriptSegments(ep.scriptContent || '').some(item => item.key === segmentKey)) {
+    return badRequest(c, `剧本中不存在 ${segmentKey} 段`)
+  }
+  const started = startExtraction(ep.id, ep.dramaId, target, {
+    model: body.model || undefined,
+    configId: body.config_id ?? undefined,
+    segmentKey: segmentKey || undefined,
+  })
+  return success(c, { target, segment_key: segmentKey || null, status: 'running', already_running: !started })
 })
 
-// GET /episodes/:id/extract-status — 查询三类资产提取任务状态
+// GET /episodes/:id/extract-status — 查询三类资产提取任务状态（可带 segment_key）
 app.get('/:id/extract-status', async (c) => {
   const id = Number(c.req.param('id'))
-  return success(c, getExtractionStatus(id))
+  const segmentKey = c.req.query('segment_key') ? normalizeSegmentKey(c.req.query('segment_key')) : ''
+  return success(c, getExtractionStatus(id, segmentKey))
 })
 
 // POST /episodes/:id/generate-video-prompts — 异步批量为缺少视频提示词的分镜生成（立即返回，前端轮询状态）
@@ -518,9 +637,10 @@ app.post('/:id/video-batch/stop', async (c) => {
 // GET /episodes/:episode_id/storyboards
 app.get('/:episode_id/storyboards', async (c) => {
   const episodeId = Number(c.req.param('episode_id'))
-  const rows = await db.select().from(schema.storyboards)
+  const rows = (await db.select().from(schema.storyboards)
     .where(and(eq(schema.storyboards.episodeId, episodeId), isNull(schema.storyboards.deletedAt)))
-    .orderBy(schema.storyboards.storyboardNumber)
+    .orderBy(schema.storyboards.storyboardNumber))
+    .filter(row => String(row.status || '') !== 'staging')
 
   const links = await db.select().from(schema.storyboardCharacters)
   const charIdsByStoryboard = new Map<number, number[]>()

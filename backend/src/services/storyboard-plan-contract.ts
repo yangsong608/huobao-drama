@@ -15,6 +15,9 @@ export interface PlanSpeechSegment {
   text: string
   sourceQuote: string
   order: number
+  /** 角色内心OS：画外音，保留角色归属，不得生成开口口型 */
+  os?: boolean
+  osCue?: string
 }
 
 export interface PlanShot {
@@ -135,6 +138,7 @@ export function extractPlanSpeechSegments(sourceExcerpt: string): PlanSpeechSegm
     text: normalizeText(item.text),
     sourceQuote: item.raw,
     order: index + 1,
+    ...(item.os ? { os: true, osCue: item.osCue || '' } : {}),
   }))
   const seen = new Set(segments.map(item => item.text))
   for (const item of extractQuotedSegments(sourceExcerpt)) {

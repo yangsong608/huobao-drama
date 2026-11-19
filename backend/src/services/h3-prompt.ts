@@ -184,24 +184,29 @@ export function compileH3Prompt(prompt: string, audioMode: VideoAudioMode = 'nat
 const SPEAKER_TAG_RE = /([A-Za-z0-9\u4e00-\u9fa5][A-Za-z0-9\u4e00-\u9fa5·._'’()（） -]{0,39}?)\s+says,\s*<d>\[Chinese\]\s*([\s\S]*?)<\/d>/g
 
 /**
- * H3 对同一说话人的多个 `<d>` 标签绑定不稳定（容易让听者张嘴或丢句）。
- * 一个镜头内同一说话人的台词强制合并为一个标签：文本按原顺序拼到第一次出现处，
- * 后续位置保留“继续说话”的口型提示，不再产生第二个语音标签。
+ * H3 对同一说话人的连续多个 `<d>` 标签绑定不稳定（容易让听者张嘴或丢句）。
+ * 只合并相邻的同说话人台词；一旦中间插入其他说话人，必须保留独立标签，
+ * 否则会把 A-B-A 的轮流对白压成 A 全部说完再由 B 说。
  */
 export function mergeSameSpeakerDialogueTags(text: string): string {
-  const matches = [...String(text || '').matchAll(SPEAKER_TAG_RE)]
-  if (matches.length < 2) return text
-  const bySpeaker = new Map<string, typeof matches>()
+  const source = String(text || '')
+  const matches = [...source.matchAll(SPEAKER_TAG_RE)]
+  if (matches.length < 2) return source
+  const runs: Array<{ speaker: string; items: typeof matches }> = []
   for (const match of matches) {
     const speaker = String(match[1] || '').trim()
     if (!speaker || /^(?:says|continues speaking)$/i.test(speaker)) continue
-    if (!bySpeaker.has(speaker)) bySpeaker.set(speaker, [])
-    bySpeaker.get(speaker)!.push(match)
+    const last = runs[runs.length - 1]
+    if (last && last.speaker === speaker) {
+      last.items.push(match)
+    } else {
+      runs.push({ speaker, items: [match] })
+    }
   }
-  let result = text
-  for (const [speaker, items] of bySpeaker) {
-    if (items.length < 2) continue
-    const merged = items
+  const replacements = new Map<number, string>()
+  for (const run of runs) {
+    if (run.items.length < 2) continue
+    const merged = run.items
       .map(item => String(item[2] || '').trim())
       .filter(Boolean)
       .reduce((value, line) => {
@@ -209,17 +214,23 @@ export function mergeSameSpeakerDialogueTags(text: string): string {
         return /[。！？!?…；;，,]$/.test(value) ? `${value}${line}` : `${value}，${line}`
       }, '')
     const mergedTag = `<d>[Chinese] ${merged}</d>`
-    let seenFirst = false
-    result = result.replace(SPEAKER_TAG_RE, (whole, name: string) => {
-      if (String(name || '').trim() !== speaker) return whole
-      if (!seenFirst) {
-        seenFirst = true
-        return `${name} says, ${mergedTag}`
-      }
-      return `${name} continues speaking`
+    run.items.forEach((item, index) => {
+      replacements.set(
+        item.index!,
+        index === 0 ? `${run.speaker} says, ${mergedTag}` : `${run.speaker} continues speaking`,
+      )
     })
   }
-  return result
+  if (!replacements.size) return source
+  let result = ''
+  let cursor = 0
+  for (const match of matches) {
+    const index = match.index!
+    result += source.slice(cursor, index)
+    result += replacements.get(index) ?? match[0]
+    cursor = index + match[0].length
+  }
+  return result + source.slice(cursor)
 }
 
 /** `</d>` 后没有句读时 H3 会把后续画面描述并进台词，补一个句号把边界钉死 */

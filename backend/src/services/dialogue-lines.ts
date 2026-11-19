@@ -47,6 +47,8 @@ interface Span {
 
 const NARRATION_WORDS = /旁白|画外音|解说/
 const INNER_WORDS = /心声|内心|独白/
+const INNER_OS_CUE_RE = /内心\s*OS|内心独白|心声|嘴唇闭合/i
+const OS_OWNER_RE = /@?([\u4e00-\u9fa5A-Za-z0-9·\-]{1,16})\s*[（(][^）)]*(?:内心\s*OS|内心独白|心声|嘴唇闭合)[^）)]*[）)]\s*[：:]/i
 
 /** 导演备注句：旁白捕获里剔除（画面切黑 / 画面不出现成品吉他…） */
 const DIRECTOR_NOTE_RE = /^(画面|镜头|切黑|黑场|淡出|淡入|定格|转场|空镜|特写|俯拍|仰拍|推镜|摇镜)/
@@ -269,14 +271,18 @@ export function extractDrafts(segmentText: string, cast: CastMember[]): Draft[] 
     if (!cleaned) continue
     // 群杂拟声：≤3 字短引语且近处无说话动词（队里一阵「哎哟」）
     if ([...cleaned].length <= 3 && !SPEECH_VERB_RE.test(segmentText.slice(Math.max(0, span.start - 16), span.start))) continue
+    const prefix = segmentText.slice(Math.max(0, span.start - 60), span.start)
+    const os = INNER_OS_CUE_RE.test(prefix)
     const speaker = pickSpeaker(segmentText.slice(0, span.start), cast)
+    const osName = os ? prefix.match(OS_OWNER_RE)?.[1]?.trim() : ''
+    const osOwner = osName ? cast.find(member => member.name === osName) : undefined
     drafts.push({
       at: span.start,
       text: cleaned,
-      type: speaker.type,
-      name: speaker.name,
-      characterId: speaker.id,
-      needsReview: speaker.unknown,
+      type: os ? 'inner' : speaker.type,
+      name: osName || speaker.name,
+      characterId: osOwner?.id ?? (osName ? null : speaker.id),
+      needsReview: osName ? false : speaker.unknown,
     })
   }
 
@@ -353,10 +359,11 @@ export function extractDrafts(segmentText: string, cast: CastMember[]): Draft[] 
     if (!cleaned) continue
     const speaker = resolveColonSpeaker(masked2, i, cast)
     if (!speaker) continue
+    const os = INNER_OS_CUE_RE.test(masked2.slice(Math.max(0, i - 40), i))
     drafts.push({
       at: i + 1,
       text: cleaned,
-      type: 'dialogue',
+      type: os ? 'inner' : 'dialogue',
       name: speaker.name,
       characterId: speaker.id,
       needsReview: speaker.unknown || [...cleaned].length > 80,

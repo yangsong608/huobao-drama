@@ -11,8 +11,9 @@ test('extraction service runs per-target async tasks', () => {
   // 三类资产目标
   assert.match(svc, /'characters' \| 'scenes' \| 'props'/)
   assert.match(svc, /EXTRACT_TARGETS.*characters.*scenes.*props/s)
-  // 按 集×类型 键控的内存任务表
-  assert.match(svc, /`\$\{episodeId\}:\$\{target\}`/)
+  // 按 集×类型×场次 键控的内存任务表
+  assert.match(svc, /`\$\{episodeId\}:\$\{target\}:\$\{segmentKey \|\| 'all'\}`/)
+  assert.match(svc, /scriptSegmentKey: opts\.segmentKey/)
   assert.match(svc, /status: 'running' \| 'done' \| 'error'/)
   // 同集同类型运行中不重复启动
   assert.match(svc, /tasks\.get\(key\)\?\.status === 'running'\)\s*return false/)
@@ -63,8 +64,8 @@ test('episodes route exposes async extract endpoints', () => {
   assert.match(route, /app\.post\('\/:id\/extract'/)
   assert.match(route, /app\.get\('\/:id\/extract-status'/)
   assert.match(route, /target 必须是 characters \/ scenes \/ props/)
-  assert.match(route, /startExtraction\(ep\.id, ep\.dramaId, target, \{ model: body\.model/)
+  assert.match(route, /startExtraction\(ep\.id, ep\.dramaId, target, \{/)
   // 顶栏文本模型覆盖透传到提取 Agent
   assert.match(read('src/services/extraction.ts'), /modelOverride: opts\.model/)
-  assert.match(route, /getExtractionStatus\(id\)/)
+  assert.match(route, /getExtractionStatus\(id, segmentKey\)/)
 })

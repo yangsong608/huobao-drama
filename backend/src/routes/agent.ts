@@ -2,9 +2,13 @@
  * Agent 聊天路由 — 非流式版本
  */
 import { Hono } from 'hono'
+import { eq } from 'drizzle-orm'
 import { validAgentTypes } from '../agents/index.js'
 import { buildAgentRequestContext } from '../agents/context.js'
+import { db, schema } from '../db/index.js'
 import { getEpisodeCoverage } from '../services/breakdown-methods.js'
+import { withStoryBible } from '../services/drama-story-bible.js'
+import { buildSegmentRewriteBrief, normalizeSegmentKey } from '../services/script-segments.js'
 import {
   createStoryboardSplitJob,
   getLatestStoryboardSplitJob,
@@ -284,10 +288,12 @@ app.post('/:type/chat', async (c) => {
 
   const body = await c.req.json()
   const { message, drama_id, episode_id } = body
+  let segmentKey = String(body.segment_key || '').trim()
 
   logTaskStart('Agent', agentType, {
     dramaId: drama_id,
     episodeId: episode_id,
+    segmentKey: segmentKey || undefined,
     message,
   })
   logTaskPayload('Agent', `${agentType} input`, body)
@@ -296,6 +302,9 @@ app.post('/:type/chat', async (c) => {
     logTaskError('Agent', agentType, { reason: 'missing drama_id or episode_id' })
     return badRequest(c, '需要 drama_id 与 episode_id')
   }
+  if (segmentKey && agentType !== 'script_rewriter') {
+    return badRequest(c, '单段重写只支持剧本改写 Agent')
+  }
 
   const agent = mastra.getAgent(agentType)
   if (!agent) {
@@ -303,11 +312,27 @@ app.post('/:type/chat', async (c) => {
     return badRequest(c, 'Agent 不存在')
   }
 
+  let segmentBriefMessage = ''
+  if (segmentKey) {
+    const [episode] = await db.select().from(schema.episodes)
+      .where(eq(schema.episodes.id, Number(episode_id)))
+    if (!episode?.scriptContent) return badRequest(c, '该集还没有格式化剧本，无法单独重写场次')
+    try {
+      const brief = buildSegmentRewriteBrief(episode.scriptContent, segmentKey, String(message || ''))
+      segmentKey = brief.key
+      segmentBriefMessage = brief.message
+    } catch (error: any) {
+      return badRequest(c, error?.message || '目标场次不存在')
+    }
+  }
+  segmentKey = segmentKey ? normalizeSegmentKey(segmentKey) : ''
+
   const requestContext = buildAgentRequestContext({
     episodeId: episode_id,
     dramaId: drama_id,
     modelOverride: body.model || undefined,
     textConfigId: body.config_id || undefined,
+    scriptSegmentKey: segmentKey || undefined,
   })
 
   const startTime = performance.now()
@@ -321,13 +346,22 @@ app.post('/:type/chat', async (c) => {
     : ''
 
   try {
+    const effectiveMessage = segmentKey ? segmentBriefMessage : String(message || '')
+    const userMessage = agentType === 'script_rewriter'
+      ? withStoryBible(effectiveMessage, drama_id, 6000)
+      : effectiveMessage
     const result = await agent.generate(
-      [{ role: 'user', content: `${message}${coverageBlock}` }],
-      { maxSteps: 20, requestContext },
+      [{ role: 'user', content: `${userMessage}${coverageBlock}` }],
+      {
+        maxSteps: segmentKey ? 1 : 20,
+        requestContext,
+        ...(segmentKey
+          ? { toolChoice: { type: 'tool' as const, toolName: 'saveScriptSegment' } }
+          : {}),
+      },
     )
 
     const elapsed = ((performance.now() - startTime) / 1000).toFixed(1)
-    logTaskSuccess('Agent', agentType, { elapsedSeconds: elapsed })
 
     // 生成结束后重新计算覆盖：此时分镜已保存，actual 反映本次结果
     const coverageResult = agentType === 'storyboard_breaker' ? getEpisodeCoverage(episode_id) : null
@@ -344,6 +378,24 @@ app.post('/:type/chat', async (c) => {
       result: normalizeToolResult(tr),
     }))
 
+    if (segmentKey) {
+      const saveResult = normalizedToolResults.find(item =>
+        normalizeToolName(item.toolName) === normalizeToolName('saveScriptSegment'))
+      const saveSucceeded = Boolean(saveResult)
+        && /"message"\s*:/.test(saveResult!.result)
+        && !/"error"\s*:/i.test(saveResult!.result)
+      if (!saveSucceeded) {
+        let detail = saveResult?.result || '模型没有调用单段保存工具'
+        try {
+          const parsed = JSON.parse(detail)
+          detail = parsed?.error || parsed?.message || detail
+        } catch { /* 保留原始文本 */ }
+        logTaskError('Agent', agentType, { elapsedSeconds: elapsed, segmentKey, detail })
+        return badRequest(c, `单段重写没有保存成功：${String(detail).slice(0, 300)}`)
+      }
+    }
+
+    logTaskSuccess('Agent', agentType, { elapsedSeconds: elapsed })
     logTaskProgress('Agent', 'tool-summary', {
       agentType,
       toolCalls: normalizedToolCalls.map((tc: any) => tc.toolName),

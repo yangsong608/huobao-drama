@@ -13,6 +13,10 @@ export interface AgentRequestContextValues {
   textConfigId?: number
   /** AI 内容语言；缺省时读全局设置（app_settings.content_language） */
   language?: ContentLanguage
+  /** 剧本单段重写：当前目标场次 key（S01 / 第1场） */
+  scriptSegmentKey?: string
+  /** 分镜单段拆分：新镜头先以 staging 状态保存，完成后合并回目标场次 */
+  pipelineSegmentSplit?: boolean
   /** 分块拆分：当前块剧本（read_storyboard_context 只返回该块） */
   storyboardChunkScript?: string
   /** 分块拆分：块序号（0 起）、总块数与范围文案 */
@@ -95,6 +99,8 @@ export function buildAgentRequestContext(values: AgentRequestContextValues): Req
   if (values.pipelineSceneText) rc.set('pipelineSceneText', values.pipelineSceneText)
   if (values.pipelineNovelSceneText) rc.set('pipelineNovelSceneText', values.pipelineNovelSceneText)
   if (values.pipelineIssues) rc.set('pipelineIssues', values.pipelineIssues)
+  if (values.scriptSegmentKey) rc.set('scriptSegmentKey', values.scriptSegmentKey)
+  if (values.pipelineSegmentSplit) rc.set('pipelineSegmentSplit', true)
   // 语言在构建处统一解析：4 条链路（chat/提取/图片提示词/视频提示词）都经过这里，
   // 全局设置一处生效；显式传入 values.language 可按请求覆盖
   rc.set('language', values.language ?? getContentLanguage())
@@ -115,6 +121,11 @@ export function getDramaId(requestContext: RequestContext | undefined): number |
 export function getContentLanguageFromRC(requestContext: RequestContext | undefined): ContentLanguage | null {
   const v = requestContext?.get('language' as never)
   return typeof v === 'string' && v ? (v as ContentLanguage) : null
+}
+
+export function getScriptSegmentKey(requestContext: RequestContext | undefined): string | null {
+  const v = requestContext?.get('scriptSegmentKey' as never)
+  return typeof v === 'string' && v.trim() ? v.trim() : null
 }
 
 export function getAuditJobId(requestContext: RequestContext | undefined): number | null {

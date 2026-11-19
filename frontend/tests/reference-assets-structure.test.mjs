@@ -31,7 +31,8 @@ test('场景单选、角色/道具多选在界面有明确提示', () => {
 
 test('绑定其他集素材时本地同步关联，下一次刷新后仍可见', () => {
   assert.match(episode, /function linkBoundAssetToEpisode/)
-  assert.match(episode, /if \(!asset\.bound\) linkBoundAssetToEpisode\(asset\)/)
+  assert.match(episode, /const bound = asset\.kind === 'scene'/)
+  assert.match(episode, /if \(!bound\) linkBoundAssetToEpisode\(asset\)/)
 })
 
 test('分镜更新按镜头串行合并，避免并发覆盖多选结果', () => {
@@ -41,6 +42,11 @@ test('分镜更新按镜头串行合并，避免并发覆盖多选结果', () =>
   assert.match(updateQueue, /entry\.pending = \{ \.\.\.payload, \.\.\.\(entry\.pending \|\| \{\}\) \}/)
   assert.match(updateQueue, /entry\.attempts >= MAX_ATTEMPTS/)
   assert.doesNotMatch(episode, /storyboardAPI\.update\(sb\.id, \{ \[field\]: value \}\)\.catch/)
+})
+
+test('参考图编号与数字开头素材名之间有分隔，避免被解析成超界编号', () => {
+  assert.match(episode, /@图片\$\{map\[name\]\} \$\{name\}/)
+  assert.match(episode, /@\(\[\^\\s@#，,、；;｜|：:\]\+\)/)
 })
 
 test('分镜参考图解析使用项目级素材，跨集素材不会丢失', () => {

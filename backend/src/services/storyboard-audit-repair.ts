@@ -110,7 +110,7 @@ const TEXT_LIMITS: Partial<Record<RepairField, number>> = {
   continuity: 500,
 }
 
-const TRANSITION_VALUES = new Set(['cut', 'fade', 'dissolve', 'wipe'])
+const TRANSITION_VALUES = new Set(['cut', 'fade', 'dissolve', 'wipe', 'seamless'])
 
 export interface AuditRepairActionInput {
   issueId: string
@@ -507,7 +507,7 @@ function validateDraft(
     }
     if (field === 'transition') {
       const value = (input.transition || '').trim().toLowerCase()
-      if (!TRANSITION_VALUES.has(value)) return { reason: 'transition 只能为 cut/fade/dissolve/wipe' }
+      if (!TRANSITION_VALUES.has(value)) return { reason: 'transition 只能为 cut/fade/dissolve/wipe/seamless' }
       fields.transition = value
       continue
     }

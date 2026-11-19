@@ -14,7 +14,8 @@ import { db, getInsertId, schema } from '../../db/index.js'
 import { eq, and } from 'drizzle-orm'
 import { now } from '../../utils/response.js'
 import { logTaskProgress, logTaskSuccess } from '../../utils/task-logger.js'
-import { getDramaId, getEpisodeId } from '../context.js'
+import { getDramaId, getEpisodeId, getScriptSegmentKey } from '../context.js'
+import { parseScriptSegments } from '../../services/script-segments.js'
 
 // ─── 关联辅助 ────────────────────────────────────────────────
 async function linkCharToEpisode(episodeId: number, characterId: number) {
@@ -106,6 +107,18 @@ const readScriptForExtraction = createTool({
     if (!ep) return { error: 'Episode not found' }
     const content = ep.scriptContent || ep.content
     if (!content) return { error: 'Episode has no script content' }
+    const segmentKey = getScriptSegmentKey(context?.requestContext)
+    if (segmentKey) {
+      const segment = parseScriptSegments(content).find(item => item.key === segmentKey)
+      if (!segment) return { error: `剧本中不存在 ${segmentKey} 段` }
+      logTaskSuccess('ExtractTool', 'read-script', {
+        episodeId,
+        dramaId,
+        segmentKey,
+        scriptLength: segment.text.length,
+      })
+      return { script: segment.text, segment_key: segmentKey }
+    }
     logTaskSuccess('ExtractTool', 'read-script', { episodeId, dramaId, scriptLength: content.length })
     return { script: content }
   },

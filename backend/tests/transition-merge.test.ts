@@ -88,6 +88,22 @@ test('历史候选没有类型时按 AI 过渡淡入淡出', () => {
   assert.equal(result.clips[2].transition, 'fade')
 })
 
+test('长镜头无缝段不被 AI 过渡片段切开', () => {
+  const seam = [
+    { id: 21, url: 'lt1.mp4', transition: 'cut' },
+    { id: 22, url: 'lt2.mp4', transition: 'seamless' },
+    { id: 23, url: 'next.mp4', transition: 'cut' },
+  ]
+  const result = buildTransitionInsertion(seam, [
+    candidate({ id: 9, fromStoryboardId: 21, toStoryboardId: 22 }),
+  ])
+  assert.deepEqual(result.clips.map(clip => clip.url), ['lt1.mp4', 'lt2.mp4', 'next.mp4'])
+  assert.equal(result.clips[1].transition, 'seamless')
+  assert.equal(result.used, 0)
+  assert.equal(result.fallback, 2)
+  assert.equal(result.snapshot[0].reason, 'long-take-seam')
+})
+
 test('本地转场候选两端同样淡入淡出', () => {
   const result = buildTransitionInsertion(storyboards, [candidate({ kind: 'fade', edgeMode: 'fade' })])
   assert.deepEqual(result.clips.map(clip => clip.url), ['a.mp4', 't1.mp4', 'b.mp4', 'c.mp4'])

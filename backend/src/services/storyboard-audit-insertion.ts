@@ -26,6 +26,15 @@ const SHOT_REFERENCE_RE = /(承接第|为第)(\s*)(\d+)(\s*)镜/g
 
 const REWRITE_FIELDS = ['description', 'videoPrompt', 'result', 'continuity', 'imagePrompt'] as const
 export type TransitionRewriteField = (typeof REWRITE_FIELDS)[number]
+export { REWRITE_FIELDS as STORYBOARD_REFERENCE_FIELDS }
+
+export function rewriteStoryboardReferences(
+  text: string,
+  numberMap: Map<number, number>,
+  referenceMap: Map<number, number> = numberMap,
+): string {
+  return rewriteTokens(text, numberMap, referenceMap)
+}
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
