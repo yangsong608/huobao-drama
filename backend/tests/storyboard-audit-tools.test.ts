@@ -125,15 +125,32 @@ function issue(shot: { id: number; storyboardNumber: number }) {
   }
 }
 
-async function createJob(episodeId: number) {
+function createJob(episodeId: number) {
   ensureMockConfig()
-  const { job } = await jobs.createStoryboardAuditJob({
+  const shots = db.select().from(schema.storyboards)
+    .where(eq(schema.storyboards.episodeId, episodeId))
+    .all()
+  const shotStatus: Record<string, unknown> = {}
+  for (const shot of shots) {
+    shotStatus[String(shot.id)] = {
+      status: 'pending', ruleDone: false, semanticDone: false, ruleOnly: false,
+      transition: false, errorCount: 0, warningCount: 0, infoCount: 0, updatedAt: TS,
+    }
+  }
+  const row = db.insert(schema.storyboardAuditJobs).values({
     episodeId,
     dramaId: DRAMA_ID,
+    trigger: 'manual',
+    status: 'auditing',
+    phase: 'semantic',
+    totalShots: shots.length,
     model: 'mock-model',
     configId,
-  }, { autorun: false })
-  return job.id
+    shotStatusJson: JSON.stringify(shotStatus),
+    createdAt: TS,
+    updatedAt: TS,
+  }).returning().get()
+  return row.id
 }
 
 function auditContext(episodeId: number, jobId: number, windowIndex = 1) {
@@ -187,12 +204,13 @@ function prepareAuditJob(
   jobId: number,
   shot: { id: number; storyboardNumber: number },
   pairs: Array<Record<string, any>> = [],
+  targetIds?: number[],
 ) {
   const windows = [{
     index: 1,
     fromNumber: shot.storyboardNumber,
     toNumber: shot.storyboardNumber,
-    targetIds: [shot.id],
+    targetIds: targetIds ?? [shot.id],
     contextBeforeId: null,
     contextAfterId: null,
     status: 'running',
@@ -315,33 +333,27 @@ test('检验阶段：窗口只接收检查 1/5，检查 2 必须走成对结论�
   assert.match(result.rejected[1], /未登记的问题码/)
 })
 
-test('检验阶段：问题可携带相关分镜编号并持久化', async () => {
+test('检验阶段：问题可携带相关分镜编号并被接收（落库属引擎职责，随引擎下线）', async () => {
   seedAssets()
   const episodeId = createEpisode()
   const shot = createShot(episodeId, 1)
   const other = createShot(episodeId, 2)
-  const jobId = await createJob(episodeId)
+  const jobId = createJob(episodeId)
+  prepareAuditJob(jobId, shot)
 
-  let result: any = null
-  await jobs.runStoryboardAuditJob(jobId, {
-    runner: async (input) => {
-      result = await (storyboardAuditTools.reportStoryboardIssues as any).execute({
-        issues: [{
-          check: 1,
-          severity: 'warning',
-          code: 'semantic_shot_description',
-          storyboardId: shot.id,
-          relatedStoryboardIds: [other.id],
-          message: '画面描述缺少动作结果',
-        }],
-      }, { requestContext: auditContext(episodeId, jobId, input.window.index) })
-    },
-  })
+  const result = await (storyboardAuditTools.reportStoryboardIssues as any).execute({
+    issues: [{
+      check: 1,
+      severity: 'warning',
+      code: 'semantic_shot_description',
+      storyboardId: shot.id,
+      relatedStoryboardIds: [other.id],
+      message: '画面描述缺少动作结果',
+    }],
+  }, { requestContext: auditContext(episodeId, jobId) })
 
-  assert.equal(result.accepted, 1)
-  const view = jobs.getStoryboardAuditJob(jobId)!
-  const stored = view.issues.find((item) => item.code === 'semantic_shot_description')
-  assert.deepEqual(stored?.relatedStoryboardIds, [other.id])
+  assert.equal(result.accepted, 1, JSON.stringify(result))
+  assert.equal(result.truncated, false)
 })
 
 test('成对判定：缺少配对键、配对键不一致与阶段不符都被拒绝', async () => {
@@ -457,7 +469,7 @@ test('检验阶段不能调用修复工具，修复阶段不能报告新问题',
   assert.match(reportInRepair.error, /检验阶段/)
 })
 
-test('语义上报：数据库 ID 与镜头号不一致时，镜头号或误填进 storyboardId 的数字都能落到正确分镜', async () => {
+test('语义上报：数据库 ID 与镜头号不一致时，镜头号或误填进 storyboardId 的数字都能被接收（落库属引擎职责）', async () => {
   seedAssets()
   const fillerEpisode = createEpisode()
   for (let number = 1; number <= 8; number += 1) createShot(fillerEpisode, number)
@@ -465,40 +477,31 @@ test('语义上报：数据库 ID 与镜头号不一致时，镜头号或误填�
   const first = createShot(episodeId, 1)
   const second = createShot(episodeId, 2)
   assert.notEqual(first.id, first.storyboardNumber)
-  const jobId = await createJob(episodeId)
+  const jobId = createJob(episodeId)
+  prepareAuditJob(jobId, first, [], [first.id, second.id])
 
-  let result: any = null
-  await jobs.runStoryboardAuditJob(jobId, {
-    runner: async (input) => {
-      result = await (storyboardAuditTools.reportStoryboardIssues as any).execute({
-        issues: [
-          {
-            check: 1,
-            severity: 'warning',
-            code: 'semantic_shot_description',
-            storyboardNumber: first.storyboardNumber,
-            relatedStoryboardNumbers: [second.storyboardNumber],
-            message: '画面描述缺少动作结果',
-          },
-          {
-            check: 1,
-            severity: 'warning',
-            code: 'semantic_shot_description',
-            storyboardId: second.storyboardNumber,
-            message: '画面描述缺少动作结果',
-          },
-        ],
-      }, { requestContext: auditContext(episodeId, jobId, input.window.index) })
-    },
-  })
+  const result = await (storyboardAuditTools.reportStoryboardIssues as any).execute({
+    issues: [
+      {
+        check: 1,
+        severity: 'warning',
+        code: 'semantic_shot_description',
+        storyboardNumber: first.storyboardNumber,
+        relatedStoryboardNumbers: [second.storyboardNumber],
+        message: '画面描述缺少动作结果',
+      },
+      {
+        check: 1,
+        severity: 'warning',
+        code: 'semantic_shot_description',
+        storyboardId: second.storyboardNumber,
+        message: '画面描述缺少动作结果',
+      },
+    ],
+  }, { requestContext: auditContext(episodeId, jobId) })
 
-  assert.equal(result.accepted, 2)
-  const view = jobs.getStoryboardAuditJob(jobId)!
-  const stored = view.issues.filter((item) => item.code === 'semantic_shot_description')
-  const firstIssue = stored.find((item) => item.storyboardId === first.id)
-  assert.deepEqual(firstIssue?.relatedStoryboardIds, [second.id])
-  const secondIssue = stored.find((item) => item.storyboardId === second.id)
-  assert.ok(secondIssue)
+  assert.equal(result.accepted, 2, JSON.stringify(result))
+  assert.equal(result.rejected.length, 0)
 })
 
 test('修复动作：只给 issueId 时按问题所属分镜执行', async () => {

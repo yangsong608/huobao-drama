@@ -145,11 +145,15 @@ const entries: CoverageEntry[] = [
   {
     id: 'direct:storyboard-audit',
     category: 'direct-service',
-    entry: 'storyboard-audit-jobs worker / 自动修复',
+    entry: 'storyboard-audit-jobs 中断/恢复簿记与 storyboard-audit-repair 修复回写',
     files: ['services/storyboard-audit-jobs.ts', 'services/storyboard-audit-repair.ts'],
-    writes: 'storyboards、video_transitions、storyboard_audit_jobs',
-    event: 'explicit',
-    note: '任务终态补发 /api/v1/episodes/:id；任务进度仍由检验面板轮询',
+    writes: 'storyboard_audit_jobs、sys_task（中断失败）、storyboards（修复回写）',
+    event: 'polling',
+    fallback: {
+      file: 'routes/agent.ts',
+      token: "app.get('/:type/audit-jobs/latest/:episodeId'",
+      note: '旧批量审计引擎已下线（410），剩余写入为中断/恢复/回滚簿记；检验面板与外部消费者轮询 latest 只读视图',
+    },
   },
   {
     id: 'direct:merge',

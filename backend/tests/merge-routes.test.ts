@@ -502,7 +502,14 @@ test('检验进行中拒绝新建与重新生成过渡镜头，结束后恢复',
   const [s1, s2] = urls.map((url, index) => insertStoryboard(episodeId, index + 1, url))
   const failedId = insertTransitionRow(episodeId, dramaId, s1, s2, { status: 'failed' })
 
-  await auditSvc.createStoryboardAuditJob({ episodeId, dramaId }, { autorun: false })
+  db.insert(schema.storyboardAuditJobs).values({
+    episodeId,
+    dramaId,
+    status: 'auditing',
+    phase: 'semantic',
+    createdAt: ts,
+    updatedAt: ts,
+  }).run()
 
   const prepare = await app.fetch(new Request(
     `http://localhost/api/v1/merge/episodes/${episodeId}/transitions/prepare`,

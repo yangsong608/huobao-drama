@@ -110,11 +110,14 @@ test('旧批量动作检验停止写入，历史任务仍可只读查询', async
 test('启动恢复原因与设计文案一致，并清理残留 processing 任务', async () => {
   const episodeId = createEpisode()
   createShot(episodeId)
-  const { job } = await svc.createStoryboardAuditJob({ episodeId, dramaId: DRAMA_ID }, { autorun: false })
-  db.update(schema.storyboardAuditJobs)
-    .set({ status: 'auditing', phase: 'semantic' })
-    .where(eq(schema.storyboardAuditJobs.id, job.id))
-    .run()
+  const job = db.insert(schema.storyboardAuditJobs).values({
+    episodeId,
+    dramaId: DRAMA_ID,
+    status: 'auditing',
+    phase: 'semantic',
+    createdAt: TS,
+    updatedAt: TS,
+  }).returning().get()
   db.insert(schema.sysTask).values({
     type: 'text',
     stage: 'storyboard_audit',

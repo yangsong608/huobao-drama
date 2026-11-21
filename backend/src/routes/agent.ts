@@ -27,7 +27,6 @@ import {
   resumeStoryboardPipelineJob,
 } from '../services/storyboard-pipeline.js'
 import {
-  createStoryboardAuditJob,
   getLatestStoryboardAuditJob,
   getStoryboardAuditJob,
 } from '../services/storyboard-audit-jobs.js'
@@ -208,7 +207,7 @@ app.post('/:type/pipeline-jobs/:id/resume', async (c) => {
 })
 
 // ===== 分镜动作检验任务 =====
-const AUDIT_TRIGGERS = ['manual', 'split', 'automation'] as const
+// 旧批量动作检验已下线；请在分镜流水线中使用逐镜校验，严格模板将接入语义复检。
 
 function auditJobTypeGuard(c: any, readOnly = false) {
   const agentType = c.req.param('type')
@@ -225,33 +224,8 @@ function auditJobTypeGuard(c: any, readOnly = false) {
   }, 410)
 }
 
-// POST /agent/:type/audit-jobs — 创建并启动动作检验
-app.post('/:type/audit-jobs', async (c) => {
-  const guard = auditJobTypeGuard(c)
-  if (guard) return guard
-  let body: any
-  try {
-    body = await c.req.json()
-  } catch {
-    return badRequest(c, '请求体不是合法 JSON')
-  }
-  const trigger = typeof body.trigger === 'string' ? body.trigger.trim() : ''
-  if (trigger && !AUDIT_TRIGGERS.includes(trigger as typeof AUDIT_TRIGGERS[number])) {
-    return badRequest(c, 'trigger 无效')
-  }
-  try {
-    const result = await createStoryboardAuditJob({
-      episodeId: Number(body.episode_id),
-      dramaId: Number(body.drama_id),
-      trigger: trigger ? trigger as typeof AUDIT_TRIGGERS[number] : undefined,
-      model: body.model || undefined,
-      configId: body.config_id || undefined,
-    })
-    return success(c, { job: result.job, already_running: result.alreadyRunning })
-  } catch (err: any) {
-    return badRequest(c, err.message || '创建动作检验任务失败')
-  }
-})
+// POST /agent/:type/audit-jobs — 已下线（恒 410/400，无请求体解析）
+app.post('/:type/audit-jobs', (c) => auditJobTypeGuard(c))
 
 // GET /agent/:type/audit-jobs/latest/:episodeId — 某集最近一次动作检验（必须注册在 /:id 之前）
 app.get('/:type/audit-jobs/latest/:episodeId', async (c) => {

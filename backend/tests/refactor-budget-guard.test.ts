@@ -36,7 +36,7 @@ const LINE_BUDGETS: Array<[file: string, cap: number, note: string]> = [
   // 点2（现 598）
   ['src/services/pipeline-views.ts', 600, '点2 预算'],
   // 计划 1,100 未达成：决策二（死链 ~1,250 行删除）未获授权，冻结现值
-  ['src/services/storyboard-audit-jobs.ts', 2327, '计划 1,100 未达成：决策二（死链 ~1,250 行删除）未获授权，冻结现值'],
+  ['src/services/storyboard-audit-jobs.ts', 719, '决策二已执行（2026-11-21）：断触发+删引擎，计划 1,100 达成，冻结现值'],
   // 计划值（现 39）
   ['src/services/mcp.ts', 300, '计划值'],
   // 计划值（现 196）

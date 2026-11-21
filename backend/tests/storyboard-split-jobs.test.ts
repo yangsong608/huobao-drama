@@ -285,25 +285,15 @@ function seedShot(episodeId: number) {
 }
 
 async function activeAudit(episodeId: number) {
-  const { job } = await auditSvc.createStoryboardAuditJob(
-    { episodeId, dramaId: 1 },
-    { autorun: false },
-  )
-  db.update(schema.storyboardAuditJobs)
-    .set({ status: 'auditing', phase: 'semantic' })
-    .where(eq(schema.storyboardAuditJobs.id, job.id))
-    .run()
+  const job = db.insert(schema.storyboardAuditJobs).values({
+    episodeId,
+    dramaId: 1,
+    status: 'auditing',
+    phase: 'semantic',
+    createdAt: ts,
+    updatedAt: ts,
+  }).returning().get()
   return job
-}
-
-async function waitAudit(episodeId: number, timeoutMs = 10000): Promise<any> {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline) {
-    const view = auditSvc.getLatestStoryboardAuditJob(episodeId)
-    if (view && ['done', 'failed', 'interrupted'].includes(view.status)) return view
-    await new Promise((resolve) => setTimeout(resolve, 25))
-  }
-  return auditSvc.getLatestStoryboardAuditJob(episodeId)
 }
 
 test('新建拆分任务会中断该集进行中的动作检验', async () => {
@@ -338,7 +328,7 @@ test('断点续拆同样会中断进行中的动作检验', async () => {
   assert.equal(view.error_msg, '重新拆分，检验作废')
 })
 
-test('拆分完成后自动创建动作检验任务，沿用拆分模型并标记 split 触发', async () => {
+test('拆分完成后不再自动创建动作检验任务（决策二断触发）', async () => {
   const episodeId = newEpisode(makeScript())
   const created = await svc.createStoryboardSplitJob(
     { episodeId, dramaId: 1, message: '请拆分本集分镜' },
@@ -349,13 +339,8 @@ test('拆分完成后自动创建动作检验任务，沿用拆分模型并标�
 
   const split = await svc.getStoryboardSplitJob(created.job.id)
   assert.equal(split!.status, 'done')
-
-  const audit = await waitAudit(episodeId)
-  assert.ok(audit, '拆分完成后应自动创建动作检验')
-  assert.equal(audit.trigger, 'split')
-  assert.equal(audit.status, 'done')
-  assert.equal(audit.model, null)
-  assert.equal(audit.total_shots, liveStoryboards(episodeId).length)
+  const audit = auditSvc.getLatestStoryboardAuditJob(episodeId)
+  assert.equal(audit, null, '拆分完成不应再自动触发检验任务')
 })
 
 test('块间暂停：当前块完成后停止，续拆清空暂停标记（D10）', async () => {

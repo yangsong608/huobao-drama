@@ -18,7 +18,7 @@ import {
   type EpisodeCoverage,
 } from './breakdown-methods.js'
 import { buildSceneBindingBlock, getCanonicalSceneGroups } from './scene-canonical.js'
-import { createStoryboardAuditJob, interruptStoryboardAuditForEpisode } from './storyboard-audit-jobs.js'
+import { interruptStoryboardAuditForEpisode } from './storyboard-audit-jobs.js'
 import { logTaskError, logTaskProgress, logTaskSuccess, logTaskWarn } from '../utils/task-logger.js'
 import { buildAgentRequestContext, type AgentRequestContextValues } from '../agents/context.js'
 import { emitChange } from './sync-events.js'
@@ -784,29 +784,6 @@ export async function runStoryboardSplitJob(
         actual: coverage.actual,
         floor: coverage.floor,
       })
-    }
-    if (liveCount > 0) {
-      try {
-        const audit = await createStoryboardAuditJob({
-          episodeId: row.episodeId,
-          dramaId: row.dramaId,
-          trigger: 'split',
-          model: row.model,
-          configId: row.configId,
-        })
-        logTaskProgress('StoryboardSplit', 'audit-triggered', {
-          jobId,
-          episodeId: row.episodeId,
-          auditJobId: audit.job.id,
-          alreadyRunning: audit.alreadyRunning,
-        })
-      } catch (error) {
-        logTaskWarn('StoryboardSplit', 'audit-trigger-failed', {
-          jobId,
-          episodeId: row.episodeId,
-          error: error instanceof Error ? error.message : String(error),
-        })
-      }
     }
   } catch (error) {
     // 非分段内的意外错误（DB/恢复逻辑）也要落库失败，不能让任务永远停在 running

@@ -135,14 +135,31 @@ function issue(shot: { id: number; storyboardNumber: number }, overrides: Record
   }
 }
 
-async function createJob(episodeId: number, issues: Record<string, any>[]) {
+function createJob(episodeId: number, issues: Record<string, any>[]) {
   ensureMockConfig()
-  const { job } = await jobs.createStoryboardAuditJob({
+  const shots = db.select().from(schema.storyboards)
+    .where(eq(schema.storyboards.episodeId, episodeId))
+    .all()
+  const shotStatus: Record<string, unknown> = {}
+  for (const shot of shots) {
+    shotStatus[String(shot.id)] = {
+      status: 'pending', ruleDone: false, semanticDone: false, ruleOnly: false,
+      transition: false, errorCount: 0, warningCount: 0, infoCount: 0, updatedAt: TS,
+    }
+  }
+  const job = db.insert(schema.storyboardAuditJobs).values({
     episodeId,
     dramaId: DRAMA_ID,
+    trigger: 'manual',
+    status: 'repairing',
+    phase: 'repair',
+    totalShots: shots.length,
     model: 'mock-model',
     configId,
-  }, { autorun: false })
+    shotStatusJson: JSON.stringify(shotStatus),
+    createdAt: TS,
+    updatedAt: TS,
+  }).returning().get()
   prepareJob(job.id, episodeId, issues)
   return job.id
 }
@@ -649,8 +666,8 @@ test('中断检验先回滚本轮修复，再标记中断', async () => {
   }])
   assert.equal(shotRow(shot.id).shotType, '近景')
 
-  const interrupted = await jobs.interruptStoryboardAuditJob(jobId, '重新拆分，检验作废')
-  assert.equal(interrupted, true)
+  const interrupted = await jobs.interruptStoryboardAuditForEpisode(episodeId, '重新拆分，检验作废')
+  assert.equal(interrupted, 1)
   assert.equal(shotRow(shot.id).shotType, '中景')
   const view = jobView(jobId)
   assert.equal(view.status, 'interrupted')
