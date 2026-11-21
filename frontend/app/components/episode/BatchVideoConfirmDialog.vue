@@ -39,7 +39,7 @@ const { t } = useI18n()
 const props = defineProps({
   open: { type: Boolean, default: false },
   batchVideoConfirm: { type: Object, required: true },
-  batchVideoTotalDuration: { type: String, default: '' },
+  batchVideoTotalDuration: { type: Number, default: 0 },
   effectiveVideoModelLabel: { type: String, default: '' },
   episodeResolutionLabel: { type: String, default: '' },
   remoteReadonly: { type: Boolean, default: false },

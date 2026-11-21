@@ -132,7 +132,7 @@ defineProps({
   soundRerunBusy: { type: Boolean, default: false },
   splitRunning: { type: Boolean, default: false },
   splitJob: { type: Object, default: null },
-  soundPlanMissingCues: { type: Number, default: 0 },
+  soundPlanMissingCues: { type: Array, default: () => [] },
   soundPlanUnits: { type: Array, default: () => [] },
   soundTracks: { type: Array, default: () => [] },
   soundPlanDoneCount: { type: Number, default: 0 },

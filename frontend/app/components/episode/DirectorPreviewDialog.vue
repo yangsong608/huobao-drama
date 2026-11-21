@@ -226,7 +226,7 @@ defineProps({
   directorKeyShots: { type: Array, default: () => [] },
   directorScenes: { type: Array, default: () => [] },
   directorSketchUrls: { type: Object, default: () => ({}) },
-  directorCharacterModels: { type: Array, default: () => [] },
+  directorCharacterModels: { type: Object, default: () => ({}) },
   dramaAspectRatio: { type: String, default: '' },
   directorSketchBusy: { type: Boolean, default: false },
   directorApproveDisabled: { type: Boolean, default: false },
