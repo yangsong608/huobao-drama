@@ -4,7 +4,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const root = path.resolve(import.meta.dirname, '..')
-const episode = fs.readFileSync(path.join(root, 'app/views/drama/episode.vue'), 'utf8')
+// 计划点8：画面校验（预检/验收）域迁至 composables/useFrameAssets.js；断言零改动，源按页面 + 迁出文件拼接读取
+const episode = [
+  fs.readFileSync(path.join(root, 'app/views/drama/episode.vue'), 'utf8'),
+  fs.readFileSync(path.join(root, 'app/composables/useFrameAssets.js'), 'utf8'),
+].join('\n')
 const api = fs.readFileSync(path.join(root, 'app/composables/useApi.ts'), 'utf8')
 const LOCALES = ['zh', 'en', 'ja', 'ko'].map(locale => ({
   locale,

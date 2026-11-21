@@ -2390,6 +2390,11 @@ import { useRemoteRole } from '~/composables/useRemoteGuest'
 import { usePresence } from '~/composables/usePresence'
 import { useSyncedRefresh, hasFocusedEditor } from '~/composables/useSyncedRefresh'
 import { useVisibilityPolling } from '~/composables/useVisibilityPolling'
+import { useComfyEpisode } from '~/composables/useComfyEpisode'
+import { useSoundPlan } from '~/composables/useSoundPlan'
+import { useFrameAssets } from '~/composables/useFrameAssets'
+import { useTaskCenter } from '~/composables/useTaskCenter'
+import { useAssetEditor } from '~/composables/useAssetEditor'
 import { useViewport } from '~/composables/useViewport'
 import { TABLET_MAX } from '~/utils/tablet-layout'
 import { checkUploadFile, uploadErrorKey } from '~/utils/upload-guard'
@@ -2582,271 +2587,6 @@ function pipelineShotClass(status) {
   if (status === 'manual' || status === 'skipped') return 'failed'
   if (status === 'repairing' || status === 'repaired') return 'running'
   return 'pending'
-}
-
-// ===== 第四步声音计划：只读时间线 + 单条 cue 生成/试听/下载/加入音轨 =====
-const soundPlanPanel = ref({
-  open: false,
-  loading: false,
-  plan: null,
-  cues: [],
-  audioConfigReady: false,
-  warnings: [],
-})
-const soundPromptDrafts = reactive({})
-const soundPreviewCueId = ref(null)
-const soundPlanAttachingCueId = ref(null)
-const soundPlanJob = ref(null)
-const soundPlanPollToken = ref(0)
-let soundPreviewAudio = null
-const soundRerunBusy = ref(false)
-const soundPlanBusy = computed(() => soundPlanJob.value?.status === 'running'
-  || (soundPlanPanel.value.cues || []).some(cue => cue.generation_status === 'running'))
-const soundPlanMissingCues = computed(() => (soundPlanPanel.value.cues || [])
-  .filter(cue => cue.kind !== 'silence' && !cue.asset && cue.can_generate))
-const soundPlanDoneCount = computed(() => Number(soundPlanJob.value?.counts?.done || 0))
-const soundPlanTotalCount = computed(() => Number(soundPlanJob.value?.counts?.total || soundPlanMissingCues.value.length || 0))
-const soundTracks = [
-  { kind: 'bgm' },
-  { kind: 'ambience' },
-  { kind: 'crowd' },
-  { kind: 'sfx' },
-  { kind: 'silence' },
-]
-const soundPlanUnits = computed(() => {
-  const groups = new Map()
-  for (const cue of soundPlanPanel.value.cues || []) {
-    const key = cue.unit_key || 'default'
-    const group = groups.get(key) || { key, label: cue.unit_label || key, from: cue.from_shot_number, to: cue.to_shot_number, cues: [] }
-    group.from = Math.min(group.from ?? cue.from_shot_number, cue.from_shot_number)
-    group.to = Math.max(group.to ?? cue.to_shot_number, cue.to_shot_number)
-    group.cues.push(cue)
-    groups.set(key, group)
-  }
-  return [...groups.values()]
-})
-function soundCueStatusLabel(cue) {
-  if (cue.kind === 'silence') return t('episode.soundPanel.statusSilence')
-  if (cue.generation_status === 'running') return t('episode.soundPanel.statusGenerating')
-  if (cue.generation_status === 'failed') return t('episode.soundPanel.statusFailed')
-  if (cue.asset || cue.generation_status === 'ready') return t('episode.soundPanel.statusReady')
-  return t('episode.soundPanel.statusIdle')
-}
-function formatSoundTime(ms) {
-  const total = Math.max(0, Math.round(Number(ms || 0) / 1000))
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
-}
-function formatSoundCueTime(cue) {
-  return `${formatSoundTime(cue.start_ms)}–${formatSoundTime(cue.end_ms)}`
-}
-function soundTimeSourceLabel(source) {
-  return source === 'timeline'
-    ? t('episode.soundPanel.actualTime')
-    : t('episode.soundPanel.plannedTime')
-}
-function applySoundPlanStatus(status) {
-  soundPlanJob.value = status
-  if (!Array.isArray(status?.cues)) return
-  const byId = new Map(status.cues.map(item => [item.id, item]))
-  soundPlanPanel.value.cues = (soundPlanPanel.value.cues || []).map(cue => {
-    const row = byId.get(cue.id)
-    if (!row) return cue
-    return {
-      ...cue,
-      generation_status: row.generation_status,
-      generation_error: row.generation_error || '',
-      asset_id: row.asset_id ?? cue.asset?.id ?? null,
-    }
-  })
-}
-async function loadSoundPlanData() {
-  const result = await storyboardAPI.soundPlan(epId.value)
-  soundPlanPanel.value.plan = result?.plan || null
-  soundPlanPanel.value.cues = result?.cues || []
-  soundPlanPanel.value.audioConfigReady = Boolean(result?.audio_config_ready)
-  soundPlanPanel.value.warnings = result?.warnings || []
-  const cueIds = new Set((result?.cues || []).map(cue => cue.id))
-  for (const key of Object.keys(soundPromptDrafts)) {
-    if (!cueIds.has(Number(key))) delete soundPromptDrafts[key]
-  }
-  for (const cue of result?.cues || []) {
-    if (soundPromptDrafts[cue.id] === undefined) soundPromptDrafts[cue.id] = ''
-  }
-}
-async function openSoundPlan() {
-  soundPlanPanel.value.open = true
-  soundPlanPanel.value.loading = true
-  stopSoundCuePreview()
-  try {
-    await loadSoundPlanData()
-    const status = await soundPlanAPI.status(epId.value)
-    if (status?.status === 'running') {
-      applySoundPlanStatus(status)
-      void pollSoundPlanGeneration()
-    } else {
-      soundPlanJob.value = null
-    }
-  } catch (e) {
-    toastError(e)
-  } finally {
-    soundPlanPanel.value.loading = false
-  }
-}
-function closeSoundPlan() {
-  soundPlanPanel.value.open = false
-  soundPlanPollToken.value += 1
-  stopSoundCuePreview()
-}
-async function pollSoundPlanGeneration() {
-  const token = ++soundPlanPollToken.value
-  for (let i = 0; i < 600; i += 1) {
-    await sleep(3000)
-    if (token !== soundPlanPollToken.value || !soundPlanPanel.value.open) return
-    try {
-      const status = await soundPlanAPI.status(epId.value)
-      applySoundPlanStatus(status)
-      if (status?.status !== 'running') {
-        await loadSoundPlanData().catch(() => {})
-        soundPlanJob.value = null
-        if (status?.status === 'completed') toast.success(t('episode.soundPanel.generateDone'))
-        else if (status?.status === 'failed') toast.error(status?.error || t('episode.soundPanel.generateFailed'))
-        else if (status?.status === 'cancelled') toast.info(t('episode.soundPanel.generateCancelled'))
-        return
-      }
-    } catch {}
-  }
-}
-function soundPlanPromptPayload(cueIds) {
-  const prompts = {}
-  for (const cueId of cueIds) {
-    const value = String(soundPromptDrafts[cueId] || '').trim()
-    if (value) prompts[cueId] = value
-  }
-  return Object.keys(prompts).length ? prompts : undefined
-}
-async function generateSoundCues(cueIds, overwrite) {
-  const ids = [...new Set(cueIds)].filter(id => soundPlanPanel.value.cues.some(cue => cue.id === id))
-  if (!ids.length) return
-  if (!soundPlanPanel.value.audioConfigReady) {
-    toast.error(t('episode.soundPanel.needAudioConfig'))
-    return
-  }
-  if (soundPlanBusy.value) {
-    toast.info(t('episode.soundPanel.generateRunning'))
-    return
-  }
-  try {
-    const result = await soundPlanAPI.generate(epId.value, {
-      cue_ids: ids,
-      overwrite: Boolean(overwrite),
-      prompts: soundPlanPromptPayload(ids),
-    })
-    const selected = new Set(ids)
-    soundPlanPanel.value.cues = soundPlanPanel.value.cues.map(cue => selected.has(cue.id)
-      ? { ...cue, generation_status: 'running', generation_error: '' }
-      : cue)
-    soundPlanJob.value = {
-      jobId: result?.jobId ?? null,
-      status: 'running',
-      progress: 0,
-      counts: { total: ids.length, done: 0, failed: 0, reused: 0, generated: 0 },
-    }
-    toast.success(t('episode.soundPanel.generateStarted'))
-    void pollSoundPlanGeneration()
-  } catch (e) {
-    toastError(e, { fallback: 'episode.soundPanel.generateFailed' })
-  }
-}
-function generateSoundCue(cue) {
-  return generateSoundCues([cue.id], Boolean(cue.asset))
-}
-function generateAllSoundCues() {
-  const ids = soundPlanMissingCues.value.map(cue => cue.id)
-  if (!ids.length) {
-    toast.info(t('episode.soundPanel.generateNoneMissing'))
-    return
-  }
-  return generateSoundCues(ids, false)
-}
-async function cancelSoundPlanGeneration() {
-  try {
-    await soundPlanAPI.cancel(epId.value)
-    soundPlanPollToken.value += 1
-    soundPlanJob.value = null
-    await loadSoundPlanData()
-    toast.info(t('episode.soundPanel.generateCancelled'))
-  } catch (e) {
-    toastError(e)
-  }
-}
-function stopSoundCuePreview() {
-  if (soundPreviewAudio) {
-    soundPreviewAudio.pause()
-    soundPreviewAudio.src = ''
-    soundPreviewAudio = null
-  }
-  soundPreviewCueId.value = null
-}
-function toggleSoundCuePreview(cue) {
-  if (!cue?.asset?.url) return
-  if (soundPreviewCueId.value === cue.id) {
-    stopSoundCuePreview()
-    return
-  }
-  stopSoundCuePreview()
-  const url = /^(https?:|blob:|data:|\/)/i.test(cue.asset.url) ? cue.asset.url : `/${cue.asset.url}`
-  const audio = new Audio(url)
-  soundPreviewAudio = audio
-  soundPreviewCueId.value = cue.id
-  audio.onended = () => {
-    if (soundPreviewAudio === audio) stopSoundCuePreview()
-  }
-  audio.play().catch(() => {
-    stopSoundCuePreview()
-    toast.error(t('episode.soundPanel.previewFailed'))
-  })
-}
-function downloadSoundCue(cue) {
-  if (!cue?.asset?.id) return
-  const anchor = document.createElement('a')
-  anchor.href = soundPlanAPI.downloadUrl(epId.value, cue.asset.id)
-  anchor.download = ''
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-}
-async function attachSoundCueToMix(cue) {
-  if (!cue?.can_attach) {
-    toast.error(t('episode.soundPanel.needMerge'))
-    return
-  }
-  soundPlanAttachingCueId.value = cue.id
-  try {
-    await soundPlanAPI.attach(epId.value, cue.id, { replace_existing: Boolean(cue.attached) })
-    cue.attached = true
-    toast.success(t('episode.soundPanel.attachDone'))
-  } catch (e) {
-    toastError(e)
-  } finally {
-    soundPlanAttachingCueId.value = null
-  }
-}
-async function rerunSoundDesign() {
-  const job = splitJob.value
-  if (!job?.id || soundRerunBusy.value || splitRunning.value) return
-  if (!window.confirm(t('episode.soundPanel.rerunConfirm'))) return
-  soundRerunBusy.value = true
-  try {
-    const result = await pipelineChainAPI.rerunSound(job.id)
-    if (result?.job) applySplitJob(result.job)
-    closeSoundPlan()
-    toast.success(t('episode.soundPanel.rerunStarted'))
-    if (splitRunning.value) startSplitPolling()
-  } catch (e) {
-    toastError(e, { fallback: 'episode.soundPanel.rerunFailed' })
-  } finally {
-    soundRerunBusy.value = false
-  }
 }
 
 async function pauseSplit() {
@@ -3167,6 +2907,16 @@ const localRaw = ref(''), localScript = ref('')
 const rawContent = computed(() => episode.value?.content || '')
 const scriptContent = computed(() => episode.value?.script_content || episode.value?.scriptContent || '')
 const epId = computed(() => episode.value?.id || 0)
+
+// ===== 第四步声音计划（计划点8：状态与动作下沉 useSoundPlan；拆分域依赖只读入参） =====
+const {
+  soundPlanPanel, soundPreviewCueId, soundPlanAttachingCueId, soundPlanJob, soundRerunBusy,
+  soundPlanBusy, soundPlanDoneCount, soundPlanTotalCount, soundTracks, soundPlanUnits,
+  soundCueStatusLabel, formatSoundCueTime, soundTimeSourceLabel,
+  openSoundPlan, closeSoundPlan, generateSoundCue, generateAllSoundCues,
+  cancelSoundPlanGeneration, toggleSoundCuePreview, downloadSoundCue,
+  attachSoundCueToMix, rerunSoundDesign,
+} = useSoundPlan({ epId, splitJob, splitRunning, applySplitJob, startSplitPolling, sleep })
 const rawLen = computed(() => localRaw.value.replace(/\s/g, '').length || 0)
 const scriptLen = computed(() => localScript.value.replace(/\s/g, '').length || 0)
 const scriptDirty = computed(() => localScript.value !== scriptContent.value)
@@ -3435,25 +3185,19 @@ function chatConfigId() { return resolveTextModelSelection(textModelOptions.valu
 const pendingCharImageIds = ref([])
 const pendingSceneImageIds = ref([])
 const pendingPropImageIds = ref([])
-const pendingVideoIds = ref([])
-const failedVideoMessages = ref({})
-// 任务列表面板：顶栏按钮触发的右侧抽屉,按集聚合 sys_task + video_merges
-const genTasks = ref([])
-const genMerges = ref([])
-const taskDrawer = ref(false)
-const taskCenterData = ref(null)
-const taskCenterTab = ref('all')
-const clearTasks = ref({ open: false, loading: false })
-
-function openTaskDrawer() {
-  taskDrawer.value = true
-  loadGenTasks()
-  // 过渡任务没有分镜号，需要断点列表把 transition_id 还原成「S01 尾 → S02 首」
-  void loadTransitions()
-}
-function closeTaskDrawer() {
-  taskDrawer.value = false
-}
+// ===== 任务中心（计划点8：genTasks/pendingVideoIds/failedVideoMessages 三件套单点维护于 useTaskCenter；
+// 共享状态只读入参，refresh/hasVid/loadTransitions/genTaskTargetLabel 以函数句柄注入；
+// genTaskTargetLabel 依赖主文件后置的 transitionBoundaries，按契约留在主文件） =====
+const {
+  genTasks, pendingVideoIds, failedVideoMessages, genMerges,
+  taskDrawer, taskCenterData, taskCenterTab, clearTasks,
+  openTaskDrawer, closeTaskDrawer, loadGenTasks,
+  genTaskActiveCount, genTaskDoneCount, genTaskFailedCount,
+  taskCenterActiveCount, taskCenterDoneCount, taskCenterFailedCount, genTaskClearableCount,
+  confirmClearGenTasks, isEpisodeComfyTask, genTaskRows,
+  taskCenterRows, visibleTaskCenterRows, taskCenterTabs,
+  genTaskKindLabel, genTaskStatusLabel, genTaskStateClass, genTaskPreviewSrc, genTaskDuration,
+} = useTaskCenter({ epId, sbs, chars, scenes, propItems, refresh, hasVid, loadTransitions, genTaskTargetLabel })
 function storyboardTransitionKind(sb) {
   const kind = String(sb?.transition_kind || sb?.transitionKind || '')
   return ['empty', 'scene', 'text'].includes(kind) ? kind : ''
@@ -3749,29 +3493,42 @@ async function toggleExportDone() {
     toastError(e)
   }
 }
-// 弹窗只保存资产 id，item 由当前数组派生：refresh 替换数组后弹窗自动拿到新数据
-const assetDetail = ref({ open: false, type: '', id: null })
-const assetDetailItem = computed(() => {
-  if (!assetDetail.value.open || assetDetail.value.id === null) return null
-  const list = assetDetail.value.type === 'character'
-    ? chars.value
-    : assetDetail.value.type === 'scene'
-      ? scenes.value
-      : propItems.value
-  return (list || []).find(item => item.id === assetDetail.value.id) || null
+// ===== 资产编辑域（计划点8：详情弹层/新增/删除/最终提示词/参考图与图片上传下沉 useAssetEditor；
+// chars/scenes/propItems 只读入参，写共享条目的 applyFinalPrompt/persistAssetRefs 与
+// saveAssetDetail/updateCharacterVoice 按契约留在主文件） =====
+const {
+  assetDetail, assetDetailItem, assetDetailRefs, assetDetailDraft,
+  assetPromptDraft, assetPromptDirty, savingAssetDetail,
+  assetCreate, assetCreateDraft, assetCreateTypeLabel,
+  assetDelete, assetDeleteTypeLabel, assetDeleteName,
+  assetFinalPrompt,
+  openAssetDetail, closeAssetDetail, openAssetCreate, saveAssetCreate,
+  askDeleteAsset, confirmDeleteAsset, onAssetPromptInput,
+  isGeneratingPrompt, isAssetImagePending, ensureAssetPrompt,
+  genAssetFinalPrompt, copyAssetFinalPrompt,
+  addAssetReferences, removeAssetReference, isUploadingAssetRef, isUploadingAsset, uploadAssetImage,
+  pickFile, pickFiles,
+  assetRefs, assetRefSrc, MAX_ASSET_REFS,
+  assetImageSrc, assetDetailTitle, assetTypeLabel, assetDetailImageTitle,
+  characterAppearanceValue, characterStylingValue, characterVisualSummary,
+  sceneDescriptionValue, sceneLightingValue,
+} = useAssetEditor({
+  chars, scenes, propItems, epId, dramaId,
+  refresh, ensureOnline, chatModelOverride, chatConfigId,
+  isPendingCharImage, isPendingSceneImage, isPendingPropImage,
+  applyFinalPrompt, persistAssetRefs,
 })
-const assetDetailRefs = computed(() => assetRefs(assetDetailItem.value))
+/** 弹窗 item 由列表派生，更新列表即同步弹窗（写共享数组条目，按契约留在主文件） */
+function applyFinalPrompt(type, id, fp) {
+  const list = type === 'character' ? chars.value : type === 'scene' ? scenes.value : propItems.value
+  const target = list.find(x => x.id === id)
+  if (target) Object.assign(target, { final_prompt: fp, finalPrompt: fp })
+}
 function updateCharacterVoice(id, voice) {
   const patch = { ...voice, voiceAudioUrl: voice.voice_audio_url, voiceAudioName: voice.voice_audio_name }
   const character = chars.value.find(item => item.id === id)
   if (character) Object.assign(character, patch)
 }
-const assetDetailDraft = ref({ appearance: '', styling: '', prompt: '', lighting: '', description: '' })
-// 最终提示词手动编辑：dirty 时才随保存提交，避免无修改保存误清空 Agent 生成的提示词
-const assetPromptDraft = ref('')
-const assetPromptDirty = ref(false)
-const savingAssetDetail = ref(false)
-
 function isPendingCharImage(id) {
   return pendingCharImageIds.value.includes(id)
 }
@@ -3783,177 +3540,6 @@ function openImageViewer(src, title = '') {
 
 function closeImageViewer() {
   imageViewer.value = { open: false, src: '', title: '' }
-}
-
-function openAssetDetail(type, item) {
-  if (!item) return
-  assetDetail.value = { open: true, type, id: item.id }
-  assetDetailDraft.value = {
-    appearance: item.appearance || '',
-    styling: item.styling || '',
-    prompt: item.prompt || (type === 'prop' ? '' : item.description) || '',
-    lighting: item.lighting || '',
-    description: item.description || '',
-  }
-  assetPromptDraft.value = item.final_prompt || item.finalPrompt || ''
-  assetPromptDirty.value = false
-}
-
-function closeAssetDetail() {
-  assetDetail.value = { open: false, type: '', id: null }
-  assetDetailDraft.value = { appearance: '', styling: '', prompt: '', lighting: '', description: '' }
-  assetPromptDraft.value = ''
-  assetPromptDirty.value = false
-}
-
-// ─── 手动新增资产 ────────────────────────────────────────────
-// 类型短显示名渲染时求值（不模块级固化），逻辑判断一律用 kind code
-const assetKindLabelMap = computed(() => ({
-  character: t('common.role'),
-  scene: t('common.scene'),
-  prop: t('common.prop'),
-}))
-function assetKindLabel(type) {
-  return assetKindLabelMap.value[type] || t('episode.asset.fallbackType')
-}
-const assetCreate = ref({ open: false, type: 'character', saving: false })
-const assetCreateDraft = ref({})
-const assetCreateTypeLabel = computed(() => assetKindLabel(assetCreate.value.type))
-
-function openAssetCreate(type) {
-  assetCreateDraft.value = { name: '', role: '', appearance: '', styling: '', location: '', time: '', prompt: '', lighting: '', type: '', description: '' }
-  assetCreate.value = { open: true, type, saving: false }
-}
-
-async function saveAssetCreate() {
-  const d = assetCreateDraft.value
-  const type = assetCreate.value.type
-  if (assetCreate.value.saving) return
-  if (type === 'scene' ? !d.location?.trim() : !d.name?.trim()) {
-    toast.warning(type === 'scene' ? t('episode.create.locationRequired') : t('episode.create.nameRequired'))
-    return
-  }
-  assetCreate.value.saving = true
-  try {
-    const base = { drama_id: dramaId, episode_id: epId.value }
-    if (type === 'character') await characterAPI.create({ ...base, name: d.name, role: d.role, appearance: d.appearance, styling: d.styling })
-    else if (type === 'scene') await sceneAPI.create({ ...base, location: d.location, time: d.time, prompt: d.prompt, lighting: d.lighting })
-    else await propAPI.create({ ...base, name: d.name, type: d.type, description: d.description })
-    toast.success(t('episode.create.created', { type: assetCreateTypeLabel.value }))
-    assetCreate.value.open = false
-    await refresh()
-  } catch (e) {
-    toastError(e)
-  } finally {
-    assetCreate.value.saving = false
-  }
-}
-
-// ─── 删除资产 ────────────────────────────────────────────────
-const assetDelete = ref({ open: false, type: '', item: null, loading: false })
-const assetDeleteTypeLabel = computed(() => assetKindLabel(assetDelete.value.type))
-const assetDeleteName = computed(() => assetDelete.value.item?.name || assetDelete.value.item?.location || '')
-
-function askDeleteAsset(type, item) {
-  assetDelete.value = { open: true, type, item, loading: false }
-}
-
-async function confirmDeleteAsset() {
-  const { type, item } = assetDelete.value
-  if (!item || assetDelete.value.loading) return
-  assetDelete.value.loading = true
-  try {
-    if (type === 'character') await characterAPI.del(item.id)
-    else if (type === 'scene') await sceneAPI.del(item.id)
-    else await propAPI.del(item.id)
-    toast.success(t('episode.delete.deleted', { type: assetDeleteTypeLabel.value }))
-    assetDelete.value.open = false
-    if (assetDetail.value.open && assetDetail.value.type === type && assetDetail.value.id === item.id) closeAssetDetail()
-    await refresh()
-  } catch (e) {
-    toastError(e)
-  } finally {
-    assetDelete.value.loading = false
-  }
-}
-
-function onAssetPromptInput(event) {
-  assetPromptDraft.value = event.target.value
-  assetPromptDirty.value = true
-}
-
-const assetFinalPrompt = computed(() => {
-  const item = assetDetailItem.value
-  return item?.final_prompt || item?.finalPrompt || ''
-})
-
-/** 弹窗 item 由列表派生，更新列表即同步弹窗 */
-function applyFinalPrompt(type, id, fp) {
-  const list = type === 'character' ? chars.value : type === 'scene' ? scenes.value : propItems.value
-  const target = list.find(x => x.id === id)
-  if (target) Object.assign(target, { final_prompt: fp, finalPrompt: fp })
-}
-
-const generatingPromptKeys = ref([])
-
-function isGeneratingPrompt(type, id) {
-  return generatingPromptKeys.value.includes(`${type}:${id}`)
-}
-
-/** 该资产图片是否在外层「生成」流程中（含提示词阶段与生图阶段） */
-function isAssetImagePending(type, id) {
-  return type === 'character' ? isPendingCharImage(id) : type === 'scene' ? isPendingSceneImage(id) : isPendingPropImage(id)
-}
-
-/**
- * 生成最终提示词（弹窗按钮与外层两段式生图共用同一 key 状态，避免重复触发）
- * force=true 时忽略已有提示词强制重新生成
- * 返回最终提示词；生成失败由接口抛错，Agent 返回空时返回 ''
- */
-async function ensureAssetPrompt(type, id, force = false) {
-  const key = `${type}:${id}`
-  if (generatingPromptKeys.value.includes(key)) return ''
-  generatingPromptKeys.value.push(key)
-  try {
-    const res = type === 'character'
-      ? await characterAPI.generatePrompt(id, epId.value, force, chatModelOverride(), chatConfigId())
-      : type === 'scene'
-        ? await sceneAPI.generatePrompt(id, epId.value, force, chatModelOverride(), chatConfigId())
-        : await propAPI.generatePrompt(id, epId.value, force, chatModelOverride(), chatConfigId())
-    const fp = res?.final_prompt || res?.finalPrompt || ''
-    if (fp) applyFinalPrompt(type, id, fp)
-    return fp
-  } finally {
-    generatingPromptKeys.value = generatingPromptKeys.value.filter(k => k !== key)
-  }
-}
-
-/** 弹窗内生成最终提示词（不生图）；已有最终提示词时重新生成（force） */
-async function genAssetFinalPrompt() {
-  const detail = assetDetail.value
-  const item = assetDetailItem.value
-  if (!detail.open || !item) return
-  const force = !!assetFinalPrompt.value
-  try {
-    const fp = await ensureAssetPrompt(detail.type, item.id, force)
-    if (!fp) throw new Error(t('episode.asset.promptGenFailedRetry'))
-    assetPromptDraft.value = fp
-    assetPromptDirty.value = false
-    toast.success(force ? t('episode.asset.promptRegenerated') : t('episode.asset.promptGenerated'))
-  } catch (e) {
-    toastError(e, { fallback: 'episode.asset.promptGenFailed' })
-  }
-}
-
-async function copyAssetFinalPrompt() {
-  const text = assetPromptDraft.value || assetFinalPrompt.value
-  if (!text) return
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.success(t('episode.asset.promptCopied'))
-  } catch {
-    toast.error(t('episode.asset.copyFailed'))
-  }
 }
 
 async function saveAssetDetail() {
@@ -4001,52 +3587,6 @@ async function saveAssetDetail() {
   }
 }
 
-function assetImageSrc(item) {
-  const raw = item?.image_url || item?.imageUrl || ''
-  if (!raw) return ''
-  if (/^https?:\/\//i.test(raw) || raw.startsWith('/')) return raw
-  return `/${raw}`
-}
-
-function assetDetailTitle(type, item) {
-  if (!item) return ''
-  if (type === 'character') return item.name || t('episode.asset.unnamedChar')
-  if (type === 'prop') return item.name || t('episode.asset.unnamedProp')
-  return item.location || t('episode.asset.unnamedScene')
-}
-
-/** 资产详情弹窗 kicker / aria-label 用长标签 */
-function assetTypeLabel(type) {
-  return { character: t('episode.asset.typeChar'), scene: t('episode.asset.typeScene'), prop: t('episode.asset.typeProp') }[type] || t('episode.asset.fallbackType')
-}
-
-/** 资产详情预览图标题（角色形象/场景图/道具图） */
-function assetDetailImageTitle(type, item) {
-  if (!item) return ''
-  const kindLabel = type === 'character' ? t('episode.asset.charPortrait') : type === 'scene' ? t('episode.asset.sceneImage') : t('common.prop')
-  return `${assetDetailTitle(type, item)} ${kindLabel}`
-}
-
-function characterAppearanceValue(char) {
-  return char?.appearance || t('episode.asset.appearanceTodo')
-}
-
-function characterStylingValue(char) {
-  return char?.styling || t('episode.asset.stylingTodo')
-}
-
-function characterVisualSummary(char) {
-  return `${t('episode.asset.appearance')}${characterAppearanceValue(char)} · ${t('episode.asset.styling')}${characterStylingValue(char)}`
-}
-
-function sceneDescriptionValue(scene) {
-  return scene?.prompt || scene?.description || t('episode.asset.sceneDescTodo')
-}
-
-function sceneLightingValue(scene) {
-  return scene?.lighting || t('episode.asset.sceneLightTodo')
-}
-
 function handleImageViewerKeydown(event) {
   if (event.key !== 'Escape') return
   if (imageViewer.value.open) closeImageViewer()
@@ -4064,12 +3604,10 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleImageViewerKeydown)
   window.removeEventListener('beforeunload', warnPendingStoryboardUpdates)
   flushPendingStoryboardUpdates()
-  stopGenTasksPolling()
   stopTransitionPolling()
   stopMergePolling()
   breakdownPoll.stop()
   videoBatchPoll.stop()
-  comfyPollSeq++
 })
 
 function isPendingSceneImage(id) {
@@ -4922,96 +4460,19 @@ watch(videoModel, (key, prevKey) => {
   })
 }, { flush: 'sync' })
 
-// ===== 视频制作双模式：原生逐镜头 / ComfyUI 整集工作流 =====
-const comfyPreview = ref(null)
-const comfyPreviewLoading = ref(false)
-const comfyPreviewError = ref('')
-const comfyRunning = ref(false)
-const comfyUiUrl = ref('')
-const comfyUiLoading = ref(false)
-const comfyUiError = ref('')
-const comfyUiExpiresAt = ref(null)
-const comfyUiGateway = ref(false)
-const comfyUiFrameKey = ref(0)
-let comfyUiRequestSeq = 0
-let comfyPollSeq = 0
-
-const comfyConfigName = computed(() => {
-  const id = Number(comfyPreview.value?.config?.id || selectedVideoConfig.value?.id || 0)
-  return videoConfigs.value.find(config => config.id === id)?.name || 'ComfyUI'
+// ===== 视频制作双模式：原生逐镜头 / ComfyUI 整集工作流（计划点8：状态与动作下沉 useComfyEpisode，
+// changeEpisodeVideoMode 因写 episode 字段与模型回写按契约留在主文件） =====
+const {
+  comfyPreview, comfyPreviewLoading, comfyPreviewError, comfyRunning,
+  comfyUiUrl, comfyUiLoading, comfyUiError, comfyUiExpiresAt, comfyUiGateway, comfyUiFrameKey,
+  comfyConfigName, comfyPendingTaskId, comfyPreviewConfigId,
+  loadComfyPreview, loadComfyUiSession, resetComfyUiSession, reloadComfyUi, openComfyUI, goComfySettings,
+  runComfyEpisode, pollComfyEpisode,
+} = useComfyEpisode({
+  epId, episode, sbs, isComfyVideoMode, selectedVideoConfig, videoConfigs, comfyConfigs, nativeVideoConfigs,
+  videoModelOptions, videoModel, setVideoModelQuietly, findModelOption,
+  genTasks, isEpisodeComfyTask, loadGenTasks, refresh, sleep,
 })
-const comfyPendingTaskId = computed(() => {
-  const task = genTasks.value.find(t => t.type === 'video' && t.status === 'processing' && isEpisodeComfyTask(t))
-  return task?.id || null
-})
-
-const comfyPreviewConfigId = computed(() => {
-  const selected = findModelOption(videoModelOptions.value, videoModel.value)
-  return selected?.configId || (isComfyVideoMode.value ? Number(episode.value?.comfyui_config_id) || undefined : undefined)
-})
-
-async function loadComfyPreview(configId) {
-  if (!epId.value || !isComfyVideoMode.value) return
-  comfyPreviewLoading.value = true
-  comfyPreviewError.value = ''
-  try {
-    comfyPreview.value = await episodeAPI.comfyWorkflow(epId.value, configId || comfyPreviewConfigId.value)
-  } catch (e) {
-    comfyPreview.value = null
-    comfyPreviewError.value = e.message || t('episode.comfy.previewFailed')
-  } finally {
-    comfyPreviewLoading.value = false
-  }
-}
-
-async function loadComfyUiSession(configId) {
-  if (!epId.value || !isComfyVideoMode.value) return
-  const seq = ++comfyUiRequestSeq
-  comfyUiLoading.value = true
-  comfyUiError.value = ''
-  try {
-    const res = await episodeAPI.comfyUiSession(epId.value, configId || comfyPreviewConfigId.value)
-    if (seq !== comfyUiRequestSeq) return
-    const url = String(res?.url || '').trim()
-    if (!url) throw new Error(t('episode.comfy.monitorFailed'))
-    comfyUiUrl.value = url
-    comfyUiExpiresAt.value = Number(res?.expiresAt || res?.expires_at) || null
-    comfyUiGateway.value = res?.gateway === true
-    comfyUiFrameKey.value++
-  } catch (e) {
-    if (seq !== comfyUiRequestSeq) return
-    comfyUiUrl.value = ''
-    comfyUiExpiresAt.value = null
-    comfyUiError.value = e.message || t('episode.comfy.monitorFailed')
-  } finally {
-    if (seq === comfyUiRequestSeq) comfyUiLoading.value = false
-  }
-}
-
-function resetComfyUiSession() {
-  comfyUiRequestSeq++
-  comfyUiUrl.value = ''
-  comfyUiError.value = ''
-  comfyUiLoading.value = false
-  comfyUiExpiresAt.value = null
-  comfyUiGateway.value = false
-}
-
-async function reloadComfyUi() {
-  await loadComfyUiSession()
-}
-
-function openComfyUI() {
-  if (!comfyUiUrl.value) {
-    void loadComfyUiSession()
-    return
-  }
-  window.open(comfyUiUrl.value, '_blank', 'noopener,noreferrer')
-}
-
-function goComfySettings() {
-  navigateTo({ path: '/settings', query: { tab: 'ai' } })
-}
 
 async function changeEpisodeVideoMode(mode) {
   if (!episode.value || mode === episodeVideoMode.value) return
@@ -5055,144 +4516,7 @@ async function changeEpisodeVideoMode(mode) {
   }
 }
 
-async function runComfyEpisode() {
-  if (comfyRunning.value || !epId.value) return
-  const segments = comfyPreview.value?.timeline?.segments?.length || sbs.value.length
-  if (!window.confirm(t('episode.comfy.runConfirm', { n: segments }))) return
-  comfyRunning.value = true
-  try {
-    const res = await episodeAPI.comfyRun(epId.value, { configId: comfyPreviewConfigId.value })
-    toast.success(t('episode.comfy.runStarted', { n: res?.segmentCount ?? segments }))
-    await loadGenTasks()
-    void pollComfyEpisode(res?.taskId)
-  } catch (e) {
-    toastError(e, { fallback: 'episode.comfy.runFailed' })
-  } finally {
-    comfyRunning.value = false
-  }
-}
-
-async function pollComfyEpisode(taskId) {
-  if (!taskId) return
-  const seq = ++comfyPollSeq
-  const episodeId = epId.value
-  for (let i = 0; i < 300; i++) {
-    await sleep(4000)
-    if (seq !== comfyPollSeq || episodeId !== epId.value) return
-    try {
-      const res = await taskAPI.get(taskId)
-      if (seq !== comfyPollSeq || episodeId !== epId.value) return
-      if (res?.status === 'completed') {
-        toast.success(t('episode.comfy.runDone'))
-        await refresh()
-        return
-      }
-      if (res?.status === 'failed') {
-        toastError(res?.error_msg || res?.errorMsg, { fallback: 'episode.comfy.runFailed' })
-        await loadGenTasks()
-        return
-      }
-    } catch { /* 下一轮继续 */ }
-  }
-  if (seq !== comfyPollSeq || episodeId !== epId.value) return
-  await loadGenTasks()
-}
-
 // Production step helpers
-// ========== 任务列表面板 ==========
-async function loadGenTasks() {
-  if (!epId.value) return
-  try {
-    const data = await taskAPI.taskCenter(epId.value)
-    taskCenterData.value = data
-    genTasks.value = data?.tasks || []
-    genMerges.value = data?.merges || []
-
-    // 生成中/失败状态只存在内存里,页面刷新后丢失;从 sys_task 记录按分镜恢复,
-    // 否则已失败的镜头刷新后会退化成"待生成"
-    const videoTasks = genTasks.value.filter(t => t.type === 'video' && t.storyboard_id)
-    // 每个分镜只取最新一条任务(created_at 降序、id 兜底),旧任务不干预当前状态
-    const latestBySb = new Map()
-    for (const t of videoTasks) {
-      const prev = latestBySb.get(t.storyboard_id)
-      if (!prev
-        || String(t.created_at || '') > String(prev.created_at || '')
-        || (String(t.created_at || '') === String(prev.created_at || '') && t.id > prev.id)) {
-        latestBySb.set(t.storyboard_id, t)
-      }
-    }
-    // pending/failed 全量重建而非与现有值并集——否则刷新恢复的"生成中"在任务失败后
-    // 永不消退(videoTaskState 中 pending 优先于 failed,重试按钮还被禁用)
-    const pending = new Set()
-    const failed = {}
-    for (const [sbId, t] of latestBySb) {
-      // 分镜已有视频(失败后重试成功)时不再报历史错误
-      if (hasVid(sbs.value.find(s => s.id === sbId))) continue
-      if (t.status === 'processing') pending.add(sbId)
-      else if (t.status === 'failed') failed[sbId] = t.error_msg || 'Task failed'
-    }
-    // 刚点击提交、任务记录尚未加载出来的本地状态保留,避免状态闪退
-    for (const id of pendingVideoIds.value) if (!latestBySb.has(id)) pending.add(id)
-    for (const id of Object.keys(failedVideoMessages.value)) {
-      if (!latestBySb.has(Number(id))) failed[id] = failedVideoMessages.value[id]
-    }
-    pendingVideoIds.value = [...pending]
-    failedVideoMessages.value = failed
-  } catch { /* 静默失败,不打断其他刷新 */ }
-}
-
-function stopGenTasksPolling() {
-  genTasksPoll.stop()
-}
-
-const genTaskActiveCount = computed(() =>
-  genTasks.value.filter(t => t.status === 'processing').length +
-  genMerges.value.filter(m => m.status === 'processing' || m.status === 'pending').length
-)
-const genTaskDoneCount = computed(() =>
-  genTasks.value.filter(t => t.status === 'completed').length +
-  genMerges.value.filter(m => m.status === 'completed').length
-)
-const genTaskFailedCount = computed(() =>
-  genTasks.value.filter(t => t.status === 'failed').length +
-  genMerges.value.filter(m => m.status === 'failed').length
-)
-// 顶栏角标以任务中心全量活跃计数为准（生成/语音/混音/流水线/导出）
-const taskCenterActiveCount = computed(() => {
-  const total = taskCenterData.value?.counts?.total_active
-  if (typeof total === 'number') return total
-  return genTaskActiveCount.value
-})
-const taskCenterDoneCount = computed(() => taskCenterRows.value.filter(row => row.statusClass === 'done').length)
-const taskCenterFailedCount = computed(() => taskCenterRows.value.filter(row => row.statusClass === 'failed').length)
-// 清空范围只含 sys_task 的已完成/失败记录；成片版本与进行中任务保留
-const genTaskClearableCount = computed(() =>
-  genTasks.value.filter(t => t.status === 'completed' || t.status === 'failed').length
-)
-
-async function confirmClearGenTasks() {
-  if (!epId.value || clearTasks.value.loading) return
-  clearTasks.value.loading = true
-  try {
-    const result = await taskAPI.clearByEpisode(epId.value)
-    clearTasks.value.open = false
-    failedVideoMessages.value = {}
-    await loadGenTasks()
-    toast.success(t('episode.tasks.cleared', { n: result?.deleted ?? 0 }))
-  } catch (err) {
-    toastError(err)
-  } finally {
-    clearTasks.value.loading = false
-  }
-}
-
-// 整集 ComfyUI 任务的 params 带 comfyTimeline；用于任务抽屉识别与重复提交提示
-function isEpisodeComfyTask(task) {
-  const raw = task?.params
-  if (!raw) return false
-  try { return !!JSON.parse(raw).comfyTimeline } catch { return false }
-}
-
 function extractTargetText(target) {
   if (target === 'characters') return t('common.role')
   if (target === 'scenes') return t('common.scene')
@@ -5234,324 +4558,6 @@ function genTaskTargetLabel(task) {
   return t('episode.tasks.generic')
 }
 
-// 统一行结构：sys_task（image/video/text/audio）+ merge + 任务中心四类来源
-const genTaskRows = computed(() => {
-  const taskRows = genTasks.value.map(t => ({
-    key: `task-${t.id}`,
-    kind: t.type || 'other', // image | video | text | audio
-    category: 'tasks',
-    id: t.id,
-    targetLabel: genTaskTargetLabel(t),
-    provider: t.provider || '',
-    model: t.model || '',
-    providerLabel: t.provider ? `${t.provider}${t.model ? ' · ' + t.model : ''}` : (t.model || ''),
-    status: t.status || 'processing',
-    statusClass: genTaskStateClass(t.status),
-    statusLabel: genTaskStatusLabel(t.status),
-    errorMsg: t.error_msg || '',
-    storyboardId: t.storyboard_id,
-    transitionId: t.transition_id || null,
-    recoverable: t.type === 'video' && t.error_code !== 'generation_failed' && !!(t.task_id || t.result_url),
-    previewUrl: t.local_path || t.result_url || '',
-    previewType: t.type === 'video' ? 'video' : t.type === 'image' ? 'image' : 'none',
-    detail: '',
-    prompt: t.prompt || '',
-    createdAt: t.created_at || '',
-    completedAt: t.completed_at || '',
-  }))
-  const mergeRows = genMerges.value.map(m => ({
-    key: `merge-${m.id}`,
-    kind: 'merge',
-    category: 'tasks',
-    id: m.id,
-    targetLabel: t('episode.tasks.fullMerge'),
-    provider: m.provider || 'ffmpeg',
-    model: m.model || '',
-    providerLabel: `${m.provider || 'ffmpeg'}${m.model ? ' · ' + m.model : ''}`,
-    status: m.status || 'pending',
-    statusClass: genTaskStateClass(m.status),
-    statusLabel: genTaskStatusLabel(m.status),
-    errorMsg: m.error_msg || '',
-    storyboardId: null,
-    transitionId: null,
-    recoverable: false,
-    previewUrl: m.merged_url || '',
-    previewType: 'video',
-    detail: '',
-    prompt: '',
-    createdAt: m.created_at || '',
-    completedAt: m.completed_at || '',
-  }))
-  return [...taskRows, ...mergeRows].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
-})
-
-function taskCenterStateClass(status) {
-  if (status === 'completed' || status === 'ready' || status === 'done' || status === 'succeeded') return 'done'
-  if (status === 'failed' || status === 'cancelled') return 'failed'
-  return 'pending'
-}
-
-function taskCenterStatusLabel(kind, status) {
-  if (kind === 'voice') {
-    if (status === 'ready') return t('episode.tasks.voiceReady')
-    if (status === 'failed') return t('episode.status.failed')
-    return t('episode.status.generating')
-  }
-  if (status === 'pending' || status === 'queued') return t('episode.tasks.statusQueued')
-  if (status === 'running' || status === 'processing' || status === 'generating') return t('episode.tasks.statusRunning')
-  if (status === 'completed' || status === 'ready' || status === 'done' || status === 'succeeded') return t('episode.status.done')
-  if (status === 'cancelled') return t('episode.tasks.statusCancelled')
-  if (status === 'failed') return t('episode.status.failed')
-  return status || t('episode.status.generating')
-}
-
-function previewTypeForUrl(url) {
-  const clean = String(url || '').split('?')[0].toLowerCase()
-  if (!clean) return 'none'
-  if (/\.(mp4|mov|webm|mkv)$/.test(clean)) return 'video'
-  if (/\.(mp3|wav|m4a|aac|ogg|flac)$/.test(clean)) return 'audio'
-  return 'none'
-}
-
-const voiceTaskRows = computed(() =>
-  (taskCenterData.value?.voices?.items || []).map(item => ({
-    key: `voice-${item.id}`,
-    kind: 'voice',
-    category: 'voices',
-    id: item.id,
-    targetLabel: item.line_no != null
-      ? t('episode.tasks.voiceLine', { n: item.line_no })
-      : (item.speaker_name || t('episode.tasks.kindVoice')),
-    provider: item.provider || '',
-    model: item.model || '',
-    providerLabel: [item.speaker_name, item.take_no ? t('episode.tasks.takeN', { n: item.take_no }) : '', item.provider].filter(Boolean).join(' · '),
-    status: item.status,
-    statusClass: taskCenterStateClass(item.status),
-    statusLabel: taskCenterStatusLabel('voice', item.status),
-    errorMsg: item.error || '',
-    storyboardId: null,
-    transitionId: null,
-    recoverable: false,
-    previewUrl: item.audio_url || '',
-    previewType: 'audio',
-    detail: item.text || '',
-    createdAt: item.created_at || '',
-    completedAt: '',
-  })),
-)
-
-const audioTaskRows = computed(() => {
-  const audio = taskCenterData.value?.audio
-  if (!audio) return []
-  const rows = []
-  if (audio.dubbing_status) {
-    const activeTake = (taskCenterData.value?.voices?.items || []).find(item => item.status === 'generating')
-    rows.push({
-      key: 'audio-dub-session',
-      kind: 'audio',
-      category: 'audio',
-      id: 'dub',
-      targetLabel: t('episode.tasks.dubSession'),
-      provider: '',
-      model: '',
-      providerLabel: audio.dub_progress ? `${audio.dub_progress}%` : '',
-      status: audio.dubbing_status,
-      statusClass: taskCenterStateClass(audio.dubbing_status),
-      statusLabel: taskCenterStatusLabel('audio', audio.dubbing_status),
-      errorMsg: '',
-      storyboardId: null,
-      transitionId: null,
-      recoverable: false,
-      previewUrl: '',
-      previewType: 'none',
-      detail: audio.dub_note || '',
-      createdAt: activeTake?.created_at || '',
-      completedAt: '',
-    })
-  }
-  for (const job of audio.jobs || []) {
-    rows.push({
-      key: `audio-${job.id}`,
-      kind: 'audio',
-      category: 'audio',
-      id: job.id,
-      targetLabel: job.kind === 'soundscape'
-        ? t('episode.tasks.jobSoundscape')
-        : job.kind === 'separate' ? t('episode.tasks.jobSeparate') : t('episode.tasks.kindAudio'),
-      provider: '',
-      model: '',
-      providerLabel: job.progress ? `${job.progress}%` : '',
-      status: job.status,
-      statusClass: taskCenterStateClass(job.status),
-      statusLabel: taskCenterStatusLabel('audio', job.status),
-      errorMsg: job.error || '',
-      storyboardId: null,
-      transitionId: null,
-      recoverable: false,
-      previewUrl: '',
-      previewType: 'none',
-      detail: job.step || '',
-      createdAt: job.created_at || '',
-      completedAt: job.finished_at || '',
-    })
-  }
-  return rows
-})
-
-const pipelineTaskRows = computed(() => {
-  const pipeline = taskCenterData.value?.pipeline
-  if (!pipeline) return []
-  const rows = []
-  if (pipeline.enabled || pipeline.automation_status) {
-    const latestJob = (pipeline.jobs || [])[0]
-    const status = pipeline.automation_status || 'queued'
-    rows.push({
-      key: 'pipeline-automation',
-      kind: 'pipeline',
-      category: 'pipeline',
-      id: 'auto',
-      targetLabel: t('episode.tasks.pipelineAuto'),
-      provider: '',
-      model: '',
-      providerLabel: [pipeline.automation_stage, pipeline.automation_progress ? `${pipeline.automation_progress}%` : ''].filter(Boolean).join(' · '),
-      status,
-      statusClass: taskCenterStateClass(status),
-      statusLabel: taskCenterStatusLabel('pipeline', status),
-      errorMsg: pipeline.automation_error || '',
-      storyboardId: null,
-      transitionId: null,
-      recoverable: false,
-      previewUrl: '',
-      previewType: 'none',
-      detail: pipeline.automation_note || '',
-      createdAt: latestJob?.created_at || '',
-      completedAt: '',
-    })
-  }
-  for (const job of pipeline.jobs || []) {
-    rows.push({
-      key: `pipeline-${job.id}`,
-      kind: 'pipeline',
-      category: 'pipeline',
-      id: job.id,
-      targetLabel: t('episode.tasks.pipelineJob', { kind: job.kind || t('episode.tasks.kindOther') }),
-      provider: '',
-      model: '',
-      providerLabel: job.progress ? `${job.progress}%` : '',
-      status: job.status,
-      statusClass: taskCenterStateClass(job.status),
-      statusLabel: taskCenterStatusLabel('pipeline', job.status),
-      errorMsg: job.error || '',
-      storyboardId: null,
-      transitionId: null,
-      recoverable: false,
-      previewUrl: '',
-      previewType: 'none',
-      detail: job.note || '',
-      createdAt: job.created_at || '',
-      completedAt: job.finished_at || '',
-    })
-  }
-  return rows
-})
-
-const exportTaskRows = computed(() =>
-  (taskCenterData.value?.exports || []).map(item => ({
-    key: `export-${item.id}`,
-    kind: 'export',
-    category: 'exports',
-    id: item.id,
-    targetLabel: t('episode.tasks.exportJob'),
-    provider: '',
-    model: '',
-    providerLabel: [item.kind, item.preset].filter(Boolean).join(' · '),
-    status: item.status,
-    statusClass: taskCenterStateClass(item.status),
-    statusLabel: taskCenterStatusLabel('export', item.status),
-    errorMsg: item.error || '',
-    storyboardId: null,
-    transitionId: null,
-    recoverable: false,
-    previewUrl: item.output_url || '',
-    previewType: previewTypeForUrl(item.output_url),
-    detail: item.file_name || '',
-    createdAt: item.created_at || '',
-    completedAt: item.finished_at || '',
-  })),
-)
-
-const taskCenterRows = computed(() => [
-  ...genTaskRows.value,
-  ...voiceTaskRows.value,
-  ...audioTaskRows.value,
-  ...pipelineTaskRows.value,
-  ...exportTaskRows.value,
-].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')))
-
-const visibleTaskCenterRows = computed(() => {
-  if (taskCenterTab.value === 'all') return taskCenterRows.value
-  return taskCenterRows.value.filter(row => row.category === taskCenterTab.value)
-})
-
-const taskCenterTabs = computed(() => {
-  const counts = taskCenterData.value?.counts || {}
-  return [
-    { key: 'all', label: t('episode.tasks.tabAll'), count: taskCenterRows.value.length, active: taskCenterActiveCount.value },
-    { key: 'tasks', label: t('episode.tasks.tabTasks'), count: genTaskRows.value.length, active: (counts.tasks_active || 0) + (counts.merges_active || 0) },
-    { key: 'voices', label: t('episode.tasks.tabVoices'), count: voiceTaskRows.value.length, active: counts.voices_active || 0 },
-    { key: 'audio', label: t('episode.tasks.tabAudio'), count: audioTaskRows.value.length, active: counts.audio_active || 0 },
-    { key: 'pipeline', label: t('episode.tasks.tabPipeline'), count: pipelineTaskRows.value.length, active: counts.pipeline_active || 0 },
-    { key: 'exports', label: t('episode.tasks.tabExports'), count: exportTaskRows.value.length, active: counts.exports_active || 0 },
-  ]
-})
-
-function genTaskKindLabel(kind, transitionId = null) {
-  if (transitionId) return t('episode.tasks.transitionKind')
-  if (kind === 'storyboard_audit') return t('episode.tasks.runStoryboardAudit')
-  if (kind === 'image') return t('common.serviceType.image')
-  if (kind === 'video') return t('common.serviceType.video')
-  if (kind === 'audio') return t('episode.tasks.kindAudio')
-  if (kind === 'text') return t('episode.tasks.kindText')
-  if (kind === 'merge') return t('episode.tasks.mergeKind')
-  if (kind === 'voice') return t('episode.tasks.kindVoice')
-  if (kind === 'pipeline') return t('episode.tasks.kindPipeline')
-  if (kind === 'export') return t('episode.tasks.kindExport')
-  return t('episode.tasks.kindOther')
-}
-
-function genTaskStatusLabel(status) {
-  if (status === 'completed') return t('episode.status.done')
-  if (status === 'failed') return t('episode.status.failed')
-  return t('episode.status.generating')
-}
-
-// 映射到现有 video-task-status 的样式类:is-done / is-pending / is-failed
-function genTaskStateClass(status) {
-  if (status === 'completed') return 'done'
-  if (status === 'failed') return 'failed'
-  return 'pending'
-}
-
-// local_path 为站内相对路径补 '/',远端 result_url 原样使用
-function genTaskPreviewSrc(url) {
-  if (!url) return ''
-  return /^https?:\/\//.test(url) ? url : '/' + url
-}
-
-function genTaskDuration(row) {
-  if (!row.createdAt || !row.completedAt) return ''
-  const ms = new Date(row.completedAt).getTime() - new Date(row.createdAt).getTime()
-  if (!Number.isFinite(ms) || ms < 0) return ''
-  return ms >= 60000 ? `${Math.floor(ms / 60000)}m${Math.round((ms % 60000) / 1000)}s` : `${Math.round(ms / 1000)}s`
-}
-
-// 后端任务在刷新/重启后仍可能运行，工作台持续同步，不依赖抽屉是否打开。
-// 轮询自身负责隐藏暂停 / 恢复补刷 / 不并发，这里只按活跃任务数启停。
-const genTasksPoll = useVisibilityPolling(() => refresh(), 4000)
-watch(taskCenterActiveCount, active => {
-  stopGenTasksPolling()
-  if (active > 0) genTasksPoll.start()
-})
 
 const productionBlockMessage = computed(() => {
   if (!scriptContent.value) return t('episode.prod.scriptFirst')
@@ -6040,12 +5046,6 @@ function resetFinalPrompt() {
   lastFinalPromptAuto = auto
   finalPromptDraft.value = auto
 }
-const preflightReport = ref(null)
-const preflightStale = ref(false)
-const preflightBusy = ref(false)
-const acceptanceReport = ref(null)
-const acceptanceStale = ref(false)
-const acceptanceBusy = ref(false)
 const selectedVideoTaskNumber = computed(() => {
   const index = videoTaskRows.value.findIndex(task => String(task.id) === String(selectedSb.value?.id))
   return index >= 0 ? index + 1 : 0
@@ -7744,255 +6744,15 @@ function getPromptReferenceEntries(sb) {
   return entries
 }
 
-// ===== 分镜末帧资产：只在本集生效，可设为镜头首帧作为下一镜转场开头 =====
-const frameAssets = ref([])
-const frameAssetExtracting = ref(false)
-const frameAssetBusyId = ref(null)
-
-const currentShotFirstFrame = computed(() => {
-  const sb = selectedSb.value
-  return sb?.first_frame_image || sb?.firstFrameImage || ''
-})
-const previousStoryboardForSelected = computed(() => getPreviousStoryboard(selectedSb.value))
-// 当前镜只关心上一镜有没有尾帧，不展示其他分镜的资产
-const episodeFrameAssets = computed(() => {
-  const previous = previousStoryboardForSelected.value
-  if (!previous) return []
-  return frameAssets.value.filter(asset =>
-    Number(asset?.storyboard_id ?? asset?.storyboardId) === Number(previous.id))
-})
-const previousShotFrameRef = computed(() => getPreviousShotFrameRef(selectedSb.value))
-
-function visualVerdictLabel(verdict) {
-  const key = String(verdict || '')
-  const labels = {
-    pass: t('episode.visualCheck.verdictPass'),
-    warn: t('episode.visualCheck.verdictWarn'),
-    block: t('episode.visualCheck.verdictBlock'),
-    fail: t('episode.visualCheck.verdictFail'),
-    skipped: t('episode.visualCheck.verdictSkipped'),
-  }
-  return labels[key] || key
-}
-
-async function loadVisualReports(storyboardId) {
-  preflightReport.value = null
-  preflightStale.value = false
-  acceptanceReport.value = null
-  acceptanceStale.value = false
-  if (!storyboardId) return
-  try {
-    const pre = await storyboardAPI.preflight(storyboardId)
-    preflightReport.value = pre?.report || null
-    preflightStale.value = Boolean(pre?.stale)
-  } catch { /* 旧数据无报告 */ }
-  try {
-    const acc = await storyboardAPI.acceptance(storyboardId)
-    acceptanceReport.value = acc?.report || null
-    acceptanceStale.value = Boolean(acc?.stale)
-  } catch { /* 旧数据无报告 */ }
-}
-
-watch(() => selectedSb.value?.id, (id) => { loadVisualReports(id) }, { immediate: true })
-
-async function runShotPreflight(sb) {
-  if (!sb?.id || preflightBusy.value) return
-  preflightBusy.value = true
-  try {
-    const report = await storyboardAPI.runPreflight(sb.id)
-    preflightReport.value = report || null
-    preflightStale.value = false
-    toast.success(t('episode.visualCheck.preflightDone'))
-  } catch (e) {
-    toastError(e, { fallback: 'episode.visualCheck.preflightFailed' })
-  } finally {
-    preflightBusy.value = false
-  }
-}
-
-async function runShotAcceptance(sb) {
-  if (!sb?.id || acceptanceBusy.value) return
-  acceptanceBusy.value = true
-  try {
-    const report = await storyboardAPI.runAcceptance(sb.id)
-    acceptanceReport.value = report || null
-    acceptanceStale.value = false
-    toast.success(t('episode.visualCheck.acceptanceDone'))
-  } catch (e) {
-    toastError(e, { fallback: 'episode.visualCheck.acceptanceFailed' })
-  } finally {
-    acceptanceBusy.value = false
-  }
-}
-const canExtractLastFrame = computed(() => {
-  if (isComfyVideoMode.value || previewVideoUrl.value) return false
-  const url = String(selectedSb.value?.video_url || selectedSb.value?.videoUrl || '')
-  return !!url && !/^https?:\/\//i.test(url)
-})
-
-function isCurrentShotAsset(asset) {
-  return Number(asset?.storyboard_id ?? asset?.storyboardId ?? 0) === Number(selectedSb.value?.id || 0)
-}
-function frameAssetSource(asset) {
-  return videoSourceUrl(asset?.url || '')
-}
-function frameAssetShotNumber(asset) {
-  const sourceId = Number(asset?.storyboard_id ?? asset?.storyboardId ?? 0)
-  const index = sbs.value.findIndex(item => item.id === sourceId)
-  return index >= 0 ? index + 1 : (asset?.storyboard_num ?? asset?.storyboardNum ?? '')
-}
+// ===== 分镜末帧资产 / 画面校验 / 参考素材绑定（计划点8：状态与动作下沉 useFrameAssets；
+// sbs/selectedSb 只读入参，写共享状态的 setStoryboardFirstFrameLocal / linkBoundAssetToEpisode
+// 与最终提示词覆盖三函数按契约留在主文件） =====
 function setStoryboardFirstFrameLocal(storyboardId, url) {
   const sb = sbs.value.find(item => item.id === storyboardId)
   if (!sb) return
   sb.first_frame_image = url
   sb.firstFrameImage = url
 }
-async function loadFrameAssets() {
-  if (!epId.value) { frameAssets.value = []; return }
-  try {
-    frameAssets.value = (await frameAssetAPI.list(epId.value)) || []
-  } catch {
-    frameAssets.value = []
-  }
-}
-async function extractShotLastFrame(sb = selectedSb.value) {
-  if (!sb?.id || frameAssetExtracting.value) return
-  frameAssetExtracting.value = true
-  try {
-    const result = await frameAssetAPI.extractLast(sb.id)
-    const asset = result?.asset
-    const previousUrl = frameAssets.value.find(item => item.id === asset?.id)?.url
-    // 重新抽帧后地址会变：本集手工引用旧地址的首帧同步换新
-    if (previousUrl && asset?.url && previousUrl !== asset.url) {
-      for (const item of sbs.value) {
-        if ((item.first_frame_image || item.firstFrameImage) === previousUrl) {
-          setStoryboardFirstFrameLocal(item.id, asset.url)
-        }
-      }
-    }
-    await loadFrameAssets()
-    toast.success(t('episode.frameAssets.extracted'))
-  } catch (e) {
-    toastError(e, { fallback: 'episode.frameAssets.extractFailed' })
-  } finally {
-    frameAssetExtracting.value = false
-  }
-}
-async function setShotFirstFrame(asset) {
-  const sb = selectedSb.value
-  if (!sb?.id || !asset?.id || frameAssetBusyId.value) return
-  frameAssetBusyId.value = asset.id
-  try {
-    const result = await frameAssetAPI.setFirstFrame(sb.id, asset.id)
-    setStoryboardFirstFrameLocal(sb.id, result?.first_frame_image || asset.url)
-    toast.success(t('episode.frameAssets.firstFrameSet'))
-  } catch (e) {
-    toastError(e, { fallback: 'episode.frameAssets.firstFrameSetFailed' })
-  } finally {
-    frameAssetBusyId.value = null
-  }
-}
-async function clearShotFirstFrame(sb = selectedSb.value) {
-  if (!sb?.id) return
-  try {
-    await frameAssetAPI.setFirstFrame(sb.id, null)
-    setStoryboardFirstFrameLocal(sb.id, null)
-    toast.success(t('episode.frameAssets.firstFrameCleared'))
-  } catch (e) {
-    toastError(e, { fallback: 'episode.frameAssets.firstFrameClearFailed' })
-  }
-}
-async function removeFrameAsset(asset) {
-  if (!asset?.id || !epId.value) return
-  if (!window.confirm(t('episode.frameAssets.deleteConfirm'))) return
-  try {
-    await frameAssetAPI.del(epId.value, asset.id)
-    frameAssets.value = frameAssets.value.filter(item => item.id !== asset.id)
-    for (const item of sbs.value) {
-      if ((item.first_frame_image || item.firstFrameImage) === asset.url) {
-        setStoryboardFirstFrameLocal(item.id, null)
-      }
-    }
-    toast.success(t('episode.frameAssets.deleted'))
-  } catch (e) {
-    toastError(e, { fallback: 'episode.frameAssets.deleteFailed' })
-  }
-}
-
-// 右侧参考素材面板：本集全部可绑定素材（场景单选、角色/道具多选），bound 标记是否已绑定
-// kind 为英文 code（逻辑值）；typeLabel 为显示名（渲染时求值）
-function shotBindableAssets(sb) {
-  const out = []
-  for (const char of bindableChars.value) {
-    const imageUrl = char.image_url || char.imageUrl || ''
-    out.push({
-      key: `character-${char.id}`,
-      id: char.id,
-      kind: 'character',
-      typeLabel: t('common.role'),
-      name: char.name || t('episode.asset.unnamedChar'),
-      meta: char.role || t('episode.asset.charPortrait'),
-      imageUrl,
-      ready: !!imageUrl,
-      thumb: thumbOf(assetImageSrc(char)),
-      pending: isPendingCharImage(char.id),
-      linked: episodeCharacterIdSet.value.has(char.id),
-      bound: getStoryboardCharacterIds(sb).includes(char.id),
-    })
-  }
-  for (const scene of bindableScenes.value) {
-    const imageUrl = scene.image_url || scene.imageUrl || ''
-    out.push({
-      key: `scene-${scene.id}`,
-      id: scene.id,
-      kind: 'scene',
-      typeLabel: t('common.scene'),
-      name: `${scene.location} · ${scene.time || t('episode.asset.noTime')}`,
-      meta: scene.time || t('episode.asset.sceneImage'),
-      imageUrl,
-      ready: !!imageUrl,
-      thumb: thumbOf(assetImageSrc(scene)),
-      pending: isPendingSceneImage(scene.id),
-      linked: episodeSceneIdSet.value.has(scene.id),
-      bound: (sb?.scene_id || sb?.sceneId) === scene.id,
-    })
-  }
-  for (const prop of bindableProps.value) {
-    const imageUrl = prop.image_url || prop.imageUrl || ''
-    out.push({
-      key: `prop-${prop.id}`,
-      id: prop.id,
-      kind: 'prop',
-      typeLabel: t('common.prop'),
-      name: prop.name || t('episode.asset.unnamedProp'),
-      meta: prop.type || t('episode.asset.propSingleImage'),
-      imageUrl,
-      ready: !!imageUrl,
-      thumb: thumbOf(assetImageSrc(prop)),
-      pending: isPendingPropImage(prop.id),
-      linked: episodePropIdSet.value.has(prop.id),
-      bound: getStoryboardPropIds(sb).includes(prop.id),
-    })
-  }
-  // 固定顺序（角色→场景→道具，按资产原顺序）：点击绑定/解绑不重排，避免跳动
-  return out
-}
-
-// 右侧参考素材面板渲染用：当前分镜可绑定的全部素材
-const refBindableAssets = computed(() => {
-  const sb = selectedSb.value
-  return sb ? shotBindableAssets(sb) : []
-})
-
-// 右栏「绑定参考图」：当前分镜已绑定素材（生成时作为参考图提交），按分组顺序平铺展示
-const boundRefAssets = computed(() => refBindableAssets.value.filter(a => a.bound))
-
-// 参考面板分组顺序（kind code 驱动，label 渲染时求值）
-const REF_KINDS = computed(() => ([
-  { kind: 'character', label: t('common.role'), hint: t('episode.ref.multiSelect') },
-  { kind: 'scene', label: t('common.scene'), hint: t('episode.ref.singleSelect') },
-  { kind: 'prop', label: t('common.prop'), hint: t('episode.ref.multiSelect') },
-]))
 
 // 绑定其他剧集素材时，同步补进本集资产列表；后端保存分镜时会自动补 episode 关联
 function linkBoundAssetToEpisode(asset) {
@@ -8004,125 +6764,6 @@ function linkBoundAssetToEpisode(asset) {
   if (raw) target.push(raw)
 }
 
-// 右侧面板切换绑定：场景单选（切换/解绑），角色/道具多选（kind code 判断，不依赖显示文案）
-function toggleShotBind(sb, asset) {
-  const bound = asset.kind === 'scene'
-    ? Number(sb?.scene_id || sb?.sceneId) === Number(asset.id)
-    : asset.kind === 'character'
-      ? getStoryboardCharacterIds(sb).includes(asset.id)
-      : getStoryboardPropIds(sb).includes(asset.id)
-  if (!bound) linkBoundAssetToEpisode(asset)
-  if (asset.kind === 'scene') {
-    updateField(sb, 'scene_id', bound ? null : asset.id)
-    return
-  }
-  if (asset.kind === 'character') {
-    toggleStoryboardCharacter(sb, asset.id)
-    return
-  }
-  toggleStoryboardProp(sb, asset.id)
-}
-
-// 视频提示词 @ 引用候选：仅当前分镜已绑定的角色与道具（按名字引用）、场景（按地点引用），展示顺序：角色 → 场景 → 道具
-// kind 为逻辑值（MentionTextarea 按 kind 着色/选图标），group 为显示文案
-const mentionOptions = computed(() => {
-  const sb = selectedSb.value
-  if (!sb) return []
-  const scene = getStoryboardScene(sb)
-  const previous = previousShotFrameRef.value
-  return [
-    ...(previous ? [{
-      label: previous.token,
-      value: previous.token,
-      kind: 'frame',
-      group: t('episode.frameAssets.previousRef'),
-      image: thumbOf(videoSourceUrl(previous.url)),
-    }] : []),
-    ...getStoryboardCharacters(sb).map(c => ({
-      label: c.name,
-      value: c.name,
-      kind: 'character',
-      group: t('common.role'),
-      image: thumbOf(assetImageSrc(c)),
-    })),
-    ...getStoryboardCharacters(sb).filter(c => c.voice_audio_url || c.voiceAudioUrl).map(c => ({
-      label: c.name,
-      value: c.name,
-      aliases: [`${c.name}音色`],
-      trigger: '#',
-      kind: 'voice',
-      group: t('characterVoice.title'),
-    })),
-    ...(scene ? [{
-      label: `${scene.location} · ${scene.time || t('episode.asset.noTime')}`,
-      value: scene.location,
-      kind: 'scene',
-      group: t('common.scene'),
-      image: thumbOf(assetImageSrc(scene)),
-    }] : []),
-    ...getStoryboardProps(sb).map(p => ({
-      label: p.name,
-      value: p.name,
-      kind: 'prop',
-      group: t('common.prop'),
-      image: thumbOf(assetImageSrc(p)),
-    })),
-  ]
-})
-
-// 本地 H3 首帧占 @图片1；普通参考图从 @图片2 起编号
-function getShotReferenceIndexMap(sb) {
-  const nameToIndex = {}
-  getPromptReferenceEntries(sb).forEach((entry, i) => {
-    if (entry.name && !(entry.name in nameToIndex)) nameToIndex[entry.name] = i + 1
-  })
-  return nameToIndex
-}
-
-// 上一镜末帧：作为首帧时只写承接说明；作为普通参考图时才写 @镜头N末帧
-function appendPreviousFramePrompt(sb, prompt) {
-  const previous = getPreviousShotFrameRef(sb)
-  if (!previous) return prompt
-  if (getFirstFrameImageForGeneration(sb) === previous.url) {
-    const line = t('episode.frameAssets.firstFrameContinuation')
-    if (prompt.includes(line)) return prompt
-    return prompt.trim() ? `${line}\n${prompt}` : line
-  }
-  // 本地 H3 没有显式首帧时，不能再用上一镜末帧做隐式锚点。
-  if (isLocalH3Video.value) return prompt
-  const token = `@${previous.token}`
-  if (prompt.includes(token)) return prompt
-  const line = t('episode.frameAssets.promptLine', { token: previous.token })
-  return prompt.trim() ? `${line}\n${prompt}` : line
-}
-
-// 将视频提示词里的 @名字 替换为 @图片N名字（N 为实际普通参考图序号，1 起），生成时使用
-function resolveVideoPromptRefs(sb) {
-  const previous = getPreviousShotFrameRef(sb)
-  let prompt = sb.video_prompt || sb.videoPrompt || ''
-  const autoFrame = getAutoFrameReference(sb)
-  if (autoFrame && !getFirstFrameImageForGeneration(sb)) {
-    prompt = injectFrameReferenceIntoBlocking(prompt, autoFrame.token)
-  }
-  prompt = appendPreviousFramePrompt(sb, prompt)
-  if (previous && getFirstFrameImageForGeneration(sb) === previous.url) {
-    // 旧提示词可能把上一镜末帧写成 @镜头N末帧；首帧只通过承接说明和 Picture 1 引用，必须移除旧 token
-    prompt = prompt.split(`@${previous.token}`).join('')
-  }
-  const map = getShotReferenceIndexMap(sb)
-  const names = Object.keys(map).sort((a, b) => b.length - a.length)
-  if (!names.length) return prompt
-  return prompt.replace(/@([^\s@#，,、；;｜|：:]+)/g, (m, raw) => {
-    for (const name of names) {
-      if (raw.startsWith(name)) {
-        // 图片编号和素材名之间必须有分隔，否则 @图片1 + 317宿舍 会被解析成 @图片1317。
-        return `@图片${map[name]} ${name}${raw.slice(name.length)}`
-      }
-    }
-    return m
-  })
-}
-
 function finalPromptOverrideValue(sb) {
   return String(sb?.final_prompt_override ?? sb?.finalPromptOverride ?? '').trim()
 }
@@ -8132,6 +6773,28 @@ function autoFinalPromptFor(sb) {
 function finalGenerationPrompt(sb) {
   return finalPromptOverrideValue(sb) || autoFinalPromptFor(sb)
 }
+
+const {
+  frameAssets, frameAssetExtracting, frameAssetBusyId,
+  currentShotFirstFrame, previousStoryboardForSelected, episodeFrameAssets, previousShotFrameRef,
+  visualVerdictLabel, loadVisualReports, runShotPreflight, runShotAcceptance,
+  preflightReport, preflightStale, preflightBusy, acceptanceReport, acceptanceStale, acceptanceBusy,
+  canExtractLastFrame, isCurrentShotAsset, frameAssetSource, frameAssetShotNumber,
+  loadFrameAssets, extractShotLastFrame, setShotFirstFrame, clearShotFirstFrame, removeFrameAsset,
+  refBindableAssets, boundRefAssets, REF_KINDS, toggleShotBind, mentionOptions,
+  getShotReferenceIndexMap, appendPreviousFramePrompt, resolveVideoPromptRefs,
+} = useFrameAssets({
+  epId, sbs, selectedSb, isComfyVideoMode, previewVideoUrl, isLocalH3Video,
+  bindableChars, bindableScenes, bindableProps,
+  episodeCharacterIdSet, episodeSceneIdSet, episodePropIdSet,
+  isPendingCharImage, isPendingSceneImage, isPendingPropImage,
+  assetImageSrc, videoSourceUrl,
+  getPreviousStoryboard, getPreviousShotFrameRef, getAutoFrameReference,
+  getFirstFrameImageForGeneration, getPromptReferenceEntries, injectFrameReferenceIntoBlocking,
+  getStoryboardCharacterIds, getStoryboardPropIds, getStoryboardScene, getStoryboardCharacters, getStoryboardProps,
+  updateField, toggleStoryboardCharacter, toggleStoryboardProp,
+  setStoryboardFirstFrameLocal, linkBoundAssetToEpisode,
+})
 
 // 分镜时长（视频生成参数区直接编辑并保存到分镜）：
 // 下限 6s，上限按当前模型/分辨率收紧（本地 H3 720p 为 8s），列表/批量/单次生成统一读取该值
@@ -8145,77 +6808,6 @@ function onVideoDurationChange(e) {
   v = Math.min(max, Math.max(min, v))
   e.target.value = v
   updateField(sb, 'duration', v)
-}
-
-function pickFile(accept, cb) {
-  if (!ensureOnline()) return
-  const input = document.createElement('input')
-  input.type = 'file'
-  input.accept = accept
-  input.onchange = () => {
-    const f = input.files?.[0]
-    if (!f) return
-    const check = checkUploadFile(f, 'image')
-    if (!check.ok) { toast.error(t(uploadErrorKey(check, 'image'))); return }
-    cb(f)
-  }
-  input.click()
-}
-
-function pickFiles(accept, cb) {
-  if (!ensureOnline()) return
-  const input = document.createElement('input')
-  input.type = 'file'
-  input.accept = accept
-  input.multiple = true
-  input.onchange = () => {
-    const files = Array.from(input.files || [])
-    const valid = []
-    const notified = new Set()
-    for (const f of files) {
-      const check = checkUploadFile(f, 'image')
-      if (check.ok) { valid.push(f); continue }
-      const key = uploadErrorKey(check, 'image')
-      if (notified.has(key)) continue
-      notified.add(key)
-      toast.error(t(key))
-    }
-    if (valid.length) cb(valid)
-  }
-  input.click()
-}
-
-// ===== 资产参考图（生成条件图：参与生成，但不替换资产成图）=====
-const MAX_ASSET_REFS = 6
-
-function parseAssetRefs(value) {
-  if (Array.isArray(value)) return value.map(String).filter(Boolean)
-  if (typeof value === 'string' && value.trim()) {
-    try {
-      const parsed = JSON.parse(value)
-      return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : []
-    } catch {
-      return []
-    }
-  }
-  return []
-}
-
-function assetRefs(item) {
-  return parseAssetRefs(item?.reference_images ?? item?.referenceImages)
-}
-
-function assetRefSrc(value) {
-  const raw = String(value || '')
-  if (!raw) return ''
-  // data URL 不能被当成站内相对路径再拼一次 /
-  if (/^(https?:\/\/|data:)/i.test(raw) || raw.startsWith('/')) return raw
-  return `/${raw}`
-}
-
-const uploadingRefKeys = ref([])
-function isUploadingAssetRef(kind, id) {
-  return uploadingRefKeys.value.includes(`${kind}:${id}`)
 }
 
 async function persistAssetRefs(type, item, next) {
@@ -8232,80 +6824,6 @@ async function persistAssetRefs(type, item, next) {
   apply(item)
   const list = type === 'character' ? chars.value : type === 'scene' ? scenes.value : propItems.value
   apply(list.find(entry => entry.id === item.id))
-}
-
-function addAssetReferences(type, item) {
-  if (!item?.id) return
-  const key = `${type}:${item.id}`
-  const existing = assetRefs(item)
-  const room = MAX_ASSET_REFS - existing.length
-  if (room <= 0) {
-    toast.info(t('episode.asset.refLimit'))
-    return
-  }
-  pickFiles('image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp', async (files) => {
-    if (uploadingRefKeys.value.includes(key)) return
-    uploadingRefKeys.value.push(key)
-    try {
-      const uploaded = []
-      for (const file of files.slice(0, room)) {
-        try {
-          const res = await uploadAPI.image(file, dramaId)
-          uploaded.push(res.path)
-        } catch (error) {
-          toastError(error)
-        }
-      }
-      if (!uploaded.length) return
-      await persistAssetRefs(type, item, [...existing, ...uploaded])
-      toast.success(t('episode.asset.refAdded'))
-    } catch (error) {
-      toastError(error)
-    } finally {
-      uploadingRefKeys.value = uploadingRefKeys.value.filter(entry => entry !== key)
-    }
-  })
-}
-
-async function removeAssetReference(type, item, index) {
-  if (!item?.id) return
-  const next = assetRefs(item).filter((_, i) => i !== index)
-  try {
-    await persistAssetRefs(type, item, next)
-    toast.success(t('episode.asset.refRemoved'))
-  } catch (error) {
-    toastError(error)
-  }
-}
-
-// ===== 资产图片手动上传（角色形象 / 场景图 / 道具图）=====
-// 上传类型显示名渲染时求值
-const assetUploadLabelMap = computed(() => ({
-  character: t('episode.asset.charPortrait'),
-  scene: t('episode.asset.sceneImage'),
-  prop: t('episode.asset.propImage'),
-}))
-const uploadingAssetKeys = ref([])
-function isUploadingAsset(kind, id) { return uploadingAssetKeys.value.includes(`${kind}:${id}`) }
-function uploadAssetImage(kind, id) {
-  pickFile('image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp', async (file) => {
-    const key = `${kind}:${id}`
-    if (!uploadingAssetKeys.value.includes(key)) uploadingAssetKeys.value.push(key)
-    try {
-      const res = await uploadAPI.image(file, dramaId)
-      // 与生图回写保持一致：存相对路径（static/...），前端展示时补前导斜杠
-      const payload = { image_url: res.path, local_path: res.path }
-      if (kind === 'character') await characterAPI.update(id, payload)
-      else if (kind === 'scene') await sceneAPI.update(id, payload)
-      else await propAPI.update(id, payload)
-      toast.success(t('episode.upload.assetDone', { type: assetUploadLabelMap.value[kind] || '' }))
-      await refresh()
-    } catch (e) {
-      toastError(e)
-    } finally {
-      uploadingAssetKeys.value = uploadingAssetKeys.value.filter(k => k !== key)
-    }
-  })
 }
 
 function buildVideoGenerationParams(sb) {

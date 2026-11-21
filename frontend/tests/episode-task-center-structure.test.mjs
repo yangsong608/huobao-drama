@@ -5,7 +5,11 @@ import assert from 'node:assert/strict'
 const root = new URL('..', import.meta.url)
 const read = (path) => readFileSync(new URL(path, root), 'utf8')
 
-const episode = read('app/views/drama/episode.vue')
+// 计划点8：任务中心域迁至 composables/useTaskCenter.js；断言零改动，源按页面 + 迁出文件拼接读取
+const episode = [
+  read('app/views/drama/episode.vue'),
+  read('app/composables/useTaskCenter.js'),
+].join('\n')
 const useApi = read('app/composables/useApi.ts')
 const locales = ['zh', 'en', 'ja', 'ko'].map((name) => JSON.parse(read(`app/locales/${name}.json`)))
 

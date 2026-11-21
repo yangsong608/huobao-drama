@@ -2,7 +2,13 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-const episode = readFileSync(new URL('../app/views/drama/episode.vue', import.meta.url), 'utf8')
+// 计划点8：声音计划域迁至 composables/useSoundPlan.js，末帧资产/提示词引用域迁至 composables/useFrameAssets.js；
+// 断言零改动，源按页面 + 迁出文件拼接读取
+const episode = [
+  readFileSync(new URL('../app/views/drama/episode.vue', import.meta.url), 'utf8'),
+  readFileSync(new URL('../app/composables/useSoundPlan.js', import.meta.url), 'utf8'),
+  readFileSync(new URL('../app/composables/useFrameAssets.js', import.meta.url), 'utf8'),
+].join('\n')
 const editor = readFileSync(new URL('../app/components/PromptSectionEditor.vue', import.meta.url), 'utf8')
 // 计划点7：流水线追踪抽屉迁至 components/episode/PipelineTraceDrawer.vue
 const traceDrawer = readFileSync(new URL('../app/components/episode/PipelineTraceDrawer.vue', import.meta.url), 'utf8')

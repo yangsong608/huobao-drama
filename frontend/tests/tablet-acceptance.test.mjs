@@ -35,9 +35,11 @@ const TOTAL_BASELINE_LABEL = '3.8MB'
 // 迁移后的 5 个文件与其轮询实例（共 10 处调用）
 const MIGRATED_FILES = [
   {
+    // 计划点8：genTasksPoll 轮询随任务中心域迁至 composables/useTaskCenter.js（指针更新，断言零改动）
     path: 'views/drama/episode.vue',
-    polls: ['splitPoll', 'breakdownPoll', 'genTasksPoll', 'transitionPoll', 'mergePoll', 'videoBatchPoll'],
+    polls: ['splitPoll', 'breakdownPoll', 'transitionPoll', 'mergePoll', 'videoBatchPoll'],
   },
+  { path: 'composables/useTaskCenter.js', polls: ['genTasksPoll'] },
   { path: 'components/QueuePanel.vue', polls: ['queuePoll'] },
   { path: 'components/GridSheetDialog.vue', polls: ['gridPoll'] },
   { path: 'components/edit/EditExportDialog.vue', polls: ['exportPoll'] },

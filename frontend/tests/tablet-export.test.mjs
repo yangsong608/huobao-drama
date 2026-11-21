@@ -143,7 +143,11 @@ const share = await import('../app/utils/export-share.ts')
 const uploadGuard = await import('../app/utils/upload-guard.ts')
 const tabletLayout = await import('../app/utils/tablet-layout.ts')
 
-const episodeSource = readSource('views/drama/episode.vue')
+// 计划点8：资产上传域（pickFile/pickFiles）迁至 composables/useAssetEditor.js；断言零改动，源按页面 + 迁出文件拼接读取
+const episodeSource = [
+  readSource('views/drama/episode.vue'),
+  readSource('composables/useAssetEditor.js'),
+].join('\n')
 // 计划点7：审片/拼接弹层迁至 components/episode/，相关断点改用页面+组件拼接源或组件源
 const shotPreviewSource = readSource('components/episode/ShotPreviewOverlay.vue')
 const finalVideoSource = readSource('components/episode/FinalVideoPreviewOverlay.vue')

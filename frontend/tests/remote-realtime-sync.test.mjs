@@ -163,7 +163,11 @@ test('剪辑页脏保护交给工作台，保留 reload 与保存态', () => {
 })
 
 test('任务轮询与可见性轮询保持原样，不被实时同步接管', () => {
-  const episode = read('views/drama/episode.vue')
+  // 计划点8：任务中心域迁至 composables/useTaskCenter.js；断言零改动，源按页面 + 迁出文件拼接读取
+  const episode = [
+    read('views/drama/episode.vue'),
+    read('composables/useTaskCenter.js'),
+  ].join('\n')
   assert.match(episode, /useVisibilityPolling\(/)
   assert.match(episode, /refreshVideoBatch/)
   assert.match(episode, /loadGenTasks/)

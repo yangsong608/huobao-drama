@@ -5,7 +5,11 @@ import assert from 'node:assert/strict'
 const root = new URL('..', import.meta.url)
 const read = (path) => readFileSync(new URL(path, root), 'utf8')
 
-const page = read('app/views/drama/episode.vue')
+// 计划点8：ComfyUI 整集工作流域迁至 composables/useComfyEpisode.js；断言零改动，源按页面 + 迁出文件拼接读取
+const page = [
+  read('app/views/drama/episode.vue'),
+  read('app/composables/useComfyEpisode.js'),
+].join('\n')
 const useApi = read('app/composables/useApi.ts')
 
 test('episode video mode tabs switch between native and ComfyUI', () => {

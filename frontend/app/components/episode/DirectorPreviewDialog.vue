@@ -230,7 +230,7 @@ defineProps({
   dramaAspectRatio: { type: String, default: '' },
   directorSketchBusy: { type: Boolean, default: false },
   directorApproveDisabled: { type: Boolean, default: false },
-  rn: { type: Function, required: true },
+  rn: { type: Boolean, default: false },
   remoteReadonly: { type: Boolean, default: false },
   switchDirectorStage: { type: Function, required: true },
   generateDirectorPlan: { type: Function, required: true },
