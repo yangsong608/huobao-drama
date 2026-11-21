@@ -273,9 +273,9 @@ if (completed.has('M3-2')) {
   const automation = read('backend/src/services/automation.ts')
   must(/'voices'/.test(automation), 'M3-2：自动化含 voices 阶段')
   must(/'dub'/.test(automation), 'M3-2：自动化含 dub 阶段')
-  const weights = [...automation.matchAll(/^\s+(rewrite|extract|voices|asset_images|storyboards|video_prompts|videos|dub):\s*(\d+)/gm)]
-    .reduce((sum, m) => sum + Number(m[2]), 0)
-  must(weights === 100, `M3-2：八阶段权重合计 100（当前 ${weights}）`)
+  const stageWeights = [...automation.matchAll(/^\s+(rewrite|extract|voices|asset_images|storyboards|video_prompts|storyboard_audit|videos|dub):\s*(\d+)/gm)]
+  const weights = stageWeights.reduce((sum, m) => sum + Number(m[2]), 0)
+  must(stageWeights.length === 9 && weights === 100, `M3-2：九阶段权重合计 100（当前 ${weights}，阶段 ${stageWeights.length}）`)
 } else {
   const automation = read('backend/src/services/automation.ts')
   must(!automation.includes("'voices'"), 'M3 前 automation 不出现 voices 阶段')
