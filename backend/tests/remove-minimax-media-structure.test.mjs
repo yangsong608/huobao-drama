@@ -9,7 +9,11 @@ const exists = (path) => existsSync(new URL(path, root))
 test('MiniMax image surface stays removed while H3 video is supported', () => {
   const ai = read('backend/src/services/ai.ts')
   const registry = read('backend/src/services/adapters/registry.ts')
-  const settings = read('frontend/app/pages/settings.vue')
+  // 计划点6b：AI 服务配置域迁至 components/settings/AiServiceSettings.vue；断言零改动，源按页面 + 迁出文件拼接读取
+  const settings = [
+    read('frontend/app/pages/settings.vue'),
+    read('frontend/app/components/settings/AiServiceSettings.vue'),
+  ].join('\n')
   const readme = read('README.md')
 
   // 图片服务不再提供 MiniMax；视频服务保留 MiniMax H3
