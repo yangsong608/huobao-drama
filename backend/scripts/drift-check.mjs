@@ -261,8 +261,10 @@ if (completed.has('M2-6')) {
 
 // ---------- 7. 未到里程碑的能力不得提前落地 ----------
 {
-  const mcpTs = read('backend/src/services/mcp.ts')
-  const tools = [...mcpTs.matchAll(/^\s+name: '/gm)].length
+  const mcpToolFiles = ['core', 'novel', 'video-project', 'pipeline', 'api-passthrough']
+    .map(name => `backend/src/services/mcp/tools/${name}.ts`)
+  const mcpSource = mcpToolFiles.map(read).join('\n')
+  const tools = [...mcpSource.matchAll(/^\s+name: '/gm)].length
   const expectedMcpTools = v3State?.currentMetrics?.mcpTools
     ?? (completed.has('M5-5') ? 40 : state.baseline.mcpTools)
   must(tools === expectedMcpTools, `MCP 工具数与状态记录一致（期望 ${expectedMcpTools}，当前 ${tools}）`)

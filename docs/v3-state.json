@@ -76,7 +76,7 @@
     "mjsFail": 0,
     "frontendTests": 207,
     "frontendFail": 0,
-    "mcpTools": 61,
+    "mcpTools": 112,
     "pipelineStages": 8
   },
   "gates": {
