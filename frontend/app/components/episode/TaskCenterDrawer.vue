@@ -26,17 +26,17 @@
           </div>
           <div class="task-center-tabs" role="tablist" :aria-label="t('episode.tasks.centerTitle')">
             <button
-              v-for="tab in taskCenterTabs"
-              :key="tab.key"
+              v-for="tabItem in taskCenterTabs"
+              :key="tabItem.key"
               type="button"
               role="tab"
-              :aria-selected="taskCenterTab === tab.key"
-              :class="['task-center-tab', { on: taskCenterTab === tab.key }]"
-              @click="$emit('update:tab', tab.key)"
+              :aria-selected="tab === tabItem.key"
+              :class="['task-center-tab', { on: tab === tabItem.key }]"
+              @click="$emit('update:tab', tabItem.key)"
             >
-              <span>{{ tab.label }}</span>
-              <span v-if="tab.count" class="task-center-tab-count">{{ tab.count }}</span>
-              <span v-if="tab.active" class="task-center-tab-active" :title="t('episode.tasks.activeHint')">{{ tab.active }}</span>
+              <span>{{ tabItem.label }}</span>
+              <span v-if="tabItem.count" class="task-center-tab-count">{{ tabItem.count }}</span>
+              <span v-if="tabItem.active" class="task-center-tab-active" :title="t('episode.tasks.activeHint')">{{ tabItem.active }}</span>
             </button>
           </div>
           <div v-if="!visibleTaskCenterRows.length" class="step-empty task-drawer-empty">
@@ -129,7 +129,7 @@ defineProps({
   open: { type: Boolean, default: false },
   taskCenterRows: { type: Array, default: () => [] },
   taskCenterTabs: { type: Array, default: () => [] },
-  taskCenterTab: { type: String, default: '' },
+  tab: { type: String, default: '' },
   taskCenterActiveCount: { type: Number, default: 0 },
   taskCenterDoneCount: { type: Number, default: 0 },
   taskCenterFailedCount: { type: Number, default: 0 },
