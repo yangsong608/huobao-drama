@@ -9,7 +9,7 @@ const root = path.resolve(here, '..')
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8')
 
 test('video swap schema and static route are wired', () => {
-  const ddl = read('src/db/sqlite-schema.ts')
+  const ddl = read('src/db/ddl/video-swap.ts')
   const schema = read('src/db/schema.ts')
   const verify = read('scripts/verify-schema.ts')
   const index = read('src/index.ts')

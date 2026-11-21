@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const root = new URL('..', import.meta.url)
 const read = (path) => readFileSync(new URL(path, root), 'utf8')
 
-const sqliteSchema = read('src/db/sqlite-schema.ts')
+const sqliteSchema = read('src/db/ddl/novel.ts') + read('src/db/migrations/column-migrations.ts')
 const drizzleSchema = read('src/db/schema.ts')
 const verifySchema = read('scripts/verify-schema.ts')
 

@@ -7,7 +7,7 @@ const read = (path) => readFileSync(new URL(path, root), 'utf8')
 
 test('characters and scenes tables store the agent-written final prompt', () => {
   const schema = read('src/db/schema.ts')
-  const sqlite = read('src/db/sqlite-schema.ts')
+  const sqlite = read('src/db/ddl/core.ts')
 
   // Drizzle 表定义
   assert.match(schema, /export const characters = sqliteTable\('characters'[\s\S]*?finalPrompt: text\('final_prompt'\)/)

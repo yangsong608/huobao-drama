@@ -241,7 +241,7 @@ if (completed.has('M2-6')) {
   const promptChapter = read('backend/src/services/novel/prompts/chapter.ts')
   const novelRoutes = read('backend/src/routes/novels.ts')
   const runner = read('backend/src/services/novel-job-runner.ts')
-  const sqliteSchema = read('backend/src/db/sqlite-schema.ts')
+  const sqliteSchema = read('backend/src/db/ddl/novel.ts')
   const blueprint = read('backend/src/services/novel/blueprint.ts')
 
   must(storyAtlas.includes('normalizeTimelineEvents'), '故事坐标：时间线归一化存在')

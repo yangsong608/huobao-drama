@@ -24,7 +24,7 @@ test('MiniMax image surface stays removed while H3 video is supported', () => {
 })
 
 test('SQLite startup no longer purges saved MiniMax configs', () => {
-  const sqliteSchema = read('backend/src/db/sqlite-schema.ts')
+  const sqliteSchema = read('backend/src/db/ddl/pipeline-tasks.ts')
 
   // MySQL 时代的 MiniMax 清理语句已随迁移移除
   assert.doesNotMatch(sqliteSchema, /mysqlDataCleanupStatements/)

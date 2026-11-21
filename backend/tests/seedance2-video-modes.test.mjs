@@ -109,7 +109,7 @@ test('tasks route validates reference-mode requirements for video tasks', () => 
 
 test('image/video generation tasks are unified into a single sys_task table', () => {
   const schema = read('src/db/schema.ts')
-  const sqliteSchema = read('src/db/sqlite-schema.ts')
+  const sqliteSchema = read('src/db/ddl/pipeline-tasks.ts')
   const envExample = read('.env.example')
 
   // sys_task：type 区分 image/video，生成参数收进 params(JSON)

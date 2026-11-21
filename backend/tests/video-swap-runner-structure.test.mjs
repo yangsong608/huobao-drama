@@ -15,7 +15,7 @@ test('P8 runner, seam, merge routes and recovery are wired', () => {
   const media = read('src/services/video-swap-media.ts')
   const index = read('src/index.ts')
   const schema = read('src/db/schema.ts')
-  const sqlite = read('src/db/sqlite-schema.ts')
+  const sqlite = read('src/db/ddl/video-swap.ts')
   const verify = read('scripts/verify-schema.ts')
 
   assert.match(route, /'\/:id\/generate'/)
