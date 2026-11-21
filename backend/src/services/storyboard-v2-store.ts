@@ -80,7 +80,7 @@ export async function createV2Plan(input: CreateV2PlanInput): Promise<V2PlanView
   }, { timingProfiles, coveragePreset })
   const latest = db.select({ version: schema.storyboardV2Plans.version })
     .from(schema.storyboardV2Plans)
-    .where(eq(schema.storyboardV2Plans.episodeId, episodeId))
+    .where(and(eq(schema.storyboardV2Plans.episodeId, episodeId), eq(schema.storyboardV2Plans.planKind, 'v2')))
     .orderBy(desc(schema.storyboardV2Plans.version))
     .get()
   const version = Number(latest?.version || 0) + 1
@@ -88,6 +88,7 @@ export async function createV2Plan(input: CreateV2PlanInput): Promise<V2PlanView
   const row = db.insert(schema.storyboardV2Plans).values({
     episodeId,
     dramaId: episode.dramaId,
+    planKind: 'v2',
     version,
     status: 'draft',
     planJson: JSON.stringify(plan),
@@ -100,12 +101,12 @@ export async function createV2Plan(input: CreateV2PlanInput): Promise<V2PlanView
 
 export function getV2Plan(id: number): V2PlanView | null {
   const row = db.select().from(schema.storyboardV2Plans).where(eq(schema.storyboardV2Plans.id, id)).get()
-  return row ? v2PlanView(row) : null
+  return row && row.planKind === 'v2' ? v2PlanView(row) : null
 }
 
 export function getLatestV2Plan(episodeId: number): V2PlanView | null {
   const row = db.select().from(schema.storyboardV2Plans)
-    .where(eq(schema.storyboardV2Plans.episodeId, episodeId))
+    .where(and(eq(schema.storyboardV2Plans.episodeId, episodeId), eq(schema.storyboardV2Plans.planKind, 'v2')))
     .orderBy(desc(schema.storyboardV2Plans.version))
     .get()
   return row ? v2PlanView(row) : null
@@ -113,7 +114,7 @@ export function getLatestV2Plan(episodeId: number): V2PlanView | null {
 
 export function confirmV2Plan(id: number): V2PlanView {
   const row = db.select().from(schema.storyboardV2Plans).where(eq(schema.storyboardV2Plans.id, id)).get()
-  if (!row) throw new Error('V2 计划不存在')
+  if (!row || row.planKind !== 'v2') throw new Error('V2 计划不存在')
   const plan = parsePlan(row)
   if (plan.issues.length) throw new Error('V2 计划仍有结构问题，不能确认')
   const ts = now()
@@ -121,6 +122,7 @@ export function confirmV2Plan(id: number): V2PlanView {
     .set({ status: 'superseded', updatedAt: ts })
     .where(and(
       eq(schema.storyboardV2Plans.episodeId, row.episodeId),
+      eq(schema.storyboardV2Plans.planKind, 'v2'),
       eq(schema.storyboardV2Plans.status, 'confirmed'),
       ne(schema.storyboardV2Plans.id, row.id),
     ))

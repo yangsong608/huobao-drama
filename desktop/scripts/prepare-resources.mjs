@@ -29,7 +29,7 @@ if (!fs.existsSync(path.join(frontendSrc, 'index.html'))) {
 fs.cpSync(frontendSrc, path.join(RES, 'frontend'), { recursive: true })
 console.log('resources/frontend ✓')
 
-// 2. workspace 模板（skills 技能 + prompts 提示词）
+// 2. workspace 模板（skills 技能 + prompts 提示词 + knowledge 知识库）
 const workspaceSrc = path.join(REPO, 'backend', 'workspace')
 fs.cpSync(workspaceSrc, path.join(RES, 'workspace-template'), { recursive: true })
 console.log('resources/workspace-template ✓')

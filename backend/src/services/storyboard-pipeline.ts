@@ -26,7 +26,9 @@ import { buildSceneContractBlock, getSceneContractMap } from './scene-contract.j
 import { deriveProjectNegativeConstraints, formatProjectNegativeAnalysis } from './project-negative-constraints.js'
 import { buildPlannedShotsBlock, planStoryboardShots, type PlannedStoryboardShot } from './storyboard-planner.js'
 import { planProductionStoryboardShots } from './storyboard-v2-production.js'
-import { getActiveV2CoveragePreset, isStoryboardV2ProductionEnabled } from './storyboard-v2-config.js'
+import { getActiveV2CoveragePreset, getStoryboardPlanEngine, isStoryboardV2ProductionEnabled } from './storyboard-v2-config.js'
+import { createV3ProductionJob } from './storyboard-v3-production.js'
+import { startVideoPromptBatch } from './video-prompts.js'
 import { collectVoiceTimingProfiles } from './voice-timing.js'
 import { interruptStoryboardAuditForEpisode } from './storyboard-audit-jobs.js'
 import { validateRepairedShot } from './storyboard-shot-validation.js'
@@ -103,6 +105,8 @@ export interface PipelineState {
   scope?: PipelineSegmentScope
   /** staging 已被回滚的异常任务不允许继续 */
   scopeRolledBack?: boolean
+  /** 单段已合并；后续声音阶段失败不得回滚已提交的分镜 */
+  segmentCommitted?: boolean
 }
 
 export type PipelineJobRow = typeof schema.storyboardPipelineJobs.$inferSelect
@@ -728,6 +732,7 @@ function skeletonPayload(skeleton: SkeletonRow) {
     coverage_type: skeleton.coverageType || '',
     shot_type: skeleton.shotType || '',
     subject: skeleton.subject || '',
+    plan_unit_id: skeleton.planUnitId || '',
     action_arc: (() => {
       try { return JSON.parse(skeleton.actionArcJson || 'null') } catch { return null }
     })(),
@@ -830,6 +835,24 @@ function buildSkeletonMessage(input: SkeletonRunnerInput, sceneBindingBlock: str
   ].filter(Boolean).join('\n')
 }
 
+function coverageInstruction(coverage: string, subject: string): string[] {
+  const value = String(coverage || '').trim().toLowerCase()
+  if (!value) return []
+  if (value === 'insert') {
+    return [`- 插入镜要求：画面主体必须是「${subject || '关键细节'}」的近景/俯拍（道具、手部、脖颈、腰间、火焰等），不得改成说话人中景；台词如有只能作画外音。`]
+  }
+  if (value === 'reaction') {
+    return [`- 反应镜要求：画面主体是听者/旁观者${subject ? `（${subject}）` : ''}，不要拍说话人正脸；台词如有，由画外音或对方声音进入。`]
+  }
+  if (value === 'reverse') {
+    return ['- 反打要求：从对话另一方的机位拍，构图必须和上一镜 Master 明确不同，不要重复同一侧双人构图。']
+  }
+  if (value === 'master') {
+    return ['- Master 要求：先建立/保持双人空间、屏幕左右和轴线，不切无依据的新角度。']
+  }
+  return []
+}
+
 async function buildRepairMessage(input: RepairRunnerInput) {
   const projectNegative = await deriveProjectNegativeConstraints(input.dramaId, input.episodeId)
   const skeleton = skeletonPayload(input.skeleton)
@@ -875,7 +898,8 @@ async function buildRepairMessage(input: RepairRunnerInput) {
     `- 动作终点：${skeleton.action_end || '未写'}`,
     ...(skeleton.action_arc ? [`- 动作弧：${skeleton.action_arc.initial} → ${skeleton.action_arc.result}`] : []),
     ...(skeleton.speech_requirement ? [`- 发声要求：${skeleton.speech_requirement.speaker || '角色'}「${skeleton.speech_requirement.basis}」`] : []),
-    `- 覆盖类型：${skeleton.coverage_type || '未写'}`,
+    `- 覆盖类型：${skeleton.coverage_type || '未写'}${skeleton.subject ? `；画面主体：${skeleton.subject}` : ''}`,
+    ...coverageInstruction(skeleton.coverage_type, skeleton.subject),
     `- 计划台词（只能逐字使用这些，不得新增/删除/改写）：\n${speechBlock}`,
     `- 边界类型：${skeleton.boundary_type || '未写'}；过渡词：${skeleton.boundary_word || '无'}`,
     `- 上一镜尾状态：${boundary.fromEndState || '未写'}`,
@@ -957,14 +981,15 @@ function buildSoundMessage(input: SoundRunnerInput) {
     '1. 声音单元是场景/剧情单位，可覆盖多个分镜甚至跨场；过渡分镜归入相邻单元。',
     '2. 同一地点/时间/连续动作/同一情绪段落组成一个声音单元；单元内 BGM 只建立一次，后续镜头延续不重启。',
     '3. BGM 弧可以跨场：换场用淡出/淡入，不重新起一段同风格音乐。',
-    '4. 环境声按地点/时间建立底噪；画内音效（门、脚步、锅灶、碗筷）只出现在对应动作镜头。',
-    '5. 静默是合法设计；无 BGM/环境声时明确写静默，不重复默认风格。战斗/比拼/动作镜只设计动作音效与环境声，不添加旁白或人声台词。',
-    '6. 每个普通分镜必须被环境声或静默线索覆盖；BGM/环境声/静默同轨不能重叠。',
-    '7. 同一单元只能有一条 BGM 线索；禁止每镜重新起 BGM。',
-    '8. 单镜只写短增量（延续/本镜新增/淡出/静默），禁止重复完整 BGM 风格；完整主题只存在于声音计划。',
+    '4. 环境声按地点/时间建立底噪；群众声按公开场所、人群密度、围观/观众/街市等场景建立不可辨识的人声底噪，可与环境声叠加，但不能有清晰台词。',
+    '5. 画内音效（门、脚步、锅灶、碗筷、火焰、针管等）只出现在对应动作镜头；每个场景至少一条环境声，公开/人群场景至少一条群众声。',
+    '6. 静默是合法设计；无 BGM/环境声时明确写静默，不重复默认风格。战斗/比拼/动作镜只设计动作音效、环境声与群众声，不添加旁白或人声台词。',
+    '7. 每个普通分镜必须被环境声或静默线索覆盖；BGM/环境声/静默同轨不能重叠，群众声可在同一单元内连续铺底。',
+    '8. 同一单元只能有一条 BGM 线索；禁止每镜重新起 BGM。',
+    '9. 单镜 BGM 只写短增量（进入/延续/淡出/静默），禁止重复完整 BGM 风格；环境声/群众声每镜重复同一段底噪描述，保证逐镜生成一致。',
     '',
     '### 保存',
-    '调用 save_sound_plan 保存：delivery 选 native 或 post；每条 cue 写 unit_key、unit_label、kind（bgm/ambience/sfx/silence）、from_shot_number、to_shot_number、description，可选 intensity/entry/exit。',
+    '调用 save_sound_plan 保存：delivery 选 native 或 post；每条 cue 写 unit_key、unit_label、kind（bgm/ambience/crowd/sfx/silence）、from_shot_number、to_shot_number、description，可选 intensity/entry/exit。',
     '只提交一份覆盖全集的计划，不要逐镜保存。',
   ].join('\n')
 }
@@ -1052,6 +1077,40 @@ export async function createStoryboardPipelineJob(
     .limit(1)
     .get()
   if (active) return { job: toView(active), alreadyRunning: true }
+
+  // 全局默认 V3：整集拆分直接走五层计划→确认→落镜；单段拆分暂保留 V2 路径。
+  if (getStoryboardPlanEngine() === 'v3' && !input.segmentKey) {
+    const result = await createV3ProductionJob({
+      episodeId,
+      dramaId,
+      message: input.message,
+      replace: true,
+    })
+    const v3Row = getJobRow(result.jobId)
+    if (!v3Row) throw new Error('V3 拆分完成但读取任务失败')
+    try {
+      await runSoundStage(v3Row, parseState(v3Row), { sound: defaultSoundRunner })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      db.update(schema.storyboardPipelineJobs).set({
+        status: 'failed',
+        soundStatus: 'failed',
+        errorMsg: `V3 声音设计失败：${message}`,
+        updatedAt: now(),
+      }).where(eq(schema.storyboardPipelineJobs.id, result.jobId)).run()
+      throw new Error(`V3 拆分已落镜，但声音设计失败：${message}`)
+    }
+    // 提示词批量生成是异步任务；不阻塞拆分返回，前端可轮询 video-prompts-status。
+    void startVideoPromptBatch(episodeId, dramaId, {}).catch(error => {
+      logTaskWarn('StoryboardV3', 'prompt-batch-failed', {
+        episodeId,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    })
+    const job = getStoryboardPipelineJob(result.jobId)
+    if (!job) throw new Error('V3 拆分完成但读取任务视图失败')
+    return { job, alreadyRunning: false }
+  }
 
   // 新任务启动前清掉上一次未完成单段拆分遗留的 staging 分镜；旧场次分镜未被移动。
   cleanupStagingStoryboards(episodeId)
@@ -1995,6 +2054,7 @@ async function runSkeletonStage(
           coverageType: shot.coverageType,
           shotType: shot.shotType,
           subject: shot.subject,
+          planUnitId: shot.longTakeUnitId || null,
           beatPlanJson: JSON.stringify(shot.beats || []),
           actionArcJson: JSON.stringify(shot.actionArc || null),
           speechRequirementJson: null,
@@ -2841,7 +2901,7 @@ async function runSoundStage(
 }
 
 function rollbackScopedSplitIfFailed(jobId: number, state: PipelineState): void {
-  if (!state.scope) return
+  if (!state.scope || state.segmentCommitted) return
   const latest = getJobRow(jobId)
   if (!latest || latest.status !== 'failed') return
   const removed = rollbackScopedSegmentSplit(latest.episodeId, jobId)
@@ -2908,22 +2968,22 @@ export async function runStoryboardPipelineJob(
         try {
           const merged = finalizeScopedSegmentSplit(row.episodeId, jobId, state.scope)
           mergedCommitted = true
+          state.segmentCommitted = true
           finishStepRun(finalizeRunId, { status: 'passed', output: merged })
           const updated = skeletonShots(jobId)
           persistState(jobId, state, {
-            status: 'done',
+            status: 'running',
             stage: 'sound',
-            soundStatus: 'none',
+            soundStatus: 'running',
             soundUnits: 0,
             totalShots: updated.length,
             validatedShots: updated.filter(item => item.status === 'validated').length,
             failedShots: 0,
             currentShotNumber: null,
             errorMsg: null,
-            finishedAt: now(),
+            finishedAt: null,
           })
-          setCurrentStep(jobId, null)
-          logTaskSuccess('StoryboardPipeline', 'segment-split-done', {
+          logTaskSuccess('StoryboardPipeline', 'segment-split-finalized', {
             jobId,
             episodeId: row.episodeId,
             ...merged,
@@ -2943,8 +3003,8 @@ export async function runStoryboardPipelineJob(
           })
           logTaskError('StoryboardPipeline', 'segment-split-merge-failed', { jobId, error: message })
           emitChange({ method: 'POST', path: `/api/v1/episodes/${row.episodeId}`, source: 'pipeline' })
+          return
         }
-        return
       }
       stage = 'sound'
       const next = getJobRow(jobId)

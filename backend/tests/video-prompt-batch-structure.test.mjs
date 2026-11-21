@@ -8,8 +8,9 @@ const read = (path) => readFileSync(new URL(path, root), 'utf8')
 test('video prompt batch service runs per-shot async agent loop', () => {
   const svc = read('src/services/video-prompts.ts')
 
-  // 默认只处理缺少 video_prompt 的分镜；指定 storyboardIds 时只处理所选（已有提示词也重新生成）
-  assert.match(svc, /filter\(sb => !\(sb\.videoPrompt \|\| ''\)\.trim\(\)\)/)
+  // 默认处理缺少完整 video_prompt（出场人物+时间轴）的分镜；只有声音段也算未完成
+  assert.match(svc, /const hasFullPrompt = /)
+  assert.match(svc, /filter\(sb => !hasFullPrompt\(sb\)\)/)
   assert.match(svc, /storyboardIds\?\.length/)
   assert.match(svc, /storyboardIds\.includes\(sb\.id\)/)
   // 运行中不重复启动

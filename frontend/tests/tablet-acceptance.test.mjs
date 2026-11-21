@@ -61,7 +61,8 @@ const TEST_MATRIX = [
   ['1440×900', '桌面回归'],
 ]
 
-// b8b6f49:frontend/package.json 的已知依赖集合。P10 不得新增依赖。
+// b8b6f49:frontend/package.json 的已知依赖集合。P10 不得新增依赖；
+// three 是 2026-11-21 导演预演 3D 关键镜头板的显式批准例外。
 const EXPECTED_DEPENDENCIES = {
   '@pinia/nuxt': '^1.0.3',
   '@vicons/ionicons5': '^0.13.0',
@@ -71,6 +72,7 @@ const EXPECTED_DEPENDENCIES = {
   'naive-ui': '^2.45.3',
   nuxt: '^3.17.5',
   pinia: '^4.1.0',
+  three: '^0.181.2',
   vue: '^3.5.13',
   'vue-i18n': '^11.4.10',
   'vue-router': '^4.5.1',
@@ -536,9 +538,9 @@ test('遗留清理：抽屉 128px、粗指针 44px 兜底、栈感知 Escape、�
   assert.ok(episode.includes('video[controls]'), 'episode.vue 焦点陷阱/抽屉选择器缺少 video[controls]')
 })
 
-test('无新增依赖/后端改动：前端依赖集合与 b8b6f49 一致，轮询封装只依赖 vue 且不进入后端', () => {
+test('依赖集合仅新增 Three.js 预演依赖；轮询封装只依赖 vue 且不进入后端', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  assert.deepEqual(pkg.dependencies, EXPECTED_DEPENDENCIES, 'P10 不得新增运行时依赖')
+  assert.deepEqual(pkg.dependencies, EXPECTED_DEPENDENCIES, 'P10 运行时依赖仅允许 Three.js 预演例外')
   assert.deepEqual(pkg.devDependencies, EXPECTED_DEV_DEPENDENCIES, 'P10 不得新增开发依赖')
 
   const polling = readApp('composables/useVisibilityPolling.ts')

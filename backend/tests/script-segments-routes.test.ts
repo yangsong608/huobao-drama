@@ -16,6 +16,7 @@ const { db } = await import('../src/db/index.ts')
 const schema = await import('../src/db/schema.ts')
 const { Hono } = await import('hono')
 const episodesRoute = await import('../src/routes/episodes.ts')
+const { createDirectorPlan, approveDirectorPlan } = await import('../src/services/director-plan.ts')
 
 const api = new Hono()
 api.route('/episodes', episodesRoute.default)
@@ -50,6 +51,33 @@ const episode = db.insert(schema.episodes).values({
   createdAt: ts,
   updatedAt: ts,
 }).returning().get()
+const d0 = await createDirectorPlan({
+  episodeId: episode.id,
+  stage: 'preproduction',
+  sourceKind: 'formatted_script',
+  context: {
+    skills: { ids: ['director-planner'], hash: 'test-skill' },
+    knowledge: { ids: ['director-treatment'], version: 'test-knowledge' },
+    assets: { hash: 'test-assets', characters: 0, scenes: 0, props: 0 },
+  },
+  plan: {
+    episodeIntent: '场次接口测试',
+    episodeStructure: '三场测试',
+    scenes: [
+      { sceneKey: 'S01', location: '317宿舍', time: '清晨', goal: '建立', obstacle: '无', turn: '无', result: '建立', sourceRefs: [{ text: '赵一鸣抱着电脑坐在床上。' }] },
+      { sceneKey: 'S02', location: '412宿舍', time: '清晨', goal: '群像', obstacle: '无', turn: '无', result: '群像', sourceRefs: [{ text: '林知夏' }] },
+      { sceneKey: 'S03', location: '操场招新区', time: '上午', goal: '外景', obstacle: '无', turn: '无', result: '外景', sourceRefs: [{ text: '太阳把地砖晒得发白' }] },
+    ],
+    keyBeats: [{ beatId: 'B1', text: '宿舍建立', sourceRefs: [{ text: '赵一鸣抱着电脑' }] }],
+    keyShots: [
+      { directorShotId: 'D0-SH01', sceneKey: 'S01', beatIds: ['B1'], purpose: '建立', sourceRefs: [{ text: '赵一鸣抱着电脑' }] },
+      { directorShotId: 'D0-SH02', sceneKey: 'S02', beatIds: ['B1'], purpose: '群像', sourceRefs: [{ text: '林知夏' }] },
+      { directorShotId: 'D0-SH03', sceneKey: 'S03', beatIds: ['B1'], purpose: '外景', sourceRefs: [{ text: '太阳把地砖晒得发白' }] },
+    ],
+  },
+})
+approveDirectorPlan(d0.id, { approvedBy: 'test-reviewer' })
+
 const job = db.insert(schema.storyboardPipelineJobs).values({
   episodeId: episode.id,
   dramaId: drama.id,

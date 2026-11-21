@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { validateFormattedScript } from '../src/services/script-format.ts'
+import { extractFormattedScreenplay, validateFormattedScript } from '../src/services/script-format.ts'
 
 test('可拍剧本通过场景头、动作行与对白检查', () => {
   const script = `# 第1集 招新
@@ -19,6 +19,14 @@ test('可拍剧本通过场景头、动作行与对白检查', () => {
 
 吕树（内心OS，嘴唇闭合）：查消防……用麻醉针？`
   assert.deepEqual(validateFormattedScript(script), [])
+})
+
+test('从 Agent 回复中提取格式化剧本并校验', () => {
+  const reply = '我先读取本集原始内容。## S01 | 外景 · 操场 | 上午\n\n△ 风把棚布吹得直响。\n\n沈砚（抬头）：别动。'
+  const script = extractFormattedScreenplay(reply)
+  assert.match(script, /^## S01/)
+  assert.deepEqual(validateFormattedScript(script), [])
+  assert.equal(extractFormattedScreenplay('只有一段普通文字，没有场次头。'), '')
 })
 
 test('小说式动作段和缺场景头会被拒绝', () => {

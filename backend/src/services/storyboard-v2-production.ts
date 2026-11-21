@@ -25,7 +25,10 @@ function shotTypeOf(shot: V2Shot): PlannedStoryboardShot['shotType'] {
 
 function coverageRoleOf(shot: V2Shot): PlannedStoryboardShot['coverageRole'] {
   if (shot.coverage === 'long_take') return 'master'
-  return shot.coverage === 'master' || shot.coverage === 'reverse' || shot.coverage === 'reaction'
+  return shot.coverage === 'master'
+    || shot.coverage === 'reverse'
+    || shot.coverage === 'reaction'
+    || shot.coverage === 'insert'
     ? shot.coverage
     : null
 }
@@ -74,6 +77,7 @@ function endpointsOf(
   endText: string | null,
   speaker: string | null,
   hasSpeech: boolean,
+  osOnly = false,
 ): { start: string | null; end: string | null } {
   let start = String(startText || '').trim() || null
   let end = String(endText || '').trim() || null
@@ -87,7 +91,8 @@ function endpointsOf(
   }
   if (hasSpeech) {
     const who = speaker || '角色'
-    return { start: `${who}开口`, end: `${who}说完` }
+    const cue = osOnly ? '（画外音）' : ''
+    return { start: `${who}${cue}开口`, end: `${who}${cue}说完` }
   }
   if (start) return { start, end: start }
   return { start: '动作开始', end: '动作结束' }
@@ -127,15 +132,25 @@ export function v2PlanToPlannedShots(
       ...(line.os ? { os: true, osCue: line.osCue || '' } : {}),
     }))
     const actionTexts = shot.actions.map(action => action.text)
-    const speaker = shot.lines[0]?.speaker || shot.actions[0]?.subject || null
+    const isInsert = shot.coverage === 'insert'
+    const isReaction = shot.coverage === 'reaction'
+    const speaker = isInsert ? null : (shot.lines[0]?.speaker || shot.actions[0]?.subject || null)
+    const visualSubject = shot.subject || speaker
     const rawStart = actionTexts[0] || null
     const rawEnd = actionTexts.length ? actionTexts[actionTexts.length - 1] : null
-    const endpoints = endpointsOf(rawStart, rawEnd, speaker, shot.lines.length > 0)
+    const osOnly = shot.lines.length > 0 && shot.lines.every(line => line.os)
+    const endpoints = endpointsOf(rawStart, rawEnd, speaker || visualSubject, shot.lines.length > 0, osOnly)
     const sceneLabel = shot.sceneLabel
-    const firstText = speech[0]?.text || actionTexts[0] || sceneLabel
-    const summary = speaker
-      ? `${speaker}：${firstText.replace(/\s+/g, ' ').slice(0, 48)}`
-      : firstText.replace(/\s+/g, ' ').slice(0, 48)
+    const firstText = isInsert
+      ? (shot.subject || actionTexts[0] || sceneLabel)
+      : (speech[0]?.text || actionTexts[0] || sceneLabel)
+    const summary = isInsert
+      ? `细节插入：${firstText.replace(/\s+/g, ' ').slice(0, 48)}`
+      : isReaction
+        ? `听者反应：${visualSubject || '听者'}${speaker ? `｜${speaker}（画外音/OS）：${firstText.replace(/\s+/g, ' ').slice(0, 32)}` : ''}`
+        : speaker
+          ? `${speaker}：${firstText.replace(/\s+/g, ' ').slice(0, 48)}`
+          : firstText.replace(/\s+/g, ' ').slice(0, 48)
     return {
       shotNumber: options.shotStart + index,
       storyboardNumber: options.shotStart + index,
@@ -158,11 +173,15 @@ export function v2PlanToPlannedShots(
       screenRight: shot.screenRight,
       axisSide: shot.axisSide,
       landmarkSide: shot.landmarkSide,
-      characterCount: shot.speakers.length,
+      characterCount: isReaction
+        ? new Set([...shot.speakers, shot.subject].filter(Boolean)).size
+        : shot.speakers.length,
       speechSource: speech.length ? 'planner' : undefined,
       shotType: shotTypeOf(shot),
-      subject: speaker,
-      subjects: [...shot.speakers],
+      subject: visualSubject,
+      subjects: isReaction
+        ? [...new Set([...shot.speakers, shot.subject].filter((value): value is string => Boolean(value)))]
+        : [...shot.speakers],
       beatCount: beats.length,
       actionArc: {
         initial: endpoints.start || firstText,
@@ -172,7 +191,13 @@ export function v2PlanToPlannedShots(
       speechRequirement: null,
       narrativeRun: null,
       sceneLabel,
-      titleHint: speaker ? `${speaker}：${firstText.slice(0, 14)}` : firstText.slice(0, 18),
+      titleHint: isInsert
+        ? `细节：${firstText.slice(0, 16)}`
+        : isReaction
+          ? `听者反应：${(visualSubject || '听者').slice(0, 14)}`
+          : speaker
+            ? `${speaker}：${firstText.slice(0, 14)}`
+            : firstText.slice(0, 18),
       summaryHint: summary,
       transition: shot.renderMode === 'long_take_segment' && Number(shot.longTakeIndex) > 1 ? 'seamless' : 'cut',
       speaker,

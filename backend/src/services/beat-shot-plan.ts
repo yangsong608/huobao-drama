@@ -1,0 +1,1079 @@
+/**
+ * P1：场景/Beat 分析与 Shot Plan 镜头设计。
+ *
+ * 这一层只回答“这段戏发生了什么”和“用什么覆盖讲清楚”：
+ * - Beat 不拥有景别、机位、切点和模型时长；
+ * - Shot 是摄影覆盖单位，对话默认双方入画，反向优先过肩；
+ * - durationIntent 是内容估算，不是模型切片，也不是最终剪辑决定。
+ */
+import { estimateActionTiming } from './action-timing.js'
+import { estimateLineSeconds } from './voice-timing-fit.js'
+import {
+  parseStoryboardBeats,
+  type PlannerEntity,
+  type RawBeat,
+  type SceneBlock,
+} from './storyboard-planner.js'
+import type { CanonicalSceneGroup } from './scene-canonical.js'
+import type { PlanSceneContract } from './storyboard-plan-contract.js'
+
+export type BeatKind = 'dialogue' | 'action'
+
+export type BeatChange =
+  | 'scene_anchor'
+  | 'action'
+  | 'dialogue'
+  | 'inner_os'
+  | 'narration'
+  | 'relationship'
+  | 'information'
+  | 'emotion'
+  | 'prop'
+  | 'simultaneous'
+  | 'static'
+
+export interface BeatSheetBeat {
+  beatId: string
+  kind: BeatKind
+  speaker: string
+  text: string
+  dialogueText: string
+  os: boolean
+  osCue: string
+  subjects: string[]
+  /** 本 Beat 实际涉及、且在场景中出现的人物；用于画内时间线，避免把未来出场者塞进开场 Master。 */
+  participants: string[]
+  target: string | null
+  prop: string | null
+  emotion: string | null
+  cameraHint: string | null
+  vocalAction: string | null
+  events: number
+  estimatedSeconds: number
+  changes: BeatChange[]
+  sourceStart: number
+  sourceEnd: number
+}
+
+export interface BeatSheetScene {
+  sceneId: number | null
+  label: string
+  location: string | null
+  time: string | null
+  cast: string[]
+  screenLeft: string | null
+  screenRight: string | null
+  axisSide: string | null
+  landmarkSide: string | null
+  spaceSource: 'contract' | 'inferred'
+  beats: BeatSheetBeat[]
+}
+
+export interface BeatSheet {
+  scenes: BeatSheetScene[]
+  beats: BeatSheetBeat[]
+  sourceChars: number
+}
+
+export type ShotFunction =
+  | 'establishing'
+  | 'master'
+  | 'two_shot'
+  | 'ots'
+  | 'reverse'
+  | 'reaction'
+  | 'insert'
+  | 'narration'
+
+export interface ShotPlanCamera {
+  shotSize: 'wide' | 'medium' | 'medium_close' | 'close_up'
+  angle: 'eye_level' | 'high_angle' | 'over_shoulder'
+  movement: 'static' | 'follow' | 'push_in'
+}
+
+export interface ShotPlanShot {
+  shotId: string
+  sceneId: number | null
+  sceneLabel: string
+  beatIds: string[]
+  function: ShotFunction
+  speakers: string[]
+  speaker: string | null
+  listener: string | null
+  speakerOffscreen: string | null
+  subject: string | null
+  castOnScreen: string[]
+  castOffScreen: string[]
+  screenLeft: string | null
+  screenRight: string | null
+  axisSide: string | null
+  foregroundShoulder: string | null
+  camera: ShotPlanCamera
+  blockingStart: string | null
+  blockingEnd: string | null
+  gazeTarget: string | null
+  props: string[]
+  durationIntent: number
+  durationBasis: 'content_estimate'
+  reason: string
+  sourceExcerpt: string
+  flags: string[]
+  /** D1 关键导演镜头映射；Q4 计划接线后写入 */
+  directorShotIds?: string[]
+  coverageReason?: string
+  performanceCast?: string[]
+  vfxCueIds?: string[]
+}
+
+export interface ShotPlanScene {
+  sceneId: number | null
+  label: string
+  location: string | null
+  time: string | null
+  cast: string[]
+  spaceSource: 'contract' | 'inferred'
+  shots: ShotPlanShot[]
+}
+
+export interface ShotPlan {
+  scenes: ShotPlanScene[]
+  shots: ShotPlanShot[]
+  totalDurationIntent: number
+  averageDuration: number
+  unclaimedBeatIds: string[]
+  flags: string[]
+}
+
+export type ShotPlanIssueTier = 'structural_invariant' | 'reviewed_invariant' | 'craft_default'
+
+export interface ShotPlanIssue {
+  ruleId: string
+  tier: ShotPlanIssueTier
+  severity: 'error' | 'warning'
+  shotIds: string[]
+  message: string
+  evidence: string
+  action: string
+}
+
+export interface ShotPlanValidation {
+  issues: ShotPlanIssue[]
+  gate: {
+    passed: boolean
+    errorCount: number
+    warningCount: number
+  }
+}
+
+export interface ShotPlanValidationOptions {
+  /** 与计划内容上限一致；默认 15 秒。 */
+  maxShotSeconds?: number
+  /** 已确认保留的多人场单人镜理由；键为 Shot ID。 */
+  cleanSingleReasons?: Record<string, string>
+}
+
+export interface BeatShotPlanInput {
+  script: string
+  sceneGroups?: CanonicalSceneGroup[]
+  characters?: PlannerEntity[]
+  props?: PlannerEntity[]
+  sceneContracts?: Map<number, PlanSceneContract>
+}
+
+export interface ShotPlanOptions {
+  /** 每个同场连续内容段的分组目标秒数；内容驱动，不是模型上限，也不是镜头下限。 */
+  shotTargetSeconds?: number
+  /** 单个普通镜的内容上限（默认 15 秒）；项目策略，不是模型能力。 */
+  maxShotSeconds?: number
+  /** 每个场景最多几个关键细节插入镜。 */
+  maxInsertsPerScene?: number
+}
+
+const KEY_DETAIL_RE = /(针管|注射器|针头|麻醉针|火球|脱手而出|砸向|腰间|10块|钱|钞票|零钱|找零|门票|电影票|票)/
+const GAZE_RE = /(目光|视线|眼神|眼睛)[^，。；]{0,10}(?:移|扫|看|盯|望|瞥|落)/
+const FLAG_LABELS: Record<string, string> = {
+  very_short_intent: '意图过短，需并镜',
+  exceeds_likely_model_cap: '超过常见模型上限，后续切片',
+  ots_missing_listener: '过肩缺听者',
+  reaction_missing_listener: '反应镜缺对象',
+  clean_single_needs_reason: '单人对白镜需理由',
+  listener_inferred: '听者为推断，需人工确认',
+  space_inferred: '空间为推断',
+  detail_opening: '细节开场',
+  os_on_speaker: 'OS 说话人入画',
+}
+const HANDLING_RE = /(掏|拿|递|抓|按|扎|砸|脱手|塞|接|捏|指)/
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function unique(values: string[]): string[] {
+  return [...new Set(values.map(value => text(value)).filter(Boolean))]
+}
+
+function isNarration(beat: RawBeat | BeatSheetBeat): boolean {
+  return beat.kind === 'dialogue' && beat.speaker === '旁白'
+}
+
+function isOs(beat: RawBeat | BeatSheetBeat): boolean {
+  return beat.kind === 'dialogue' && Boolean(beat.os)
+}
+
+function beatSubjects(beat: RawBeat): string[] {
+  if (beat.kind === 'action') {
+    if (beat.groupSubjects?.length) return unique(beat.groupSubjects)
+    return unique([beat.semantics.subject])
+  }
+  return unique([beat.speaker])
+}
+
+function canonicalCharacterName(name: string, known: string[]): string {
+  const value = text(name)
+  if (!value || known.includes(value)) return value
+  const match = known.find(candidate => candidate.endsWith(value) || value.endsWith(candidate))
+  return match || value
+}
+
+function mentionsCharacter(textValue: string, name: string): boolean {
+  if (!textValue || !name) return false
+  if (textValue.includes(name)) return true
+  // “糖葫芦摊老板”在正文里常简写为“老板”，“火焰表演者”常简写为“表演者”。
+  for (let length = Math.min(4, name.length - 1); length >= 2; length -= 1) {
+    if (textValue.includes(name.slice(-length))) return true
+  }
+  return false
+}
+
+function beatParticipants(beat: RawBeat, known: string[]): string[] {
+  const values: string[] = []
+  if (beat.kind === 'dialogue') {
+    if (beat.speaker && beat.speaker !== '旁白') values.push(canonicalCharacterName(beat.speaker, known))
+  } else {
+    if (beat.groupSubjects?.length) values.push(...beat.groupSubjects.map(name => canonicalCharacterName(name, known)))
+    else if (beat.semantics.subject) values.push(canonicalCharacterName(beat.semantics.subject, known))
+  }
+  const target = canonicalCharacterName(beat.semantics.target, known)
+  if (target && known.includes(target)) values.push(target)
+  for (const name of known) {
+    if (name !== '旁白' && mentionsCharacter(beat.text, name)) values.push(name)
+  }
+  return unique(values)
+}
+
+function beatChanges(beat: RawBeat, index: number): BeatChange[] {
+  const changes = new Set<BeatChange>()
+  if (index === 0) changes.add('scene_anchor')
+  if (beat.kind === 'dialogue') {
+    changes.add('dialogue')
+    changes.add('information')
+    if (beat.os) changes.add('inner_os')
+    if (isNarration(beat)) changes.add('narration')
+  } else {
+    changes.add('action')
+    if (estimateActionTiming(beat.text).events === 0) changes.add('static')
+  }
+  if (beat.semantics.target) changes.add('relationship')
+  if (beat.semantics.prop) changes.add('prop')
+  if (beat.semantics.emotion) changes.add('emotion')
+  if (beat.simultaneous) changes.add('simultaneous')
+  return [...changes]
+}
+
+function beatSeconds(beat: RawBeat): number {
+  if (beat.kind === 'dialogue') return estimateLineSeconds(beat.dialogueText || beat.text, null)
+  const timing = estimateActionTiming(beat.text)
+  return timing.seconds > 0 ? Math.max(2, timing.seconds) : 2
+}
+
+function sceneCast(beats: RawBeat[], characters: PlannerEntity[] | undefined): string[] {
+  const known = unique((characters || []).map(character => character.name))
+  return unique(beats.flatMap(beat => beatParticipants(beat, known)))
+}
+
+function sceneSpace(
+  scene: SceneBlock,
+  cast: string[],
+  contracts: Map<number, PlanSceneContract> | undefined,
+): Pick<BeatSheetScene, 'screenLeft' | 'screenRight' | 'axisSide' | 'landmarkSide' | 'spaceSource'> {
+  const contract = scene.sceneId != null ? contracts?.get(scene.sceneId) : undefined
+  if (contract) {
+    return {
+      screenLeft: contract.screenLeft,
+      screenRight: contract.screenRight,
+      axisSide: contract.axisSide,
+      landmarkSide: contract.landmarkSide,
+      spaceSource: 'contract',
+    }
+  }
+  return {
+    screenLeft: cast[0] || null,
+    screenRight: cast[1] || null,
+    axisSide: cast.length >= 2 ? 'A' : null,
+    landmarkSide: null,
+    spaceSource: 'inferred',
+  }
+}
+
+export function buildBeatSheet(input: BeatShotPlanInput): BeatSheet {
+  const parsed = parseStoryboardBeats({
+    script: input.script,
+    shotStart: 1,
+    sceneGroups: input.sceneGroups,
+    characters: input.characters,
+    props: input.props,
+    sceneContracts: input.sceneContracts,
+    maxDuration: 20,
+  })
+  const scenes: BeatSheetScene[] = []
+  const beats: BeatSheetBeat[] = []
+  for (const [sceneIndex, entry] of parsed.entries()) {
+    const cast = sceneCast(entry.beats, input.characters)
+    const space = sceneSpace(entry.scene, cast, input.sceneContracts)
+    const known = unique((input.characters || []).map(character => character.name))
+    const sceneBeats = entry.beats.map((beat, index) => {
+      const subjects = beatSubjects(beat).map(name => canonicalCharacterName(name, known))
+      const item: BeatSheetBeat = {
+        beatId: `beat-${entry.scene.label}-${sceneIndex + 1}-${index + 1}`,
+        kind: beat.kind,
+        speaker: canonicalCharacterName(beat.speaker || '', known),
+        text: beat.text,
+        dialogueText: beat.dialogueText || '',
+        os: Boolean(beat.os),
+        osCue: beat.osCue || '',
+        subjects,
+        participants: beatParticipants(beat, known),
+        target: canonicalCharacterName(beat.semantics.target || '', known) || null,
+        prop: beat.semantics.prop || null,
+        emotion: beat.semantics.emotion || null,
+        cameraHint: beat.semantics.camera || null,
+        vocalAction: beat.semantics.vocalAction || null,
+        events: beat.kind === 'action' ? estimateActionTiming(beat.text).events : 0,
+        estimatedSeconds: beatSeconds(beat),
+        changes: beatChanges(beat, index),
+        sourceStart: beat.start,
+        sourceEnd: beat.end,
+      }
+      beats.push(item)
+      return item
+    })
+    scenes.push({
+      sceneId: entry.scene.sceneId,
+      label: entry.scene.label,
+      location: entry.scene.location || null,
+      time: entry.scene.time || null,
+      cast,
+      ...space,
+      beats: sceneBeats,
+    })
+  }
+  return {
+    scenes,
+    beats,
+    sourceChars: input.script.replace(/\s+/g, '').length,
+  }
+}
+
+function detailTargetOf(beat: BeatSheetBeat): string | null {
+  if (beat.kind !== 'action' || !KEY_DETAIL_RE.test(beat.text)) return null
+  // “目光从针管移到腰间”是视线反应，不是第二次道具插入；连续插入会把关键动作用碎。
+  if (GAZE_RE.test(beat.text) && !HANDLING_RE.test(beat.text)) return null
+  if (/针管|注射器|针头|麻醉针/.test(beat.text)) {
+    return /脖子|脖颈/.test(beat.text) ? '脖子上的针管' : '针管'
+  }
+  if (/腰间/.test(beat.text) && /鼓起|露出/.test(beat.text)) return '腰间'
+  if (/[0-9０-９]+块?钱|钱|钞票|零钱|找零/.test(beat.text)) return '钱/找零'
+  if (/门票|电影票/.test(beat.text)) return '门票'
+  if (/火球|脱手而出|砸向/.test(beat.text)) return '火焰/火球'
+  if (/针/.test(beat.text)) return '针管'
+  return null
+}
+
+function cameraFor(fn: ShotFunction): ShotPlanCamera {
+  switch (fn) {
+    case 'establishing':
+      return { shotSize: 'wide', angle: 'eye_level', movement: 'static' }
+    case 'insert':
+      return { shotSize: 'close_up', angle: 'high_angle', movement: 'static' }
+    case 'reaction':
+      return { shotSize: 'close_up', angle: 'eye_level', movement: 'static' }
+    case 'ots':
+      return { shotSize: 'medium_close', angle: 'over_shoulder', movement: 'static' }
+    case 'narration':
+      return { shotSize: 'wide', angle: 'eye_level', movement: 'static' }
+    case 'two_shot':
+      return { shotSize: 'medium', angle: 'eye_level', movement: 'static' }
+    default:
+      return { shotSize: 'medium', angle: 'eye_level', movement: 'static' }
+  }
+}
+
+function makeShot(
+  scene: BeatSheetScene,
+  fn: ShotFunction,
+  beat: BeatSheetBeat,
+  options: {
+    speaker?: string | null
+    listener?: string | null
+    subject?: string | null
+    speakerOffscreen?: string | null
+    presentCast?: string[]
+    onScreen?: string[]
+    reason: string
+  },
+): ShotPlanShot {
+  const speaker = options.speaker ?? null
+  const listener = options.listener ?? null
+  const isInsert = fn === 'insert'
+  const isReaction = fn === 'reaction'
+  const isNarration = fn === 'narration'
+  const presentCast = options.presentCast ?? scene.cast
+  const castOnScreen = options.onScreen ?? (isInsert
+    ? []
+    : isReaction
+      ? unique([listener || ''])
+      : isNarration || fn === 'master' || fn === 'two_shot' || fn === 'establishing'
+        ? [...presentCast]
+        : speaker && listener
+          ? unique([speaker, listener])
+          : [...presentCast])
+  const camera = cameraFor(fn)
+  return {
+    shotId: '',
+    sceneId: scene.sceneId,
+    sceneLabel: scene.label,
+    beatIds: [],
+    function: fn,
+    speakers: speaker && !beat.os ? [speaker] : [],
+    speaker,
+    listener,
+    speakerOffscreen: options.speakerOffscreen ?? null,
+    subject: options.subject ?? (isReaction ? listener : speaker),
+    castOnScreen,
+    castOffScreen: presentCast.filter(name => !castOnScreen.includes(name)),
+    screenLeft: isInsert ? null : scene.screenLeft,
+    screenRight: isInsert ? null : scene.screenRight,
+    axisSide: isInsert ? null : scene.axisSide,
+    foregroundShoulder: fn === 'ots' || fn === 'reverse' ? listener : null,
+    camera,
+    blockingStart: null,
+    blockingEnd: null,
+    gazeTarget: listener || beat.target || null,
+    props: beat.prop ? [beat.prop] : [],
+    durationIntent: 0,
+    durationBasis: 'content_estimate',
+    reason: options.reason,
+    sourceExcerpt: '',
+    flags: [],
+  }
+}
+
+function appendBeat(shot: ShotPlanShot, beat: BeatSheetBeat, presentCast: string[]): void {
+  shot.beatIds.push(beat.beatId)
+  shot.durationIntent += beat.estimatedSeconds
+  if (beat.kind === 'dialogue') {
+    if (beat.os) {
+      // OS 说话人不在画内时才标画外；在画内时保持嘴唇闭合。
+      if (!shot.castOnScreen.includes(beat.speaker)) shot.speakerOffscreen = shot.speakerOffscreen || beat.speaker
+    } else if (isNarration(beat)) {
+      shot.speakerOffscreen = '旁白'
+    } else {
+      if (!shot.speaker) shot.speaker = beat.speaker
+      if (!shot.speakers.includes(beat.speaker)) shot.speakers.push(beat.speaker)
+    }
+    if (shot.function === 'ots' && shot.listener && !shot.castOnScreen.includes(shot.listener)) {
+      shot.castOnScreen.push(shot.listener)
+    }
+  } else {
+    if (!shot.subject && beat.subjects[0]) shot.subject = beat.subjects[0]
+    if (beat.prop && !shot.props.includes(beat.prop)) shot.props.push(beat.prop)
+  }
+  if (shot.function === 'master' || shot.function === 'two_shot' || shot.function === 'establishing' || shot.function === 'narration') {
+    shot.castOnScreen = unique([...shot.castOnScreen, ...beat.participants])
+  }
+  shot.castOffScreen = presentCast.filter(name => !shot.castOnScreen.includes(name))
+  const blockingText = beat.kind === 'action'
+    ? beat.text
+    : beat.os
+      ? (shot.subject === beat.speaker ? `${beat.speaker} 嘴唇闭合` : `${shot.castOnScreen[0] || '听者'} 反应`)
+      : isNarration(beat)
+        ? '旁白画外音，画面保持场景'
+        : `${beat.speaker} 开口`
+  if (!shot.blockingStart) shot.blockingStart = blockingText
+  shot.blockingEnd = blockingText
+  if (shot.gazeTarget == null && beat.target) shot.gazeTarget = beat.target
+  shot.sourceExcerpt = shot.sourceExcerpt ? `${shot.sourceExcerpt} / ${beat.text}` : beat.text
+}
+
+function closeShot(shots: ShotPlanShot[], shot: ShotPlanShot | null): void {
+  if (!shot) return
+  shot.durationIntent = Math.round(Math.max(0.5, shot.durationIntent) * 10) / 10
+  if (shot.durationIntent < 2) shot.flags.push('very_short_intent')
+  if (shot.durationIntent > 15) shot.flags.push('exceeds_likely_model_cap')
+  if (shot.function === 'ots' && shot.castOnScreen.length < 2) shot.flags.push('ots_missing_listener')
+  if (shot.function === 'reaction' && shot.castOnScreen.length < 1) shot.flags.push('reaction_missing_listener')
+  if (shot.speakers.length > 0 && shot.castOnScreen.length === 1 && shot.function !== 'master') {
+    shot.flags.push('clean_single_needs_reason')
+  }
+  shots.push(shot)
+}
+
+function finalizeScene(scene: BeatSheetScene, shots: ShotPlanShot[]): ShotPlanScene {
+  return {
+    sceneId: scene.sceneId,
+    label: scene.label,
+    location: scene.location,
+    time: scene.time,
+    cast: scene.cast,
+    spaceSource: scene.spaceSource,
+    shots,
+  }
+}
+
+
+function groupSeconds(beats: BeatSheetBeat[]): number {
+  return beats.reduce((sum, beat) => sum + beat.estimatedSeconds, 0)
+}
+
+/** 带上下限的平衡分组：优先靠近目标时长，同时保证组时长不超过上限；单 Beat 超限时允许独立成组并交给门禁标记。 */
+function partitionSegment(
+  segment: BeatSheetBeat[],
+  targetSeconds: number,
+  maxSeconds: number,
+  minSeconds: number,
+): BeatSheetBeat[][] | null {
+  const count = segment.length
+  if (!count) return []
+  const cost = new Array(count + 1).fill(Number.POSITIVE_INFINITY)
+  const groups = new Array(count + 1).fill(Number.POSITIVE_INFINITY)
+  const previous = new Array(count + 1).fill(-1)
+  cost[0] = 0
+  groups[0] = 0
+  for (let end = 1; end <= count; end += 1) {
+    let seconds = 0
+    for (let start = end - 1; start >= 0; start -= 1) {
+      seconds += segment[start].estimatedSeconds
+      const singleBeat = end - start === 1
+      if (seconds > maxSeconds && !singleBeat) break
+      if (seconds <= minSeconds) continue
+      if (!Number.isFinite(cost[start])) continue
+      const candidateCost = cost[start] + (seconds - targetSeconds) ** 2
+      const candidateGroups = groups[start] + 1
+      if (candidateCost + 1e-9 < cost[end]
+        || (Math.abs(candidateCost - cost[end]) <= 1e-9 && candidateGroups < groups[end])) {
+        cost[end] = candidateCost
+        groups[end] = candidateGroups
+        previous[end] = start
+      }
+    }
+  }
+  if (!Number.isFinite(cost[count])) return null
+  const result: BeatSheetBeat[][] = []
+  let end = count
+  while (end > 0) {
+    const start = previous[end]
+    if (start < 0) return null
+    result.unshift(segment.slice(start, end))
+    end = start
+  }
+  return result
+}
+
+/** 尾部短段优先并入前组；反复并入，直到尾段不再是普通短镜或会超上限。 */
+function mergeShortTail(groups: BeatSheetBeat[][], maxSeconds: number): BeatSheetBeat[][] {
+  const result = groups.map(group => [...group])
+  while (result.length >= 2) {
+    const last = result[result.length - 1]
+    const previous = result[result.length - 2]
+    const lastSeconds = groupSeconds(last)
+    if (lastSeconds > 6 || groupSeconds(previous) + lastSeconds > maxSeconds) break
+    result.splice(result.length - 2, 2, [...previous, ...last])
+  }
+  return result
+}
+
+function partitionSceneBeats(
+  beats: BeatSheetBeat[],
+  targetSeconds: number,
+  maxSeconds: number,
+  maxInserts: number,
+): Array<{ beats: BeatSheetBeat[]; insertTarget: string | null }> {
+  const groups: Array<{ beats: BeatSheetBeat[]; insertTarget: string | null }> = []
+  let segment: BeatSheetBeat[] = []
+  let insertCount = 0
+
+  const flush = () => {
+    if (!segment.length) return
+    const strict = partitionSegment(segment, targetSeconds, maxSeconds, 6)
+    const relaxed = strict || partitionSegment(segment, targetSeconds, maxSeconds, 0)
+    const merged = mergeShortTail(relaxed || [segment], maxSeconds)
+    for (const group of merged) {
+      groups.push({ beats: group, insertTarget: null })
+    }
+    segment = []
+  }
+
+  for (const beat of beats) {
+    const detail = beat.kind === 'action' ? detailTargetOf(beat) : null
+    if (detail && insertCount < maxInserts) {
+      flush()
+      groups.push({ beats: [beat], insertTarget: detail })
+      insertCount += 1
+    } else {
+      segment.push(beat)
+    }
+  }
+  flush()
+  return groups
+}
+
+function groupFunction(
+  beats: BeatSheetBeat[],
+  presentCast: string[],
+  previousFunction: ShotFunction | null,
+  insertTarget: string | null,
+): ShotFunction {
+  if (insertTarget) return 'insert'
+  if (!presentCast.length) {
+    return beats.every(beat => isNarration(beat)) ? 'narration' : 'establishing'
+  }
+  if (!previousFunction || previousFunction === 'insert' || previousFunction === 'establishing') return 'master'
+  const openSpeakers = unique(beats
+    .filter(beat => beat.kind === 'dialogue' && !beat.os && !isNarration(beat))
+    .map(beat => beat.speaker))
+  if (presentCast.length === 2 && openSpeakers.length > 0) return 'ots'
+  if (presentCast.length > 2) return 'master'
+  if (presentCast.length === 1 && openSpeakers.length === 0
+    && beats.some(beat => beat.kind === 'action' && (beat.emotion || (GAZE_RE.test(beat.text) && beat.target)))) {
+    return 'reaction'
+  }
+  return 'master'
+}
+
+function reactionSubjectOf(beats: BeatSheetBeat[], fallback: string | null): string | null {
+  const beat = beats.find(item => item.kind === 'action' && (item.emotion || (GAZE_RE.test(item.text) && item.target)))
+    || beats.find(item => item.kind === 'action')
+  return beat?.subjects[0] || fallback
+}
+
+/** 对话覆盖必须有听者：双人场默认取对手；多人场优先台词指向/同组第二说话人，其次取同场其他说话人。 */
+function inferDialogueListener(
+  scene: BeatSheetScene,
+  beats: BeatSheetBeat[],
+  fn: ShotFunction,
+  speaker: string | null,
+  presentCast: string[],
+  previousSpeaker: string | null,
+): { listener: string | null; inferred: boolean } {
+  const none = { listener: null, inferred: false }
+  if (!speaker) return none
+  if (!['master', 'two_shot', 'ots', 'reverse'].includes(fn)) return none
+  const others = scene.cast.filter(name => name && name !== speaker)
+  if (!others.length) return none
+  const targets = unique(beats
+    .filter(beat => beat.kind === 'dialogue')
+    .map(beat => beat.target || '')
+    .filter(name => others.includes(name)))
+  // 上一组说话人是当前说话人的对话对象，优先于同组其他说话人。
+  const counterpart = previousSpeaker && others.includes(previousSpeaker) ? previousSpeaker : null
+  if (fn === 'ots' || fn === 'two_shot' || fn === 'reverse') {
+    if (counterpart && presentCast.includes(counterpart)) return { listener: counterpart, inferred: false }
+    const present = presentCast.find(name => name !== speaker)
+    if (present) return { listener: present, inferred: false }
+    if (targets[0]) return { listener: targets[0], inferred: false }
+    if (others.length === 1) return { listener: others[0], inferred: false }
+  }
+  if (targets[0]) return { listener: targets[0], inferred: false }
+  if (counterpart) return { listener: counterpart, inferred: false }
+  const otherSpeakers = unique(beats
+    .filter(beat => beat.kind === 'dialogue' && !beat.os && !isNarration(beat))
+    .map(beat => beat.speaker)
+    .filter(name => name && name !== speaker))
+  if (otherSpeakers[0]) return { listener: otherSpeakers[0], inferred: false }
+  if (scene.cast.length === 2) return { listener: others[0], inferred: false }
+  const sceneSpeakers = unique(scene.beats
+    .filter(beat => beat.kind === 'dialogue' && !beat.os && !isNarration(beat))
+    .map(beat => beat.speaker)
+    .filter(name => others.includes(name)))
+  if (sceneSpeakers[0]) return { listener: sceneSpeakers[0], inferred: true }
+  return none
+}
+
+/**
+ * P1 拆分逻辑：先按同场连续内容分段，再按内容时长做平衡分组；
+ * 每个分组选择一个覆盖（Master/OTS/反应），关键细节单独插入，最后才编号。
+ * 不按说话人变化、OS 句数或单个动作逐条切镜。
+ */
+export function buildShotPlan(sheet: BeatSheet, options: ShotPlanOptions = {}): ShotPlan {
+  const maxShotSeconds = Math.max(2, Number(options.maxShotSeconds) || 15)
+  const shotTarget = Math.min(maxShotSeconds, Math.max(2, Number(options.shotTargetSeconds) || 15))
+  const maxInserts = options.maxInsertsPerScene ?? 3
+  const scenes: ShotPlanScene[] = []
+  const allShots: ShotPlanShot[] = []
+  const planFlags: string[] = []
+  const claimed = new Set<string>()
+
+  for (const scene of sheet.scenes) {
+    const shots: ShotPlanShot[] = []
+    const present = new Set<string>()
+    const groups = partitionSceneBeats(scene.beats, shotTarget, maxShotSeconds, maxInserts)
+    if (scene.spaceSource === 'inferred') planFlags.push(`${scene.label} 空间为推断，需人工确认`)
+
+    let previousFunction: ShotFunction | null = null
+    let previousSpeaker: string | null = null
+    groups.forEach((group, index) => {
+      for (const beat of group.beats) {
+        for (const name of beat.participants) present.add(name)
+      }
+      const presentCast = scene.cast.filter(name => present.has(name))
+      const participants = unique(group.beats.flatMap(beat => beat.participants))
+      const functionValue = groupFunction(group.beats, presentCast, previousFunction, group.insertTarget)
+      const openSpeakers = unique(group.beats
+        .filter(beat => beat.kind === 'dialogue' && !beat.os && !isNarration(beat))
+        .map(beat => beat.speaker))
+      const speaker = openSpeakers[0] || null
+      const listenerInference = inferDialogueListener(scene, group.beats, functionValue, speaker, presentCast, previousSpeaker)
+      const listener = listenerInference.listener
+      const subject = functionValue === 'reaction'
+        ? reactionSubjectOf(group.beats, presentCast[0] || null)
+        : null
+      const onScreen = functionValue === 'insert'
+        ? []
+        : functionValue === 'ots'
+          ? unique([speaker || '', listener || ''])
+          : functionValue === 'reaction'
+            ? unique([subject || ''])
+            : functionValue === 'establishing' || functionValue === 'narration'
+              ? []
+              : unique([...presentCast, ...(listener ? [listener] : [])])
+      const shot = makeShot(scene, functionValue, group.beats[0], {
+        speaker,
+        listener,
+        subject,
+        speakerOffscreen: functionValue === 'narration' ? '旁白' : null,
+        presentCast,
+        onScreen,
+        reason: group.insertTarget
+          ? `关键细节插入：${group.insertTarget}，让动作/道具成为可见信息`
+          : `同场内容分组：${group.beats.length} 个 Beat，采用 ${functionValue}`,
+      })
+      shot.subject = functionValue === 'insert'
+        ? group.insertTarget
+        : functionValue === 'reaction'
+          ? subject
+          : shot.subject
+      if (functionValue === 'insert' && index === 0) shot.flags.push('detail_opening')
+      if (listenerInference.inferred && listener) shot.flags.push('listener_inferred')
+      if (group.beats.some(beat => beat.os && presentCast.includes(beat.speaker))) {
+        shot.flags.push('os_on_speaker')
+      }
+      for (const beat of group.beats) {
+        appendBeat(shot, beat, presentCast)
+        claimed.add(beat.beatId)
+      }
+      if (shot.speakers.length > 0 && shot.castOnScreen.length === 1
+        && scene.cast.some(name => !shot.castOnScreen.includes(name))
+        && !shot.flags.includes('clean_single_needs_reason')) {
+        shot.flags.push('clean_single_needs_reason')
+      }
+      closeShot(shots, shot)
+      previousFunction = functionValue
+      if (openSpeakers.length) previousSpeaker = openSpeakers[openSpeakers.length - 1]
+    })
+
+    if (scene.spaceSource === 'inferred') {
+      for (const shot of shots) {
+        if (shot.function === 'ots' || shot.function === 'reverse' || shot.function === 'two_shot') {
+          shot.flags.push('space_inferred')
+        }
+      }
+      if (scene.cast.length > 2) planFlags.push(`${scene.label} 有 ${scene.cast.length} 个画内人物，屏幕左右与前后层次需人工确认`)
+    }
+    scenes.push(finalizeScene(scene, shots))
+    allShots.push(...shots)
+  }
+
+  for (const scene of scenes) {
+    scene.shots.forEach((shot, index) => {
+      shot.shotId = `${scene.label}-${String(index + 1).padStart(2, '0')}`
+    })
+  }
+  const totalDurationIntent = allShots.reduce((sum, shot) => sum + shot.durationIntent, 0)
+  const unclaimedBeatIds = sheet.beats.filter(beat => !claimed.has(beat.beatId)).map(beat => beat.beatId)
+  if (unclaimedBeatIds.length) planFlags.push(`有 ${unclaimedBeatIds.length} 个 Beat 未被镜头覆盖`)
+  for (const shot of allShots) {
+    if (shot.flags.includes('clean_single_needs_reason')) planFlags.push(`${shot.shotId} 是单人对白镜，需要明确理由`)
+    if (shot.flags.includes('exceeds_likely_model_cap')) planFlags.push(`${shot.shotId} 的意图时长超过常见模型上限，后续需切片`)
+  }
+  return {
+    scenes,
+    shots: allShots,
+    totalDurationIntent: Math.round(totalDurationIntent * 10) / 10,
+    averageDuration: allShots.length ? Math.round((totalDurationIntent / allShots.length) * 10) / 10 : 0,
+    unclaimedBeatIds,
+    flags: [...new Set(planFlags)],
+  }
+}
+
+/** P1 硬门禁：结构不变量永远阻断；reviewed 级默认阻断，可由剧集提供理由放行。 */
+export function validateShotPlan(
+  sheet: BeatSheet,
+  plan: ShotPlan,
+  options: ShotPlanValidationOptions = {},
+): ShotPlanValidation {
+  const maxShotSeconds = Math.max(2, Number(options.maxShotSeconds) || 15)
+  const issues: ShotPlanIssue[] = []
+  const add = (
+    ruleId: string,
+    tier: ShotPlanIssueTier,
+    severity: 'error' | 'warning',
+    shotIds: string[],
+    message: string,
+    evidence: string,
+    action: string,
+  ) => issues.push({ ruleId, tier, severity, shotIds, message, evidence, action })
+
+  const beatById = new Map(sheet.beats.map(beat => [beat.beatId, beat]))
+  const beatScene = new Map<string, string>()
+  const sceneCast = new Map<string, string[]>()
+  const sceneShots = new Map<string, ShotPlanShot[]>()
+  const sceneKeyOf = (sceneId: number | null, label: string) => `${sceneId ?? ''}|${label}`
+  for (const scene of sheet.scenes) {
+    const key = sceneKeyOf(scene.sceneId, scene.label)
+    sceneCast.set(key, scene.cast)
+    for (const beat of scene.beats) beatScene.set(beat.beatId, key)
+  }
+  for (const shot of plan.shots) {
+    const key = sceneKeyOf(shot.sceneId, shot.sceneLabel)
+    const list = sceneShots.get(key) || []
+    list.push(shot)
+    sceneShots.set(key, list)
+  }
+
+  const claims = new Map<string, string[]>()
+  for (const shot of plan.shots) {
+    for (const beatId of shot.beatIds) {
+      const list = claims.get(beatId) || []
+      list.push(shot.shotId)
+      claims.set(beatId, list)
+    }
+  }
+  for (const [beatId, shotIds] of claims) {
+    if (shotIds.length > 1) {
+      add('P1-G1', 'structural_invariant', 'error', shotIds,
+        '同一 Beat 被多个镜头覆盖', beatId,
+        '回到 P1 分组，确保每个 Beat 只属于一个镜头')
+    }
+  }
+  const unclaimed = sheet.beats.filter(beat => !claims.has(beat.beatId))
+  if (unclaimed.length) {
+    add('P1-G1', 'structural_invariant', 'error', [],
+      `有 ${unclaimed.length} 个 Beat 未被镜头覆盖`,
+      unclaimed.map(beat => beat.beatId).join('、'),
+      '回到 P1 分组，补齐遗漏内容或记录省略理由')
+  }
+
+  for (const shot of plan.shots) {
+    const sceneKey = sceneKeyOf(shot.sceneId, shot.sceneLabel)
+    for (const beatId of shot.beatIds) {
+      const beatKey = beatScene.get(beatId)
+      if (!beatKey) {
+        add('P1-G2', 'structural_invariant', 'error', [shot.shotId],
+          '镜头引用了不存在的 Beat', beatId,
+          '回到 P1 修复 beatIds；不得猜测丢失内容')
+      } else if (beatKey !== sceneKey) {
+        add('P1-G2', 'structural_invariant', 'error', [shot.shotId],
+          '同一镜头跨了多个场景', beatId,
+          '回到 P1 按场景边界重新分组')
+      }
+    }
+  }
+
+  const sceneSides = new Map<string, Pick<ShotPlanShot, 'screenLeft' | 'screenRight' | 'axisSide'>>()
+  for (const shot of plan.shots) {
+    const sceneKey = sceneKeyOf(shot.sceneId, shot.sceneLabel)
+    const cast = sceneCast.get(sceneKey) || []
+    const ordinary = shot.function !== 'insert' && shot.function !== 'establishing'
+    const duration = shot.durationIntent
+    const dialogueCount = shot.beatIds
+      .map(beatId => beatById.get(beatId))
+      .filter(beat => beat?.kind === 'dialogue').length
+
+    if (ordinary && duration <= 6) {
+      add('P1-G3', 'structural_invariant', 'error', [shot.shotId],
+        '普通叙事/对话/动作镜不得超过 6 秒', `${shot.shotId} = ${duration}s`,
+        '回到 P1 合并相邻内容；不得用空停留凑时长')
+    }
+    if (duration <= 6) {
+      if (shot.function === 'insert' && !shot.subject) {
+        add('P1-G4', 'structural_invariant', 'error', [shot.shotId],
+          '短插入镜缺少独立细节主体', `${shot.shotId} = ${duration}s`,
+          '给插入镜指定可见的道具/身体细节，或并入相邻镜头')
+      }
+      if (shot.function === 'establishing') {
+        const first = sceneShots.get(sceneKey)?.[0]
+        if (first && first.shotId !== shot.shotId) {
+          add('P1-G4', 'structural_invariant', 'error', [shot.shotId],
+            '场景中段的短建立镜不是独立开场', `${shot.shotId} = ${duration}s`,
+            '建立镜只用于场景开场；中段空间变化请用 Master 或记录转场理由')
+        }
+      }
+    }
+    if (ordinary && dialogueCount === 1 && duration <= 6) {
+      add('P1-G5', 'structural_invariant', 'error', [shot.shotId],
+        '单句短镜属于逐句切镜', `${shot.shotId} = ${duration}s，1 句台词`,
+        '回到 P1 与相邻对话共镜；长单句镜不受此规则限制')
+    }
+
+    if (shot.speaker && cast.length >= 2) {
+      const dualCoverage = shot.function === 'ots' || shot.function === 'two_shot' || shot.function === 'reverse'
+      if (dualCoverage) {
+        if (!shot.listener || shot.castOnScreen.length < 2) {
+          add('P1-G6', 'reviewed_invariant', 'error', [shot.shotId],
+            '双人对话覆盖缺少听者', `${shot.shotId} on=[${shot.castOnScreen.join('、')}] listener=${shot.listener || '无'}`,
+            '补听者并保持双方入画；或改为 Master 并说明理由')
+        }
+      } else if (shot.function === 'master' && shot.castOnScreen.length < 2) {
+        const reason = String(options.cleanSingleReasons?.[shot.shotId] || '').trim()
+        if (!reason) {
+          add('P1-G6', 'reviewed_invariant', 'error', [shot.shotId],
+            '多人场单人对话镜头缺少理由', `${shot.shotId} on=[${shot.castOnScreen.join('、')}]`,
+            '补听者并双方入画；若为隔离/窥视/对峙/主观强调，提供 cleanSingleReasons 理由')
+        }
+      }
+    }
+
+    if (shot.function !== 'insert') {
+      const sides = {
+        screenLeft: shot.screenLeft,
+        screenRight: shot.screenRight,
+        axisSide: shot.axisSide,
+      }
+      if (sides.screenLeft || sides.screenRight || sides.axisSide) {
+        const canonical = sceneSides.get(sceneKey)
+        if (!canonical) sceneSides.set(sceneKey, sides)
+        else if (canonical.screenLeft !== sides.screenLeft
+          || canonical.screenRight !== sides.screenRight
+          || canonical.axisSide !== sides.axisSide) {
+          add('P1-G7', 'reviewed_invariant', 'error', [shot.shotId],
+            '同一场景屏幕左右/轴线发生无依据翻转', shot.shotId,
+            '回到场景契约统一屏幕方向；若是有意的越轴，记录理由并改合同')
+        }
+      }
+    }
+
+    if (duration > maxShotSeconds) {
+      if (shot.beatIds.length > 1) {
+        add('P1-G8', 'structural_invariant', 'error', [shot.shotId],
+          '普通镜超过内容上限，说明分组失败', `${shot.shotId} = ${duration}s > ${maxShotSeconds}s`,
+          '回到 P1 增加分组数或重新平衡；不得把多个 Beat 塞进同一镜')
+      } else {
+        add('P1-G8', 'structural_invariant', 'warning', [shot.shotId],
+          '单一不可分割 Beat 超过内容上限，需切片', `${shot.shotId} = ${duration}s > ${maxShotSeconds}s`,
+          '保留镜头设计并标记 P3 切片候选；生成前必须有合法切片')
+      }
+    }
+  }
+
+  for (const scene of sheet.scenes) {
+    if (scene.spaceSource !== 'inferred') continue
+    const flagged = plan.flags.some(flag => flag.includes(scene.label) && flag.includes('空间为推断'))
+    if (!flagged) {
+      add('P1-G7', 'reviewed_invariant', 'warning', [],
+        '推断空间未标记', scene.label,
+        '在计划提示中标记“空间为推断，需人工确认”')
+    }
+  }
+
+  for (const [sceneKey, shots] of sceneShots) {
+    const last = shots[shots.length - 1]
+    if (!last || last.function === 'insert' || last.function === 'establishing') continue
+    if (last.durationIntent > 6) continue
+    const previous = shots[shots.length - 2]
+    const mergeable = Boolean(previous && previous.function !== 'insert'
+      && previous.durationIntent + last.durationIntent <= maxShotSeconds)
+    add('P1-G9', 'structural_invariant', 'error', [last.shotId],
+      mergeable ? '尾部普通短镜可并入前组但未并入' : '尾部普通短镜无法并入且无理由',
+      `${sceneKey}：${last.shotId} = ${last.durationIntent}s`,
+      mergeable ? '回到 P1 分组规则，将尾段并入前组' : '若为有意的独立收尾，记录理由并考虑改为独立建立/插入')
+  }
+
+  const errorCount = issues.filter(issue => issue.severity === 'error').length
+  const warningCount = issues.filter(issue => issue.severity === 'warning').length
+  return { issues, gate: { passed: errorCount === 0, errorCount, warningCount } }
+}
+
+export function renderBeatShotPlanMarkdown(sheet: BeatSheet, plan: ShotPlan, title = 'P1 分镜计划审核'): string {
+  const lines: string[] = []
+  const beatById = new Map(sheet.beats.map(beat => [beat.beatId, beat]))
+  const total = plan.shots.length || 1
+  const short6 = plan.shots.filter(shot => shot.durationIntent <= 6).length
+  const under2 = plan.shots.filter(shot => shot.durationIntent < 2).length
+  const over15 = plan.shots.filter(shot => shot.durationIntent > 15).length
+  const singleBeat = plan.shots.filter(shot => shot.beatIds.length === 1).length
+  const singleLine = plan.shots.filter(shot => shot.beatIds.map(id => beatById.get(id)).filter(beat => beat?.kind === 'dialogue').length === 1).length
+  const singleSpeaker = plan.shots.filter(shot => shot.speakers.length === 1 && shot.castOnScreen.length === 1).length
+  const functionCounts = [...new Set(plan.shots.map(shot => shot.function))]
+    .map(fn => `${fn} ${plan.shots.filter(shot => shot.function === fn).length}`)
+    .join(' / ')
+  lines.push(`# ${title}`, '')
+  lines.push('## 一、指标', '')
+  lines.push(`- 场景数：${sheet.scenes.length}`)
+  lines.push(`- Beat 数：${sheet.beats.length}`)
+  lines.push(`- 镜头数：${plan.shots.length}`)
+  lines.push(`- 时长意图合计：${plan.totalDurationIntent} 秒`)
+  lines.push(`- 平均镜头意图：${plan.averageDuration} 秒`)
+  lines.push(`- 6 秒及以下：${short6}（${Math.round(short6 / total * 100)}%）`)
+  lines.push(`- 2 秒以下：${under2}（${Math.round(under2 / total * 100)}%）`)
+  lines.push(`- 超过 15 秒（后续切片候选）：${over15}`)
+  lines.push(`- 单 Beat 镜：${singleBeat}（${Math.round(singleBeat / total * 100)}%）`)
+  lines.push(`- 单句镜：${singleLine}（${Math.round(singleLine / total * 100)}%）`)
+  lines.push(`- 单人对白镜：${singleSpeaker}`)
+  lines.push(`- 覆盖构成：${functionCounts}`)
+  lines.push(`- 未被覆盖 Beat：${plan.unclaimedBeatIds.length}`)
+  lines.push(`- 计划提示：${plan.flags.length ? plan.flags.join('；') : '无'}`)
+  lines.push('')
+  lines.push('## 二、Beat Sheet', '')
+  for (const scene of sheet.scenes) {
+    lines.push(`### ${scene.label} · ${scene.location || ''} · ${scene.time || ''}`, '')
+    lines.push(`- 人物：${scene.cast.join('、') || '无'}`)
+    lines.push(`- 空间：${scene.screenLeft || '待定'}（左） / ${scene.screenRight || '待定'}（右） / 轴线 ${scene.axisSide || '未定'}（${scene.spaceSource === 'contract' ? '场景契约' : '推断，需确认'}）`)
+    lines.push(`- Beat：${scene.beats.length}`)
+    for (const beat of scene.beats) {
+      lines.push(`- ${beat.beatId}｜${beat.kind === 'dialogue' ? `${beat.speaker}${beat.os ? '（OS）' : ''}：${beat.dialogueText || beat.text}` : beat.text}｜${beat.estimatedSeconds.toFixed(1)}s｜${beat.changes.join('/')}`)
+    }
+    lines.push('')
+  }
+  lines.push('## 三、Shot Plan', '')
+  for (const scene of plan.scenes) {
+    lines.push(`### ${scene.label} · ${scene.location || ''}`, '')
+    for (const shot of scene.shots) {
+      lines.push(`#### ${shot.shotId}｜${shot.function}｜${shot.durationIntent}s`, '')
+      lines.push(`- 开口：${shot.speakers.join('、') || '无'}；听者：${shot.listener || '无'}；画外：${shot.speakerOffscreen || '无'}`)
+      const osBeats = shot.beatIds.map(id => beatById.get(id)).filter(beat => beat?.os)
+      if (osBeats.length) {
+        lines.push(`- OS：${osBeats.map(beat => `${beat!.speaker}：${beat!.dialogueText || beat!.text}`).join('；')}（${shot.flags.includes('os_on_speaker') ? '说话人入画，嘴唇闭合' : '说话人画外'}）`)
+      }
+      lines.push(`- 画内：${shot.castOnScreen.join('、') || '无'}；画外人物：${shot.castOffScreen.join('、') || '无'}`)
+      lines.push(`- 空间：${shot.screenLeft || '待定'}（左） / ${shot.screenRight || '待定'}（右） / 轴线 ${shot.axisSide || '未定'}；过肩：${shot.foregroundShoulder || '无'}`)
+      lines.push(`- 机位：${shot.camera.shotSize} / ${shot.camera.angle} / ${shot.camera.movement}`)
+      lines.push(`- 动作：${shot.blockingStart || '未写'} → ${shot.blockingEnd || '未写'}`)
+      lines.push(`- 理由：${shot.reason}`)
+      lines.push(`- 节拍：${shot.beatIds.join('、')}`)
+      if (shot.flags.length) lines.push(`- 提示：${shot.flags.map(flag => FLAG_LABELS[flag] || flag).join('；')}`)
+      lines.push('')
+    }
+  }
+  lines.push('## 四、审核重点', '')
+  lines.push('- 单人对白镜：如果出现，必须有隔离、窥视、对峙或主观强调的理由；否则应改双人/过肩。')
+  lines.push('- 空间推断：没有场景契约的镜头必须先确认屏幕左右与轴线，再进入生成。')
+  lines.push('- 时长意图：小于 2 秒需要并镜；超过常见模型上限的记录为后续切片候选，不改变镜头设计。')
+  lines.push('- Beat 覆盖：未被覆盖的 Beat 必须补回，不能静默丢弃。')
+  lines.push('- 细节开场：detail_opening 表示用信息细节直接开场；需确认是否牺牲了必要的空间建立。')
+  lines.push('')
+  lines.push('## 五、边界', '')
+  lines.push('- 本稿是 P1 计划：只做 Beat Sheet 与 Shot Plan，不接模型、不生成媒体。')
+  lines.push('- 尚未进入 Editorial Plan、Generation Profile、Slicer 和最终门禁。')
+  lines.push('')
+  return lines.join('\n')
+}

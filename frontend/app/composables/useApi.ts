@@ -300,10 +300,42 @@ export const storyboardV2API = {
   saveReviewChecklist: (enabled: string[]) => api.put('/storyboard-v2/review-checklist', { enabled }),
   createPlan: (episodeId: number, data: Record<string, any> = {}) =>
     api.post('/storyboard-v2/plans', { episode_id: episodeId, ...data }),
-  latestPlan: (episodeId: number) => api.get(`/storyboard-v2/plans/latest/${episodeId}`),
+  latestPlan: (episodeId: number, kind: 'v2' | 'v3' = 'v2') =>
+    api.get(`/storyboard-v2/plans/latest/${episodeId}?kind=${kind}`),
   plan: (id: number) => api.get(`/storyboard-v2/plans/${id}`),
   confirm: (id: number) => api.post(`/storyboard-v2/plans/${id}/confirm`, {}),
+  apply: (id: number, replace = true) => api.post(`/storyboard-v2/plans/${id}/apply`, { replace }),
   markdown: (id: number) => api.get(`/storyboard-v2/plans/${id}/markdown`),
+}
+
+export const directorPlanAPI = {
+  latest: (episodeId: number, stage: 'preproduction' | 'production') =>
+    api.get(`/storyboard-v2/director-plans/latest/${episodeId}?stage=${stage}`),
+  legacyStatus: (episodeId: number) =>
+    api.get(`/storyboard-v2/director-plans/legacy-status/${episodeId}`),
+  createLegacyDraft: (episodeId: number, stage: 'preproduction' | 'production') =>
+    api.post('/storyboard-v2/director-plans/legacy-draft', { episode_id: episodeId, stage }),
+  list: (episodeId: number, stage?: 'preproduction' | 'production') =>
+    api.get(`/storyboard-v2/director-plans?episode_id=${episodeId}${stage ? `&stage=${stage}` : ''}`),
+  get: (id: number) => api.get(`/storyboard-v2/director-plans/${id}`),
+  approve: (id: number, data: { approved_by?: string; note?: string } = {}) =>
+    api.post(`/storyboard-v2/director-plans/${id}/approve`, data),
+  patch: (id: number, data: { base_hash: string; operations: any[]; reason?: string; allow_paths?: string[] }) =>
+    api.post(`/storyboard-v2/director-plans/${id}/patch`, data),
+  revise: (id: number, data: { base_hash: string; plan: any; reason?: string }) =>
+    api.post(`/storyboard-v2/director-plans/${id}/revise`, data),
+  repair: (id: number, data: { requirement: string; base_hash?: string; allow_paths?: string[]; model?: string; config_id?: number }) =>
+    api.post(`/storyboard-v2/director-plans/${id}/repair`, data),
+  restore: (id: number, data: { reason?: string } = {}) =>
+    api.post(`/storyboard-v2/director-plans/${id}/restore`, data),
+  sketches: (id: number) => api.get(`/storyboard-v2/director-plans/${id}/sketches`),
+  createSketches: (id: number, data: { director_shot_ids?: string[]; config_id?: number; model?: string; size?: string; reference_images?: string[] }) =>
+    api.post(`/storyboard-v2/director-plans/${id}/sketches`, data),
+  sketch: (id: number) => api.get(`/storyboard-v2/director-sketches/${id}`),
+  approveSketch: (id: number, data: { approved_by?: string; note?: string } = {}) =>
+    api.post(`/storyboard-v2/director-sketches/${id}/approve`, data),
+  rejectSketch: (id: number, note = '') =>
+    api.post(`/storyboard-v2/director-sketches/${id}/reject`, { note }),
 }
 
 export const storyboardAPI = {
@@ -347,6 +379,7 @@ export const characterAPI = {
   del: (id: number) => api.del(`/characters/${id}`),
   generatePrompt: (id: number, episodeId: number, force = false, textModel?: string, textConfigId?: number) => api.post(`/characters/${id}/generate-prompt`, { episode_id: episodeId, force, text_model: textModel || undefined, text_config_id: textConfigId || undefined }),
   generateImage: (id: number, episodeId: number, model?: string, configId?: number, textModel?: string, textConfigId?: number, referenceImages?: string[]) => api.post(`/characters/${id}/generate-image`, { episode_id: episodeId, model: model || undefined, config_id: configId || undefined, text_model: textModel || undefined, text_config_id: textConfigId || undefined, reference_images: referenceImages?.length ? referenceImages : undefined }),
+  generateModel3d: (id: number, force = false) => api.post(`/characters/${id}/model-3d`, { force }),
   batchImages: (ids: number[], episodeId: number, model?: string, configId?: number, textModel?: string, textConfigId?: number) => api.post('/characters/batch-generate-images', { character_ids: ids, episode_id: episodeId, model: model || undefined, config_id: configId || undefined, text_model: textModel || undefined, text_config_id: textConfigId || undefined }),
 }
 

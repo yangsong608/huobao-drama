@@ -4,6 +4,7 @@ export type V2ReactionCoverage = 'information' | 'minimal' | 'always'
 export type V2ActionSubjectPolicy = 'cut' | 'follow'
 export type V2CloseUpBias = 'low' | 'balanced' | 'high'
 export type V2SceneStrategyMode = 'auto' | 'long_take' | 'coverage'
+export type V2InsertCoverage = 'off' | 'key' | 'aggressive'
 
 export interface V2CoveragePreset {
   key: string
@@ -15,6 +16,18 @@ export interface V2CoveragePreset {
   closeUpBias: V2CloseUpBias
   /** 场景导演策略：auto 按内容选择长镜头/覆盖，long_take 强制长镜头，coverage 强制切镜覆盖。 */
   sceneStrategy?: V2SceneStrategyMode
+  /** off 不主动生成插入镜；key 只给关键道具/身体细节；aggressive 给更多可读细节。 */
+  insertCoverage?: V2InsertCoverage
+  /** 内心OS连续超过该秒数时，切到听者反应或细节插入；0/未设表示不主动切。 */
+  osCutawaySeconds?: number
+  /** 单镜最多节拍数；超限先切镜。未设表示不限制。 */
+  maxBeatsPerShot?: number
+  /** 单镜最多实际开口回合数（不含内心OS）；超限先切镜。 */
+  maxSpeakerTurnsPerShot?: number
+  /** 场景镜头数达到 minShots 时，至少需要 minTypes 种覆盖类型。 */
+  coverageDiversity?: { minShots: number; minTypes: number }
+  /** 关键道具/身体动作必须有独立 insert/reaction 镜。 */
+  keyActionCoverage?: boolean
   /** 只用于验收提示，不是每镜时长配额。 */
   targetAverageSeconds: number
   guidance: string[]
@@ -120,7 +133,33 @@ const REACTION: V2CoveragePreset = {
   builtin: true,
 }
 
-export const V2_COVERAGE_PRESETS: V2CoveragePreset[] = [BALANCED, LONG_TAKE, FAST, DIALOGUE, REACTION]
+const MANGA: V2CoveragePreset = {
+  key: 'manga',
+  name: '漫剧节奏',
+  description: '覆盖优先、反打和插入并存；关键道具/身体细节独立成镜，长内心OS切到反应或细节，单镜限制节拍和说话回合。',
+  dialogueCoverage: 'continuous',
+  reactionCoverage: 'information',
+  actionSubject: 'cut',
+  closeUpBias: 'high',
+  sceneStrategy: 'coverage',
+  insertCoverage: 'key',
+  osCutawaySeconds: 6,
+  maxBeatsPerShot: 5,
+  maxSpeakerTurnsPerShot: 3,
+  coverageDiversity: { minShots: 3, minTypes: 2 },
+  keyActionCoverage: true,
+  targetAverageSeconds: 4.5,
+  guidance: [
+    '先按一场戏建立空间，再给 Master、反打、反应和细节插入；不按台词句数机械切。',
+    '关键道具和身体细节（针管、钱、门票、脖颈、腰间、火焰、火球）必须有独立插入镜，不能只写在台词里。',
+    '内心OS连续超过 6 秒必须切到听者反应或细节插入，不能一直停在说话人脸上。',
+    '同一镜最多 5 个节拍、3 个实际开口回合；超限先拆，不靠拉长时间硬塞。',
+    '火表演、战斗、追逐、杂技等奇观默认覆盖切镜，不压成长镜头。',
+  ],
+  builtin: true,
+}
+
+export const V2_COVERAGE_PRESETS: V2CoveragePreset[] = [BALANCED, LONG_TAKE, FAST, DIALOGUE, REACTION, MANGA]
 
 export const DEFAULT_V2_COVERAGE_PRESET = BALANCED
 

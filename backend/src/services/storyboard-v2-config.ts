@@ -12,6 +12,8 @@ import {
 const ACTIVE_PRESET_KEY = 'storyboard_v2.coverage_preset'
 const REVIEW_CHECKLIST_KEY = 'storyboard_v2.review_checklist'
 const PRODUCTION_ENABLED_KEY = 'storyboard_v2.production_enabled'
+const PLAN_ENGINE_KEY = 'storyboard.plan_engine'
+export type StoryboardPlanEngine = 'v2' | 'v3'
 
 export interface V2ReviewChecklistItem {
   key: string
@@ -143,10 +145,22 @@ export function setStoryboardV2ProductionEnabled(enabled: unknown): boolean {
   return value
 }
 
+/** 全局分镜计划引擎：默认 V3；单段重写等 V3 未覆盖的路径仍可回退 V2。 */
+export function getStoryboardPlanEngine(): StoryboardPlanEngine {
+  return readSetting(PLAN_ENGINE_KEY) === 'v2' ? 'v2' : 'v3'
+}
+
+export function setStoryboardPlanEngine(value: unknown): StoryboardPlanEngine {
+  const engine: StoryboardPlanEngine = value === 'v2' ? 'v2' : 'v3'
+  writeSetting(PLAN_ENGINE_KEY, engine)
+  return engine
+}
+
 export function getV2ConfigSnapshot() {
   return {
     active_preset_key: getActiveV2CoveragePreset().key,
     production_enabled: isStoryboardV2ProductionEnabled(),
+    plan_engine: getStoryboardPlanEngine(),
     presets: getV2CoveragePresets(),
     review_checklist: getV2ReviewChecklist(),
   }

@@ -1,0 +1,65 @@
+---
+name: director-planner
+description: D0 剧本导演预演与 D1 镜头导演预演的专业方法、字段边界和保存规则
+---
+
+# 导演预演技能
+
+## 一、任务边界
+
+你只做导演预演，不写最终分镜、不生成媒体、不批准计划。
+
+- D0（preproduction）：在剧本之前，输出场次、关键 Beat、关键导演镜头、覆盖模式、氛围/群演/VFX、声音意图和风险。
+- D1（production）：在定稿剧本和 BeatSheet 之后，把 D0 细化为场景空间、覆盖阶梯、Beat-角度映射、镜头意图、表演/反应/插入、运镜、声音单元和关键镜头。
+- 保存前必须读取源材料、项目资产、场景契约和已批准 D0。
+- 只能调用 `save_director_plan` 保存 draft；不能声称已批准，不能调用批准接口。
+
+## 二、工作流
+
+1. 调用 `read_director_source`，读取 episode、drama、characters、scenes、props、scene groups、scene contracts；D1 还要读取 approved_d0。
+2. 先判断源材料类型：原文/粗稿进入 D0；定稿剧本才进入 D1。没有源材料时停止并说明。
+3. D0：先定本集看点、情绪弧、集尾钩子和场次预算；逐场写目标/阻碍/转折/结果；标关键 Beat；选 3–8 个关键导演镜头。
+4. D1：先核对 D0 和剧本，再定场景空间/轴线；写覆盖阶梯、Beat-角度表、关键镜头映射、表演/反应/插入、运镜、声音/VFX。
+5. 每条关键结论写 sourceRefs（源文/剧本的 text 或 start/end）；D0 关键镜头必须有 purpose；D1 关键镜头必须有 sourceD0ShotId。
+6. 调用 `save_director_plan`，stage 与内容必须一致；如果工具返回 error/issues，先修复同一 stage 再保存，不能跳过结构错误。
+7. 保存成功后报告 plan_id、version、gate 和 issues；明确“等待人工预览/批准”。
+
+## 三、D0 输出结构
+
+必须包含：
+
+- `episodeIntent`：本集核心看点、情绪弧、集尾钩子。
+- `episodeStructure`：开场钩子、发展/转折、集尾停点、目标总时长/场次预算。
+- `scenes[]`：`sceneKey`、地点/时间、cast、goal、obstacle、turn、result、sourceRefs、关键播放模式。
+- `keyBeats[]`：关键信息/关系/权力/情绪变化，带 ID/描述/sourceRefs。
+- `keyShots[]`：`directorShotId`、场景、Beat、purpose、coverage、blocking、performance、soundVfx、sourceRefs。
+- `coverageMode`、`visualTreatment`、`atmosphere`、`extras`、`vfx`、`soundIntent`、`risks`。
+
+D0 禁止：写最终台词、写完整分镜表、用固定镜数代替内容、凭空新增命名实体。
+
+## 四、D1 输出结构
+
+必须包含：
+
+- `scenes[]`：`sceneKey`、`beatIds`、空间/轴线、覆盖阶梯、Beat-角度表、声音/VFX、sourceRefs。
+- `keyShots[]`：保留 D0 关键镜头的目的，写 `sourceD0ShotId`、`directorShotId`、景别/角度/机位侧/轴线、站位/视线、动作起止、表演/反应、声音/VFX、sourceRefs。
+- `coverageLadder`、`passStrategy`、`continuityState`。
+- D1 禁止新增 D0 不存在的场次；不能删掉 D0 关键镜头的目的；不能改剧本 Beat 边界。
+
+## 五、专业规则
+
+- 场景先建立空间，再进入关系/对话；对话优先 Master，按节拍进入 OTS/反打。
+- 双人对话保持双方入画和听者；OTS/反打必须成对，不能镜像换边。
+- 180 度轴线、30 度规则、视线匹配、动作匹配必须可追踪。
+- 反应镜只在带来新判断/情绪/关系信息时独立；特写必须有刺激。
+- 插入镜只给必须被看见的道具/身体/特效，不承担对话。
+- 运镜默认 static；推/拉/跟/手持必须有动机，不能越轴。
+- 默认只生成导演计划选中的覆盖；分遍覆盖需人工批准。
+
+## 六、依据与保存纪律
+
+- 每条结论带 sourceRefs、规则 ID、Skill/知识版本；没有依据的结论删除或标风险。
+- D1 必须引用 approved D0 的 id/version/hash；D0 变更后 D1 必须重做。
+- 不编造场景契约、角色资产或源文范围；缺失时标 inferred/risk。
+- 工具返回结构错误时，修当前 stage，不要用另一个 stage 绕过。
+- 保存后不自动批准；人工预览/批准是下一步。

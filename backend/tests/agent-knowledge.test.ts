@@ -6,25 +6,43 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const sourceKnowledge = fileURLToPath(new URL('../workspace/knowledge', import.meta.url))
+const sourceSkills = fileURLToPath(new URL('../workspace/skills', import.meta.url))
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'huobao-knowledge-'))
 const workspace = path.join(root, 'workspace')
 fs.mkdirSync(workspace, { recursive: true })
 fs.cpSync(sourceKnowledge, path.join(workspace, 'knowledge'), { recursive: true })
+fs.cpSync(sourceSkills, path.join(workspace, 'skills'), { recursive: true })
 process.env.WORKSPACE_PATH = workspace
 
 const knowledge = await import('../src/agents/knowledge.ts')
+const skills = await import('../src/agents/skills.ts')
 
 after(() => {
   fs.rmSync(root, { recursive: true, force: true })
 })
 
-test('知识库索引包含 8 个通用知识库，文件都存在', async () => {
+test('知识库索引包含 9 个通用知识库，文件都存在', async () => {
   const items = await knowledge.listKnowledge('zh')
-  assert.equal(items.length, 8)
+  assert.equal(items.length, 9)
   for (const item of items) {
     assert.equal(item.fileExists, true, `${item.id} 缺少文件`)
     assert.ok(item.contentHash, `${item.id} 缺少内容哈希`)
   }
+})
+
+test('导演预演读取导演/分镜/连续性/改编知识', async () => {
+  const loaded = await knowledge.loadAssignedKnowledge('director_planner', 'zh')
+  assert.deepEqual(loaded.ids.sort(), ['continuity-and-transitions', 'director-treatment', 'short-drama-grammar', 'storyboard-direction'])
+  assert.match(loaded.text, /导演预演与改编契约/)
+  assert.ok(loaded.version)
+})
+
+test('导演预演 Skill 注入 D0/D1 方法与保存边界', async () => {
+  const loaded = await skills.loadAgentSkills('director_planner', 'zh')
+  assert.match(loaded, /导演预演技能/)
+  assert.match(loaded, /D0/)
+  assert.match(loaded, /D1/)
+  assert.match(loaded, /不能声称已批准/)
 })
 
 test('分镜拆解只读自己的知识库，不读校验专属知识', async () => {

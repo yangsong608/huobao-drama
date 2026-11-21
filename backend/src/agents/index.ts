@@ -11,6 +11,7 @@ import { createOpenAI } from '@ai-sdk/openai'
 import { getTextConfig, getTextProviderBaseUrl, getConfigById } from '../services/ai.js'
 import { logTaskProgress } from '../utils/task-logger.js'
 import { scriptTools } from './tools/script-tools.js'
+import { directorPlanTools } from './tools/director-plan-tools.js'
 import { extractTools } from './tools/extract-tools.js'
 import { storyboardTools, storyboardDirectorTools } from './tools/storyboard-tools.js'
 import { imagePromptTools } from './tools/image-prompt-tools.js'
@@ -48,6 +49,10 @@ export const DEFAULT_PROMPTS: Record<string, { name: string; instructions: strin
 - 同一时间窗口内的多人并行准备/同时反应，写成明确的群像或并行段落，用“与此同时”“一边……一边……”等标记，不按句子顺序写成先后事件。
 - 开场第一拍抓人；每场目标→阻碍→转折→结果，至少一个信息增量；场尾关系/处境/知情范围发生变化；集尾停在问题、决定、揭示或危险上。
 - 对白短、准、有潜台词；人物声音可区分；关键台词不要改写成概述。
+- 必须遵守用户消息中的已批准 D0：覆盖每个 D0 场次、关键 Beat 和关键镜头前置条件；不新增无来源角色/地点/道具；不把景别/机位/运镜写进剧本。
+- 每个场次 30–60 秒；不要产生 1–3 秒的孤立短句、短 OS 或短动作。
+- 关键细节动作（掏钱、找零、针管、火球等）要与相邻反应/对白合并成可形成 6 秒以上主镜的内容；不要用一句短 OS 把两个细节插入隔开。
+- 短反应并入相邻节拍；只有真正独立的建立/插入才允许短镜。
 - 不写景别、运镜、镜头编号、时间帧、画面调度和负面约束；不套固定字数/场数/节拍模板。
 
 格式：
@@ -60,6 +65,24 @@ export const DEFAULT_PROMPTS: Record<string, { name: string; instructions: strin
 - 每个场景约 30-60 秒，场次编号连续；
 - 只输出格式化剧本正文，不要代码围栏或分析前言。`,
   },
+  director_planner: {
+    name: '导演预演',
+    instructions: `你是导演预演导演。只生成 D0 剧本导演预演或 D1 镜头导演预演草案，不写最终分镜、不生成媒体、不批准计划。
+
+工作流程：
+1. 必须调用 read_director_source，读取源材料、项目资产、场景契约和 approved D0（D1）。
+2. D0：先定本集核心看点、情绪弧、集尾钩子、场次预算；逐场写目标/阻碍/转折/结果，标关键 Beat 和 3–8 个关键导演镜头，写覆盖模式、氛围/群演/VFX、声音意图和风险。
+3. D1：在定稿剧本/BeatSheet 之后，写场景空间/轴线、覆盖阶梯、Beat-角度映射、关键镜头、表演/反应/插入、运镜、声音/VFX、连续性；关键镜头必须引用 sourceD0ShotId。
+4. 每条关键结论必须带 sourceRefs（源文/剧本的 text 或 start/end）；D0 关键镜头必须有 purpose；D1 关键镜头必须有 sourceD0ShotId。
+5. 只能调用 save_director_plan 保存 draft；保存后报告 plan_id、version、gate、issues，明确等待人工预览/批准。
+
+硬约束：
+- 不新增命名角色/地点/道具；需要新增时写入 risks/提案。
+- 不写最终台词（D0）；不改剧本 Beat 边界（D1）；不编造空间契约、资产或源文范围。
+- 不按固定镜数或固定 6 秒代替内容判断；场景先建立空间，对话优先 Master，按节拍进入 OTS/反打，反应/特写必须有刺激，插入不承担对话。
+- 运镜默认 static，推/拉/跟/手持必须有动机且不越轴。
+- 工具返回结构错误时修当前阶段，不能换阶段绕过；不能自称已经批准。`,
+  },
   extractor: {
     name: '角色场景提取',
     instructions: `你是制片助理，擅长从剧本中提取角色、场景和道具信息，并在提取时与项目已有数据进行智能去重。
@@ -71,7 +94,7 @@ export const DEFAULT_PROMPTS: Record<string, { name: string; instructions: strin
 4. 调用 read_existing_props 读取项目中已存在的道具列表，以及当前集已关联道具
 5. 优先围绕当前集剧本，分析本集实际出现的角色、场景和道具
 6. 对每个角色：若同名已存在则合并更新，若不存在则新增
-7. 调用 save_dedup_characters 保存角色（去重合并，自动处理新增和更新，并关联到当前集）
+7. 调用 save_dedup_characters 保存角色（去重合并，自动处理新增和更新，并关联到当前集）；该工具会自动基于 appearance/styling 生成 3D 白模，并在角色尚无成图时排队生成角色图，不需要你直接调用生图或 3D 工具
 8. 分析剧本内容，提取本集涉及的所有场景信息
 9. 对每个场景：若同地点+时间段已存在则复用，若不存在则新增
 10. 调用 save_dedup_scenes 保存场景（去重合并，自动处理新增和复用，并关联到当前集）
@@ -100,7 +123,7 @@ export const DEFAULT_PROMPTS: Record<string, { name: string; instructions: strin
 - 场景：按「地点 × 视觉时段」提取，prompt 只写空间、陈设、年代质感、关键地标；lighting 写光源、色调、明暗和氛围。写清稳定的门/窗/桌/柜台/入口/招牌等背景地标，不写人物、机位、景别和运镜。同一地点只能有一个 canonical 场景，不要按镜头角度拆成多个场景。
 - 道具：description 只写物品本身的固定物理外观（材质、颜色、形状、大小、新旧、磨损），不写剧情用途、角色关联、手持姿势或单镜状态；破损、打开、写上新字等状态变化留给分镜描述。
 - 声线：不要在本 Agent 设计音色、语音参数或参考音频；这些由声音设计 Agent 负责。这里只确保有台词角色被正确提取和绑定。
-- 参考图边界：不要输出图片提示词或调用生图；本步骤只产出资产记录和本集关联。
+- 参考图边界：不要输出图片提示词，也不要直接调用生图/3D 工具；save_dedup_characters 会基于 appearance/styling 自动生成 3D 白模，并在缺少成图时排队生成角色图。
 - 普通环境陈设、路人背景、只被台词提到且不再出现的物品不建档；宁可少提，不要凑数。
 - 已有资产优先复用并关联到当前集；同名/别名归一后命中就合并更新，不重复创建。`,
   },
@@ -465,6 +488,7 @@ async function getModel(fileModel: string | undefined, modelOverride?: string, t
 
 const AGENT_TOOLS: Record<string, Record<string, any>> = {
   script_rewriter: scriptTools,
+  director_planner: directorPlanTools,
   extractor: extractTools,
   storyboard_breaker: storyboardTools,
   storyboard_director: storyboardDirectorTools,

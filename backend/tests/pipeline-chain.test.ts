@@ -17,6 +17,8 @@ const schema = await import('../src/db/schema.ts')
 const chain = await import('../src/services/pipeline-chain.ts')
 const pipeline = await import('../src/services/storyboard-pipeline.ts')
 const breakdownSvc = await import('../src/services/breakdown-methods.ts')
+const { setStoryboardPlanEngine } = await import('../src/services/storyboard-v2-config.ts')
+setStoryboardPlanEngine('v2')
 
 const ts = '2026-01-01T00:00:00.000Z'
 let episodeSeq = 0

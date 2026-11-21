@@ -54,13 +54,14 @@ export class SoundPlanError extends Error {
 const JOB_KIND = 'sound-plan'
 const AUDIO_GEN_MISSING_MESSAGE = '未配置音频生成服务（audio-gen），请先在设置页添加 ComfyUI 服务'
 
-const CATEGORY_LABELS: Record<'ambience' | 'sfx' | 'bgm', string> = {
+const CATEGORY_LABELS: Record<'ambience' | 'crowd' | 'sfx' | 'bgm', string> = {
   ambience: '环境声',
+  crowd: '群众声',
   sfx: '音效',
   bgm: 'BGM',
 }
 
-const TRACK_PRESETS: Record<'ambience' | 'sfx' | 'bgm', {
+const TRACK_PRESETS: Record<'ambience' | 'crowd' | 'sfx' | 'bgm', {
   kind: string
   role: string
   name: string
@@ -69,6 +70,7 @@ const TRACK_PRESETS: Record<'ambience' | 'sfx' | 'bgm', {
   volume: number
 }> = {
   ambience: { kind: 'ambience', role: 'ambience', name: '环境声（声音设计）', busKey: 'original', color: '#0ea5e9', volume: 0.7 },
+  crowd: { kind: 'crowd', role: 'crowd', name: '群众声（声音设计）', busKey: 'sfx', color: '#f59e0b', volume: 0.55 },
   sfx: { kind: 'sfx', role: 'sfx', name: '场景音效（声音设计）', busKey: 'sfx', color: '#a78bfa', volume: 0.8 },
   bgm: { kind: 'bgm', role: 'bgm', name: '配乐（声音设计）', busKey: 'bgm', color: '#22c55e', volume: 1 },
 }

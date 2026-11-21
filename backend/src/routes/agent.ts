@@ -8,6 +8,9 @@ import { buildAgentRequestContext } from '../agents/context.js'
 import { db, schema } from '../db/index.js'
 import { getEpisodeCoverage } from '../services/breakdown-methods.js'
 import { withStoryBible } from '../services/drama-story-bible.js'
+import { getApprovedDirectorPlan } from '../services/director-plan.js'
+import { renderDirectorPlanForScript } from '../services/director-plan-prompt.js'
+import { saveScriptForEpisode } from '../services/script-adaptation.js'
 import { buildSegmentRewriteBrief, normalizeSegmentKey } from '../services/script-segments.js'
 import {
   createStoryboardSplitJob,
@@ -30,7 +33,8 @@ import {
 } from '../services/storyboard-audit-jobs.js'
 import { undoAuditRepair } from '../services/storyboard-audit-repair.js'
 import { mastra } from '../mastra/index.js'
-import { success, badRequest, notFound } from '../utils/response.js'
+import { success, badRequest, notFound, now } from '../utils/response.js'
+import { extractFormattedScreenplay, validateFormattedScript } from '../services/script-format.js'
 import { logTaskError, logTaskPayload, logTaskProgress, logTaskStart, logTaskSuccess } from '../utils/task-logger.js'
 
 const app = new Hono()
@@ -327,6 +331,15 @@ app.post('/:type/chat', async (c) => {
   }
   segmentKey = segmentKey ? normalizeSegmentKey(segmentKey) : ''
 
+  let directorPlanBlock = ''
+  if (agentType === 'script_rewriter') {
+    const d0 = getApprovedDirectorPlan(Number(episode_id), 'preproduction')
+    if (!d0) {
+      return badRequest(c, '剧本改编前必须先预览并批准 D0 剧本导演预演；请在“导演预演”中生成/修复并批准 D0')
+    }
+    directorPlanBlock = renderDirectorPlanForScript(d0)
+  }
+
   const requestContext = buildAgentRequestContext({
     episodeId: episode_id,
     dramaId: drama_id,
@@ -348,7 +361,7 @@ app.post('/:type/chat', async (c) => {
   try {
     const effectiveMessage = segmentKey ? segmentBriefMessage : String(message || '')
     const userMessage = agentType === 'script_rewriter'
-      ? withStoryBible(effectiveMessage, drama_id, 6000)
+      ? `${directorPlanBlock}\n\n${withStoryBible(effectiveMessage, drama_id, 6000)}`
       : effectiveMessage
     const result = await agent.generate(
       [{ role: 'user', content: `${userMessage}${coverageBlock}` }],
@@ -395,6 +408,38 @@ app.post('/:type/chat', async (c) => {
       }
     }
 
+    let saved = true
+    let saveMode: 'tool' | 'auto' | 'none' = 'none'
+    if (agentType === 'script_rewriter' && !segmentKey) {
+      const toolSaved = normalizedToolResults.some(item =>
+        normalizeToolName(item.toolName) === normalizeToolName('saveScript')
+        && /"message"\s*:/.test(item.result)
+        && !/"error"\s*:/i.test(item.result))
+      if (toolSaved) {
+        saveMode = 'tool'
+      } else {
+        const content = extractFormattedScreenplay(String(result.text || ''))
+        const errors = content ? validateFormattedScript(content) : ['没有找到格式化剧本正文']
+        if (!content || errors.length) {
+          logTaskError('Agent', agentType, { elapsedSeconds: elapsed, reason: 'script_not_saved', errors })
+          return badRequest(c, `剧本改写没有保存成功：${errors.join('；')}`)
+        }
+        try {
+          saveScriptForEpisode({ episodeId: Number(episode_id), script: content, createdBy: 'script_rewriter' })
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : String(error)
+          logTaskError('Agent', agentType, { elapsedSeconds: elapsed, reason: 'script_adaptation_gate', detail })
+          return badRequest(c, `剧本改写没有保存成功：${detail}`)
+        }
+        normalizedToolResults.push({
+          toolName: 'saveScript',
+          result: JSON.stringify({ message: 'Script saved (auto)', word_count: content.length }),
+        })
+        saveMode = 'auto'
+        logTaskProgress('Agent', 'script-auto-save', { episodeId: episode_id, chars: content.length })
+      }
+    }
+
     logTaskSuccess('Agent', agentType, { elapsedSeconds: elapsed })
     logTaskProgress('Agent', 'tool-summary', {
       agentType,
@@ -408,6 +453,8 @@ app.post('/:type/chat', async (c) => {
       text: result.text || '',
       toolCalls: normalizedToolCalls,
       toolResults: normalizedToolResults,
+      saved,
+      saveMode,
       coverage: coverageResult,
     })
   } catch (err: any) {

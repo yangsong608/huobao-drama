@@ -46,6 +46,7 @@ const POLL_PROFILES: Record<TaskType, { attempts: number; intervalMs: number; ma
 
 interface GenerateImageParams {
   storyboardId?: number
+  directorSketchId?: number
   dramaId?: number
   sceneId?: number
   characterId?: number
@@ -122,6 +123,7 @@ export async function generateImage(params: GenerateImageParams): Promise<number
 
   const id = await createTask('image', config, {
     storyboardId: params.storyboardId,
+    directorSketchId: params.directorSketchId,
     dramaId: params.dramaId,
     sceneId: params.sceneId,
     characterId: params.characterId,
@@ -253,7 +255,7 @@ export async function generateVideo(params: GenerateVideoParams): Promise<number
   }
 }
 
-async function resolveEpisodeId(fields: { episodeId?: number; storyboardId?: number; transitionId?: number }): Promise<number | null> {
+async function resolveEpisodeId(fields: { episodeId?: number; storyboardId?: number; transitionId?: number; directorSketchId?: number }): Promise<number | null> {
   if (fields.episodeId) return fields.episodeId
   if (fields.storyboardId) {
     const [sb] = await db.select({ episodeId: schema.storyboards.episodeId })
@@ -265,6 +267,11 @@ async function resolveEpisodeId(fields: { episodeId?: number; storyboardId?: num
       .from(schema.videoTransitions).where(eq(schema.videoTransitions.id, fields.transitionId))
     return tr?.episodeId ?? null
   }
+  if (fields.directorSketchId) {
+    const [sketch] = await db.select({ episodeId: schema.directorSketches.episodeId })
+      .from(schema.directorSketches).where(eq(schema.directorSketches.id, fields.directorSketchId))
+    return sketch?.episodeId ?? null
+  }
   return null
 }
 
@@ -274,6 +281,7 @@ async function createTask(
   fields: {
     storyboardId?: number
     transitionId?: number
+    directorSketchId?: number
     episodeId?: number
     dramaId?: number
     sceneId?: number
@@ -483,7 +491,7 @@ async function markPolling(id: number, taskId: string | undefined) {
 async function failTask(id: number, message: string, code?: string) {
   message = safeTaskError(message)
   logTaskError('SysTask', 'failed', { id, error: message })
-  const [task] = await db.select({ transitionId: schema.sysTask.transitionId }).from(schema.sysTask).where(eq(schema.sysTask.id, id))
+  const [task] = await db.select({ transitionId: schema.sysTask.transitionId, directorSketchId: schema.sysTask.directorSketchId }).from(schema.sysTask).where(eq(schema.sysTask.id, id))
   await db.update(schema.sysTask)
     .set({ status: 'failed', errorMsg: safeTaskError(message), ...(code ? { errorCode: code } : {}), updatedAt: now() })
     .where(eq(schema.sysTask.id, id))
@@ -492,6 +500,11 @@ async function failTask(id: number, message: string, code?: string) {
     await db.update(schema.videoTransitions)
       .set({ status: 'failed', errorMsg: safeTaskError(message), updatedAt: now() })
       .where(and(eq(schema.videoTransitions.id, task.transitionId), eq(schema.videoTransitions.sysTaskId, id)))
+  }
+  if (task?.directorSketchId) {
+    await db.update(schema.directorSketches)
+      .set({ status: 'failed', errorMsg: safeTaskError(message), updatedAt: now() })
+      .where(and(eq(schema.directorSketches.id, task.directorSketchId), eq(schema.directorSketches.taskId, id)))
   }
 }
 
@@ -609,6 +622,7 @@ async function handleImageCompleteBase64(record: SysTaskRecord, base64Data: stri
 
 // 图片完成后回写业务表：分镜(按 frameType)、角色、场景、道具
 function taskResourcePath(record: SysTaskRecord): string | null {
+  if (record.directorSketchId) return `/api/v1/storyboard-v2/director-sketches/${record.directorSketchId}`
   if (record.episodeId) return `/api/v1/episodes/${record.episodeId}`
   if (record.storyboardId) return `/api/v1/storyboards/${record.storyboardId}`
   if (record.characterId) return `/api/v1/characters/${record.characterId}`
@@ -642,7 +656,12 @@ async function writeBackImageAssets(record: SysTaskRecord, localPath: string) {
   if (record.propId) {
     await db.update(schema.props).set({ imageUrl: localPath, updatedAt: now() }).where(eq(schema.props.id, record.propId))
   }
-  if (record.storyboardId || record.characterId || record.sceneId || record.propId) emitTaskChange(record)
+  if (record.directorSketchId) {
+    await db.update(schema.directorSketches)
+      .set({ status: 'completed', assetUrl: localPath, localPath, errorMsg: null, updatedAt: now() })
+      .where(eq(schema.directorSketches.id, record.directorSketchId))
+  }
+  if (record.storyboardId || record.characterId || record.sceneId || record.propId || record.directorSketchId) emitTaskChange(record)
 }
 
 /**

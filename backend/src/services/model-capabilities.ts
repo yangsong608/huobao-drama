@@ -7,6 +7,8 @@
  * model-capabilities.ts）共用同一套规则；未知模型按厂商默认能力兜底。
  */
 
+export const MODEL_CAPABILITY_VERSION = 1
+
 export type VideoResolutionTier = '480p' | '720p' | '1080p'
 
 const TIER_ORDER: VideoResolutionTier[] = ['480p', '720p', '1080p']

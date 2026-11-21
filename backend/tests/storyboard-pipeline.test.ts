@@ -14,6 +14,8 @@ process.env.MYSQL_AUTO_IMPORT = 'false'
 
 const { db } = await import('../src/db/index.ts')
 const schema = await import('../src/db/schema.ts')
+const { setStoryboardPlanEngine } = await import('../src/services/storyboard-v2-config.ts')
+setStoryboardPlanEngine('v2')
 const svc = await import('../src/services/storyboard-pipeline.ts')
 const { validateRepairedShot } = await import('../src/services/storyboard-shot-validation.ts')
 const { buildShotSoundDelta } = await import('../src/services/storyboard-sound.ts')
@@ -471,7 +473,7 @@ test('声音增量：跨单元 BGM 继续不重启，环境声换场重新建立
     delivery: 'native',
     cues,
   })
-  assert.equal(shot4.ambience, '延续当前环境声，不重启')
+  assert.equal(shot4.ambience, '夜街风声与远处犬吠')
 })
 
 test('四段式管线：预拆→逐镜修补→逐镜校验→声音设计，全部通过才完成', async () => {
@@ -503,7 +505,8 @@ test('四段式管线：预拆→逐镜修补→逐镜校验→声音设计，�
   assert.equal(res.status, 200)
   assert.equal(json.data.plan.version, 1)
   assert.equal(json.data.plan.delivery, 'native')
-  assert.equal(json.data.cues.length, 3)
+  assert.equal(json.data.cues.length, 4)
+  assert.ok(json.data.cues.some((cue: any) => cue.kind === 'crowd'))
   assert.equal(json.data.cues[0].unit_key, 'unit-1')
 
   // 单独重写视频提示词时，第四步声音增量不能被丢掉
@@ -860,15 +863,57 @@ test('单段拆分只替换目标场次并重排后续镜头号', async () => {
     },
     sound: async () => {
       soundCalls += 1
+      const shots = liveStoryboards(episodeId)
+      const first = shots[0]
+      const last = shots[shots.length - 1]
+      const plan = db.insert(schema.soundPlans).values({
+        episodeId,
+        dramaId: 1,
+        version: soundCalls,
+        status: 'done',
+        planJson: JSON.stringify({ delivery: 'post', summary: '分段声音设计' }),
+        createdAt: ts,
+        updatedAt: ts,
+      }).returning().get()
+      db.insert(schema.soundCues).values({
+        planId: plan.id,
+        unitKey: 'segment-episode',
+        unitLabel: '分段声音',
+        kind: 'ambience',
+        fromShotId: first.id,
+        toShotId: last.id,
+        fromShotNumber: first.storyboardNumber,
+        toShotNumber: last.storyboardNumber,
+        description: '街道夜环境底噪，无对白',
+        delivery: 'post',
+        sortOrder: 0,
+        createdAt: ts,
+        updatedAt: ts,
+      }).run()
+      db.insert(schema.soundCues).values({
+        planId: plan.id,
+        unitKey: 'segment-episode',
+        unitLabel: '分段声音',
+        kind: 'crowd',
+        fromShotId: first.id,
+        toShotId: last.id,
+        fromShotNumber: first.storyboardNumber,
+        toShotNumber: last.storyboardNumber,
+        description: '街口人群低声与脚步，不可辨识',
+        delivery: 'post',
+        sortOrder: 1,
+        createdAt: ts,
+        updatedAt: ts,
+      }).run()
     },
   }
   await svc.runStoryboardPipelineJob(created.job.id, runners)
   const job = svc.getStoryboardPipelineJob(created.job.id)!
   assert.equal(job.status, 'done')
   assert.equal(job.segment_key, 'S02')
-  assert.equal(job.sound_status, 'none')
+  assert.equal(job.sound_status, 'done')
   assert.equal(repairCalls, 1)
-  assert.equal(soundCalls, 0)
+  assert.equal(soundCalls, 1)
 
   const rows = liveStoryboards(episodeId)
   assert.deepEqual(rows.map(row => row.storyboardNumber), [1, 2, 3])

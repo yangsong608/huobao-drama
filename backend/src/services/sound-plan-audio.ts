@@ -13,13 +13,14 @@ import {
   DEFAULT_NEGATIVE_PROMPTS,
   fallbackAmbiencePrompt,
   fallbackBgmPrompt,
+  fallbackCrowdPrompt,
   fallbackSfxPrompt,
   translateSoundscapeHints,
   type SoundscapeCategory,
 } from './soundscape-compiler.js'
 import type { TimelineCue, TimelineResult } from './timeline.js'
 
-export type CueAudioKind = 'bgm' | 'ambience' | 'sfx'
+export type CueAudioKind = 'bgm' | 'ambience' | 'crowd' | 'sfx'
 export type CueTimeSource = 'timeline' | 'planned' | 'stored'
 
 export interface SoundPlanCueAssetInfo {
@@ -101,6 +102,7 @@ export interface SoundPlanView {
 
 const CATEGORY_LABELS: Record<CueAudioKind, string> = {
   ambience: '环境声',
+  crowd: '群众声',
   sfx: '音效',
   bgm: 'BGM',
 }
@@ -120,7 +122,7 @@ function truncate(value: string, max: number): string {
 }
 
 export function cueCategory(kind: string): CueAudioKind | null {
-  return kind === 'ambience' || kind === 'sfx' || kind === 'bgm' ? kind : null
+  return kind === 'ambience' || kind === 'crowd' || kind === 'sfx' || kind === 'bgm' ? kind : null
 }
 
 function plannedTimeline(storyboards: Array<typeof schema.storyboards.$inferSelect>) {
@@ -372,6 +374,13 @@ function fallbackPrompt(context: SoundPlanCueContext): { prompt: string; negativ
       degraded: true,
     }
   }
+  if (context.category === 'crowd') {
+    return {
+      prompt: fallbackCrowdPrompt(context.cue.description),
+      negativePrompt: DEFAULT_NEGATIVE_PROMPTS.crowd,
+      degraded: true,
+    }
+  }
   if (context.category === 'sfx') {
     return {
       prompt: fallbackSfxPrompt(hints, context.cue.description),
@@ -413,6 +422,7 @@ export async function compileCuePrompts(
           '你是短剧声音设计师，为 Stable Audio Open 编写英文提示词。',
           '只输出 JSON，不要解释；所有 prompt 和 negativePrompt 必须是英文。',
           '环境声：连续、无对白、无音乐、空间一致、可循环。',
+          '群众声：不可辨识的 crowd walla、人群低语与脚步，不含清晰台词和音乐。',
           '音效：具体动作/物体/事件、Foley、短促、干声、不含对白和音乐。',
           'BGM：电影感纯音乐、情绪与强度明确、无 vocals、可循环，不要逐镜重启。',
           '结合分镜的地点、时间、画面和台词窗口；台词密集处降低 BGM 强度。',

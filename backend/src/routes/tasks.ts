@@ -21,6 +21,7 @@ import { normalizeVideoAudioMode } from '../services/video-audio.js'
 import { compileLocalH3Prompt, shouldSilenceLocalH3Audio, stripH3AudioLine, translateH3Text } from '../services/h3-prompt.js'
 import { evaluateStoryboardGenerationGate } from '../services/storyboard-generation-gate.js'
 import { stripLegacyAudioInstruction } from '../services/video-prompt-sanitize.js'
+import { removeSoundSection } from '../services/storyboard-sound.js'
 import { logTaskError, logTaskPayload, logTaskProgress, logTaskStart, logTaskSuccess, logTaskWarn } from '../utils/task-logger.js'
 
 const app = new Hono()
@@ -79,6 +80,7 @@ function normalizeVideoRequest(body: any) {
     link_url: body.link_url ?? mediaUrls('link')[0],
     generate_audio: body.generate_audio ?? parameters.audio,
     audio_mode: normalizeVideoAudioMode(body.audio_mode ?? parameters.audio_mode, body.generate_audio ?? parameters.audio),
+    include_sound_design: body.include_sound_design ?? parameters.include_sound_design ?? true,
     duration: body.duration ?? parameters.duration,
     aspect_ratio: body.aspect_ratio ?? parameters.ratio,
     resolution: body.resolution ?? parameters.resolution,
@@ -182,6 +184,27 @@ app.post('/', async (c) => {
           if (!gate.allowed) {
             const reason = gate.blockers.map(issue => issue.message).join('；') || '存在未修复的审计错误'
             return badRequest(c, `生成门禁未通过：${reason}`)
+          }
+          let slices: any[] = []
+          try {
+            const parsed = JSON.parse(sb.generationSlicesJson || '[]')
+            slices = Array.isArray(parsed) ? parsed : []
+          } catch { /* 旧分镜无切片 */ }
+          if (slices.length > 1) {
+            return badRequest(c, `该镜由 ${slices.length} 个 V3 生成切片组成，当前单任务接口尚未接入多段切片；请先按切片生成并合并`)
+          }
+          if (slices.length === 1) {
+            const generationSeconds = Number(slices[0]?.generationSeconds)
+            if (Number.isFinite(generationSeconds) && generationSeconds > 0) {
+              // 插入镜在时间线上只有 2-3 秒，但模型最小生成时长可能更长；按切片生成时长提交。
+              videoBody!.duration = Math.max(Number(videoBody!.duration) || 0, generationSeconds)
+              logTaskProgress('TaskAPI', 'v3-slice-duration', {
+                storyboardId: sb.id,
+                generationSeconds,
+                timelineSeconds: sb.duration,
+                trimSeconds: slices[0]?.trimSeconds ?? 0,
+              })
+            }
           }
         }
         const [ep] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, sb.episodeId))
@@ -303,6 +326,18 @@ app.post('/', async (c) => {
       videoPrompt = stripLegacyAudioInstruction(rawPrompt)
       if (videoPrompt !== rawPrompt) {
         logTaskProgress('TaskAPI', 'legacy-audio-line-stripped', {
+          storyboardId: body.storyboard_id,
+          chars: `${rawPrompt.length}->${videoPrompt.length}`,
+        })
+      }
+    }
+
+    // 生成时是否把环境声/群众声设计写进模型提示词；关闭后仍保留后期声音计划。
+    if (type === 'video' && videoBody?.include_sound_design === false && String(videoPrompt || '').trim()) {
+      const rawPrompt = String(videoPrompt)
+      videoPrompt = removeSoundSection(rawPrompt)
+      if (videoPrompt !== rawPrompt) {
+        logTaskProgress('TaskAPI', 'sound-design-line-stripped', {
           storyboardId: body.storyboard_id,
           chars: `${rawPrompt.length}->${videoPrompt.length}`,
         })

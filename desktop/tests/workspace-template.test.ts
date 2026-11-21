@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import {
   LEGACY_BUILTIN_FILES,
+  migrateBuiltinKnowledgeAssignments,
   migrateLegacyAudioInstructions,
   migrateLegacyBuiltinFiles,
   rewriteLegacyAudioText,
@@ -113,6 +114,41 @@ test('user-edited builtin skill and missing template are preserved', () => {
     fs.rmSync(root, { recursive: true, force: true })
     fs.rmSync(template, { recursive: true, force: true })
     fs.rmSync(emptyTemplate, { recursive: true, force: true })
+  }
+})
+
+test('builtin knowledge index adds director entries without overriding user assignments', () => {
+  const root = workspace({
+    'knowledge/index.json': JSON.stringify({
+      version: 1,
+      items: [
+        { id: 'short-drama-grammar', name: '短剧叙事与节奏', agents: ['storyboard_breaker'], required: false, enabled: true },
+        { id: 'custom-user', name: '用户知识', agents: ['voice_designer'], required: true, enabled: true },
+      ],
+    }, null, 2),
+  })
+  const template = workspace({
+    'knowledge/index.json': JSON.stringify({
+      version: 1,
+      items: [
+        { id: 'short-drama-grammar', name: '短剧叙事与节奏', agents: ['storyboard_breaker', 'director_planner'], required: true, enabled: true },
+        { id: 'director-treatment', name: '导演预演与改编契约', agents: ['director_planner'], required: true, enabled: true },
+      ],
+    }, null, 2),
+  })
+  try {
+    const target = path.join(root, 'knowledge/index.json')
+    assert.deepEqual(migrateBuiltinKnowledgeAssignments(root, template), [target])
+    const migrated = JSON.parse(fs.readFileSync(target, 'utf8'))
+    const grammar = migrated.items.find((item: any) => item.id === 'short-drama-grammar')
+    assert.deepEqual(grammar.agents, ['storyboard_breaker', 'director_planner'])
+    assert.equal(grammar.required, false, '用户 required 设置不能被覆盖')
+    assert.ok(migrated.items.some((item: any) => item.id === 'director-treatment'))
+    assert.ok(migrated.items.some((item: any) => item.id === 'custom-user'))
+    assert.deepEqual(migrateBuiltinKnowledgeAssignments(root, template), [])
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+    fs.rmSync(template, { recursive: true, force: true })
   }
 })
 

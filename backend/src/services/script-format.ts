@@ -4,6 +4,14 @@ const DIALOGUE_LINE_RE = /^\s*(?:@)?([\u4e00-\u9fa5A-Za-z0-9·]{1,16})\s*(?:[（
 // 「镜头」也可能是角色手里的相机镜头道具；只拦截明确的分镜/摄影调度词。
 const CAMERA_LANGUAGE_RE = /(景别|机位|运镜|特写|近景|中景|全景|远景|俯拍|仰拍|推镜|拉镜|摇镜|移镜|跟拍|镜头(?:编号|推|拉|摇|移|跟|升|降|切|转|特写|近景|中景|全景|远景|俯|仰))/
 
+/** 从 Agent 回复中截取格式化剧本正文；用于模型忘记调用 save_script 时的服务端兜底。 */
+export function extractFormattedScreenplay(text: string): string {
+  const source = String(text || '')
+  const match = /#{1,4}\s*S\s*\d+\b[^\n]*\|[^\n]*\|[^\n]*/i.exec(source)
+  if (!match || match.index == null) return ''
+  return source.slice(match.index).trim()
+}
+
 /** 格式化剧本落库前的确定性门禁：只检查会破坏下游拆分与资产提取的结构问题。 */
 export function validateFormattedScript(content: string): string[] {
   const text = String(content || '').trim()

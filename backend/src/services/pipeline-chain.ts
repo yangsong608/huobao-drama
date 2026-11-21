@@ -215,7 +215,7 @@ const PLUGIN_SEEDS: PipelineStepDefinition[] = [
   },
   {
     key: 'sound-design', name: '声音设计', version: '1', kind: 'llm', scope: 'episode',
-    description: '按场景/剧情声音单元设计 BGM、环境声、音效、静默；单镜只写增量。', required: true, defaultEnabled: true, available: true,
+    description: '按场景/剧情声音单元设计 BGM、环境声、群众声、音效、静默；单镜只写增量。', required: true, defaultEnabled: true, available: true,
     agent: 'storyboard_director', promptRef: 'prompts/storyboard_director.md',
     skillRefs: ['skills/storyboard-director/SKILL.md'],
     knowledgeRefs: ['voice-and-narration', 'continuity-and-transitions'],
@@ -331,7 +331,7 @@ const RULE_PACK_SEEDS: PipelineRulePackDefinition[] = [
   {
     key: 'sound', name: '声音规则', version: '1',
     rules: [
-      { key: 'coverage', name: '每镜被环境声/静默覆盖', severity: 'error', locked: true, scope: 'episode', description: '普通分镜必须有环境声或静默。' },
+      { key: 'coverage', name: '每镜被环境声/静默覆盖', severity: 'error', locked: true, scope: 'episode', description: '普通分镜必须有环境声或静默；公开/人群场景还会补群众声层。' },
       { key: 'no-overlap', name: '同轨不重叠', severity: 'error', locked: true, scope: 'episode', description: 'BGM/环境声/静默同轨不能重叠。' },
       { key: 'one-bgm', name: '单元单 BGM', severity: 'error', locked: true, scope: 'episode', description: '同一声音单元只能一条 BGM。' },
       { key: 'no-restart', name: '不逐镜重启', severity: 'error', locked: true, scope: 'episode', description: '同单元后续镜头延续 BGM，不重新起。' },

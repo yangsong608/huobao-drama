@@ -14,7 +14,8 @@ process.env.MYSQL_AUTO_IMPORT = 'false'
 const { db } = await import('../src/db/index.ts')
 const schema = await import('../src/db/schema.ts')
 const pipeline = await import('../src/services/storyboard-pipeline.ts')
-const { setStoryboardV2ProductionEnabled } = await import('../src/services/storyboard-v2-config.ts')
+const { setStoryboardV2ProductionEnabled, setStoryboardPlanEngine } = await import('../src/services/storyboard-v2-config.ts')
+setStoryboardPlanEngine('v2')
 
 after(() => {
   setStoryboardV2ProductionEnabled(false)

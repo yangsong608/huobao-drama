@@ -22,6 +22,8 @@ interface MergeClip {
   transition: string
   transitionMs?: number | null
   transitionId?: number
+  /** V3 插入镜生成时长大于剪辑时长时，拼接前裁到该秒数 */
+  trimToSeconds?: number
 }
 
 export interface MergeOptions {
@@ -72,27 +74,42 @@ export async function mergeEpisodeVideos(
 
   // 允许部分拼接:按镜号顺序拼接已生成的镜头,未生成的跳过
   const baseClips = storyboards
-    .map(sb => ({
-      id: sb.id,
-      url: sb.videoUrl || sb.composedVideoUrl || '',
-      transition: sb.transition || 'cut',
-    }))
+    .map(sb => {
+      let trimToSeconds: number | undefined
+      try {
+        const slices = JSON.parse(sb.generationSlicesJson || '[]')
+        const slice = Array.isArray(slices) && slices.length === 1 ? slices[0] : null
+        const trim = Number(slice?.trimSeconds || 0)
+        const timeline = Number(slice?.timelineSeconds || 0)
+        if (slice && trim > 0 && timeline > 0) trimToSeconds = timeline
+      } catch { /* 旧分镜无切片 */ }
+      return {
+        id: sb.id,
+        url: sb.videoUrl || sb.composedVideoUrl || '',
+        transition: sb.transition || 'cut',
+        trimToSeconds,
+      }
+    })
     .filter(c => Boolean(c.url))
 
   if (baseClips.length === 0) throw new Error('所选镜头还没有可拼接的视频')
 
-  let clips: MergeClip[] = baseClips.map(({ url, transition }) => ({ url, transition }))
+  let clips: MergeClip[] = baseClips.map(({ url, transition, trimToSeconds }) => ({ url, transition, trimToSeconds }))
   let transitionsSnapshot: TransitionSnapshotEntry[] = []
   let transitionUsed = 0
   let transitionFallback = 0
   if (options.useAiTransitions) {
     const prepared = await prepareTransitionInsertion(episodeId, baseClips, { transitionMs: options.transitionMs })
-    clips = prepared.clips.map(clip => ({
-      url: clip.url,
-      transition: clip.transition || 'cut',
-      transitionMs: clip.transitionMs,
-      transitionId: clip.transitionId,
-    }))
+    clips = prepared.clips.map(clip => {
+      const original = clips.find(item => item.url === clip.url)
+      return {
+        url: clip.url,
+        transition: clip.transition || 'cut',
+        transitionMs: clip.transitionMs,
+        transitionId: clip.transitionId,
+        trimToSeconds: original?.trimToSeconds,
+      }
+    })
     transitionsSnapshot = prepared.snapshot
     transitionUsed = prepared.used
     transitionFallback = prepared.fallback
@@ -156,13 +173,49 @@ export async function mergeEpisodeVideos(
   return mergeId
 }
 
+async function trimClipToDuration(inputUrl: string, outputPath: string, seconds: number): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    ffmpeg()
+      .input(toAbsPath(inputUrl))
+      .outputOptions([
+        '-t', String(seconds),
+        '-map', '0:v:0',
+        '-map', '0:a?',
+        '-c:v', 'libx264',
+        '-preset', 'veryfast',
+        '-crf', '20',
+        '-c:a', 'aac',
+        '-ar', '48000',
+        '-b:a', '192k',
+        '-movflags', '+faststart',
+      ])
+      .output(outputPath)
+      .on('end', () => resolve())
+      .on('error', (err) => reject(err))
+      .run()
+  })
+}
+
 async function doMerge(mergeId: number, episodeId: number, dramaId: number, clips: MergeClip[], audioMode: VideoAudioMode) {
-  const videos = clips.map(clip => clip.url)
   // 生成 concat 列表文件（项目临时目录；归档/清理时随项目一起管理）
   const listDir = projectSubdirPath(dramaId, 'temp')
   fs.mkdirSync(listDir, { recursive: true })
   const listPath = path.join(listDir, `${uuid()}.txt`)
   const canvasDir = path.join(listDir, `canvas-${uuid()}`)
+  const trimDir = clips.some(clip => Number(clip.trimToSeconds || 0) > 0)
+    ? path.join(listDir, `trim-${uuid()}`)
+    : null
+  if (trimDir) {
+    fs.mkdirSync(trimDir, { recursive: true })
+    clips = await Promise.all(clips.map(async (clip, index) => {
+      const seconds = Number(clip.trimToSeconds || 0)
+      if (!(seconds > 0)) return clip
+      const output = path.join(trimDir, `${String(index + 1).padStart(3, '0')}-${uuid()}.mp4`)
+      await trimClipToDuration(clip.url, output, seconds)
+      return { ...clip, url: output }
+    }))
+  }
+  const videos = clips.map(clip => clip.url)
 
   // 分辨率档位真正生效后，同集可能混有 864×480 / 1376×768 / 1920×1088 的镜头。
   // concat 要求各路流参数一致，尺寸不同会拼出花屏/截断，这里先统一到多数派的画布。
@@ -247,6 +300,7 @@ async function doMerge(mergeId: number, episodeId: number, dramaId: number, clip
     // 无论成功失败都清掉 concat 列表与画布归一临时文件，避免 temp 目录堆积
     fs.rmSync(listPath, { force: true })
     fs.rmSync(canvasDir, { recursive: true, force: true })
+    if (trimDir) fs.rmSync(trimDir, { recursive: true, force: true })
     if (audioFillDir) fs.rmSync(audioFillDir, { recursive: true, force: true })
   }
 

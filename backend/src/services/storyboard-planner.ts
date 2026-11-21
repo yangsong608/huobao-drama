@@ -70,7 +70,7 @@ export interface PlannedStoryboardShot extends PlanShot {
   longTakeUnitId?: string | null
   longTakeIndex?: number
   longTakeCount?: number
-  coverageRole: 'master' | 'reverse' | 'reaction' | null
+  coverageRole: 'master' | 'reverse' | 'reaction' | 'insert' | null
   subject: string | null
   subjects: string[]
   beatCount: number
@@ -1461,6 +1461,12 @@ export function buildPlannedShotsBlock(shots: PlannedStoryboardShot[], form: Nar
     ...(shots.some(shot => shot.speechSegments.some(item => item.os))
       ? ['内心OS段：OS必须绑定本镜可见人物和场景调度；description/video_prompt 必须写明角色嘴唇闭合，OS按画外音计时，禁止写成角色开口说。']
       : []),
+    ...(shots.some(shot => shot.shotType === 'insert')
+      ? ['插入镜：description/video_prompt 必须拍关键细节本身（道具、手部、脖颈、腰间、火焰等），用近景/俯拍；不得改写成说话人中景，台词如有只能作画外音。']
+      : []),
+    ...(shots.some(shot => shot.coverageRole === 'reaction')
+      ? ['反应镜：画面主体是听者/旁观者，不要拍说话人正脸；台词如有，由画外音或对方声音进入。']
+      : []),
     ...(form === 'narration'
       ? ['旁白驱动形态：时长已按对白+旁白字数折算锁定；每镜旁白不得超过「旁白预算」字数，超预算的叙述按标点拆到相邻镜，禁止词中断开。']
       : []),
@@ -1477,7 +1483,7 @@ export function buildPlannedShotsBlock(shots: PlannedStoryboardShot[], form: Nar
           ? '建立镜：本镜必须补全画面左/右、轴线、地标，后续镜头逐字沿用'
           : '沿用本场建立镜：可留空，服务端按场景契约补齐；不得自行改写或翻转')
     lines.push([
-      `- 第 ${shot.storyboardNumber} 镜｜${shot.sceneLabel}｜${shot.location || '场景待绑定'} / ${shot.time || '时间未写'}｜${shot.duration} 秒｜${shot.shotType}${shot.coverageRole ? `｜覆盖：${shot.coverageRole === 'master' ? '双人Master/过肩' : shot.coverageRole === 'reverse' ? '反打单人' : '反应特写'}` : ''}${shot.renderMode === 'long_take_segment' ? `｜长镜头连续段 ${shot.longTakeIndex}/${shot.longTakeCount}` : ''}${osTag}｜主体：${shot.subject || '场景'}｜说话人：${speakers.length ? speakers.join('、') : '无'}`,
+      `- 第 ${shot.storyboardNumber} 镜｜${shot.sceneLabel}｜${shot.location || '场景待绑定'} / ${shot.time || '时间未写'}｜${shot.duration} 秒｜${shot.shotType}${shot.coverageRole ? `｜覆盖：${shot.coverageRole === 'master' ? '双人Master/过肩' : shot.coverageRole === 'reverse' ? '反打单人' : shot.coverageRole === 'insert' ? '关键细节插入' : '反应特写'}` : ''}${shot.renderMode === 'long_take_segment' ? `｜长镜头连续段 ${shot.longTakeIndex}/${shot.longTakeCount}` : ''}${osTag}｜主体：${shot.subject || '场景'}｜说话人：${speakers.length ? speakers.join('、') : '无'}`,
       `  锁定摘录：${shot.sourceExcerpt.replace(/\s+/g, ' ').slice(0, 220)}`,
       `  锁定台词：${speech}`,
       `  锁定动作弧：${shot.actionArc.initial} → ${shot.actionArc.result}`,

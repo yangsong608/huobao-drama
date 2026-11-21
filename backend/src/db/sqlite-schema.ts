@@ -124,6 +124,10 @@ export const sqliteSchemaStatements = [
     image_url TEXT,
     voice_audio_url TEXT,
     voice_audio_name TEXT,
+    model_3d_url TEXT,
+    model_3d_path TEXT,
+    model_3d_status TEXT,
+    model_3d_meta TEXT,
     reference_images TEXT,
     seed_value TEXT,
     sort_order INTEGER,
@@ -495,6 +499,21 @@ export const sqliteSchemaStatements = [
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     episode_id INTEGER NOT NULL,
     drama_id INTEGER NOT NULL,
+    plan_kind TEXT NOT NULL DEFAULT 'v2',
+    stage TEXT,
+    family_id INTEGER,
+    source_plan_id INTEGER,
+    source_plan_version INTEGER,
+    source_kind TEXT,
+    source_hash TEXT,
+    plan_hash TEXT,
+    schema_version INTEGER,
+    skill_versions_json TEXT,
+    knowledge_versions_json TEXT,
+    asset_versions_json TEXT,
+    approved_by TEXT,
+    approved_at TEXT,
+    approval_note TEXT,
     version INTEGER NOT NULL DEFAULT 1,
     status TEXT NOT NULL DEFAULT 'draft',
     plan_json TEXT NOT NULL,
@@ -503,7 +522,55 @@ export const sqliteSchemaStatements = [
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`,
-  `CREATE INDEX IF NOT EXISTS idx_storyboard_v2_plans_episode ON storyboard_v2_plans (episode_id, version)`,
+  `CREATE INDEX IF NOT EXISTS idx_storyboard_v2_plans_episode ON storyboard_v2_plans (episode_id, plan_kind, version)`,
+
+  `CREATE TABLE IF NOT EXISTS director_sketches (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    plan_id INTEGER NOT NULL,
+    plan_version INTEGER NOT NULL,
+    episode_id INTEGER NOT NULL,
+    drama_id INTEGER NOT NULL,
+    stage TEXT NOT NULL,
+    director_shot_id TEXT NOT NULL,
+    prompt TEXT NOT NULL,
+    negative_prompt TEXT,
+    reference_images_json TEXT,
+    size TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    task_id INTEGER,
+    asset_url TEXT,
+    local_path TEXT,
+    error_msg TEXT,
+    created_by TEXT,
+    approved_by TEXT,
+    approved_at TEXT,
+    approval_note TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_director_sketches_plan ON director_sketches (plan_id, director_shot_id)`,
+
+  `CREATE TABLE IF NOT EXISTS script_adaptations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    episode_id INTEGER NOT NULL,
+    drama_id INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    d0_plan_id INTEGER NOT NULL,
+    d0_plan_version INTEGER NOT NULL,
+    d0_hash TEXT NOT NULL,
+    source_hash TEXT,
+    script_hash TEXT NOT NULL,
+    coverage_json TEXT NOT NULL,
+    issues_json TEXT,
+    status TEXT NOT NULL DEFAULT 'draft',
+    created_by TEXT,
+    approved_by TEXT,
+    approved_at TEXT,
+    approval_note TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_script_adaptations_episode ON script_adaptations (episode_id, version)`,
 
   `CREATE TABLE IF NOT EXISTS storyboard_skeletons (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -526,6 +593,7 @@ export const sqliteSchemaStatements = [
     coverage_type TEXT,
     shot_type TEXT,
     subject TEXT,
+    plan_unit_id TEXT,
     beat_plan_json TEXT,
     action_arc_json TEXT,
     speech_requirement_json TEXT,
@@ -1850,14 +1918,14 @@ export function initSqliteSchema(sqlite: Database.Database) {
   }
   // 兼容已安装的桌面版；仅增加任务恢复元数据，不改写历史生成结果。
   const taskColumns = new Set((sqlite.prepare('PRAGMA table_info(sys_task)').all() as { name: string }[]).map(c => c.name))
-  for (const [name, type] of Object.entries({ config_id: 'INTEGER', config_base_url: 'TEXT', stage: 'TEXT', error_code: 'TEXT', transition_id: 'INTEGER', episode_id: 'INTEGER' })) {
+  for (const [name, type] of Object.entries({ config_id: 'INTEGER', config_base_url: 'TEXT', stage: 'TEXT', error_code: 'TEXT', transition_id: 'INTEGER', director_sketch_id: 'INTEGER', episode_id: 'INTEGER' })) {
     if (!taskColumns.has(name)) sqlite.exec(`ALTER TABLE sys_task ADD COLUMN ${name} ${type}`)
   }
   sqlite.exec('CREATE INDEX IF NOT EXISTS idx_sys_task_transition_id ON sys_task (transition_id)')
   sqlite.exec('CREATE INDEX IF NOT EXISTS idx_sys_task_episode_id ON sys_task (episode_id)')
   // 角色音色由用户上传；旧库补充可空字段，不修改已有角色和图片。
   const characterColumns = new Set((sqlite.prepare('PRAGMA table_info(characters)').all() as { name: string }[]).map(c => c.name))
-  for (const name of ['voice_audio_url', 'voice_audio_name']) {
+  for (const name of ['voice_audio_url', 'voice_audio_name', 'model_3d_url', 'model_3d_path', 'model_3d_status', 'model_3d_meta']) {
     if (!characterColumns.has(name)) sqlite.exec(`ALTER TABLE characters ADD COLUMN ${name} TEXT`)
   }
   // 场景参考图（生成场景图时的参考图，不替换场景成图）；旧库补列，不动已有数据。
@@ -1911,6 +1979,7 @@ export function initSqliteSchema(sqlite: Database.Database) {
     coverage_type: 'TEXT',
     shot_type: 'TEXT',
     subject: 'TEXT',
+    plan_unit_id: 'TEXT',
     beat_plan_json: 'TEXT',
     action_arc_json: 'TEXT',
     speech_requirement_json: 'TEXT',
@@ -1986,6 +2055,17 @@ export function initSqliteSchema(sqlite: Database.Database) {
   if (!storyboardColumns.has('final_prompt_override')) sqlite.exec('ALTER TABLE storyboards ADD COLUMN final_prompt_override TEXT')
   if (!storyboardColumns.has('transition')) sqlite.exec("ALTER TABLE storyboards ADD COLUMN transition TEXT DEFAULT 'cut'")
   if (!storyboardColumns.has('continuity')) sqlite.exec('ALTER TABLE storyboards ADD COLUMN continuity TEXT')
+  const planColumnsOnStoryboard: Record<string, string> = {
+    plan_id: 'INTEGER',
+    plan_kind: 'TEXT',
+    plan_version: 'INTEGER',
+    generation_profile_json: 'TEXT',
+    generation_slices_json: 'TEXT',
+    director_shot_ids_json: 'TEXT',
+  }
+  for (const [name, type] of Object.entries(planColumnsOnStoryboard)) {
+    if (!storyboardColumns.has(name)) sqlite.exec(`ALTER TABLE storyboards ADD COLUMN ${name} ${type}`)
+  }
   // 自动插入的过渡分镜：类型与文字卡内容；历史分镜为空按普通分镜处理。
   if (!storyboardColumns.has('transition_kind')) sqlite.exec('ALTER TABLE storyboards ADD COLUMN transition_kind TEXT')
   if (!storyboardColumns.has('transition_text')) sqlite.exec('ALTER TABLE storyboards ADD COLUMN transition_text TEXT')
@@ -2172,6 +2252,35 @@ export function initSqliteSchema(sqlite: Database.Database) {
   for (const [name, type] of Object.entries(mixEditColumns)) {
     if (!mixRevisionColumns.has(name)) sqlite.exec(`ALTER TABLE mix_revisions ADD COLUMN ${name} ${type}`)
   }
+
+  // 计划信封：旧库补 plan_kind，历史行默认 v2；v3 与 v2 共用版本与确认表。
+  const planColumns = new Set(
+    (sqlite.prepare('PRAGMA table_info(storyboard_v2_plans)').all() as { name: string }[]).map((row) => row.name),
+  )
+  if (!planColumns.has('plan_kind')) {
+    sqlite.exec("ALTER TABLE storyboard_v2_plans ADD COLUMN plan_kind TEXT NOT NULL DEFAULT 'v2'")
+  }
+  // 导演预演 D0/D1：同一计划信封的阶段行、来源/计划 hash 和 Skill/知识/资产版本。
+  const directorPlanColumns: Record<string, string> = {
+    stage: 'TEXT',
+    family_id: 'INTEGER',
+    source_plan_id: 'INTEGER',
+    source_plan_version: 'INTEGER',
+    source_kind: 'TEXT',
+    source_hash: 'TEXT',
+    plan_hash: 'TEXT',
+    schema_version: 'INTEGER',
+    skill_versions_json: 'TEXT',
+    knowledge_versions_json: 'TEXT',
+    asset_versions_json: 'TEXT',
+    approved_by: 'TEXT',
+    approved_at: 'TEXT',
+    approval_note: 'TEXT',
+  }
+  for (const [name, type] of Object.entries(directorPlanColumns)) {
+    if (!planColumns.has(name)) sqlite.exec(`ALTER TABLE storyboard_v2_plans ADD COLUMN ${name} ${type}`)
+  }
+  sqlite.exec('CREATE INDEX IF NOT EXISTS idx_storyboard_v2_plans_stage ON storyboard_v2_plans (episode_id, plan_kind, stage, version)')
 
   const exportColumns = new Set(
     (sqlite.prepare('PRAGMA table_info(episode_exports)').all() as { name: string }[]).map((row) => row.name),

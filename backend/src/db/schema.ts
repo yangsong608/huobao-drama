@@ -130,6 +130,10 @@ export const characters = sqliteTable('characters', {
   imageUrl: text('image_url'),
   voiceAudioUrl: text('voice_audio_url'),
   voiceAudioName: text('voice_audio_name'),
+  model3dUrl: text('model_3d_url'),
+  model3dPath: text('model_3d_path'),
+  model3dStatus: text('model_3d_status'),
+  model3dMeta: text('model_3d_meta'),
   /** 激活音色的只读缓存（V2）：以 character_voices 为准，这里仅供列表展示 */
   voicePrompt: text('voice_prompt'),
   voiceStatus: text('voice_status'),
@@ -252,6 +256,15 @@ export const storyboards = sqliteTable('storyboards', {
   /** 0 = 旧数据未解析；1 = 已从固定分区/旧格式解析 */
   contractVersion: integer('contract_version').notNull().default(0),
   planUnitId: text('plan_unit_id'),
+  /** 五层计划版本：V3 落镜后回指计划信封 */
+  planId: integer('plan_id'),
+  planKind: text('plan_kind'),
+  planVersion: integer('plan_version'),
+  /** 生成配置快照与切片；V3 生产/生成读取，旧分镜为空 */
+  generationProfileJson: text('generation_profile_json'),
+  generationSlicesJson: text('generation_slices_json'),
+  /** D1 关键导演镜头映射到本分镜的 JSON string[] */
+  directorShotIdsJson: text('director_shot_ids_json'),
   /** 第四步声音增量：{ plan_id, unit_key, cue_ids, delta_text }；不是完整 BGM 风格 */
   soundCue: text('sound_cue'),
   /** 声音单元键：同场景/剧情跨镜共享，用于检查 BGM 重启与风格重复 */
@@ -458,6 +471,7 @@ export const sysTask = sqliteTable('sys_task', {
   storyboardId: integer('storyboard_id'),
   /** AI 过渡任务指向 video_transitions.id；此时 storyboard_id 为空 */
   transitionId: integer('transition_id'),
+  directorSketchId: integer('director_sketch_id'),
   dramaId: integer('drama_id'),
   sceneId: integer('scene_id'),
   characterId: integer('character_id'),
@@ -571,14 +585,78 @@ export const storyboardV2Plans = sqliteTable('storyboard_v2_plans', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   episodeId: integer('episode_id').notNull(),
   dramaId: integer('drama_id').notNull(),
-  /** 每集递增的计划版本 */
+  /** v2 = 旧覆盖计划，v3 = 五层计划文档，director = D0/D1 导演预演 */
+  planKind: text('plan_kind').notNull().default('v2'),
+  /** director 专用：preproduction=D0，production=D1 */
+  stage: text('stage'),
+  /** director 计划族；D0 首版为族根，D1 指向 D0 */
+  familyId: integer('family_id'),
+  sourcePlanId: integer('source_plan_id'),
+  sourcePlanVersion: integer('source_plan_version'),
+  sourceKind: text('source_kind'),
+  sourceHash: text('source_hash'),
+  planHash: text('plan_hash'),
+  schemaVersion: integer('schema_version'),
+  skillVersionsJson: text('skill_versions_json'),
+  knowledgeVersionsJson: text('knowledge_versions_json'),
+  assetVersionsJson: text('asset_versions_json'),
+  approvedBy: text('approved_by'),
+  approvedAt: text('approved_at'),
+  approvalNote: text('approval_note'),
+  /** 每集同 kind/stage 递增的计划版本 */
   version: integer('version').notNull().default(1),
-  /** draft / reviewed / confirmed / superseded */
+  /** draft / reviewed / confirmed / approved / superseded */
   status: text('status').notNull().default('draft'),
-  /** V2Plan 全量 JSON：beats、shots、issues、diagnostics */
+  /** V2Plan 全量 JSON：beats、shots、issues、diagnostics；director 为 D0/D1 文档 */
   planJson: text('plan_json').notNull(),
   issuesJson: text('issues_json'),
   confirmedAt: text('confirmed_at'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})
+
+export const directorSketches = sqliteTable('director_sketches', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  planId: integer('plan_id').notNull(),
+  planVersion: integer('plan_version').notNull(),
+  episodeId: integer('episode_id').notNull(),
+  dramaId: integer('drama_id').notNull(),
+  stage: text('stage').notNull(),
+  directorShotId: text('director_shot_id').notNull(),
+  prompt: text('prompt').notNull(),
+  negativePrompt: text('negative_prompt'),
+  referenceImagesJson: text('reference_images_json'),
+  size: text('size'),
+  status: text('status').notNull().default('pending'),
+  taskId: integer('task_id'),
+  assetUrl: text('asset_url'),
+  localPath: text('local_path'),
+  errorMsg: text('error_msg'),
+  createdBy: text('created_by'),
+  approvedBy: text('approved_by'),
+  approvedAt: text('approved_at'),
+  approvalNote: text('approval_note'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})
+
+export const scriptAdaptations = sqliteTable('script_adaptations', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  episodeId: integer('episode_id').notNull(),
+  dramaId: integer('drama_id').notNull(),
+  version: integer('version').notNull().default(1),
+  d0PlanId: integer('d0_plan_id').notNull(),
+  d0PlanVersion: integer('d0_plan_version').notNull(),
+  d0Hash: text('d0_hash').notNull(),
+  sourceHash: text('source_hash'),
+  scriptHash: text('script_hash').notNull(),
+  coverageJson: text('coverage_json').notNull(),
+  issuesJson: text('issues_json'),
+  status: text('status').notNull().default('draft'),
+  createdBy: text('created_by'),
+  approvedBy: text('approved_by'),
+  approvedAt: text('approved_at'),
+  approvalNote: text('approval_note'),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 })
@@ -608,6 +686,8 @@ export const storyboardSkeletons = sqliteTable('storyboard_skeletons', {
   /** establishing / action / dialogue / reaction / insert / transition */
   shotType: text('shot_type'),
   subject: text('subject'),
+  /** 长镜头单元；同单元的连续生成段共享机位与轴线 */
+  planUnitId: text('plan_unit_id'),
   /** JSON：本镜包含的语义节拍 */
   beatPlanJson: text('beat_plan_json'),
   /** JSON：{ initial, action, result } */

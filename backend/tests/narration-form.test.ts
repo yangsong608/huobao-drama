@@ -20,6 +20,8 @@ process.env.MYSQL_AUTO_IMPORT = 'false'
 
 const { db } = await import('../src/db/index.ts')
 const schema = await import('../src/db/schema.ts')
+const { setStoryboardPlanEngine } = await import('../src/services/storyboard-v2-config.ts')
+setStoryboardPlanEngine('v2')
 const { default: dramasRoute } = await import('../src/routes/dramas.ts')
 const chain = await import('../src/services/pipeline-chain.ts')
 const pipeline = await import('../src/services/storyboard-pipeline.ts')

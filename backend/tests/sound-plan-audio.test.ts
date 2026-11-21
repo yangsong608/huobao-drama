@@ -13,6 +13,7 @@ process.env.MYSQL_AUTO_IMPORT = 'false'
 const {
   cueSeconds,
   cueContexts,
+  cueCategory,
   compileCuePrompts,
   resolveCueTiming,
 } = await import('../src/services/sound-plan-audio.ts')
@@ -169,4 +170,9 @@ test('提示词覆盖优先；没有文本模型时确定性降级', async () =>
   const fallback = await compileCuePrompts([context], [shot(1, 1, 5)])
   assert.match(fallback.items[0].prompt, /ambient background/)
   assert.equal(fallback.items[0].degraded, true)
+})
+
+test('群众声是独立可生成类别，按长音层计时长', () => {
+  assert.equal(cueCategory('crowd'), 'crowd')
+  assert.ok(cueSeconds('crowd', 60_000) >= 30)
 })

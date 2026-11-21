@@ -285,6 +285,10 @@
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                 {{ t('episode.script.saveFull') }}
               </button>
+              <button class="btn btn-sm director-gate-btn" :disabled="directorPreview.loading" :title="t('storyboardV2.preview.directorD0EntryHint')" @click="openDirectorPreview('preproduction')">
+                <span class="director-gate-dot" :class="`is-${directorGates.preproduction}`"></span>
+                {{ t('storyboardV2.preview.directorD0Entry') }}
+              </button>
               <button v-if="scriptContent" class="btn btn-sm" @click="doRewrite" :disabled="rn || splitRunning || splitStarting || segmentEditing">
                 <Loader2 v-if="rn && rt === 'script_rewriter'" :size="11" class="animate-spin" />
                 <svg v-else width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
@@ -460,6 +464,7 @@
                         <div class="character-name-row">
                           <strong class="character-name">{{ c.name }}</strong>
                           <span class="tag">{{ c.role || t('common.role') }}</span>
+                          <span v-if="c.model3d_url" class="tag tag-success">{{ t('episode.asset.model3dReady') }}</span>
                           <span v-if="assetRefs(c).length" class="tag tag-ref">{{ t('episode.asset.refBadge', { n: assetRefs(c).length }) }}</span>
                         </div>
                         <div class="character-visual-summary" :title="characterVisualSummary(c)">
@@ -470,6 +475,10 @@
                       <button class="btn btn-sm character-gen-btn" :disabled="isPendingCharImage(c.id)" @click.stop="genCharImg(c.id)">
                         <Loader2 v-if="isPendingCharImage(c.id)" :size="11" class="animate-spin" />
                         {{ (c.image_url || c.imageUrl) ? t('episode.asset.regen') : (isPendingCharImage(c.id) ? t('episode.asset.generating') : t('episode.asset.generate')) }}
+                      </button>
+                      <button class="btn btn-sm" :title="t('episode.asset.model3dHint')" :disabled="isPendingCharModel(c.id)" @click.stop="genCharModel(c.id)">
+                        <Loader2 v-if="isPendingCharModel(c.id)" :size="11" class="animate-spin" />
+                        <template v-else>3D</template>
                       </button>
                       <button class="btn btn-sm" :title="t('episode.asset.uploadCharImage')" :disabled="isUploadingAsset('character', c.id)" @click.stop="uploadAssetImage('character', c.id)">
                         <Loader2 v-if="isUploadingAsset('character', c.id)" :size="11" class="animate-spin" />
@@ -671,6 +680,12 @@
                   <Loader2 v-if="v2Preview.loading" :size="11" class="animate-spin" />
                   <svg v-else width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
                   {{ t('storyboardV2.preview.button') }}
+                </button>
+                <button class="btn btn-sm director-gate-btn" :disabled="rn || directorPreview.loading" :title="t('storyboardV2.preview.directorD1EntryHint')" @click="openDirectorPreview('production')">
+                  <Loader2 v-if="directorPreview.loading" :size="11" class="animate-spin" />
+                  <svg v-else width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H4z"/><path d="m4 16 4-4 3 3 3-3 6 6"/><circle cx="9" cy="8" r="1.5"/></svg>
+                  <span class="director-gate-dot" :class="`is-${directorGates.production}`"></span>
+                  {{ t('storyboardV2.preview.directorD1Entry') }}
                 </button>
                 <button class="btn btn-sm" :disabled="rn || methodSaving || splitRunning || splitStarting" :title="currentBreakdownMethodName" @click="doBreakdown">
                   <Loader2 v-if="splitRunning || splitStarting" :size="11" class="animate-spin" />
@@ -1635,6 +1650,17 @@
                     <div v-if="videoDurationOverLimit" class="video-param-hint video-param-warn">
                       {{ t('episode.inspector.durationLimitWarning', { max: videoDurationMax, dur: effectiveVideoDuration }) }}
                     </div>
+                    <div class="video-param-row">
+                      <label class="video-sound-design-toggle" :title="t('episode.inspector.includeSoundDesignHint')">
+                        <input
+                          type="checkbox"
+                          :checked="includeSoundDesign"
+                          @change="toggleIncludeSoundDesign($event.target.checked)"
+                        />
+                        <span>{{ t('episode.inspector.includeSoundDesign') }}</span>
+                      </label>
+                    </div>
+                    <div class="video-param-hint">{{ t('episode.inspector.includeSoundDesignHint') }}</div>
                   </section>
                   <div class="video-inspector-effective">
                     {{ t('episode.inspector.effective', { model: effectiveVideoModelLabel || t('episode.vid.defaultModel'), res: episodeResolutionShort, dur: effectiveVideoDuration }) }}
@@ -3170,8 +3196,12 @@
         <div class="dialog v2-preview-dialog" role="dialog" aria-modal="true" :aria-label="t('storyboardV2.preview.title')">
           <header class="dialog-head">
             <div>
-              <h2 class="dialog-title">{{ t('storyboardV2.preview.title') }}</h2>
+              <h2 class="dialog-title">{{ v2Preview.kind === 'v3' ? t('storyboardV2.preview.titleV3') : t('storyboardV2.preview.title') }}</h2>
               <p class="dialog-sub">{{ t('storyboardV2.preview.subtitle') }}</p>
+            </div>
+            <div class="v2-preview-kind-tabs">
+              <button class="btn btn-sm" :class="{ 'btn-primary': v2Preview.kind === 'v2' }" @click="switchV2PreviewKind('v2')">{{ t('storyboardV2.preview.kindV2') }}</button>
+              <button class="btn btn-sm" :class="{ 'btn-primary': v2Preview.kind === 'v3' }" @click="switchV2PreviewKind('v3')">{{ t('storyboardV2.preview.kindV3') }}</button>
             </div>
             <button class="btn btn-ghost btn-sm" @click="closeV2Preview">{{ t('storyboardV2.preview.close') }}</button>
           </header>
@@ -3181,6 +3211,79 @@
               {{ t('storyboardV2.preview.loading') }}
             </div>
             <div v-else-if="v2Preview.error" class="v2-preview-state is-error">{{ v2Preview.error || t('storyboardV2.preview.failed') }}</div>
+            <template v-else-if="v3Document">
+              <div class="v2-preview-summary">
+                <span class="tag mono">{{ t('storyboardV2.preview.summaryV3', { scenes: v3Document.source.scenes, beats: v3Document.source.beats, shots: v3Document.layers.shotPlan.shots.length, avg: v3Document.layers.shotPlan.averageDuration }) }}</span>
+                <span class="tag mono">{{ t('storyboardV2.preview.version', { n: v2Preview.view.version }) }}</span>
+                <span class="tag" :class="{ 'tag-success': v2Preview.view.status === 'confirmed' }">{{ V2_STATUS_LABELS[v2Preview.view.status] || v2Preview.view.status }}</span>
+                <span v-if="v2Preview.view.stale" class="tag tag-warning">{{ t('storyboardV2.preview.stalePlan') }}</span>
+                <span class="tag" :class="{ 'tag-success': v3Document.gates.combined.passed }">{{ v3Document.gates.combined.passed ? t('storyboardV2.preview.gatePass') : t('storyboardV2.preview.gateFail') }}</span>
+              </div>
+              <div class="v2-preview-issues">
+                <strong>{{ t('storyboardV2.preview.gates') }}</strong>
+                <p v-for="gate in v3GateRows" :key="gate.key">
+                  <span class="tag">{{ gate.label }}</span>
+                  {{ gate.passed ? t('storyboardV2.preview.gatePass') : t('storyboardV2.preview.gateFail') }}
+                  · {{ t('storyboardV2.preview.gateCounts', { errors: gate.errorCount, warnings: gate.warningCount }) }}
+                </p>
+              </div>
+              <div v-if="v3Issues.length" class="v2-preview-issues">
+                <strong>{{ t('storyboardV2.preview.issues') }}（{{ v3Issues.length }}）</strong>
+                <p v-for="issue in v3Issues" :key="`${issue.layer}-${issue.ruleId}-${issue.message}`">
+                  <span class="tag">{{ issue.layer }}/{{ issue.ruleId }}</span>
+                  {{ (issue.shotIds || []).join('、') || '全局' }}：{{ issue.message }}（{{ issue.evidence }}）
+                </p>
+              </div>
+              <div v-else class="v2-preview-ok">{{ t('storyboardV2.preview.noIssues') }}</div>
+              <section class="v2-preview-scenes">
+                <h3>{{ t('storyboardV2.preview.shotPlan') }}</h3>
+                <div class="v2-preview-shots">
+                  <article v-for="shot in v3Document.layers.shotPlan.shots" :key="shot.shotId" class="v2-shot-card">
+                    <header class="v2-shot-head">
+                      <strong>{{ shot.shotId }}</strong>
+                      <span class="tag">{{ P1_FUNCTION_LABELS[shot.function] || shot.function }}</span>
+                      <span class="mono">{{ shot.durationIntent }}s</span>
+                    </header>
+                    <div class="v2-shot-meta">
+                      {{ t('storyboardV2.preview.speaker') }}：{{ shot.speaker || '—' }} → {{ shot.listener || '—' }} · {{ t('storyboardV2.preview.cast') }}：{{ shot.castOnScreen.join('、') || '—' }}
+                    </div>
+                    <div class="v2-shot-meta">{{ shot.reason }}</div>
+                    <div v-if="shot.sourceExcerpt" class="v2-shot-block">
+                      <span class="v2-shot-label">{{ t('storyboardV2.preview.sourceExcerpt') }}</span>
+                      <p>{{ shot.sourceExcerpt }}</p>
+                    </div>
+                  </article>
+                </div>
+              </section>
+              <section v-if="v3DirectorMappings.length" class="v2-preview-checklist">
+                <h3>{{ t('storyboardV2.preview.directorMappings') }}（{{ v3DirectorMappings.length }}）</h3>
+                <ul>
+                  <li v-for="mapping in v3DirectorMappings" :key="`${mapping.directorShotId}-${mapping.shotId}`">
+                    <strong>{{ mapping.directorShotId }} → {{ mapping.shotId }}</strong>
+                    <span>{{ mapping.sceneKey }} · {{ mapping.purpose }} · {{ mapping.reason }}</span>
+                  </li>
+                </ul>
+              </section>
+              <section v-if="v3Slices.length" class="v2-preview-checklist">
+                <h3>{{ t('storyboardV2.preview.slices') }}（{{ v3Document.layers.slices.length }}）</h3>
+                <ul>
+                  <li v-for="slice in v3Slices" :key="slice.sliceId">
+                    <strong>{{ slice.sliceId }}</strong>
+                    <span>{{ slice.generationSeconds }}s → {{ slice.timelineSeconds }}s · {{ slice.seam }}</span>
+                  </li>
+                </ul>
+              </section>
+              <section v-if="v3Document.layers.continuity" class="v2-preview-checklist">
+                <h3>{{ t('storyboardV2.preview.continuity') }}</h3>
+                <p>{{ t('storyboardV2.preview.continuityStats', { edges: v3Document.layers.continuity.edges.length, errors: v3Document.layers.continuity.gate.errorCount, warnings: v3Document.layers.continuity.gate.warningCount }) }}</p>
+                <ul>
+                  <li v-for="issue in v3Document.layers.continuity.issues" :key="`${issue.ruleId}-${issue.message}`">
+                    <strong>{{ issue.ruleId }}</strong>
+                    <span>{{ issue.message }}；{{ issue.action }}</span>
+                  </li>
+                </ul>
+              </section>
+            </template>
             <template v-else-if="v2Plan">
               <div class="v2-preview-summary">
                 <span class="tag mono">{{ t('storyboardV2.preview.summary', { scenes: v2Plan.diagnostics.sceneCount, beats: v2Plan.diagnostics.beatCount, shots: v2Plan.diagnostics.shotCount, avg: v2Plan.diagnostics.averageDuration }) }}</span>
@@ -3249,14 +3352,228 @@
           <footer class="dialog-foot">
             <button class="btn" @click="closeV2Preview">{{ t('storyboardV2.preview.close') }}</button>
             <button class="btn" :disabled="v2Preview.loading || remoteReadonly" :title="t('storyboardV2.preview.regenHint')" @click="regenerateV2Preview">
-              {{ v2Plan ? t('storyboardV2.preview.regenerate') : t('storyboardV2.preview.generate') }}
+              {{ previewHasPlan ? t('storyboardV2.preview.regenerate') : t('storyboardV2.preview.generate') }}
             </button>
-            <button class="btn" :disabled="!v2Plan || v2Preview.exporting" @click="exportV2Preview">
+            <button class="btn" :disabled="!previewHasPlan || v2Preview.exporting" @click="exportV2Preview">
               {{ v2Preview.exporting ? t('storyboardV2.preview.exporting') : t('storyboardV2.preview.export') }}
             </button>
-            <button class="btn btn-primary ml-auto" :disabled="!v2Plan || v2Preview.confirming || v2Preview.view?.status === 'confirmed' || (v2Preview.view?.issues?.length || 0) > 0" @click="confirmV2Preview">
+            <button v-if="v2Preview.kind === 'v3'" class="btn" :disabled="!previewHasPlan || v2Preview.applying || v2Preview.view?.status !== 'confirmed' || previewConfirmBlocked" @click="applyV3Plan">
+              <Loader2 v-if="v2Preview.applying" :size="12" class="animate-spin" />
+              {{ v2Preview.applying ? t('storyboardV2.preview.applying') : t('storyboardV2.preview.apply') }}
+            </button>
+            <button class="btn btn-primary ml-auto" :disabled="!previewHasPlan || v2Preview.confirming || v2Preview.view?.status === 'confirmed' || previewConfirmBlocked" @click="confirmV2Preview">
               <Loader2 v-if="v2Preview.confirming" :size="12" class="animate-spin" />
               {{ t('storyboardV2.preview.confirm') }}
+            </button>
+          </footer>
+        </div>
+      </div>
+
+      <div v-if="directorPreview.open" class="overlay" @click.self="closeDirectorPreview">
+        <div class="dialog v2-preview-dialog" role="dialog" aria-modal="true" :aria-label="t('storyboardV2.preview.directorTitle')">
+          <header class="dialog-head">
+            <div>
+              <h2 class="dialog-title">{{ t('storyboardV2.preview.directorTitle') }}</h2>
+              <p class="dialog-sub">{{ t('storyboardV2.preview.directorSubtitle') }}</p>
+            </div>
+            <div class="v2-preview-kind-tabs">
+              <button class="btn btn-sm" :class="{ 'btn-primary': directorPreview.stage === 'preproduction' }" @click="switchDirectorStage('preproduction')">
+                {{ t('storyboardV2.preview.directorD0') }}
+              </button>
+              <button class="btn btn-sm" :class="{ 'btn-primary': directorPreview.stage === 'production' }" @click="switchDirectorStage('production')">
+                {{ t('storyboardV2.preview.directorD1') }}
+              </button>
+            </div>
+            <button class="btn btn-ghost btn-sm" @click="closeDirectorPreview">{{ t('storyboardV2.preview.close') }}</button>
+          </header>
+
+          <div class="dialog-body v2-preview-body">
+            <div v-if="directorPreview.loading" class="v2-preview-state">
+              <Loader2 :size="18" class="animate-spin" />
+              {{ t('storyboardV2.preview.loading') }}
+            </div>
+            <div v-else-if="directorPreview.error" class="v2-preview-state is-error">{{ directorPreview.error }}</div>
+            <template v-else-if="directorPreview.view">
+              <div class="v2-preview-summary">
+                <span class="tag mono">{{ directorPreview.stage === 'preproduction' ? t('storyboardV2.preview.directorD0') : t('storyboardV2.preview.directorD1') }}</span>
+                <span class="tag mono">{{ t('storyboardV2.preview.version', { n: directorPreview.view.version }) }}</span>
+                <span class="tag" :class="{ 'tag-success': directorPreview.view.status === 'approved' }">
+                  {{ directorPreview.view.status === 'approved' ? t('storyboardV2.preview.directorApproved') : directorPreview.view.status }}
+                </span>
+                <span v-if="directorPreview.view.stale" class="tag tag-warning">{{ t('storyboardV2.preview.directorStale') }}</span>
+                <span class="tag" :class="{ 'tag-success': !directorGateBlocked }">
+                  {{ t('storyboardV2.preview.gates') }} {{ directorGateBlocked ? t('storyboardV2.preview.gateFail') : t('storyboardV2.preview.gatePass') }}
+                  · {{ t('storyboardV2.preview.gateCounts', { errors: directorPreview.view.gate?.errorCount || 0, warnings: directorPreview.view.gate?.warningCount || 0 }) }}
+                </span>
+              </div>
+
+              <p v-if="directorPreview.view.document?.lastChange?.reason" class="v2-shot-meta">
+                {{ t('storyboardV2.preview.directorLastChange') }}：{{ directorPreview.view.document.lastChange.reason }}
+              </p>
+              <div v-if="directorPreview.lastDiff.length" class="v2-preview-issues">
+                <strong>{{ t('storyboardV2.preview.directorDiff') }}</strong>
+                <p v-for="(op, i) in directorPreview.lastDiff" :key="i">
+                  <span class="tag">{{ op.op }}</span> {{ op.path }}
+                </p>
+              </div>
+
+              <section v-if="directorPreview.versions.length" class="v2-preview-issues">
+                <strong>{{ t('storyboardV2.preview.directorVersions') }}</strong>
+                <p v-for="version in directorPreview.versions" :key="version.id">
+                  <span class="tag mono">v{{ version.version }}</span>
+                  <span class="tag" :class="{ 'tag-success': version.status === 'approved' }">{{ version.status }}</span>
+                  <span v-if="version.stale" class="tag tag-warning">{{ t('storyboardV2.preview.directorStale') }}</span>
+                  <button v-if="version.id !== directorPreview.view?.id && !version.stale" class="btn btn-sm" :disabled="remoteReadonly" @click="restoreDirectorVersion(version)">
+                    {{ t('storyboardV2.preview.directorRestore') }}
+                  </button>
+                </p>
+              </section>
+
+              <div v-if="directorPlan?.episodeIntent" class="v2-preview-issues">
+                <strong>{{ t('storyboardV2.preview.directorIntent') }}</strong>
+                <p>{{ directorPlan.episodeIntent }}</p>
+                <p v-if="directorPlan.episodeStructure">{{ directorPlan.episodeStructure }}</p>
+              </div>
+
+              <div v-if="directorPreview.view.issues?.length" class="v2-preview-issues">
+                <strong>{{ t('storyboardV2.preview.issues') }}（{{ directorPreview.view.issues.length }}）</strong>
+                <p v-for="issue in directorPreview.view.issues" :key="`${issue.ruleId}-${issue.message}`">
+                  <span class="tag">{{ issue.ruleId }}</span>
+                  {{ issue.message }}（{{ issue.evidence }}）
+                </p>
+              </div>
+              <div v-else class="v2-preview-ok">{{ t('storyboardV2.preview.noIssues') }}</div>
+
+              <section v-if="directorKeyShots.length" class="v2-preview-scenes">
+                <DirectorShotBoard
+                  :shots="directorKeyShots"
+                  :scenes="directorScenes"
+                  :aspect-ratio="dramaAspectRatio"
+                  :sketch-urls="directorSketchUrls"
+                  :character-models="directorCharacterModels"
+                />
+              </section>
+
+              <section v-if="directorScenes.length" class="v2-preview-scenes">
+                <h3>{{ t('storyboardV2.preview.directorScenes') }}（{{ directorScenes.length }}）</h3>
+                <div class="v2-preview-shots">
+                  <article v-for="scene in directorScenes" :key="scene.sceneKey" class="v2-shot-card">
+                    <header class="v2-shot-head">
+                      <strong>{{ scene.sceneKey }}</strong>
+                      <span class="tag">{{ [scene.location, scene.time].filter(Boolean).join(' · ') || '—' }}</span>
+                    </header>
+                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorGoal') }}：{{ scene.goal || '—' }}</div>
+                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorObstacle') }}：{{ scene.obstacle || '—' }}</div>
+                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorTurn') }}：{{ scene.turn || '—' }}</div>
+                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorResult') }}：{{ scene.result || '—' }}</div>
+                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.cast') }}：{{ (scene.cast || []).join('、') || '—' }}</div>
+                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorSourceRefs') }}：{{ scene.sourceRefs?.length || 0 }}</div>
+                  </article>
+                </div>
+              </section>
+
+              <section class="v2-preview-scenes">
+                <h3>{{ t('storyboardV2.preview.directorSketches') }}（{{ directorPreview.sketches.length }}）</h3>
+                <div class="v2-preview-summary">
+                  <button class="btn btn-sm" :disabled="directorPreview.sketching || directorSketchBusy || remoteReadonly" @click="generateDirectorSketches">
+                    <Loader2 v-if="directorPreview.sketching" :size="12" class="animate-spin" />
+                    {{ directorPreview.sketches.length ? t('storyboardV2.preview.directorSketchRegenerate') : t('storyboardV2.preview.directorSketchGenerate') }}
+                  </button>
+                  <button class="btn btn-sm" :disabled="directorSketchBusy || remoteReadonly" @click="refreshDirectorSketches">
+                    {{ t('storyboardV2.preview.directorSketchRefresh') }}
+                  </button>
+                  <span class="v2-shot-meta">{{ t('storyboardV2.preview.directorSketchCost') }}</span>
+                </div>
+                <div v-if="directorPreview.sketches.length" class="v2-preview-shots">
+                  <article v-for="sketch in directorPreview.sketches" :key="sketch.id" class="v2-shot-card">
+                    <header class="v2-shot-head">
+                      <strong>{{ sketch.director_shot_id }}</strong>
+                      <span class="tag">{{ sketch.status }}</span>
+                    </header>
+                    <img v-if="sketchSrc(sketch)" :src="sketchSrc(sketch)" alt="director sketch" class="director-sketch-image" />
+                    <div v-if="sketch.error" class="v2-shot-meta">{{ sketch.error }}</div>
+                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorSketchNotFinal') }}</div>
+                    <div class="v2-preview-summary">
+                      <button v-if="sketch.status === 'completed'" class="btn btn-sm btn-primary" :disabled="remoteReadonly" @click="approveDirectorSketchUI(sketch)">
+                        {{ t('storyboardV2.preview.directorSketchApprove') }}
+                      </button>
+                      <button v-if="sketch.status === 'completed' || sketch.status === 'failed'" class="btn btn-sm" :disabled="remoteReadonly" @click="rejectDirectorSketchUI(sketch)">
+                        {{ t('storyboardV2.preview.directorSketchReject') }}
+                      </button>
+                    </div>
+                  </article>
+                </div>
+                <p v-else class="v2-shot-meta">{{ t('storyboardV2.preview.directorSketchNone') }}</p>
+              </section>
+
+              <section class="v2-preview-issues">
+                <strong>{{ t('storyboardV2.preview.directorRepair') }}</strong>
+                <p class="v2-shot-meta">{{ t('storyboardV2.preview.directorRepairHint') }}</p>
+                <textarea v-model="directorPreview.requirement" class="input" rows="3" :disabled="directorPreview.repairing" :placeholder="t('storyboardV2.preview.directorRepairPlaceholder')"></textarea>
+                <div class="v2-preview-summary">
+                  <button class="btn btn-sm" :disabled="!directorPreview.requirement.trim() || directorPreview.repairing || directorPreview.view.stale || remoteReadonly" @click="repairDirectorPlanUI">
+                    <Loader2 v-if="directorPreview.repairing" :size="12" class="animate-spin" />
+                    {{ t('storyboardV2.preview.directorRepair') }}
+                  </button>
+                  <button class="btn btn-sm" :disabled="directorPreview.saving || remoteReadonly" @click="beginDirectorEdit">{{ t('storyboardV2.preview.directorEdit') }}</button>
+                </div>
+                <textarea v-if="directorPreview.editing" v-model="directorPreview.planText" class="input mono" rows="12"></textarea>
+                <div v-if="directorPreview.editing" class="v2-preview-summary">
+                  <button class="btn btn-sm" @click="directorPreview.editing = false">{{ t('common.cancel') }}</button>
+                  <button class="btn btn-sm btn-primary" :disabled="directorPreview.saving || remoteReadonly" @click="saveDirectorEdit">
+                    {{ t('storyboardV2.preview.directorSave') }}
+                  </button>
+                </div>
+              </section>
+            </template>
+            <div v-else class="config-empty">
+              <p>{{ t('storyboardV2.preview.directorNoPlan') }}</p>
+              <p class="v2-shot-meta">{{ t('storyboardV2.preview.directorLegacyHint') }}</p>
+              <p v-if="directorPreview.legacyStatus" class="v2-shot-meta">
+                {{ t('storyboardV2.preview.directorLegacySummary', {
+                  scriptChars: directorPreview.legacyStatus.script_chars,
+                  storyboards: directorPreview.legacyStatus.storyboard_count,
+                }) }}
+              </p>
+              <p v-if="directorPreview.legacyStatus && !directorPreview.legacyStatus.can_seed_d0 && directorPreview.stage === 'preproduction'" class="v2-shot-meta">
+                {{ t('storyboardV2.preview.directorLegacyNoScript') }}
+              </p>
+              <p v-if="directorPreview.legacyStatus && directorPreview.stage === 'production' && !directorPreview.legacyStatus.can_seed_d1" class="v2-shot-meta">
+                {{ t('storyboardV2.preview.directorLegacyNeedD0') }}
+              </p>
+              <div v-if="directorPreview.legacyStatus" class="v2-preview-summary">
+                <button
+                  v-if="directorPreview.stage === 'preproduction' ? directorPreview.legacyStatus.can_seed_d0 : directorPreview.legacyStatus.can_seed_d1"
+                  class="btn btn-primary"
+                  :disabled="directorPreview.legacySeeding || directorPreview.generating || rn || remoteReadonly"
+                  @click="seedLegacyDirectorDraft"
+                >
+                  <Loader2 v-if="directorPreview.legacySeeding" :size="12" class="animate-spin" />
+                  {{ directorPreview.stage === 'preproduction' ? t('storyboardV2.preview.directorLegacySeedD0') : t('storyboardV2.preview.directorLegacySeedD1') }}
+                </button>
+                <button class="btn" :disabled="directorPreview.generating || rn || remoteReadonly" @click="generateDirectorPlan">
+                  <Loader2 v-if="directorPreview.generating" :size="12" class="animate-spin" />
+                  {{ t('storyboardV2.preview.directorGenerate') }}
+                </button>
+              </div>
+              <button v-else class="btn btn-primary" :disabled="directorPreview.generating || rn || remoteReadonly" @click="generateDirectorPlan">
+                <Loader2 v-if="directorPreview.generating" :size="12" class="animate-spin" />
+                {{ t('storyboardV2.preview.directorGenerate') }}
+              </button>
+              <p v-if="directorPreview.legacyStatus?.can_seed_d0 || directorPreview.legacyStatus?.can_seed_d1" class="v2-shot-meta">
+                {{ t('storyboardV2.preview.directorLegacySeedHint') }}
+              </p>
+            </div>
+          </div>
+
+          <footer class="dialog-foot">
+            <button class="btn" @click="closeDirectorPreview">{{ t('storyboardV2.preview.close') }}</button>
+            <button class="btn" :disabled="directorPreview.generating || rn || remoteReadonly" @click="generateDirectorPlan">
+              {{ directorPreview.view ? t('storyboardV2.preview.directorRegenerate') : t('storyboardV2.preview.directorGenerate') }}
+            </button>
+            <button class="btn btn-primary ml-auto" :disabled="directorApproveDisabled" @click="approveDirectorPlanUI">
+              <Loader2 v-if="directorPreview.approving" :size="12" class="animate-spin" />
+              {{ t('storyboardV2.preview.directorApprove') }}
             </button>
           </footer>
         </div>
@@ -3342,10 +3659,11 @@ import {
   Plus, X, ListTodo, CircleHelp, Mic, AudioLines, SlidersHorizontal, Trash2, Scissors, Ellipsis,
   Share2, AlertCircle, Sparkles, Copy,
 } from 'lucide-vue-next'
-import { API_BASE, api, dramaAPI, episodeAPI, storyboardAPI, characterAPI, sceneAPI, propAPI, taskAPI, mergeAPI, transitionAPI, aiConfigAPI, uploadAPI, pipelineRuleAPI, dubbingAPI, filmAPI, breakdownMethodAPI, frameAssetAPI, planningAPI, pipelineChainAPI, soundPlanAPI, storyboardV2API } from '~/composables/useApi'
+import { API_BASE, api, dramaAPI, episodeAPI, storyboardAPI, characterAPI, sceneAPI, propAPI, taskAPI, mergeAPI, transitionAPI, aiConfigAPI, uploadAPI, pipelineRuleAPI, dubbingAPI, filmAPI, breakdownMethodAPI, frameAssetAPI, planningAPI, pipelineChainAPI, soundPlanAPI, storyboardV2API, directorPlanAPI } from '~/composables/useApi'
 import { startTour, autoTour } from '~/composables/useTour'
 import { useAgent, coverageShortfall } from '~/composables/useAgent'
 import { resolveTextModelSelection } from '~/utils/text-model-selection'
+import { directorGateStatus, isDirectorGateReady } from '~/utils/director-gate'
 import { episodeResolutionKey, isLocalH3Config, videoResolutionKey, videoResolutionOptions, videoResolutionProvider, videoResolutionVendor } from '~/utils/video-resolution'
 import { videoMaxDuration, videoModelCapabilities } from '~/utils/model-capabilities'
 import { createStoryboardUpdateQueue } from '~/utils/storyboard-update-queue'
@@ -3560,6 +3878,7 @@ const soundPlanTotalCount = computed(() => Number(soundPlanJob.value?.counts?.to
 const soundTracks = [
   { kind: 'bgm' },
   { kind: 'ambience' },
+  { kind: 'crowd' },
   { kind: 'sfx' },
   { kind: 'silence' },
 ]
@@ -5501,6 +5820,14 @@ const episodeVideoAudioMode = computed({
   get: () => episode.value?.video_audio_mode || episode.value?.videoAudioMode || 'auto',
   set: (val) => { void changeEpisodeVideoAudioMode(val) },
 })
+// 生成提示词是否带上环境声/群众声设计；只影响生成请求，不改分镜和后期声音计划。
+const INCLUDE_SOUND_DESIGN_KEY = 'huobao:include-sound-design'
+const includeSoundDesign = ref(true)
+try { includeSoundDesign.value = localStorage.getItem(INCLUDE_SOUND_DESIGN_KEY) !== '0' } catch { /* 隐私模式忽略 */ }
+function toggleIncludeSoundDesign(value) {
+  includeSoundDesign.value = Boolean(value)
+  try { localStorage.setItem(INCLUDE_SOUND_DESIGN_KEY, includeSoundDesign.value ? '1' : '0') } catch { /* 隐私模式忽略 */ }
+}
 // 保持 auto/native 的生成行为不变；开启配音且会生成原生对白时，提示可能与配音重叠
 const showNativeAudioDubbingHint = computed(() =>
   dubbingEnabled.value && ['auto', 'native'].includes(episodeVideoAudioMode.value),
@@ -7286,8 +7613,9 @@ function focusScriptSegmentShot(shot) {
   })
 }
 
-function doRewriteSegment(segment) {
+async function doRewriteSegment(segment) {
   if (!segment?.key || rn.value || splitRunning.value || splitStarting.value || segmentEditing.value || !scriptContent.value) return
+  if (!(await requireDirectorGate('preproduction'))) return
   rewritingSegmentKey.value = segment.key
   const instruction = `请只重写第 ${segment.key} 段；保持与前后段连续，其他场次不要改动。`
   void runAgent(
@@ -7305,6 +7633,7 @@ function doRewriteSegment(segment) {
 
 async function doSegmentBreakdown(segment) {
   if (!segment?.key || rn.value || methodSaving.value || splitStarting.value || splitRunning.value) return
+  if (!(await requireDirectorGate('production'))) return
   const confirmed = window.confirm(t('episode.script.splitSegmentConfirm', {
     key: segment.key,
     n: segment.shot_count || 0,
@@ -7430,6 +7759,7 @@ function renderPipelineRule(key, vars = {}, fallback = '') {
 
 async function doRewrite() {
   if (splitRunning.value || splitStarting.value || segmentEditing.value) return
+  if (!(await requireDirectorGate('preproduction'))) return
   try {
     await saveRaw()
   } catch (e) {
@@ -7593,13 +7923,41 @@ function pollVideoPromptBatch(attempts = 240) {
 // ===== 分镜 V2 影子预览 =====
 const v2Preview = reactive({
   open: false,
+  kind: 'v3',
   loading: false,
   confirming: false,
   exporting: false,
+  applying: false,
   view: null,
   error: '',
 })
-const v2Plan = computed(() => v2Preview.view?.plan || null)
+const v2Plan = computed(() => v2Preview.kind === 'v2' ? (v2Preview.view?.plan || null) : null)
+const v3Document = computed(() => v2Preview.kind === 'v3' ? (v2Preview.view?.document || null) : null)
+const v3Issues = computed(() => v2Preview.kind === 'v3' ? (v2Preview.view?.issues || []) : [])
+const v3GateRows = computed(() => {
+  const document = v3Document.value
+  if (!document) return []
+  const p2 = document.gates.p2
+  const p3 = document.gates.p3?.gate
+  const p4 = document.gates.p4
+  return [
+    { key: 'p1', label: 'P1', ...document.gates.p1.gate },
+    { key: 'director', label: 'D1', ...(document.gates.director || { passed: false, errorCount: 0, warningCount: 0 }) },
+    { key: 'p2', label: 'P2', ...(p2 || { passed: false, errorCount: 0, warningCount: 0 }) },
+    { key: 'p3', label: 'P3', ...(p3 || { passed: false, errorCount: 0, warningCount: 0 }) },
+    { key: 'p4', label: 'P4', ...(p4 || { passed: false, errorCount: 0, warningCount: 0 }) },
+  ]
+})
+const v3Slices = computed(() =>
+  (v3Document.value?.layers.slices || []).filter(slice => slice.count > 1 || slice.trimSeconds > 0),
+)
+const v3DirectorMappings = computed(() => v3Document.value?.layers?.directorMappings || [])
+const previewHasPlan = computed(() => v2Preview.kind === 'v3' ? Boolean(v3Document.value) : Boolean(v2Plan.value))
+const previewConfirmBlocked = computed(() =>
+  v2Preview.kind === 'v3'
+    ? !v3Document.value?.gates.combined.passed
+    : (v2Preview.view?.issues?.length || 0) > 0,
+)
 const v2PreviewChecklist = computed(() =>
   (v2Preview.view?.review_checklist?.items || []).filter(item => item.enabled),
 )
@@ -7622,22 +7980,31 @@ const V2_CUT_LABELS = {
   duration_limit: '容量上限',
   long_take_continue: '长镜头连续段',
 }
+const P1_FUNCTION_LABELS = {
+  establishing: '建立',
+  master: 'Master',
+  two_shot: '双人',
+  ots: '过肩',
+  reverse: '反打',
+  reaction: '反应',
+  insert: '插入',
+  narration: '旁白',
+}
 const V2_SIZE_LABELS = { wide: '全景', medium: '中景', medium_close: '中近景', close_up: '近景' }
 const V2_ANGLE_LABELS = { eye_level: '平视', high_angle: '俯拍', low_angle: '仰拍', over_shoulder: '过肩' }
 const V2_MOVEMENT_LABELS = { static: '固定', follow: '跟拍', push_in: '推进' }
 const V2_STATUS_LABELS = { draft: '草稿', confirmed: '已确认', superseded: '已替代' }
 
-async function openV2Preview() {
-  if (!epId.value || remoteReadonly.value) return
-  v2Preview.open = true
-  if (v2Preview.view || v2Preview.loading) return
+async function loadV2Preview() {
+  if (!epId.value || v2Preview.loading || remoteReadonly.value) return
   v2Preview.loading = true
   v2Preview.error = ''
+  const kind = v2Preview.kind
   try {
-    v2Preview.view = await storyboardV2API.latestPlan(epId.value)
+    v2Preview.view = await storyboardV2API.latestPlan(epId.value, kind)
   } catch (e) {
     try {
-      v2Preview.view = await storyboardV2API.createPlan(epId.value)
+      v2Preview.view = await storyboardV2API.createPlan(epId.value, kind === 'v3' ? { plan_kind: 'v3' } : {})
     } catch (createError) {
       v2Preview.error = String(createError?.message || e?.message || '')
     }
@@ -7646,12 +8013,30 @@ async function openV2Preview() {
   }
 }
 
+async function openV2Preview() {
+  if (!epId.value || remoteReadonly.value) return
+  v2Preview.open = true
+  if (v2Preview.view || v2Preview.loading) return
+  await loadV2Preview()
+}
+
+async function switchV2PreviewKind(kind) {
+  if (v2Preview.kind === kind) return
+  v2Preview.kind = kind
+  v2Preview.view = null
+  v2Preview.error = ''
+  if (v2Preview.open) await loadV2Preview()
+}
+
 async function regenerateV2Preview() {
   if (!epId.value || v2Preview.loading || remoteReadonly.value) return
   v2Preview.loading = true
   v2Preview.error = ''
   try {
-    v2Preview.view = await storyboardV2API.createPlan(epId.value)
+    v2Preview.view = await storyboardV2API.createPlan(
+      epId.value,
+      v2Preview.kind === 'v3' ? { plan_kind: 'v3' } : {},
+    )
   } catch (e) {
     v2Preview.error = String(e?.message || '')
   } finally {
@@ -7661,7 +8046,7 @@ async function regenerateV2Preview() {
 
 async function confirmV2Preview() {
   const id = v2Preview.view?.id
-  if (!id || v2Preview.confirming || (v2Preview.view?.issues?.length || 0) > 0) return
+  if (!id || v2Preview.confirming || previewConfirmBlocked.value) return
   v2Preview.confirming = true
   try {
     v2Preview.view = await storyboardV2API.confirm(id)
@@ -7670,6 +8055,24 @@ async function confirmV2Preview() {
     toastError(e)
   } finally {
     v2Preview.confirming = false
+  }
+}
+
+async function applyV3Plan() {
+  const id = v2Preview.view?.id
+  if (!id || v2Preview.kind !== 'v3' || v2Preview.applying || previewConfirmBlocked.value) return
+  if (v2Preview.view?.status !== 'confirmed') return
+  if (!window.confirm(t('storyboardV2.preview.applyConfirm'))) return
+  v2Preview.applying = true
+  try {
+    const result = await storyboardV2API.apply(id, true)
+    const count = Number(result?.storyboards || 0)
+    toast.success(t('storyboardV2.preview.applied', { n: count }))
+    await refresh()
+  } catch (e) {
+    toastError(e)
+  } finally {
+    v2Preview.applying = false
   }
 }
 
@@ -7684,7 +8087,7 @@ async function exportV2Preview() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `分镜V2-第${episode.value?.episode_number || ''}集.md`
+    link.download = `分镜${v2Preview.kind === 'v3' ? '五层' : 'V2'}-第${episode.value?.episode_number || ''}集.md`
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -7700,8 +8103,386 @@ function closeV2Preview() {
   v2Preview.open = false
 }
 
+// ===== 导演预演 D0/D1 =====
+const directorPreview = reactive({
+  open: false,
+  stage: 'preproduction',
+  loading: false,
+  approving: false,
+  generating: false,
+  repairing: false,
+  saving: false,
+  editing: false,
+  view: null,
+  error: '',
+  requirement: '',
+  planText: '',
+  lastDiff: [],
+  sketches: [],
+  sketching: false,
+  versions: [],
+  versionsLoading: false,
+  legacyStatus: null,
+  legacyLoading: false,
+  legacySeeding: false,
+})
+const directorGates = reactive({ preproduction: 'unknown', production: 'unknown' })
+async function refreshDirectorGates() {
+  if (!epId.value) return
+  await Promise.all((['preproduction', 'production']).map(async (stage) => {
+    try {
+      directorGates[stage] = directorGateStatus(await directorPlanAPI.latest(epId.value, stage))
+    } catch {
+      directorGates[stage] = 'missing'
+    }
+  }))
+}
+async function requireDirectorGate(stage) {
+  if (!epId.value || remoteReadonly.value) return false
+  let view = null
+  try {
+    view = await directorPlanAPI.latest(epId.value, stage)
+  } catch {}
+  const status = directorGateStatus(view)
+  directorGates[stage] = status
+  if (isDirectorGateReady(view)) return true
+  await openDirectorPreview(stage, view)
+  toast.info(t(stage === 'preproduction' ? 'storyboardV2.preview.directorGateNeedD0' : 'storyboardV2.preview.directorGateNeedD1'))
+  return false
+}
+watch(epId, () => { void refreshDirectorGates() }, { immediate: true })
+const directorPlan = computed(() => directorPreview.view?.document?.plan || null)
+const directorScenes = computed(() => directorPlan.value?.scenes || [])
+const directorKeyShots = computed(() => directorPlan.value?.keyShots || [])
+const directorCharacterModels = computed(() => {
+  const map = {}
+  for (const character of chars.value || []) {
+    const url = character.model3d_url || character.model_3d_url || character.model3dUrl
+    if (!url) continue
+    const version = character.updated_at || character.updatedAt || ''
+    map[character.name] = version ? `${url}?v=${encodeURIComponent(version)}` : url
+  }
+  return map
+})
+const directorSketchBusy = computed(() =>
+  directorPreview.sketching
+  || (directorPreview.sketches || []).some(sketch => sketch.status === 'pending' || sketch.status === 'generating'),
+)
+function latestSketchFor(directorShotId) {
+  return (directorPreview.sketches || []).find(sketch => sketch.director_shot_id === directorShotId) || null
+}
+function sketchSrc(sketch) {
+  return genTaskPreviewSrc(sketch?.local_path || sketch?.asset_url || '')
+}
+const directorSketchUrls = computed(() => {
+  const urls = {}
+  for (const sketch of directorPreview.sketches || []) {
+    if (sketch.status !== 'completed' || !sketch.director_shot_id || urls[sketch.director_shot_id]) continue
+    const url = sketchSrc(sketch)
+    if (url) urls[sketch.director_shot_id] = url
+  }
+  return urls
+})
+const directorGateBlocked = computed(() => {
+  const view = directorPreview.view
+  if (!view || view.stale) return true
+  return (view.gate?.errorCount || 0) > 0
+})
+const directorApproveDisabled = computed(() =>
+  !directorPreview.view
+  || directorPreview.view.status === 'approved'
+  || directorPreview.view.status === 'superseded'
+  || directorPreview.approving
+  || directorGateBlocked.value
+  || remoteReadonly.value,
+)
+
+async function loadDirectorVersions() {
+  if (!epId.value || directorPreview.versionsLoading || remoteReadonly.value) return
+  directorPreview.versionsLoading = true
+  try {
+    directorPreview.versions = await directorPlanAPI.list(epId.value, directorPreview.stage)
+  } catch {
+    directorPreview.versions = []
+  } finally {
+    directorPreview.versionsLoading = false
+  }
+}
+
+async function restoreDirectorVersion(version) {
+  if (!version || remoteReadonly.value) return
+  if (!window.confirm(t('storyboardV2.preview.directorRestoreConfirm', { n: version.version }))) return
+  try {
+    await directorPlanAPI.restore(version.id, { reason: `恢复历史版本 v${version.version}` })
+    await loadDirectorPreview()
+    await loadDirectorVersions()
+    toast.success(t('storyboardV2.preview.directorRestored'))
+  } catch (e) {
+    toastError(e)
+  }
+}
+
+async function loadDirectorSketches() {
+  if (!directorPreview.view?.id || remoteReadonly.value) return
+  try {
+    directorPreview.sketches = await directorPlanAPI.sketches(directorPreview.view.id)
+  } catch {
+    directorPreview.sketches = []
+  }
+}
+
+async function loadLegacyDirectorStatus() {
+  if (!epId.value || directorPreview.legacyLoading || remoteReadonly.value) return
+  directorPreview.legacyLoading = true
+  try {
+    directorPreview.legacyStatus = await directorPlanAPI.legacyStatus(epId.value)
+  } catch {
+    directorPreview.legacyStatus = null
+  } finally {
+    directorPreview.legacyLoading = false
+  }
+}
+
+async function loadDirectorPreview() {
+  if (!epId.value || directorPreview.loading || remoteReadonly.value) return
+  directorPreview.loading = true
+  directorPreview.error = ''
+  try {
+    directorPreview.view = await directorPlanAPI.latest(epId.value, directorPreview.stage)
+  } catch (e) {
+    if (e?.status === 404) {
+      directorPreview.view = null
+    } else {
+      directorPreview.error = String(e?.message || '')
+      directorPreview.view = null
+    }
+  } finally {
+    directorPreview.loading = false
+  }
+  directorPreview.legacyStatus = null
+  if (!directorPreview.error) directorGates[directorPreview.stage] = directorGateStatus(directorPreview.view)
+  if (directorPreview.view) {
+    await Promise.all([loadDirectorSketches(), loadDirectorVersions()])
+  } else {
+    await loadLegacyDirectorStatus()
+  }
+}
+
+async function seedLegacyDirectorDraft() {
+  if (!epId.value || directorPreview.legacySeeding || remoteReadonly.value) return
+  const stage = directorPreview.stage
+  const status = directorPreview.legacyStatus
+  if (!status || (stage === 'preproduction' ? !status.can_seed_d0 : !status.can_seed_d1)) return
+  directorPreview.legacySeeding = true
+  try {
+    const result = await directorPlanAPI.createLegacyDraft(epId.value, stage)
+    directorPreview.view = result?.plan || null
+    directorPreview.error = ''
+    directorGates[stage] = directorGateStatus(directorPreview.view)
+    toast.success(t('storyboardV2.preview.directorLegacySeeded'))
+    await Promise.all([loadDirectorSketches(), loadDirectorVersions()])
+  } catch (e) {
+    toastError(e)
+  } finally {
+    directorPreview.legacySeeding = false
+  }
+}
+
+async function openDirectorPreview(stage = 'preproduction', preloaded) {
+  if (!epId.value || remoteReadonly.value) return
+  if (directorPreview.stage !== stage) {
+    directorPreview.stage = stage
+    directorPreview.view = null
+    directorPreview.sketches = []
+    directorPreview.versions = []
+    directorPreview.legacyStatus = null
+    directorPreview.editing = false
+  }
+  directorPreview.open = true
+  directorPreview.lastDiff = []
+  if (preloaded !== undefined) {
+    directorPreview.view = preloaded || null
+    if (preloaded) await Promise.all([loadDirectorSketches(), loadDirectorVersions()])
+    else await loadLegacyDirectorStatus()
+    return
+  }
+  if (!directorPreview.view) await loadDirectorPreview()
+}
+
+function closeDirectorPreview() {
+  directorPreview.open = false
+  directorPreview.editing = false
+}
+
+async function switchDirectorStage(stage) {
+  if (directorPreview.stage === stage) return
+  directorPreview.stage = stage
+  directorPreview.view = null
+  directorPreview.editing = false
+  directorPreview.error = ''
+  directorPreview.lastDiff = []
+  directorPreview.sketches = []
+  directorPreview.versions = []
+  directorPreview.legacyStatus = null
+  await loadDirectorPreview()
+}
+
+async function generateDirectorPlan() {
+  if (!epId.value || rn.value || directorPreview.generating || remoteReadonly.value) return
+  const stage = directorPreview.stage
+  const prompt = stage === 'preproduction'
+    ? '请读取本集源材料/资产/场景契约，生成 D0 剧本导演预演草案：场次目标与关键 Beat、3–8 个关键导演镜头、覆盖模式、氛围/群演/VFX、声音意图和风险。只保存 draft，不要批准。'
+    : '请读取本集定稿剧本、BeatSheet、场景契约和已批准 D0，生成 D1 镜头导演预演草案：场景空间/轴线、覆盖阶梯、Beat-角度映射、关键镜头、表演/反应/插入、运镜、声音/VFX、连续性和草图建议。只保存 draft，不要批准。'
+  directorPreview.generating = true
+  try {
+    await runAgent(
+      'director_planner',
+      prompt,
+      dramaId,
+      epId.value,
+      loadDirectorPreview,
+      chatModelOverride(),
+      chatConfigId(),
+      () => { directorPreview.generating = false },
+      { requireTool: 'save_director_plan' },
+    )
+    await refreshDirectorGates()
+  } finally {
+    directorPreview.generating = false
+  }
+}
+
+async function approveDirectorPlanUI() {
+  const view = directorPreview.view
+  if (!view || directorApproveDisabled.value) return
+  let note = ''
+  if ((view.gate?.warningCount || 0) > 0) {
+    note = window.prompt(t('storyboardV2.preview.directorWarningPrompt')) || ''
+    if (!note.trim()) return
+  }
+  directorPreview.approving = true
+  try {
+    directorPreview.view = await directorPlanAPI.approve(view.id, { note })
+    directorGates[directorPreview.stage] = directorGateStatus(directorPreview.view)
+    await loadDirectorVersions()
+    toast.success(t('storyboardV2.preview.directorApproved'))
+  } catch (e) {
+    toastError(e)
+  } finally {
+    directorPreview.approving = false
+  }
+}
+
+function beginDirectorEdit() {
+  if (!directorPlan.value) return
+  directorPreview.planText = JSON.stringify(directorPlan.value, null, 2)
+  directorPreview.editing = true
+}
+
+async function saveDirectorEdit() {
+  const view = directorPreview.view
+  if (!view || directorPreview.saving) return
+  let plan
+  try {
+    plan = JSON.parse(directorPreview.planText)
+  } catch {
+    toast.error(t('storyboardV2.preview.directorInvalidJson'))
+    return
+  }
+  directorPreview.saving = true
+  try {
+    directorPreview.view = await directorPlanAPI.revise(view.id, {
+      base_hash: view.plan_hash,
+      plan,
+      reason: '人工编辑导演计划',
+    })
+    directorPreview.editing = false
+    await loadDirectorVersions()
+    toast.success(t('storyboardV2.preview.directorSaved'))
+  } catch (e) {
+    toastError(e)
+  } finally {
+    directorPreview.saving = false
+  }
+}
+
+async function repairDirectorPlanUI() {
+  const view = directorPreview.view
+  const requirement = directorPreview.requirement.trim()
+  if (!view || !requirement || directorPreview.repairing) return
+  directorPreview.repairing = true
+  try {
+    const result = await directorPlanAPI.repair(view.id, {
+      requirement,
+      base_hash: view.plan_hash,
+      model: chatModelOverride() || undefined,
+      config_id: chatConfigId() || undefined,
+    })
+    directorPreview.view = result?.view || result
+    directorPreview.lastDiff = Array.isArray(result?.operations) ? result.operations : []
+    directorPreview.requirement = ''
+    await loadDirectorVersions()
+    toast.success(t('storyboardV2.preview.directorRepairDone'))
+  } catch (e) {
+    toastError(e)
+  } finally {
+    directorPreview.repairing = false
+  }
+}
+
+async function generateDirectorSketches() {
+  const view = directorPreview.view
+  if (!view || directorPreview.sketching || remoteReadonly.value) return
+  const ids = directorKeyShots.value.map(shot => shot.directorShotId).filter(Boolean).slice(0, 8)
+  if (!ids.length) return
+  if (!window.confirm(t('storyboardV2.preview.directorSketchConfirm', { n: ids.length }))) return
+  directorPreview.sketching = true
+  try {
+    const result = await directorPlanAPI.createSketches(view.id, {
+      director_shot_ids: ids,
+    })
+    directorPreview.sketches = result?.sketches || []
+    if (result?.errors?.length) {
+      toast.warning(result.errors.map(item => `${item.directorShotId}: ${item.error}`).join('；'))
+    }
+  } catch (e) {
+    toastError(e)
+  } finally {
+    directorPreview.sketching = false
+  }
+}
+
+async function refreshDirectorSketches() {
+  await loadDirectorSketches()
+}
+
+async function approveDirectorSketchUI(sketch) {
+  if (!sketch || remoteReadonly.value) return
+  try {
+    await directorPlanAPI.approveSketch(sketch.id, { approved_by: 'local-operator' })
+    await loadDirectorSketches()
+    toast.success(t('storyboardV2.preview.directorSketchApproved'))
+  } catch (e) {
+    toastError(e)
+  }
+}
+
+async function rejectDirectorSketchUI(sketch) {
+  if (!sketch || remoteReadonly.value) return
+  const note = window.prompt(t('storyboardV2.preview.directorSketchRejectPrompt')) || ''
+  if (!note.trim()) return
+  try {
+    await directorPlanAPI.rejectSketch(sketch.id, note)
+    await loadDirectorSketches()
+    toast.success(t('storyboardV2.preview.directorSketchRejected'))
+  } catch (e) {
+    toastError(e)
+  }
+}
+
 async function doBreakdown() {
   if (rn.value || methodSaving.value || splitStarting.value || splitRunning.value) return
+  if (!(await requireDirectorGate('production'))) return
   if (sbs.value.length > 0) {
     const confirmed = window.confirm(t('episode.sb.rebreakConfirm', { n: sbs.value.length, method: currentBreakdownMethodName.value }))
     if (!confirmed) return
@@ -7903,6 +8684,28 @@ async function genCharImg(id) {
   } catch (e) {
     pendingCharImageIds.value = pendingCharImageIds.value.filter(item => item !== id)
     toastError(e)
+  }
+}
+const pendingCharModelIds = ref([])
+function isPendingCharModel(id) {
+  return pendingCharModelIds.value.includes(id)
+}
+async function genCharModel(id) {
+  if (isPendingCharModel(id)) return
+  pendingCharModelIds.value.push(id)
+  try {
+    const result = await characterAPI.generateModel3d(id, true)
+    const char = chars.value.find(c => c.id === id) || projectVisualChars.value.find(c => c.id === id)
+    if (char) {
+      char.model3d_url = result?.model_3d_url || char.model3d_url
+      char.model3d_status = result?.model_3d_status || 'ready'
+    }
+    toast.success(t('episode.asset.model3dDone'))
+    await refresh()
+  } catch (e) {
+    toastError(e)
+  } finally {
+    pendingCharModelIds.value = pendingCharModelIds.value.filter(item => item !== id)
   }
 }
 function batchCharImages() {
@@ -8802,6 +9605,7 @@ function buildVideoGenerationParams(sb) {
     aspect_ratio: dramaAspectRatio.value,
     generate_audio: audioMode !== 'ambient' && audioMode !== 'silent',
     audio_mode: audioMode === 'ambient' || audioMode === 'silent' ? audioMode : 'native',
+    include_sound_design: includeSoundDesign.value,
     model: bareModelName(videoModel.value) || undefined,
     config_id: ownerConfigId(videoModelOptions.value, videoModel.value),
     reference_image_urls: referenceImages,
@@ -10230,6 +11034,11 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
 }
 .step-name { font-size: 12.5px; font-weight: 700; color: var(--text-1); font-family: var(--font-display); }
 .char-count { font-size: 11px; color: var(--text-3); font-family: var(--font-mono); }
+.director-gate-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); flex: 0 0 auto; }
+.director-gate-dot.is-approved { background: var(--success); }
+.director-gate-dot.is-draft { background: var(--warning); }
+.director-gate-dot.is-stale { background: var(--error); }
+.director-gate-dot.is-missing { background: var(--text-3); opacity: .55; }
 .script-segment-summary { color: var(--text-2); }
 .script-view-toggle {
   display: inline-flex;
@@ -12000,6 +12809,8 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 .visual-check-frame:hover { border-color: var(--accent); }
 .visual-check-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .video-param-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; white-space: nowrap; }
+.video-sound-design-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-1); }
+.video-sound-design-toggle input { accent-color: var(--accent, #6366f1); }
 .video-param-name { color: var(--text-1); font-weight: 600; flex-shrink: 0; }
 .video-param-value { color: var(--text-1); text-align: right; font-size: 11px; }
 .video-param-control { display: inline-flex; align-items: center; gap: 6px; }
@@ -14037,6 +14848,7 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 .v2-preview-state { display: flex; align-items: center; gap: 8px; padding: 28px 0; color: var(--text-2); font-size: 13px; }
 .v2-preview-state.is-error { color: var(--danger, #dc2626); }
 .v2-preview-summary { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.v2-preview-kind-tabs { display: flex; gap: 6px; margin-left: auto; margin-right: 8px; }
 .v2-preview-issues, .v2-preview-ok { border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.6; }
 .v2-preview-issues { border: 1px solid color-mix(in srgb, var(--danger, #dc2626) 35%, var(--border)); background: color-mix(in srgb, var(--danger, #dc2626) 7%, transparent); }
 .v2-preview-issues p { margin: 5px 0 0; }
@@ -14047,6 +14859,7 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 .v2-scene-card header { display: flex; align-items: center; gap: 7px; }
 .v2-preview-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
 .v2-shot-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); min-width: 0; }
+.director-sketch-image { width: 100%; max-height: 260px; object-fit: contain; border-radius: 6px; background: #111; }
 .v2-shot-head { display: flex; align-items: center; gap: 7px; }
 .v2-shot-head .mono { margin-left: auto; color: var(--text-3); font-size: 11px; }
 .v2-shot-meta, .v2-shot-scene { color: var(--text-3); font-size: 11.5px; line-height: 1.45; }

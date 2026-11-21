@@ -16,6 +16,8 @@ import { now } from '../../utils/response.js'
 import { logTaskProgress, logTaskSuccess } from '../../utils/task-logger.js'
 import { getDramaId, getEpisodeId, getScriptSegmentKey } from '../context.js'
 import { parseScriptSegments } from '../../services/script-segments.js'
+import { writeCharacterModel3d } from '../../services/character-model3d-store.js'
+import { enqueueCharacterImageIfMissing } from '../../services/character-asset-generation.js'
 
 // ─── 关联辅助 ────────────────────────────────────────────────
 async function linkCharToEpisode(episodeId: number, characterId: number) {
@@ -213,13 +215,15 @@ const saveDedupCharacters = createTool({
       appearance: z.string().optional(),
       styling: z.string().optional(),
     })),
+    generate_assets: z.boolean().optional(),
   }),
-  execute: async ({ characters }, context) => {
+  execute: async ({ characters, generate_assets }, context) => {
     const ids = requireIds(context)
     if ('error' in ids) return ids
     const { episodeId, dramaId } = ids
     const ts = now()
     const results = { created: 0, merged: 0 }
+    const savedIds: number[] = []
     logTaskProgress('ExtractTool', 'save-characters-begin', {
       episodeId,
       dramaId,
@@ -247,6 +251,7 @@ const saveDedupCharacters = createTool({
           updatedAt: ts,
         }).where(eq(schema.characters.id, existing.id))
         await linkCharToEpisode(episodeId, existing.id)
+        savedIds.push(existing.id)
         results.merged++
       } else {
         // 新增角色
@@ -262,15 +267,39 @@ const saveDedupCharacters = createTool({
         })
         const charId = getInsertId(res)
         await linkCharToEpisode(episodeId, charId)
+        savedIds.push(charId)
         results.created++
       }
     }
 
-    const payload = {
-      message: `角色保存完成：新增 ${results.created}，合并更新 ${results.merged}`,
-      ...results,
+    const assets = { models3d: 0, imagesStarted: 0, imagesSkipped: 0, errors: [] as string[] }
+    if (generate_assets !== false) {
+      await Promise.all(savedIds.map(async (characterId) => {
+        const [row] = await db.select().from(schema.characters).where(eq(schema.characters.id, characterId))
+        if (!row) return
+        try {
+          // 角色信息可能被合并更新，3D 白模随之重建，保证发型/服装颜色与最新妆造一致。
+          await writeCharacterModel3d(row, { force: true })
+          assets.models3d++
+        } catch (error) {
+          assets.errors.push(`${row.name}: 3D 模型生成失败（${error instanceof Error ? error.message : '未知错误'}）`)
+        }
+        try {
+          const image = await enqueueCharacterImageIfMissing(row, episodeId)
+          if (image.started) assets.imagesStarted++
+          else assets.imagesSkipped++
+        } catch (error) {
+          assets.errors.push(`${row.name}: 角色图生成未启动（${error instanceof Error ? error.message : '未知错误'}）`)
+        }
+      }))
     }
-    logTaskSuccess('ExtractTool', 'save-characters-complete', { episodeId, ...results })
+
+    const payload = {
+      message: `角色保存完成：新增 ${results.created}，合并更新 ${results.merged}；3D 模型 ${assets.models3d}，图片排队 ${assets.imagesStarted}`,
+      ...results,
+      assets,
+    }
+    logTaskSuccess('ExtractTool', 'save-characters-complete', { episodeId, ...results, ...assets })
     return payload
   },
 })

@@ -327,6 +327,137 @@ function hasVisibleAction(shot: V2Shot): boolean {
   return shot.actions.some(action => action.events > 0)
 }
 
+interface DetailTarget {
+  subject: string
+  kind: 'prop' | 'body' | 'effect'
+  strong: boolean
+  /** 0 普通道具；1 关键道具；2 视觉特效；3 关键动作/身体细节。 */
+  tier: 0 | 1 | 2 | 3
+  category: string
+}
+
+const STRONG_DETAIL_RE = /(针管|注射器|针头|麻醉针|火球|爆炸|枪|刀锋|血|伤口|脱手而出|砸向)/
+const PROP_DETAIL_RE = /(?:[0-9０-９]+块?钱|钱|钞票|纸币|零钱|找零|糖葫芦|门票|电影票|票据|药瓶|六味地黄丸|刀|枪|手机|照片|信|钥匙|戒指|项链|灯笼|招牌)/
+const BODY_DETAIL_RE = /(脖颈|脖子|手腕|腰间|瞳孔|胸口|心脏|喉咙|手指|手背|掌心|口袋)/
+const EFFECT_DETAIL_RE = /(火焰|火球|蓝火|火星|黑烟|浓烟|血溅)/
+const DETAIL_CONTEXT_RE = /(插|扎|抓|拽|扫过|盯着|看向|移到|鼓起|露出|按住|捂住|指着|摸着|递|接|掏出|放进|塞进|收紧|抬起|放下|捏|按压|一枪|开火|腾起|脱手)/
+const SPECTACLE_RE = /(火焰|燃烧|爆炸|火球|飞刀|打斗|激战|追逐|坠落|坍塌|杂技|演出|舞台)/
+
+/** 把关键动作里的可读细节抽成一个插入镜主体；弱细节必须依赖上下文，避免“眼睛/额头”泛化。 */
+function detailTargetOf(beat: V2Beat): DetailTarget | null {
+  if (beat.kind !== 'action') return null
+  const text = beat.text
+  const strongMatch = text.match(STRONG_DETAIL_RE)?.[0] || ''
+  const propMatch = text.match(PROP_DETAIL_RE)?.[0] || ''
+  const bodyMatch = text.match(BODY_DETAIL_RE)?.[0] || ''
+  const effectMatch = text.match(EFFECT_DETAIL_RE)?.[0] || ''
+  if (!strongMatch && !propMatch && !bodyMatch && !effectMatch) return null
+  const hasContext = DETAIL_CONTEXT_RE.test(text)
+  if (bodyMatch && !strongMatch && !hasContext) return null
+  let kind: DetailTarget['kind'] = 'prop'
+  if (strongMatch && /火球|火焰|爆炸/.test(strongMatch)) kind = 'effect'
+  else if (propMatch) kind = 'prop'
+  else if (effectMatch) kind = 'effect'
+  else if (bodyMatch) kind = 'body'
+  const strong = Boolean(strongMatch)
+    || (/腰间/.test(text) && /鼓起|露出/.test(text))
+    || (/脖子|脖颈/.test(text) && /针管|针头|注射器|麻醉针/.test(text))
+  let subject = strongMatch || propMatch || effectMatch || bodyMatch
+  let category = 'other'
+  let tier: DetailTarget['tier'] = 0
+  if (/腰间/.test(text) && /鼓起|露出/.test(text)) {
+    subject = '腰间'
+    category = 'waist'
+    tier = 3
+  } else if (/针管|注射器|针头|麻醉针/.test(text)) {
+    subject = /脖子|脖颈/.test(text) ? '脖子上的针管' : '针管'
+    category = 'needle'
+    tier = 3
+  } else if (/火球|脱手而出|砸向/.test(text)) {
+    subject = /火球/.test(text) ? '火球' : '火焰/火球'
+    category = 'fireball'
+    tier = 3
+  } else if (/[0-9０-９]+块?钱|钱|钞票|纸币|零钱|找零/.test(text)) {
+    subject = '钱/找零'
+    category = 'money'
+    tier = 1
+  } else if (/糖葫芦/.test(text)) {
+    subject = '糖葫芦'
+    category = 'candy'
+    tier = 0
+  } else if (/门票|电影票|票/.test(text)) {
+    subject = '门票'
+    category = 'ticket'
+    tier = 1
+  } else if (/蓝/.test(text) && /火焰|腾起/.test(text)) {
+    subject = '蓝火/火焰'
+    category = 'flame'
+    tier = 2
+  } else if (/火焰/.test(text)) {
+    subject = '火焰'
+    category = 'flame'
+    tier = 2
+  } else if (strong) {
+    tier = 3
+    category = /枪|刀/.test(text) ? 'weapon' : /血|伤口/.test(text) ? 'wound' : 'impact'
+  } else if (kind === 'effect') {
+    tier = 2
+    category = 'effect'
+  } else if (bodyMatch) {
+    tier = 2
+    category = bodyMatch === '腰间' ? 'waist' : 'body'
+  } else {
+    tier = 1
+    category = 'prop'
+  }
+  return { subject, kind, strong, tier, category }
+}
+
+function isSpectacleText(text: string): boolean {
+  return SPECTACLE_RE.test(text)
+}
+
+function osCutawayFor(
+  beat: V2Beat,
+  direction: V2SceneDirection,
+  current: V2Shot | null,
+  preset: V2CoveragePreset,
+  sceneDetail: DetailTarget | null,
+): { coverage: V2Coverage; subject: string } | null {
+  const threshold = Number(preset.osCutawaySeconds || 0)
+  if (!beat.os || threshold <= 0 || !current) return null
+  if (!current.lines.some(line => line.os)) return null
+  if (current.duration < threshold) return null
+  const speaker = String(beat.speaker || '').trim()
+  const other = direction.cast.find(name => name && name !== speaker && name !== '旁白')
+  if (other) return { coverage: 'reaction', subject: other }
+  if (sceneDetail) return { coverage: 'insert', subject: sceneDetail.subject }
+  return null
+}
+
+function shouldMakeInsert(
+  current: V2Shot | null,
+  beat: V2Beat,
+  preset: V2CoveragePreset,
+  sceneMaxTier: number,
+  state: { count: number; lastOrder: number | null; seen: Set<string> },
+): DetailTarget | null {
+  if (!current || !preset.insertCoverage || preset.insertCoverage === 'off') return null
+  const detail = detailTargetOf(beat)
+  if (!detail) return null
+  // 只插本场最高等级细节；key 模式连普通糖葫芦/灯笼道具也不单独插，避免把日常动作拆碎。
+  if (preset.insertCoverage === 'key' && detail.tier <= 0) return null
+  if (detail.tier < sceneMaxTier) return null
+  if (sceneMaxTier <= 1 && state.count >= 1) return null
+  if (state.count >= 2) return null
+  if (state.seen.has(detail.category)) return null
+  if (state.count >= 1 && detail.tier < 2) return null
+  if (preset.insertCoverage === 'key' && !detail.strong && detail.kind === 'body') return null
+  if (state.lastOrder != null && beat.order - state.lastOrder <= 1 && !detail.strong) return null
+  if (!current.lines.length && current.actions.length <= 1 && !detail.strong) return null
+  return detail
+}
+
 function cameraForCoverage(coverage: V2Coverage, preset: V2CoveragePreset): V2Camera {
   switch (coverage) {
     case 'establishing':
@@ -369,7 +500,25 @@ function cutForAppending(
   profiles: Record<string, VoiceTimingProfile> | undefined,
   preset: V2CoveragePreset,
   narrationForm: NarrationForm,
+  sceneCast: string[] = [],
 ): { reason: V2CutReason; detail: string } | null {
+  if (preset.maxBeatsPerShot && shot.beatIds.length >= preset.maxBeatsPerShot) {
+    return { reason: 'new_beat', detail: `单镜节拍达到上限 ${preset.maxBeatsPerShot}，先拆镜` }
+  }
+  if (beat.kind === 'dialogue' && !beat.os && preset.maxSpeakerTurnsPerShot) {
+    const turns = shot.lines.filter(line => !line.os).length
+    if (turns >= preset.maxSpeakerTurnsPerShot) {
+      return { reason: 'coverage_change', detail: `单镜说话回合达到上限 ${preset.maxSpeakerTurnsPerShot}，先拆镜` }
+    }
+  }
+  // 听者反应镜里不能塞说话人的大幅动作；否则画面主体会从听者跳回说话人，OS 切镜失效。
+  if (shot.coverage === 'reaction'
+    && beat.kind === 'action'
+    && shot.subject
+    && beat.semantics.subject
+    && beat.semantics.subject !== shot.subject) {
+    return { reason: 'action_change', detail: `动作主体 ${beat.semantics.subject} 与听者 ${shot.subject} 不同，先拆新镜` }
+  }
   const duration = projectedDuration(shot, beat, profiles, narrationForm)
   if (beat.kind === 'dialogue') {
     // 内心OS是画外音，不能按普通换说话人切镜；只要时长允许就叠加在当前画面。
@@ -413,9 +562,15 @@ function cutForAppending(
   // 动作：同主体的连续反应可以继续留在此镜；换主体、信息事件变化或超时才另起。
   const nextSubject = beat.semantics.subject || ''
   const previousAction = shot.actions[shot.actions.length - 1]
+  const beatDetail = detailTargetOf(beat)
+  const multiActorMaster = shot.coverage === 'master'
+    && sceneCast.filter(name => name && name !== '旁白').length >= 2
+  // 同场双人 Master 里，A 做完一个小动作换 B 做，不等于必须切镜；关键细节/超时长才拆。
+  const canStayInMaster = multiActorMaster && duration <= maxDuration && !beatDetail?.strong
   if (!shot.actions.length && shot.lines.length) {
     const lastSpeaker = String(lastLine(shot)?.speaker || '').trim()
     if (nextSubject && lastSpeaker && nextSubject === lastSpeaker && duration <= maxDuration) return null
+    if (canStayInMaster && nextSubject) return null
     if (preset.reactionCoverage === 'always') {
       return { reason: 'listener_reaction', detail: '预设要求反应独立成镜' }
     }
@@ -434,6 +589,7 @@ function cutForAppending(
       && nextSubject
       && previousAction?.subject
       && nextSubject !== previousAction.subject) {
+      if (canStayInMaster) return null
       return { reason: 'action_change', detail: '动作主体与当前镜主体不同' }
     }
     if (duration > maxDuration) {
@@ -449,6 +605,7 @@ function cutForAppending(
     && nextSubject
     && shot.subject
     && nextSubject !== shot.subject) {
+    if (canStayInMaster) return null
     return { reason: 'action_change', detail: '动作主体与当前镜主体不同' }
   }
   return duration > maxDuration
@@ -467,8 +624,9 @@ function makeShot(
   sceneContracts: StoryboardPlannerInput['sceneContracts'],
   preset: V2CoveragePreset,
   narrationForm: NarrationForm,
+  forced?: { coverage: V2Coverage; subject: string },
 ): V2Shot {
-  const coverage = coverageForStart(beat, sceneFirst, explanatory)
+  const coverage = forced?.coverage || coverageForStart(beat, sceneFirst, explanatory)
   const camera = cameraForCoverage(coverage, preset)
   const contract = beat.sceneId ? sceneContracts?.get(beat.sceneId) : undefined
   const shot: V2Shot = {
@@ -494,7 +652,37 @@ function makeShot(
     durationSource: 'platform_minimum',
   }
   appendBeat(shot, beat, profiles, narrationForm)
+  if (forced) shot.subject = forced.subject
   finalizeDuration(shot, minDuration)
+  return shot
+}
+
+function makeInsertShot(
+  beat: V2Beat,
+  detail: DetailTarget,
+  minDuration: number,
+  profiles: Record<string, VoiceTimingProfile> | undefined,
+  preset: V2CoveragePreset,
+  narrationForm: NarrationForm,
+): V2Shot {
+  const shot = makeShot(
+    beat,
+    false,
+    false,
+    'coverage_change',
+    `关键细节插入：${detail.subject}`,
+    minDuration,
+    profiles,
+    undefined,
+    preset,
+    narrationForm,
+    { coverage: 'insert', subject: detail.subject },
+  )
+  // 插入镜只拍细节，不沿用双人轴线左右；地标侧可以保留给背景。
+  shot.screenLeft = null
+  shot.screenRight = null
+  shot.axisSide = null
+  shot.renderMode = 'cut'
   return shot
 }
 
@@ -642,6 +830,7 @@ function buildSceneDirections(
     const actionSubjects = sceneActionSubjects(sceneBeats)
     const simultaneous = sceneBeats.some(beat => Boolean(beat.simultaneous))
     const text = sceneBeats.map(beat => beat.text).join(' ')
+    const spectacle = isSpectacleText(text)
     const contract = first.sceneId != null ? input.sceneContracts?.get(first.sceneId) : undefined
     const strategy: V2SceneStrategy = mode === 'long_take'
       ? 'long_take'
@@ -649,6 +838,7 @@ function buildSceneDirections(
         ? 'coverage'
         : ((simultaneous || (cast.length >= 4 && actionSubjects.length >= 3))
           && !isCombatOrCompetitionText(text)
+          && !spectacle
           ? 'long_take'
           : 'coverage')
     const strategyReason = strategy === 'long_take'
@@ -657,7 +847,7 @@ function buildSceneDirections(
           '先建立场景空间、轴线和人物走位，再由连续生成段覆盖，不按台词/动作主体逐句切镜',
         ]
       : [
-          mode === 'coverage' ? '预设要求覆盖切镜' : '当前内容没有形成可连续承载的多人动作窗口',
+          mode === 'coverage' ? '预设要求覆盖切镜' : (spectacle ? '奇观/表演/动作信息密集，优先覆盖切镜而不是长镜头' : '按信息、关系或空间变化组织机位覆盖'),
           '按信息、关系或空间变化组织机位覆盖',
         ]
     const camera = strategy === 'long_take'
@@ -831,14 +1021,32 @@ function buildCoverageShots(
   const shots: V2Shot[] = []
   let current: V2Shot | null = null
   let sceneHasMaster = false
+  const insertState = { count: 0, lastOrder: null as number | null, seen: new Set<string>() }
+  const sceneDetails = sceneBeats.map(detailTargetOf).filter((item): item is DetailTarget => Boolean(item))
+  const sceneDetail = sceneDetails[0] || null
+  const sceneMaxTier = sceneDetails.reduce((max, item) => Math.max(max, item.tier), 0)
+  let osCutawayCount = 0
   for (const beat of sceneBeats) {
+    if (!current && shots.length === 0 && sceneMaxTier >= 3 && preset.insertCoverage && preset.insertCoverage !== 'off') {
+      const openingDetail = detailTargetOf(beat)
+      if (openingDetail?.strong && openingDetail.tier >= sceneMaxTier) {
+        const insert = makeInsertShot(beat, openingDetail, minDuration, profiles, preset, narrationForm)
+        insert.sceneDirectionId = direction.sceneDirectionId
+        shots.push(insert)
+        insertState.count += 1
+        insertState.lastOrder = beat.order
+        insertState.seen.add(openingDetail.category)
+        continue
+      }
+    }
     if (!current) {
+      const sceneFirst = shots.length === 0
       current = makeShot(
         beat,
-        true,
+        sceneFirst,
         false,
-        sceneIndex === 0 ? 'scene_open' : 'scene_change',
-        sceneIndex === 0 ? '本场建立镜' : '场景变化，必须新开镜',
+        sceneFirst ? (sceneIndex === 0 ? 'scene_open' : 'scene_change') : 'new_beat',
+        sceneFirst ? (sceneIndex === 0 ? '本场建立镜' : '场景变化，必须新开镜') : '细节插入后回到主体',
         minDuration,
         profiles,
         sceneContracts,
@@ -856,10 +1064,48 @@ function buildCoverageShots(
       sceneHasMaster = current.coverage === 'master' || sceneHasMaster
       continue
     }
+
+    const cutaway = osCutawayCount < 1
+      ? osCutawayFor(beat, direction, current, preset, sceneDetail)
+      : null
+    if (cutaway) {
+      const next = makeShot(
+        beat,
+        false,
+        false,
+        'coverage_change',
+        `长内心OS切到${cutaway.coverage === 'insert' ? '关键细节' : '听者反应'}：${cutaway.subject}`,
+        minDuration,
+        profiles,
+        sceneContracts,
+        preset,
+        narrationForm,
+        cutaway,
+      )
+      next.sceneDirectionId = direction.sceneDirectionId
+      next.renderMode = 'cut'
+      shots.push(next)
+      current = next
+      osCutawayCount += 1
+      continue
+    }
+
+    const insertDetail = shouldMakeInsert(current, beat, preset, sceneMaxTier, insertState)
+    if (insertDetail) {
+      const insert = makeInsertShot(beat, insertDetail, minDuration, profiles, preset, narrationForm)
+      insert.sceneDirectionId = direction.sceneDirectionId
+      shots.push(insert)
+      insertState.count += 1
+      insertState.lastOrder = beat.order
+      insertState.seen.add(insertDetail.category)
+      current = null
+      continue
+    }
+
     const explanatory = beat.kind === 'dialogue'
       && Boolean(lastLine(current) && QUESTION_END_RE.test(lastLine(current)!.text))
       && EXPLANATORY_ANSWER_RE.test(beat.dialogueText || beat.text)
-    const cut = cutForAppending(current, beat, maxDuration, profiles, preset, narrationForm)
+    const cut = cutForAppending(current, beat, maxDuration, profiles, preset, narrationForm, direction.cast)
     if (cut || explanatory) {
       const reason = explanatory ? 'new_beat' : cut!.reason
       const detail = explanatory ? '问题之后的解释性回答开启新节拍' : cut!.detail
@@ -890,9 +1136,22 @@ function buildCoverageShots(
     appendBeat(current, beat, profiles, narrationForm)
     if (!hadLines && current.lines.length > 0
       && (current.coverage === 'establishing' || current.coverage === 'reaction')) {
-      current.coverage = 'master'
-      current.camera = cameraForCoverage('master', preset)
-      sceneHasMaster = true
+      const firstLine = current.lines[0]
+      const firstAction = current.actions[0]
+      const firstActionDetail = firstAction
+        ? detailTargetOf({ kind: 'action', text: firstAction.text } as unknown as V2Beat)
+        : null
+      const keyActionOver = Boolean(firstActionDetail?.strong)
+      const osOverListener = Boolean(firstLine?.os
+        && current.subject
+        && firstLine.speaker
+        && firstLine.speaker !== current.subject
+        && !keyActionOver)
+      if (!osOverListener) {
+        current.coverage = 'master'
+        current.camera = cameraForCoverage('master', preset)
+        sceneHasMaster = true
+      }
     }
     finalizeDuration(current, minDuration)
   }
@@ -961,7 +1220,7 @@ export function buildStoryboardPlanV2(input: StoryboardPlannerInput, options: V2
       issues: [],
       diagnostics: emptyDiagnostics(),
     },
-    { minDuration, maxDuration },
+    { minDuration, maxDuration, coveragePreset: preset },
   )
   return {
     version: 2,
@@ -1040,11 +1299,13 @@ function summarizePlan(
 export function validateStoryboardPlanV2(plan: V2Plan, options: V2PlanOptions = {}): V2Issue[] {
   const minDuration = Math.max(2, Math.min(15, options.minDuration ?? 2))
   const maxDuration = Math.max(minDuration, Math.min(20, options.maxDuration ?? 15))
+  const preset = options.coveragePreset
   const issues: V2Issue[] = []
   const claimed = new Map<string, string>()
   const beatsById = new Map(plan.beats.map(beat => [beat.beatId, beat]))
   const sceneSides = new Map<string, Pick<V2Shot, 'screenLeft' | 'screenRight' | 'axisSide' | 'landmarkSide'>>()
   const sceneMaster = new Set<string>()
+  const sceneShots = new Map<string, V2Shot[]>()
   const longTakeCameras = new Map<string, string>()
   for (const shot of plan.shots) {
     if (shot.duration < minDuration || shot.duration > maxDuration) {
@@ -1065,6 +1326,28 @@ export function validateStoryboardPlanV2(plan: V2Plan, options: V2PlanOptions = 
     }
     const shotSceneKey = `${shot.sceneId ?? ''}|${shot.sceneLabel}|${shot.location ?? ''}|${shot.time ?? ''}`
     const sceneIdentity = shot.sceneId != null ? `scene:${shot.sceneId}` : shotSceneKey
+    const sceneList = sceneShots.get(sceneIdentity) || []
+    sceneList.push(shot)
+    sceneShots.set(sceneIdentity, sceneList)
+    if (preset?.maxBeatsPerShot && shot.beatIds.length > preset.maxBeatsPerShot) {
+      issues.push({
+        ruleId: 'SHT-29',
+        tier: 'structural_invariant',
+        shotId: shot.shotId,
+        message: `单镜节拍超过预设上限 ${preset.maxBeatsPerShot}`,
+        evidence: `${shot.beatIds.length} 个节拍`,
+      })
+    }
+    const spokenTurns = shot.lines.filter(line => !line.os).length
+    if (preset?.maxSpeakerTurnsPerShot && spokenTurns > preset.maxSpeakerTurnsPerShot) {
+      issues.push({
+        ruleId: 'SHT-30',
+        tier: 'structural_invariant',
+        shotId: shot.shotId,
+        message: `单镜说话回合超过预设上限 ${preset.maxSpeakerTurnsPerShot}`,
+        evidence: `${spokenTurns} 个开口回合`,
+      })
+    }
     if (shot.lines.length > 0 && (shot.coverage === 'reverse' || shot.coverage === 'over_shoulder') && !sceneMaster.has(sceneIdentity)) {
       issues.push({ ruleId: 'COV-04', tier: 'structural_invariant', shotId: shot.shotId, message: '反打/过肩前缺少同场 Master 建立空间', evidence: shot.sceneLabel })
     }
@@ -1126,6 +1409,57 @@ export function validateStoryboardPlanV2(plan: V2Plan, options: V2PlanOptions = 
   for (const beat of plan.beats) {
     if (!claimed.has(beat.beatId)) {
       issues.push({ ruleId: 'SHT-01', tier: 'structural_invariant', shotId: null, message: '原文节拍没有被镜头覆盖，也没有省略理由', evidence: beat.text.slice(0, 60) })
+    }
+  }
+
+  if (preset?.coverageDiversity) {
+    const { minShots, minTypes } = preset.coverageDiversity
+    for (const [sceneIdentity, shots] of sceneShots) {
+      if (shots.length < minShots) continue
+      const types = new Set(shots.map(shot => shot.coverage))
+      if (types.size < minTypes) {
+        issues.push({
+          ruleId: 'COV-11',
+          tier: 'craft_default',
+          shotId: shots[0]?.shotId || null,
+          message: `场景覆盖类型不足：${shots.length} 镜只有 ${types.size} 种覆盖`,
+          evidence: `${sceneIdentity}：${[...types].join('/')}`,
+        })
+      }
+    }
+  }
+
+  if (preset?.keyActionCoverage && preset.insertCoverage && preset.insertCoverage !== 'off') {
+    const coveredCategories = new Set<string>()
+    for (const shot of plan.shots) {
+      if (shot.coverage !== 'insert' && shot.coverage !== 'reaction') continue
+      for (const beatId of shot.beatIds) {
+        const beat = beatsById.get(beatId)
+        const detail = beat ? detailTargetOf(beat) : null
+        if (!detail?.strong || !beat) continue
+        const sceneIdentity = beat.sceneId != null
+          ? `scene:${beat.sceneId}`
+          : `${beat.sceneLabel}|${beat.location ?? ''}|${beat.time ?? ''}`
+        coveredCategories.add(`${sceneIdentity}|${detail.category}`)
+      }
+    }
+    const reported = new Set<string>()
+    for (const beat of plan.beats) {
+      const detail = detailTargetOf(beat)
+      if (!detail?.strong) continue
+      const sceneIdentity = beat.sceneId != null
+        ? `scene:${beat.sceneId}`
+        : `${beat.sceneLabel}|${beat.location ?? ''}|${beat.time ?? ''}`
+      const key = `${sceneIdentity}|${detail.category}`
+      if (coveredCategories.has(key) || reported.has(key)) continue
+      reported.add(key)
+      issues.push({
+        ruleId: 'COV-10',
+        tier: 'reviewed_invariant',
+        shotId: null,
+        message: '关键动作缺少独立细节/反应镜，不能只留在 Master 或台词里',
+        evidence: detail.subject,
+      })
     }
   }
   return issues

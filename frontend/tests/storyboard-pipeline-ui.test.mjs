@@ -147,6 +147,7 @@ test('声音设计抽屉支持单条 cue 生成、试听、下载和加入音轨
   assert.match(episode, /toggleSoundCuePreview/)
   assert.match(episode, /downloadSoundCue/)
   assert.match(episode, /soundPlanAPI\.downloadUrl/)
+  assert.match(episode, /\{ kind: 'crowd' \}/)
   assert.match(api, /\/episodes\/\$\{episodeId\}\/sound-plan\/generate/)
   assert.match(api, /\/episodes\/\$\{episodeId\}\/sound-plan\/cues\/\$\{cueId\}\/attach/)
   assert.match(mixStage, /meta\?\.source === 'sound-plan'/)
@@ -155,6 +156,9 @@ test('声音设计抽屉支持单条 cue 生成、试听、下载和加入音轨
     const panel = bundle.episode?.soundPanel || {}
     for (const key of ['generate', 'regenerate', 'preview', 'download', 'attach', 'generateAll', 'needMerge', 'generationBasis']) {
       assert.equal(typeof panel[key], 'string', `${lang} 缺少 episode.soundPanel.${key}`)
+    }
+    for (const key of ['ambience', 'crowd', 'sfx']) {
+      assert.equal(typeof panel.track?.[key], 'string', `${lang} 缺少 episode.soundPanel.track.${key}`)
     }
     assert.equal(typeof bundle.mix?.stems?.soundDesign, 'string', `${lang} 缺少 mix.stems.soundDesign`)
   }
@@ -356,5 +360,14 @@ test('本地 H3 首帧占 Picture1，场景复用首帧，人物参考从 Pictur
   assert.match(episode, /prompt = prompt\.split\(`@\$\{previous\.token\}`\)\.join\(''\)/)
   for (const [lang, bundle] of locales) {
     assert.equal(typeof bundle.episode?.frameAssets?.firstFrameContinuation, 'string', `${lang} 缺少首帧承接文案`)
+  }
+})
+
+test('生成视频时可开关声音设计写入提示词', () => {
+  assert.match(episode, /includeSoundDesign/)
+  assert.match(episode, /include_sound_design: includeSoundDesign\.value/)
+  for (const [lang, bundle] of locales) {
+    assert.equal(typeof bundle.episode?.inspector?.includeSoundDesign, 'string', `${lang} 缺少声音设计开关文案`)
+    assert.equal(typeof bundle.episode?.inspector?.includeSoundDesignHint, 'string', `${lang} 缺少声音设计开关提示`)
   }
 })

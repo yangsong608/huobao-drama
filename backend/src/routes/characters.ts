@@ -14,6 +14,7 @@ import { ensureCharacterFinalPrompt } from '../services/final-prompt.js'
 import { logTaskError, logTaskStart, logTaskSuccess } from '../utils/task-logger.js'
 import { parseReferenceImages, serializeReferenceImages, withAssetReferenceHint } from '../utils/asset-references.js'
 import { buildCharacterSheetFallbackPrompt, ensureCharacterSheetGuard } from '../services/character-sheet-prompt.js'
+import { ensureCharacterModel3d } from '../services/character-model3d-store.js'
 
 const app = new Hono()
 const CHARACTER_IMAGE_SIZE = '1920x1080'
@@ -150,6 +151,22 @@ app.post('/:id/generate-image', async (c) => {
     return success(c, { image_generation_id: genId })
   } catch (err: any) {
     logTaskError('CharacterImage', 'generate', { characterId: id, error: err.message })
+    return badRequest(c, err.message)
+  }
+})
+
+// POST /characters/:id/model-3d — 生成/重建角色低模 glTF（Three.js 预演用）
+app.post('/:id/model-3d', async (c) => {
+  const id = Number(c.req.param('id'))
+  if (!Number.isSafeInteger(id) || id <= 0) return badRequest(c, '角色编号无效')
+  const body = await c.req.json().catch(() => ({}))
+  try {
+    logTaskStart('CharacterModel3d', 'generate', { characterId: id, force: !!body?.force })
+    const result = await ensureCharacterModel3d(id, { force: !!body?.force })
+    logTaskSuccess('CharacterModel3d', 'generate', { characterId: id, url: result.url })
+    return success(c, { model_3d_url: result.url, model_3d_status: result.status, model_3d_meta: result.meta })
+  } catch (err: any) {
+    logTaskError('CharacterModel3d', 'generate', { characterId: id, error: err.message })
     return badRequest(c, err.message)
   }
 })

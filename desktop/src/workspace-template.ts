@@ -187,6 +187,56 @@ export function migrateLegacyBuiltinFiles(
   return changed
 }
 
+/**
+ * 内置知识库索引是 copy-once，不能靠模板覆盖：
+ * 新 Agent 只补缺失条目，并只补它自己的内置 Agent 分配；不覆盖用户的 required/enabled/其他分配。
+ */
+export function migrateBuiltinKnowledgeAssignments(
+  workspaceDir: string,
+  templateDir: string,
+): string[] {
+  const target = path.join(workspaceDir, 'knowledge/index.json')
+  const source = path.join(templateDir, 'knowledge/index.json')
+  if (!fs.existsSync(target) || !fs.existsSync(source)) return []
+  let current: any
+  let template: any
+  try {
+    current = JSON.parse(fs.readFileSync(target, 'utf8'))
+    template = JSON.parse(fs.readFileSync(source, 'utf8'))
+  } catch {
+    return []
+  }
+  if (!current || !Array.isArray(current.items) || !template || !Array.isArray(template.items)) return []
+  const items = current.items as any[]
+  let changed = false
+  for (const sourceItem of template.items) {
+    if (!sourceItem || typeof sourceItem.id !== 'string') continue
+    const existing = items.find(item => item?.id === sourceItem.id)
+    if (!existing) {
+      items.push({
+        id: sourceItem.id,
+        name: sourceItem.name,
+        description: sourceItem.description,
+        agents: Array.isArray(sourceItem.agents) ? [...sourceItem.agents] : [],
+        required: sourceItem.required !== false,
+        enabled: sourceItem.enabled !== false,
+      })
+      changed = true
+      continue
+    }
+    // 新内置 Agent 只补自己，不恢复用户已经删掉的其他 Agent 分配。
+    const agents = Array.isArray(existing.agents) ? existing.agents : []
+    const add = (sourceItem.agents || []).filter((agent: string) => agent === 'director_planner' && !agents.includes(agent))
+    if (add.length) {
+      existing.agents = [...agents, ...add]
+      changed = true
+    }
+  }
+  if (!changed) return []
+  fs.writeFileSync(target, JSON.stringify(current, null, 2) + '\n')
+  return [target]
+}
+
 const LEGACY_ZH = '音频：人声清晰靠前，环境音压低，无背景音乐；旁白/心声为画外音，不张口。'
 const LEGACY_EN = 'Audio: dialogue/narration clear and forward, ambience low, no background music; narration/inner voice is off-screen, mouth not moving.'
 const FALLBACK_ZH = '不要写「音频：」要求行或音色/混音指令（声音由生成参数控制）。'

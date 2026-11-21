@@ -20,6 +20,7 @@ import { validateRepairedShot } from '../../services/storyboard-shot-validation.
 import { intentPlanFromRow, narrationLinesFromText } from '../../services/shot-intent-plan.js'
 import { serializeStoryboardTags } from '../../services/storyboard-tags.js'
 import { buildShotSoundDelta, parseSoundSection, setSoundSection, type SoundSection, type ShotSoundCue } from '../../services/storyboard-sound.js'
+import { ensureSceneSoundLayers, normalizeSceneSoundUnits, type SoundDesignCue } from '../../services/storyboard-sound-design.js'
 import { applyAssetAliases, buildAssetAliasMap } from '../../services/asset-aliases.js'
 import { getCanonicalSceneGroups, resolveCanonicalSceneByName, resolveCanonicalSceneId } from '../../services/scene-canonical.js'
 import {
@@ -217,7 +218,10 @@ function getPipelineRuntime(context: ToolContext): StoryboardPipelineRuntime {
     continuity: rawSkeleton.continuity ?? '',
     actionStart: rawSkeleton.actionStart ?? rawSkeleton.action_start ?? '',
     actionEnd: rawSkeleton.actionEnd ?? rawSkeleton.action_end ?? '',
+    coverageType: rawSkeleton.coverageType ?? rawSkeleton.coverage_type ?? '',
     shotType: rawSkeleton.shotType ?? rawSkeleton.shot_type ?? '',
+    subject: rawSkeleton.subject ?? '',
+    planUnitId: rawSkeleton.planUnitId ?? rawSkeleton.plan_unit_id ?? '',
     sourceExcerpt: rawSkeleton.sourceExcerpt ?? rawSkeleton.source_excerpt ?? '',
     intentType: rawSkeleton.intentType ?? rawSkeleton.intent_type ?? null,
     narrationJson: rawSkeleton.narrationJson
@@ -452,6 +456,7 @@ const storyboardFields = z.object({
   scene_id: z.number().nullable().optional(),
   character_ids: z.array(z.number()).optional(),
   prop_ids: z.array(z.number()).optional(),
+  coverage_type: z.string().optional(),
 })
 
 const HEADER_CHARACTER_RE = /人物|登场人物|登場人物|characters?|인물|등장인물/i
@@ -840,6 +845,7 @@ const saveStoryboards = createTool({
       await validateStoryboardBindings(episodeId, dramaId, sb.scene_id, sb.character_ids, sb.prop_ids)
       const shotNumber = chunkMode ? chunk.state!.nextShot : sb.shot_number
       const videoPrompt = normalizedPrompts[index]
+      const coverageType = sb.coverage_type?.trim() || null
       if (videoPrompt !== sb.video_prompt) patchedShots.push(shotNumber)
       const existingId = chunkMode ? undefined : shotToId.get(shotNumber)
       if (existingId !== undefined) {
@@ -853,6 +859,7 @@ const saveStoryboards = createTool({
           soundEffect: sb.sound_effect,
           transition: sb.transition || 'cut', continuity: sb.continuity,
           sceneId: sb.scene_id, duration: sb.duration || 10,
+          ...(coverageType ? { coverageType } : {}),
           updatedAt: ts,
         }).where(eq(schema.storyboards.id, existingId))
         if (chunkMode) chunk.state!.nextShot = shotNumber + 1
@@ -872,6 +879,7 @@ const saveStoryboards = createTool({
           soundEffect: sb.sound_effect,
           transition: sb.transition || 'cut', continuity: sb.continuity,
           sceneId: sb.scene_id, duration: sb.duration || 10,
+          ...(coverageType ? { coverageType } : {}),
           createdAt: ts, updatedAt: ts,
         })
         const newId = getInsertId(res)
@@ -1366,6 +1374,7 @@ const saveStoryboardSkeletons = createTool({
         coverageType,
         shotType: planned?.shotType || null,
         subject: planned?.subject || null,
+        planUnitId: planned?.longTakeUnitId || null,
         beatPlanJson: planned?.beats ? JSON.stringify(planned.beats) : null,
         actionArcJson: planned?.actionArc ? JSON.stringify(planned.actionArc) : null,
         speechRequirementJson: planned?.speechRequirement ? JSON.stringify(planned.speechRequirement) : null,
@@ -1655,7 +1664,8 @@ const saveRepairedStoryboard = createTool({
 
     const values = {
       title: input.title || skeleton.title,
-      shotType: input.shot_type,
+      shotType: input.shot_type || skeleton.shotType || null,
+      ...(skeleton.subject ? { subject: skeleton.subject } : {}),
       angle: input.angle,
       movement: input.movement,
       location: skeleton.location,
@@ -1668,6 +1678,8 @@ const saveRepairedStoryboard = createTool({
       transition: skeleton.transition === 'seamless' ? 'seamless' : (input.transition || skeleton.transition || 'cut'),
       continuity: input.continuity || skeleton.continuity,
       sceneId: canonicalScene,
+      ...(skeleton.coverageType ? { coverageType: skeleton.coverageType } : {}),
+      ...(skeleton.planUnitId ? { planUnitId: skeleton.planUnitId } : {}),
       duration,
       updatedAt: ts,
     }
@@ -1809,7 +1821,7 @@ const saveRepairedStoryboard = createTool({
 const soundCueFields = z.object({
   unit_key: z.string(),
   unit_label: z.string().optional(),
-  kind: z.enum(['bgm', 'ambience', 'sfx', 'silence']),
+  kind: z.enum(['bgm', 'ambience', 'crowd', 'sfx', 'silence']),
   from_shot_number: z.number().int(),
   to_shot_number: z.number().int(),
   description: z.string(),
@@ -1870,8 +1882,24 @@ const saveSoundPlan = createTool({
       })
     }
 
-    // 同轨 BGM/环境声/静默不得重叠（跨声音单元也不行）；sfx 允许叠加
-    const exclusive = normalizedCues.filter(cue => cue.kind !== 'sfx')
+    // 每个场景必须有环境层；公开/人群场景再补群众层。只补缺口，不覆盖 LLM 已设计的 cue。
+    const soundDesignShots = shots.map(shot => ({
+      storyboardNumber: shot.storyboardNumber,
+      sceneId: shot.sceneId ?? null,
+      location: shot.location,
+      time: shot.time,
+      atmosphere: shot.atmosphere,
+      description: shot.description,
+    }))
+    normalizedCues.push(...ensureSceneSoundLayers(
+      soundDesignShots,
+      normalizedCues,
+      delivery,
+    ))
+    normalizeSceneSoundUnits(soundDesignShots, normalizedCues)
+
+    // 同轨 BGM/环境声/静默不得重叠（跨声音单元也不行）；sfx 与 crowd 允许和别的层叠加
+    const exclusive = normalizedCues.filter(cue => cue.kind !== 'sfx' && cue.kind !== 'crowd')
     for (let i = 0; i < exclusive.length; i += 1) {
       for (let j = i + 1; j < exclusive.length; j += 1) {
         const a = exclusive[i]
@@ -1882,6 +1910,17 @@ const saveSoundPlan = createTool({
         }
       }
     }
+    const crowdCues = normalizedCues.filter(cue => cue.kind === 'crowd')
+    for (let i = 0; i < crowdCues.length; i += 1) {
+      for (let j = i + 1; j < crowdCues.length; j += 1) {
+        const a = crowdCues[i]
+        const b = crowdCues[j]
+        if (a.from_shot_number <= b.to_shot_number && b.from_shot_number <= a.to_shot_number) {
+          errors.push(`群众声线索在镜头 ${Math.max(a.from_shot_number, b.from_shot_number)}-${Math.min(a.to_shot_number, b.to_shot_number)} 重叠；群众声不能逐镜重启。`)
+        }
+      }
+    }
+
     // 每个已校验镜头必须落在环境声或静默线索内
     const unitKeys = [...new Set(normalizedCues.map(cue => cue.unit_key))]
     const bgmByUnit = new Map<string, number>()
@@ -2045,7 +2084,7 @@ const saveSoundPlan = createTool({
           plan_id: planId,
           unit_key: unitKey,
           cue_ids: cueIds,
-          delta_text: [section.bgm, section.ambience, section.sfx, section.silence].filter(Boolean).join('；'),
+          delta_text: [section.bgm, section.ambience, section.crowd, section.sfx, section.silence].filter(Boolean).join('；'),
         }),
         bgmPrompt: bgmAnchor,
         soundEffect: ambienceAnchor,

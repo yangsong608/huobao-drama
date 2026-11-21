@@ -2,7 +2,7 @@
  * 批量视频提示词任务 — 异步为缺少 video_prompt 的分镜逐个运行 prompt_generator Agent
  * 进程内内存态：按集跟踪一份任务，运行中不重复启动；重启后状态丢失
  */
-import { eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
 import { mastra } from '../mastra/index.js'
 import { buildAgentRequestContext } from '../agents/context.js'
@@ -35,11 +35,15 @@ export async function startVideoPromptBatch(
   if (tasks.get(episodeId)?.status === 'running') return { started: false, total: -1 }
 
   const sbs = await db.select().from(schema.storyboards)
-    .where(eq(schema.storyboards.episodeId, episodeId))
+    .where(and(eq(schema.storyboards.episodeId, episodeId), isNull(schema.storyboards.deletedAt)))
     .orderBy(schema.storyboards.storyboardNumber)
+  const hasFullPrompt = (storyboard: typeof sbs[number]) => {
+    const prompt = String(storyboard.videoPrompt || '').trim()
+    return /^出场人物[：:]/m.test(prompt) && /(?:^|\n)\s*0\s*-/.test(prompt)
+  }
   const pending = storyboardIds?.length
     ? sbs.filter(sb => storyboardIds.includes(sb.id))
-    : sbs.filter(sb => !(sb.videoPrompt || '').trim())
+    : sbs.filter(sb => !hasFullPrompt(sb))
   if (!pending.length) return { started: false, total: 0 }
 
   // 视频模型标签：跟随该集锁定的视频配置，供 Agent 按模型特性生成

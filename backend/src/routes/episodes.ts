@@ -29,6 +29,7 @@ import {
   getSoundPlanStatus,
   startSoundPlanGeneration,
 } from '../services/sound-plan-generation.js'
+import { approveScriptAdaptation, getLatestScriptAdaptation, saveScriptForEpisode } from '../services/script-adaptation.js'
 
 const app = new Hono()
 
@@ -174,22 +175,52 @@ app.put('/:id/script-segments/:key', async (c) => {
   } catch (error: any) {
     return badRequest(c, error?.message || '场次替换失败')
   }
-  await db.update(schema.episodes)
-    .set({ scriptContent: replaced.script, updatedAt: now() })
-    .where(eq(schema.episodes.id, id))
-  return success(c, {
-    script_content: replaced.script,
-    segment: {
-      key: replaced.segment.key,
-      header: replaced.segment.header,
-      scene_type: replaced.segment.sceneType,
-      location: replaced.segment.location,
-      time: replaced.segment.time,
-      chars: replaced.segment.chars,
-      text: replaced.segment.text,
-      body: replaced.segment.body,
-    },
-  })
+  try {
+    const saved = saveScriptForEpisode({ episodeId: id, script: replaced.script, createdBy: 'local-operator' })
+    return success(c, {
+      script_content: saved.scriptContent,
+      adaptation: saved.adaptation,
+      segment: {
+        key: replaced.segment.key,
+        header: replaced.segment.header,
+        scene_type: replaced.segment.sceneType,
+        location: replaced.segment.location,
+        time: replaced.segment.time,
+        chars: replaced.segment.chars,
+        text: replaced.segment.text,
+        body: replaced.segment.body,
+      },
+    })
+  } catch (error) {
+    return badRequest(c, error instanceof Error ? error.message : '剧本场次保存失败')
+  }
+})
+
+app.get('/:id/script-adaptation', async (c) => {
+  const id = Number(c.req.param('id'))
+  if (!Number.isInteger(id) || id <= 0) return badRequest(c, '剧集编号无效')
+  const adaptation = getLatestScriptAdaptation(id)
+  if (!adaptation) return notFound(c, '该集还没有剧本改编记录')
+  return success(c, adaptation)
+})
+
+app.post('/:id/script-adaptation/:adaptationId/approve', async (c) => {
+  const id = Number(c.req.param('id'))
+  const adaptationId = Number(c.req.param('adaptationId'))
+  if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(adaptationId) || adaptationId <= 0) {
+    return badRequest(c, '编号无效')
+  }
+  const adaptation = getLatestScriptAdaptation(id)
+  if (!adaptation || adaptation.id !== adaptationId) return notFound(c, '剧本改编记录不存在')
+  const body = await c.req.json().catch(() => ({}))
+  try {
+    return success(c, approveScriptAdaptation(adaptationId, {
+      approvedBy: String((body as any)?.approved_by ?? (body as any)?.approvedBy ?? 'local-operator'),
+      note: String((body as any)?.note ?? ''),
+    }))
+  } catch (error) {
+    return badRequest(c, error instanceof Error ? error.message : '剧本改编批准失败')
+  }
 })
 
 // POST /episodes — Create a new episode
@@ -281,6 +312,15 @@ app.put('/:id', async (c) => {
   if (Object.keys(updates).length === 0) return badRequest(c, '没有可更新的字段')
   if ('resolution' in updates && !['480p', '720p', '1080p'].includes(updates.resolution)) {
     return badRequest(c, 'resolution 只支持 480p / 720p / 1080p')
+  }
+  if ('script_content' in updates) {
+    if (typeof updates.script_content !== 'string') return badRequest(c, 'script_content 必须为字符串')
+    try {
+      const saved = saveScriptForEpisode({ episodeId: id, script: updates.script_content, createdBy: 'local-operator' })
+      updates.script_content = saved.scriptContent
+    } catch (error) {
+      return badRequest(c, error instanceof Error ? error.message : '剧本保存失败')
+    }
   }
 
   // Map snake_case to camelCase for drizzle
