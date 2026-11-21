@@ -376,6 +376,11 @@ test('12 个 video 全部补齐 playsinline 与 webkit-playsinline', () => {
     'views/drama/episode.vue',
     'components/SubtitlePreview.vue',
     'components/edit/EditPreview.vue',
+    // 计划点7：4 个含 <video> 的弹层组件自 episode.vue 迁出，纳入同一基线
+    'components/episode/TaskCenterDrawer.vue',
+    'components/episode/ShotPreviewOverlay.vue',
+    'components/episode/FinalVideoPreviewOverlay.vue',
+    'components/episode/TransitionDetailDialog.vue',
   ]
   let total = 0
   for (const file of files) {

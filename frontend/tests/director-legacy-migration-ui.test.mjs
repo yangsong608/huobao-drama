@@ -8,11 +8,13 @@ const locale = lang => JSON.parse(read(`locales/${lang}.json`))
 
 test('导演预演空态提供旧剧集迁移入口，且走统一 API', () => {
   const page = read('views/drama/episode.vue')
+  // 计划点7：导演预演弹窗迁至 components/episode/DirectorPreviewDialog.vue
+  const dialog = read('components/episode/DirectorPreviewDialog.vue')
   const api = read('composables/useApi.ts')
-  assert.match(page, /legacyStatus/)
+  assert.match(dialog, /legacyStatus/)
   assert.match(page, /seedLegacyDirectorDraft/)
-  assert.match(page, /directorLegacySeedD0/)
-  assert.match(page, /directorLegacySeedD1/)
+  assert.match(dialog, /directorLegacySeedD0/)
+  assert.match(dialog, /directorLegacySeedD1/)
   assert.match(api, /legacyStatus:/)
   assert.match(api, /createLegacyDraft:/)
   assert.match(api, /legacy-draft/)

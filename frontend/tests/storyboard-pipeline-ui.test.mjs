@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 
 const episode = readFileSync(new URL('../app/views/drama/episode.vue', import.meta.url), 'utf8')
 const editor = readFileSync(new URL('../app/components/PromptSectionEditor.vue', import.meta.url), 'utf8')
+// 计划点7：流水线追踪抽屉迁至 components/episode/PipelineTraceDrawer.vue
+const traceDrawer = readFileSync(new URL('../app/components/episode/PipelineTraceDrawer.vue', import.meta.url), 'utf8')
 const api = readFileSync(new URL('../app/composables/useApi.ts', import.meta.url), 'utf8')
 const mixStage = readFileSync(new URL('../app/components/MixStage.vue', import.meta.url), 'utf8')
 const mixLibrary = readFileSync(new URL('../app/components/MixStemLibrary.vue', import.meta.url), 'utf8')
@@ -224,13 +226,15 @@ test('拆分面板可手动收起展开，完成态带问题分镜也能收起',
 })
 
 test('步骤追踪使用本地化步骤名、状态、范围与定位', () => {
-  assert.match(episode, /traceStepLabel\(step\.step_key\)/)
-  assert.match(episode, /traceStatusLabel\(step\.status\)/)
-  assert.match(episode, /traceItemLabel\(step\)/)
+  // 计划点7：流水线追踪抽屉迁至 components/episode/PipelineTraceDrawer.vue
+  const trace = traceDrawer
+  assert.match(trace, /traceStepLabel\(step\.step_key\)/)
+  assert.match(trace, /traceStatusLabel\(step\.status\)/)
+  assert.match(trace, /traceItemLabel\(step\)/)
   assert.match(episode, /traceScopeLabel\(step\?\.scope\)/)
   assert.doesNotMatch(episode, /traceScopeLabel\(step\.scope\)/)
-  assert.doesNotMatch(episode, /\{\{ step\.step_key \}\}/)
-  assert.doesNotMatch(episode, /\{\{ step\.status \}\}/)
+  assert.doesNotMatch(trace, /\{\{ step\.step_key \}\}/)
+  assert.doesNotMatch(trace, /\{\{ step\.status \}\}/)
   assert.match(episode, /Number\(chunk\[1\]\) \+ 1/)
   const steps = ['prepare', 'skeleton-split', 'skeleton-gate', 'shot-intent-plan', 'shot-repair', 'shot-validate', 'sound-design', 'sound-validate', 'finalize']
   const statuses = ['pending', 'running', 'passed', 'failed', 'skipped', 'manual', 'done', 'interrupted']

@@ -41,8 +41,10 @@ test('shared voice card states which providers support reference audio', () => {
 })
 
 test('asset dialogs render one shared voice card below the sticky preview shell', () => {
+  // 计划点7：资产详情弹层迁至 components/episode/AssetDetailOverlay.vue
+  const assetDetailOverlay = read('app/components/episode/AssetDetailOverlay.vue')
   const cases = [
-    { page: episode, cls: 'asset-detail-voice-row', panel: 'asset-detail-prompt-panel' },
+    { page: assetDetailOverlay, cls: 'asset-detail-voice-row', panel: 'asset-detail-prompt-panel' },
     { page: detail, cls: 'mat-detail-voice-row', panel: 'mat-detail-prompt-panel' },
   ]
   for (const { page, cls, panel } of cases) {
@@ -57,6 +59,8 @@ test('asset dialogs render one shared voice card below the sticky preview shell'
     assert.doesNotMatch(page, /class="voice-stack"/)
     assert.doesNotMatch(page, new RegExp(`\\.${cls} \\{[^}]*grid-column`))
   }
+  assert.doesNotMatch(episode, /<VoiceProfilePanel/)
+  assert.doesNotMatch(episode, /class="voice-stack"/)
 })
 
 test('shared voice card saves the edited prompt and synthesizes in one click', () => {

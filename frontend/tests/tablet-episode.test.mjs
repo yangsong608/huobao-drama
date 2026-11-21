@@ -22,6 +22,22 @@ const COARSE_1180 = '@media (max-width: 1180px) and (hover: none) and (pointer: 
 
 const BASELINE_VIDEO_TAGS = 9
 
+// 计划点7：弹层模板与样式下沉至 components/episode/，涉及迁出内容的断点改用页面+组件拼接源校验
+const EPISODE_VIDEO_PARTS = [
+  'views/drama/episode.vue',
+  'components/episode/TaskCenterDrawer.vue',
+  'components/episode/ShotPreviewOverlay.vue',
+  'components/episode/FinalVideoPreviewOverlay.vue',
+  'components/episode/TransitionDetailDialog.vue',
+]
+const EPISODE_OVERLAY_STYLE_PARTS = [
+  'views/drama/episode.vue',
+  'components/episode/AssetDetailOverlay.vue',
+  'components/episode/ImageViewerOverlay.vue',
+  'components/episode/ShotPreviewOverlay.vue',
+  'components/episode/FinalVideoPreviewOverlay.vue',
+]
+
 function read(relativePath) {
   try {
     return readFileSync(new URL(relativePath, APP_ROOT), 'utf8')
@@ -29,6 +45,8 @@ function read(relativePath) {
     assert.fail(`无法读取 app/${relativePath}：${error.message}`)
   }
 }
+
+const readAll = paths => paths.map(path => read(path)).join('\n')
 
 function blockAt(source, start, label) {
   const open = source.indexOf('{', start)
@@ -136,7 +154,8 @@ test('三页签与 ARIA：tablist、三个 tab、roving tabindex、方向键与�
 test('唯一播放器：class 只出现一次、面板用 v-show、<video> 数量不变', () => {
   const src = read(EPISODE)
   assert.equal(countOccurrences(src, 'class="video-player-video"'), 1, '主播放器必须唯一')
-  assert.equal(countOccurrences(src, '<video'), BASELINE_VIDEO_TAGS, '<video> 数量不得增加或减少')
+  // 计划点7：4 个含 <video> 的弹层组件迁出页面，<video> 基线按页面+组件合计
+  assert.equal(countOccurrences(readAll(EPISODE_VIDEO_PARTS), '<video'), BASELINE_VIDEO_TAGS, '<video> 数量不得增加或减少')
 
   const paneAt = src.indexOf('class="video-preview-pane"')
   const previewPaneTag = src.slice(paneAt - 200, paneAt + 600)
@@ -347,19 +366,24 @@ test('栅格与导出：1180 资产 240、导出两列；900 资产单列；744 
 
 test('弹窗：查看器与资产详情按可视视口收敛、头部 sticky、关闭入口保留', () => {
   const src = read(EPISODE)
-  const wide = mediaText(src, MQ_1180)
+  // 计划点7：查看器/详情弹窗的 1180/1080 收敛样式迁至组件，改用页面+组件拼接源
+  const overlaySources = readAll(EPISODE_OVERLAY_STYLE_PARTS)
+  const wide = mediaText(overlaySources, MQ_1180)
   const caps = 'calc(var(--app-vvh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 24px)'
   assert.ok(wide.includes(`.image-viewer-dialog,\n  .asset-detail-dialog {`), '缺少查看器/详情高度规则')
   assert.ok(wide.includes(`max-height: ${caps};`), '高度应按 --app-vvh 与安全区收敛')
   assert.ok(wide.includes('max-width: calc(100vw - 32px);'), '宽度不得超出视口')
   assert.match(wide, /\.image-viewer-head,\s*\.asset-detail-head \{ position: sticky; top: 0;/)
 
-  const medium = mediaText(src, MQ_1080)
+  const medium = mediaText(overlaySources, MQ_1080)
   assert.equal(medium.includes('calc(100vh - 32px)'), false, '1080 块仍使用 100vh 会覆盖 1180 规则')
   assert.ok(medium.includes('calc(var(--app-vvh, 100dvh) - 32px)'), '1080 块应改为 --app-vvh')
 
-  assert.match(src, /@click="closeImageViewer"/, '图片查看器关闭按钮丢失')
-  assert.match(src, /@click="closeAssetDetail"/, '资产详情关闭按钮丢失')
+  // 计划点7：关闭按钮迁至组件，经 update:open 桥接回页面原有关闭函数
+  assert.match(src, /@update:open="closeImageViewer"/, '图片查看器关闭桥接丢失')
+  assert.match(src, /@update:open="closeAssetDetail"/, '资产详情关闭桥接丢失')
+  assert.match(read('components/episode/ImageViewerOverlay.vue'), /@click="\$emit\('update:open', false\)"/, '查看器关闭按钮丢失')
+  assert.match(read('components/episode/AssetDetailOverlay.vue'), /@click="\$emit\('update:open', false\)"/, '资产详情关闭按钮丢失')
 })
 
 test('底部操作栏：--app-vvh、安全区、三个入口与保存直通队列', () => {

@@ -18,7 +18,9 @@ test('导演预演使用单 canvas 的 3D 关键镜头板，不再逐卡创建 W
 
 test('弹窗接入关键镜头板并保留草图/只读说明', () => {
   const page = read('views/drama/episode.vue')
-  assert.match(page, /<DirectorShotBoard/)
+  // 计划点7：导演预演弹窗迁至 components/episode/DirectorPreviewDialog.vue
+  const dialog = read('components/episode/DirectorPreviewDialog.vue')
+  assert.match(dialog, /<DirectorShotBoard/)
   assert.match(page, /directorKeyShots/)
   assert.match(page, /directorSketchUrls/)
   const board = read('components/DirectorShotBoard.vue')
@@ -33,8 +35,9 @@ test('角色有3D资产时用GLTFLoader加载，无资产回退内置白模', ()
   assert.match(board, /cloneCharacterModel/)
   assert.match(board, /if \(!model\)/)
   const page = read('views/drama/episode.vue')
+  const dialog = read('components/episode/DirectorPreviewDialog.vue')
   assert.match(page, /directorCharacterModels/)
-  assert.match(page, /:character-models="directorCharacterModels"/)
+  assert.match(dialog, /:character-models="directorCharacterModels"/)
   assert.match(page, /model3d_url/)
   assert.match(page, /generateModel3d/)
 })

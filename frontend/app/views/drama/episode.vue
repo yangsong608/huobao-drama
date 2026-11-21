@@ -2007,1578 +2007,294 @@
         </div>
       </div>
 
-      <!-- ===== TASK DRAWER ===== -->
-      <div v-if="taskDrawer" class="task-drawer-overlay" @click.self="closeTaskDrawer">
-        <aside class="task-drawer" role="dialog" aria-modal="true" :aria-label="t('episode.tasks.centerTitle')">
-          <header class="task-drawer-head">
-            <div>
-              <div class="video-task-title">{{ t('episode.tasks.centerTitle') }}</div>
-              <div class="video-task-meta">{{ t('episode.tasks.metaCenter', { n: taskCenterRows.length, active: taskCenterActiveCount }) }}</div>
-            </div>
-            <div class="task-drawer-head-actions">
-              <button class="btn btn-sm" :disabled="!genTaskClearableCount || clearTasks.loading" @click="clearTasks.open = true">
-                <Trash2 :size="12" />
-                {{ t('episode.tasks.clear') }}
-              </button>
-              <button class="btn btn-sm" @click="loadGenTasks">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-                {{ t('common.refresh') }}
-              </button>
-              <button class="btn btn-ghost btn-icon" @click="closeTaskDrawer"><X :size="14" /></button>
-            </div>
-          </header>
-          <div class="video-task-metrics task-drawer-metrics">
-            <span class="video-task-metric is-pending">{{ t('episode.vid.metricPending', { n: taskCenterActiveCount }) }}</span>
-            <span class="video-task-metric is-done">{{ t('episode.vid.metricDone', { n: taskCenterDoneCount }) }}</span>
-            <span class="video-task-metric is-failed">{{ t('episode.vid.metricFailed', { n: taskCenterFailedCount }) }}</span>
-          </div>
-          <div class="task-center-tabs" role="tablist" :aria-label="t('episode.tasks.centerTitle')">
-            <button
-              v-for="tab in taskCenterTabs"
-              :key="tab.key"
-              type="button"
-              role="tab"
-              :aria-selected="taskCenterTab === tab.key"
-              :class="['task-center-tab', { on: taskCenterTab === tab.key }]"
-              @click="taskCenterTab = tab.key"
-            >
-              <span>{{ tab.label }}</span>
-              <span v-if="tab.count" class="task-center-tab-count">{{ tab.count }}</span>
-              <span v-if="tab.active" class="task-center-tab-active" :title="t('episode.tasks.activeHint')">{{ tab.active }}</span>
-            </button>
-          </div>
-          <div v-if="!visibleTaskCenterRows.length" class="step-empty task-drawer-empty">
-            <div class="empty-visual">
-              <ListTodo :size="32" />
-            </div>
-            <div class="empty-title">{{ t('episode.tasks.emptyTitle') }}</div>
-            <div class="empty-desc">{{ t('episode.tasks.emptyDesc') }}</div>
-          </div>
-          <div v-else class="video-task-table task-drawer-body">
-            <div
-              v-for="row in visibleTaskCenterRows"
-              :key="row.key"
-              :class="['video-task-row', 'gen-task-row', 'is-' + row.statusClass]"
-            >
-              <div :class="['video-task-preview', { 'is-audio': row.previewType === 'audio' }]">
-                <video
-                  v-if="row.previewType === 'video' && row.previewUrl"
-                  :src="genTaskPreviewSrc(row.previewUrl)"
-                  :poster="posterOf(genTaskPreviewSrc(row.previewUrl)) || undefined"
-                  controls
-                  preload="none"
-                  playsinline
-                  webkit-playsinline
-                />
-                <audio
-                  v-else-if="row.previewType === 'audio' && row.previewUrl"
-                  :src="genTaskPreviewSrc(row.previewUrl)"
-                  controls
-                  preload="none"
-                />
-                <img
-                  v-else-if="row.previewType === 'image' && row.previewUrl"
-                  :src="thumbOf(genTaskPreviewSrc(row.previewUrl))"
-                  :alt="row.targetLabel"
-                  loading="lazy"
-                  @error="thumbFallback($event, genTaskPreviewSrc(row.previewUrl))"
-                  @click="openImageViewer(genTaskPreviewSrc(row.previewUrl), row.targetLabel)"
-                />
-                <div v-else class="video-task-empty">
-                  <Loader2 v-if="row.statusClass === 'pending'" :size="18" class="animate-spin" />
-                  <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
-                </div>
-                <span class="video-task-index">{{ genTaskKindLabel(row.kind, row.transitionId) }}</span>
-              </div>
-              <div class="video-task-main">
-                <div class="video-task-line">
-                  <strong class="video-task-name truncate">{{ row.targetLabel }}</strong>
-                </div>
-                <div class="video-task-meta-line">
-                  <span class="video-task-loc truncate">{{ row.providerLabel }}</span>
-                  <template v-if="genTaskDuration(row)">
-                    <span class="video-task-sep">·</span>
-                    <span>{{ t('episode.tasks.duration', { dur: genTaskDuration(row) }) }}</span>
-                  </template>
-                  <template v-if="typeof row.id === 'number'">
-                    <span class="video-task-sep">·</span>
-                    <span>#{{ row.id }}</span>
-                  </template>
-                </div>
-                <div v-if="row.detail" class="video-task-detail truncate" :title="row.detail">{{ row.detail }}</div>
-                <div v-if="row.errorMsg" class="video-task-error" :title="row.errorMsg">
-                  {{ mapError(row.errorMsg) }}
-                  <div v-if="row.kind === 'video'" class="flex gap-2">
-                    <button v-if="row.recoverable" class="btn btn-sm" @click.stop="recoverTask(row.id, row.storyboardId)">{{ t('episode.recovery.restore') }}</button>
-                    <button class="btn btn-sm" @click.stop="copyTaskDiagnostics(row.id)">{{ t('episode.recovery.diagnostics') }}</button>
-                  </div>
-                  <div v-if="row.kind === 'video' && videoModerationHint(row.errorMsg)" class="video-task-error-hint">{{ videoModerationHint(row.errorMsg) }}</div>
-                </div>
-              </div>
-              <span :class="['video-task-status', 'is-' + row.statusClass]">
-                <span :class="['dot', row.statusClass === 'done' && 'ok', row.statusClass === 'pending' && 'pending']" />
-                {{ row.statusLabel }}
-              </span>
-            </div>
-          </div>
-        </aside>
-      </div>
-
-      <!-- ===== STORYBOARD AUDIT DRAWER ===== -->
-      <div v-if="pipelineTrace.open" class="task-drawer-overlay" @click.self="pipelineTrace.open = false">
-        <aside class="task-drawer" role="dialog" aria-modal="true" :aria-label="t('settings.pipeline.trace', '步骤追踪')">
-          <div class="task-drawer-head">
-            <div>
-              <div class="video-task-title">{{ t('settings.pipeline.trace', '步骤追踪') }}</div>
-              <div class="video-task-meta">{{ selectedChainName }} · #{{ splitJob?.id }} · {{ traceStatusLabel(splitJob?.status) }}</div>
-            </div>
-            <button class="btn btn-ghost btn-icon" :aria-label="t('common.close')" @click="pipelineTrace.open = false"><X :size="14" /></button>
-          </div>
-          <div v-if="pipelineTrace.loading" class="task-drawer-empty">{{ t('common.loading') }}</div>
-          <div v-else class="pipeline-trace-list">
-            <div v-for="step in pipelineTrace.steps" :key="step.id" class="pipeline-trace-step">
-              <div class="pipeline-trace-head">
-                <span class="tag">{{ traceStatusLabel(step.status) }}</span>
-                <strong>{{ traceStepLabel(step.step_key) }}</strong>
-                <span class="dim">{{ traceItemLabel(step) }}</span>
-                <span v-if="step.attempts > 1" class="tag">×{{ step.attempts }}</span>
-              </div>
-              <div v-if="step.issues?.length" class="pipeline-trace-issues">
-                <div v-for="(issue, idx) in step.issues" :key="idx">{{ issue }}</div>
-              </div>
-            </div>
-            <div v-if="!pipelineTrace.steps.length" class="task-drawer-empty">{{ t('settings.pipeline.traceLabels.empty') }}</div>
-          </div>
-        </aside>
-      </div>
-
-      <div v-if="soundPlanPanel.open" class="task-drawer-overlay" @click.self="closeSoundPlan">
-        <aside class="task-drawer sound-plan-drawer" role="dialog" aria-modal="true" :aria-label="t('episode.soundPanel.title')">
-          <header class="task-drawer-head">
-            <div>
-              <div class="video-task-title">{{ t('episode.soundPanel.title') }}</div>
-              <div class="video-task-meta">
-                <template v-if="soundPlanPanel.plan">
-                  {{ t('episode.soundPanel.version', { v: soundPlanPanel.plan.version }) }} ·
-                  {{ soundPlanPanel.plan.delivery === 'post' ? t('episode.soundPanel.deliveryPost') : t('episode.soundPanel.deliveryNative') }}
-                </template>
-                <template v-else>{{ t('episode.soundPanel.empty') }}</template>
-              </div>
-            </div>
-            <div class="task-drawer-head-actions">
-              <button
-                type="button"
-                class="btn btn-sm"
-                :disabled="soundPlanPanel.loading || soundPlanBusy || !soundPlanPanel.audioConfigReady || !soundPlanMissingCues.length"
-                :title="!soundPlanPanel.audioConfigReady ? t('episode.soundPanel.needAudioConfig') : t('episode.soundPanel.generateAllHint')"
-                @click="generateAllSoundCues"
-              >
-                <Loader2 v-if="soundPlanBusy" :size="11" class="animate-spin" />
-                {{ soundPlanBusy ? t('episode.soundPanel.generatingProgress', { done: soundPlanDoneCount, total: soundPlanTotalCount }) : t('episode.soundPanel.generateAll') }}
-              </button>
-              <button v-if="soundPlanBusy" type="button" class="btn btn-sm" @click="cancelSoundPlanGeneration">
-                {{ t('episode.soundPanel.cancelGenerate') }}
-              </button>
-              <button type="button" class="btn btn-sm" :disabled="soundRerunBusy || splitRunning || !splitJob" :title="t('episode.soundPanel.rerunHint')" @click="rerunSoundDesign">
-                <Loader2 v-if="soundRerunBusy" :size="11" class="animate-spin" />
-                {{ t('episode.soundPanel.rerun') }}
-              </button>
-              <button class="btn btn-ghost btn-icon" :aria-label="t('episode.soundPanel.close')" @click="closeSoundPlan"><X :size="14" /></button>
-            </div>
-          </header>
-          <div class="task-drawer-body">
-            <div v-if="soundPlanPanel.loading" class="step-empty">{{ t('episode.soundPanel.loading') }}</div>
-            <div v-else-if="!soundPlanPanel.plan" class="step-empty">{{ t('episode.soundPanel.empty') }}</div>
-            <div v-else class="sound-plan-body">
-              <p v-if="soundPlanPanel.plan.summary" class="sound-plan-summary">{{ soundPlanPanel.plan.summary }}</p>
-              <p v-if="soundPlanPanel.warnings?.length" class="sound-plan-warning">{{ soundPlanPanel.warnings.join('；') }}</p>
-              <section v-for="unit in soundPlanUnits" :key="unit.key" class="sound-unit">
-                <div class="sound-unit-head">
-                  <b>{{ unit.label }}</b>
-                  <span>#{{ unit.from }}–#{{ unit.to }}</span>
-                </div>
-                <div v-for="track in soundTracks" :key="track.kind" class="sound-track">
-                  <div class="sound-track-label">{{ t(`episode.soundPanel.track.${track.kind}`) }}</div>
-                  <div class="sound-track-cues">
-                    <div v-for="cue in unit.cues.filter(item => item.kind === track.kind)" :key="cue.id" class="sound-cue">
-                      <div class="sound-cue-main">
-                        <span class="sound-cue-range">#{{ cue.from_shot_number }}–#{{ cue.to_shot_number }}</span>
-                        <span class="sound-cue-text">{{ cue.description }}</span>
-                        <span v-if="cue.entry" class="dim">{{ t('episode.soundPanel.entry') }}{{ cue.entry }}</span>
-                        <span v-if="cue.exit" class="dim">{{ t('episode.soundPanel.exit') }}{{ cue.exit }}</span>
-                        <span class="sound-cue-status" :class="'is-' + (cue.generation_status || 'idle')">{{ soundCueStatusLabel(cue) }}</span>
-                      </div>
-                      <div v-if="cue.kind !== 'silence'" class="sound-cue-actions">
-                        <button
-                          type="button"
-                          class="btn btn-sm"
-                          :disabled="soundPlanBusy || !cue.can_generate || cue.generation_status === 'running'"
-                          :title="!cue.can_generate ? t('episode.soundPanel.needAudioConfig') : ''"
-                          @click="generateSoundCue(cue)"
-                        >
-                          <Loader2 v-if="cue.generation_status === 'running'" :size="10" class="animate-spin" />
-                          {{ cue.asset ? t('episode.soundPanel.regenerate') : t('episode.soundPanel.generate') }}
-                        </button>
-                        <button v-if="cue.asset" type="button" class="btn btn-sm" @click="toggleSoundCuePreview(cue)">
-                          {{ soundPreviewCueId === cue.id ? t('episode.soundPanel.stopPreview') : t('episode.soundPanel.preview') }}
-                        </button>
-                        <button v-if="cue.asset" type="button" class="btn btn-sm" @click="downloadSoundCue(cue)">
-                          {{ t('episode.soundPanel.download') }}
-                        </button>
-                        <button
-                          v-if="cue.asset"
-                          type="button"
-                          class="btn btn-sm"
-                          :disabled="!cue.can_attach || soundPlanAttachingCueId === cue.id"
-                          :title="!cue.can_attach ? t('episode.soundPanel.needMerge') : ''"
-                          @click="attachSoundCueToMix(cue)"
-                        >
-                          <Loader2 v-if="soundPlanAttachingCueId === cue.id" :size="10" class="animate-spin" />
-                          {{ cue.attached ? t('episode.soundPanel.updateTrack') : t('episode.soundPanel.attach') }}
-                        </button>
-                      </div>
-                      <div v-if="cue.asset" class="sound-cue-asset">
-                        <span>{{ t('episode.soundPanel.duration') }} {{ Math.round((cue.asset.durationMs || 0) / 1000) }}s</span>
-                        <span v-if="cue.asset.model" class="dim">{{ cue.asset.model }}</span>
-                        <span class="dim">{{ formatSoundCueTime(cue) }}</span>
-                        <span class="dim">{{ soundTimeSourceLabel(cue.time_source) }}</span>
-                      </div>
-                      <div v-if="cue.generation_error" class="sound-cue-error">{{ cue.generation_error }}</div>
-                      <details v-if="cue.kind !== 'silence'" class="sound-cue-basis">
-                        <summary>{{ t('episode.soundPanel.generationBasis') }}</summary>
-                        <div class="sound-cue-source">{{ cue.source_summary }}</div>
-                        <div class="sound-cue-meta">
-                          <span>{{ t('episode.soundPanel.dialogueCount', { n: cue.dialogue_count || 0 }) }}</span>
-                          <span>{{ soundTimeSourceLabel(cue.time_source) }}</span>
-                        </div>
-                        <textarea
-                          v-model="soundPromptDrafts[cue.id]"
-                          rows="3"
-                          spellcheck="false"
-                          maxlength="2000"
-                          :placeholder="t('episode.soundPanel.promptPlaceholder')"
-                        />
-                        <p class="dim">{{ t('episode.soundPanel.promptHint') }}</p>
-                      </details>
-                    </div>
-                    <span v-if="!unit.cues.some(item => item.kind === track.kind)" class="dim">—</span>
-                  </div>
-                </div>
-              </section>
-            </div>
-          </div>
-        </aside>
-      </div>
-
-      <div v-if="assetDetail.open && assetDetailItem" class="overlay asset-detail-overlay" @click.self="closeAssetDetail">
-        <section
-          class="dialog asset-detail-dialog"
-          role="dialog"
-          aria-modal="true"
-          :aria-label="t('episode.asset.detailTitle', { type: assetTypeLabel(assetDetail.type) })"
-        >
-          <header class="dialog-head asset-detail-head">
-            <div class="asset-detail-title-block">
-              <span class="asset-detail-kicker">{{ assetTypeLabel(assetDetail.type) }}</span>
-              <h2 class="asset-detail-title">{{ assetDetailTitle(assetDetail.type, assetDetailItem) }}</h2>
-            </div>
-            <div class="asset-detail-head-actions">
-              <span class="tag" v-if="assetDetail.type === 'character'">{{ assetDetailItem.role || t('common.role') }}</span>
-              <span class="tag" v-else-if="assetDetail.type === 'prop'">{{ assetDetailItem.type || t('common.prop') }}</span>
-              <span class="tag" v-else>{{ assetDetailItem.time || t('episode.asset.noTime') }}</span>
-              <button class="btn btn-ghost btn-icon" @click="closeAssetDetail">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-              </button>
-            </div>
-          </header>
-
-          <div class="dialog-body asset-detail-body">
-            <div class="asset-detail-shell">
-              <aside class="asset-detail-preview-panel">
-                <div class="asset-detail-section-title">
-                  <span>{{ t('episode.asset.visualPreview') }}</span>
-                  <span :class="['asset-detail-state', assetImageSrc(assetDetailItem) ? 'is-ready' : '']">
-                    {{ assetImageSrc(assetDetailItem) ? t('episode.asset.ready') : t('episode.asset.todo') }}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  class="asset-detail-media-frame"
-                  :disabled="!assetImageSrc(assetDetailItem)"
-                  @click.stop="openImageViewer(assetImageSrc(assetDetailItem), assetDetailImageTitle(assetDetail.type, assetDetailItem))"
-                >
-                  <img
-                    v-if="assetImageSrc(assetDetailItem)"
-                    :src="thumbOf(assetImageSrc(assetDetailItem))"
-                    class="previewable-image"
-                    @error="thumbFallback($event, assetImageSrc(assetDetailItem))"
-                  />
-                  <span v-else class="asset-detail-media-empty">
-                    <svg v-if="assetDetail.type === 'character'" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                    <svg v-else-if="assetDetail.type === 'prop'" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-                    <svg v-else width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                  </span>
-                </button>
-
-                <div class="asset-detail-meta-row">
-                  <div class="asset-detail-meta-item">
-                    <span>{{ t('episode.asset.kindLabel') }}</span>
-                    <strong>{{ assetDetail.type === 'character' ? t('episode.asset.charPortrait') : assetDetail.type === 'prop' ? t('common.prop') : t('episode.asset.sceneImage') }}</strong>
-                  </div>
-                  <div class="asset-detail-meta-item">
-                    <span>{{ assetDetail.type === 'character' ? t('episode.asset.roleLabel') : assetDetail.type === 'prop' ? t('episode.asset.propTypeLabel') : t('episode.asset.timeLabel') }}</span>
-                    <strong>{{ assetDetail.type === 'character' ? (assetDetailItem.role || t('common.role')) : assetDetail.type === 'prop' ? (assetDetailItem.type || t('common.prop')) : (assetDetailItem.time || t('episode.asset.noTime')) }}</strong>
-                  </div>
-                </div>
-
-                <div class="asset-ref-block">
-                  <div class="asset-detail-section-title">
-                    <span>{{ t('episode.asset.refTitle') }}</span>
-                    <span class="dim">{{ assetDetailRefs.length }}/{{ MAX_ASSET_REFS }}</span>
-                  </div>
-                  <div class="asset-ref-list">
-                    <div v-for="(ref, index) in assetDetailRefs" :key="`${ref}-${index}`" class="asset-ref-item">
-                      <img
-                        :src="thumbOf(assetRefSrc(ref))"
-                        :alt="t('episode.asset.refTitle')"
-                        class="previewable-image"
-                        @error="thumbFallback($event, assetRefSrc(ref))"
-                        @click.stop="openImageViewer(assetRefSrc(ref), t('episode.asset.refTitle'))"
-                      />
-                      <button
-                        type="button"
-                        class="asset-ref-remove"
-                        :title="t('common.delete')"
-                        @click.stop="removeAssetReference(assetDetail.type, assetDetailItem, index)"
-                      >
-                        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                      </button>
-                    </div>
-                    <button
-                      v-if="assetDetailRefs.length < MAX_ASSET_REFS"
-                      type="button"
-                      class="asset-ref-add"
-                      :disabled="isUploadingAssetRef(assetDetail.type, assetDetailItem.id)"
-                      :title="t('episode.asset.refAdd')"
-                      @click.stop="addAssetReferences(assetDetail.type, assetDetailItem)"
-                    >
-                      <span v-if="isUploadingAssetRef(assetDetail.type, assetDetailItem.id)" class="asset-ref-spinner" />
-                      <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                    </button>
-                  </div>
-                  <p v-if="assetDetailRefs.length" class="asset-ref-hint">{{ t('episode.asset.refHint') }}</p>
-                  <p v-else class="asset-ref-hint">{{ t('episode.asset.refEmpty') }}</p>
-                </div>
-              </aside>
-
-              <section class="asset-detail-editor-panel">
-                <div class="asset-detail-section-title">
-                  <span>{{ t('episode.asset.editInfo') }}</span>
-                  <span class="dim">{{ assetDetail.type === 'character' ? t('episode.asset.editHintChar') : assetDetail.type === 'prop' ? t('episode.asset.editHintProp') : t('episode.asset.editHintScene') }}</span>
-                </div>
-
-                <div v-if="assetDetail.type === 'prop'" class="asset-detail-edit-grid asset-detail-edit-grid--prop">
-                  <label class="asset-detail-edit-field">
-                    <span>{{ t('episode.asset.appearanceOfObject') }}</span>
-                    <textarea
-                      v-model="assetDetailDraft.description"
-                      class="textarea asset-detail-textarea"
-                      rows="6"
-                      :placeholder="t('episode.asset.appearancePlaceholder')"
-                    />
-                  </label>
-                </div>
-
-                <div v-else :class="['asset-detail-edit-grid', `asset-detail-edit-grid--${assetDetail.type}`]">
-                  <label v-if="assetDetail.type === 'character'" class="asset-detail-edit-field">
-                    <span>{{ t('episode.asset.appearanceField') }}</span>
-                    <textarea
-                      v-model="assetDetailDraft.appearance"
-                      class="textarea asset-detail-textarea"
-                      rows="6"
-                      :placeholder="t('episode.asset.appearanceFieldPlaceholder')"
-                    />
-                  </label>
-                  <label v-if="assetDetail.type === 'character'" class="asset-detail-edit-field">
-                    <span>{{ t('episode.asset.stylingField') }}</span>
-                    <textarea
-                      v-model="assetDetailDraft.styling"
-                      class="textarea asset-detail-textarea"
-                      rows="6"
-                      :placeholder="t('episode.asset.stylingFieldPlaceholder')"
-                    />
-                  </label>
-                  <label v-if="assetDetail.type === 'scene'" class="asset-detail-edit-field">
-                    <span>{{ t('episode.asset.sceneDescField') }}</span>
-                    <textarea
-                      v-model="assetDetailDraft.prompt"
-                      class="textarea asset-detail-textarea"
-                      rows="5"
-                      :placeholder="t('episode.asset.sceneDescPlaceholder')"
-                    />
-                  </label>
-                  <label v-if="assetDetail.type === 'scene'" class="asset-detail-edit-field">
-                    <span>{{ t('episode.asset.sceneLightField') }}</span>
-                    <textarea
-                      v-model="assetDetailDraft.lighting"
-                      class="textarea asset-detail-textarea"
-                      rows="5"
-                      :placeholder="t('episode.asset.sceneLightPlaceholder')"
-                    />
-                  </label>
-                </div>
-
-              </section>
-            </div>
-
-            <div v-if="assetDetail.type === 'character' && assetDetailItem" class="asset-detail-voice-row">
-              <div class="asset-detail-section-title">
-                <span>{{ t('episode.voice.title') }}</span>
-                <span class="dim">{{ t('episode.voice.desc') }}</span>
-              </div>
-              <VoiceProfileCard
-                :key="`voice-card-${assetDetailItem.id}`"
-                scope="character"
-                :drama-id="dramaId"
-                :episode-id="epId"
-                :character-id="assetDetailItem.id"
-                :name="assetDetailItem.name"
-                :character="assetDetailItem"
-                reference-audio
-                :video-ref-url="assetDetailItem.voice_audio_url || assetDetailItem.voiceAudioUrl || ''"
-                @reference-updated="updateCharacterVoice"
-              />
-            </div>
-
-            <section class="asset-detail-prompt-panel">
-              <div class="asset-detail-section-title">
-                <span>{{ assetDetail.type === 'character' ? t('episode.asset.finalPromptTurnaround') : assetDetail.type === 'scene' ? t('episode.asset.finalPromptFixed') : t('episode.asset.finalPromptWhiteBg') }}</span>
-                <div class="asset-detail-prompt-head-actions">
-                  <button
-                    class="btn btn-sm"
-                    :disabled="isGeneratingPrompt(assetDetail.type, assetDetailItem.id) || isAssetImagePending(assetDetail.type, assetDetailItem.id)"
-                    @click="genAssetFinalPrompt"
-                  >
-                    <Loader2 v-if="isGeneratingPrompt(assetDetail.type, assetDetailItem.id)" :size="11" class="animate-spin" />
-                    {{ isGeneratingPrompt(assetDetail.type, assetDetailItem.id) ? t('episode.asset.generating') : (assetFinalPrompt ? t('episode.asset.regenPrompt') : t('episode.asset.genPrompt')) }}
-                  </button>
-                  <span :class="['asset-detail-state', assetFinalPrompt && 'is-ready']">
-                    {{ assetFinalPrompt ? t('episode.asset.ready') : t('episode.asset.todo') }}
-                  </span>
-                  <button
-                    v-if="assetPromptDraft"
-                    class="btn btn-ghost btn-sm asset-detail-copy-btn"
-                    @click="copyAssetFinalPrompt"
-                  >
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                    {{ t('common.copy') }}
-                  </button>
-                </div>
-              </div>
-              <textarea
-                :value="assetPromptDraft"
-                @input="onAssetPromptInput"
-                class="textarea asset-detail-prompt-textarea"
-                rows="5"
-                :placeholder="assetDetail.type === 'character'
-                  ? t('episode.asset.promptPlaceholderChar')
-                  : assetDetail.type === 'scene'
-                    ? t('episode.asset.promptPlaceholderScene')
-                    : t('episode.asset.promptPlaceholderProp')"
-              />
-              <p class="asset-detail-prompt-hint">
-                {{ assetDetail.type === 'character'
-                  ? t('episode.asset.promptHintChar')
-                  : assetDetail.type === 'scene'
-                    ? t('episode.asset.promptHintScene')
-                    : t('episode.asset.promptHintProp') }}
-              </p>
-            </section>
-          </div>
-
-          <footer class="dialog-foot asset-detail-foot">
-            <div class="asset-detail-secondary-actions">
-              <button class="btn btn-danger" @click="askDeleteAsset(assetDetail.type, assetDetailItem)">{{ t('common.delete') }}</button>
-              <button class="btn" @click="closeAssetDetail">{{ t('common.close') }}</button>
-            </div>
-            <div class="asset-detail-primary-actions">
-              <button
-                class="btn"
-                :disabled="isUploadingAsset(assetDetail.type, assetDetailItem.id)"
-                @click="uploadAssetImage(assetDetail.type, assetDetailItem.id)"
-              >
-                <Loader2 v-if="isUploadingAsset(assetDetail.type, assetDetailItem.id)" :size="11" class="animate-spin" />
-                <svg v-else width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                {{ t('episode.asset.uploadImage') }}
-              </button>
-              <button
-                v-if="assetDetail.type === 'character'"
-                class="btn"
-                :disabled="isPendingCharImage(assetDetailItem.id)"
-                @click="genCharImg(assetDetailItem.id)"
-              >
-                {{ assetImageSrc(assetDetailItem) ? t('episode.asset.regenPortrait') : (isPendingCharImage(assetDetailItem.id) ? t('episode.asset.generating') : t('episode.asset.genPortrait')) }}
-              </button>
-              <button
-                v-else-if="assetDetail.type === 'scene'"
-                class="btn"
-                :disabled="isPendingSceneImage(assetDetailItem.id)"
-                @click="genSceneImg(assetDetailItem.id)"
-              >
-                {{ assetImageSrc(assetDetailItem) ? t('episode.asset.regenScene') : (isPendingSceneImage(assetDetailItem.id) ? t('episode.asset.generating') : t('episode.asset.genScene')) }}
-              </button>
-              <button
-                v-else-if="assetDetail.type === 'prop'"
-                class="btn"
-                :disabled="isPendingPropImage(assetDetailItem.id)"
-                @click="genPropImg(assetDetailItem.id)"
-              >
-                {{ assetImageSrc(assetDetailItem) ? t('episode.asset.regenProp') : (isPendingPropImage(assetDetailItem.id) ? t('episode.asset.generating') : t('episode.asset.genProp')) }}
-              </button>
-              <button class="btn btn-primary" :disabled="savingAssetDetail || remoteReadonly" :title="remoteReadonly ? t('remote.readonly.notice') : undefined" @click="saveAssetDetail">
-                <Loader2 v-if="savingAssetDetail" :size="12" class="animate-spin" />
-                {{ t('episode.asset.saveChanges') }}
-              </button>
-            </div>
-          </footer>
-        </section>
-      </div>
-
-      <div v-if="imageViewer.open && imageViewer.src" class="overlay image-viewer-overlay" @click.self="closeImageViewer">
-        <div class="dialog image-viewer-dialog">
-          <div class="image-viewer-head">
-            <div class="image-viewer-title">{{ imageViewer.title || t('episode.viewer.imagePreview') }}</div>
-            <button class="btn btn-ghost btn-icon" @click="closeImageViewer">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </div>
-          <div class="image-viewer-body">
-            <img :src="imageViewer.src" :alt="imageViewer.title || t('episode.viewer.imagePreview')" class="image-viewer-img" />
-          </div>
-        </div>
-      </div>
-
-      <div v-if="previewShot" class="overlay image-viewer-overlay" @click.self="closePreviewShot">
-        <div class="dialog image-viewer-dialog merge-viewer-dialog">
-          <div class="image-viewer-head">
-            <div class="image-viewer-title">{{ previewShot.previewLabel || t('episode.export.shotPreview', { n: shotNumberOf(previewShot) }) }}</div>
-            <span v-if="previewShot.duration" class="dim" style="font-size:11px">{{ Number(previewShot.duration).toFixed(2).replace(/\.00$/, '') }}s</span>
-            <a :href="'/' + getVideoUrl(previewShot)" :download="previewShot.downloadName || ''" class="btn btn-sm" style="margin-left:auto">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              {{ t('common.download') }}
-            </a>
-            <button v-if="isTablet" class="btn btn-sm" @click.stop="sharePreviewShot(previewShot)">
-              <Share2 :size="11" />
-              {{ t('tablet.share.label') }}
-            </button>
-            <button class="btn btn-ghost btn-icon" @click="closePreviewShot">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </div>
-          <p v-if="isTablet && showReviewLandscapeHint" class="tablet-landscape-hint">{{ t('tablet.status.landscapeHint') }}</p>
-          <div class="merge-viewer-body">
-            <video
-              :key="previewShot.id"
-              :src="'/' + getVideoUrl(previewShot)"
-              controls
-              preload="metadata"
-              playsinline
-              webkit-playsinline
-              class="merge-viewer-video"
-              @loadedmetadata="onReviewVideoMetadata"
-            />
-          </div>
-          <p v-if="isTablet" class="tablet-save-hint">{{ t('tablet.share.saveHint') }}</p>
-        </div>
-      </div>
-
-      <div v-if="transitionCreate.open" class="overlay" @click.self="closeTransitionCreate">
-        <div class="dialog transition-create-dialog">
-          <header class="dialog-head">
-            <div class="image-viewer-title">{{ t('episode.audit.transition.title') }}</div>
-            <span class="audit-kind-hint">{{ t('episode.audit.transition.kindLabel') }}: {{ t(`episode.audit.transition.kind.${transitionCreate.kind}`) }}</span>
-            <button class="btn btn-ghost btn-icon" style="margin-left:auto" @click="closeTransitionCreate"><X :size="14" /></button>
-          </header>
-          <div class="dialog-body transition-create-body">
-            <label class="transition-create-field">
-              <span>{{ t('episode.audit.transition.boundary', { pair: transitionCreatePairLabel() || '—' }) }}</span>
-              <select v-if="!transitionCreate.fromId" v-model="transitionCreate.pairKey" class="input" :disabled="transitionCreate.submitting">
-                <option v-for="pair in transitionCreatePairs" :key="pair.key" :value="pair.key">{{ pair.label }}</option>
-              </select>
-              <span v-else class="transition-create-fixed">{{ transitionCreatePairLabel() }}</span>
-            </label>
-            <label class="transition-create-field">
-              <span>{{ t('episode.audit.transition.kindName') }}</span>
-              <select v-model="transitionCreate.kind" class="input" :disabled="transitionCreate.submitting">
-                <option v-for="option in transitionCreateKindOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-              </select>
-            </label>
-            <label class="transition-create-field">
-              <span>{{ t('episode.audit.transition.duration') }}</span>
-              <select v-model.number="transitionCreate.duration" class="input" :disabled="transitionCreate.submitting">
-                <option v-for="value in TRANSITION_CUSTOM_DURATIONS" :key="value" :value="value">{{ value }}s</option>
-              </select>
-            </label>
-            <label v-if="transitionCreate.kind === 'fade'" class="transition-create-field">
-              <span>{{ t('episode.audit.transition.fadeStyleLabel') }}</span>
-              <select v-model="transitionCreate.style" class="input" :disabled="transitionCreate.submitting">
-                <option v-for="option in fadeStyleOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-              </select>
-              <span class="dim" style="font-size:11px">{{ t('episode.audit.transition.fadeHint') }}</span>
-            </label>
-            <label v-if="transitionCreate.kind === 'scene'" class="transition-create-field">
-              <span>{{ t('episode.audit.transition.scene') }}</span>
-              <select v-model.number="transitionCreate.sceneId" class="input" :disabled="transitionCreate.submitting">
-                <option :value="null">{{ t('episode.audit.transition.scenePlaceholder') }}</option>
-                <option v-for="scene in transitionCreateScenes" :key="scene.id" :value="scene.id">{{ scene.label }}</option>
-              </select>
-            </label>
-            <template v-if="transitionCreate.kind === 'text'">
-              <label class="transition-create-field">
-                <span>{{ t('episode.audit.transition.textContent') }}</span>
-                <input v-model="transitionCreate.title" class="input" maxlength="20" :disabled="transitionCreate.submitting" :placeholder="t('episode.audit.transition.textHint')" />
-              </label>
-              <label class="transition-create-field">
-                <span>{{ t('episode.audit.transition.textSubtitle') }}</span>
-                <input v-model="transitionCreate.subtitle" class="input" maxlength="40" :disabled="transitionCreate.submitting" />
-              </label>
-              <label class="transition-create-field">
-                <span>{{ t('episode.audit.transition.scene') }}</span>
-                <select v-model.number="transitionCreate.sceneId" class="input" :disabled="transitionCreate.submitting">
-                  <option :value="null">{{ t('episode.audit.transition.scenePlaceholder') }}</option>
-                  <option v-for="scene in transitionCreateScenes" :key="scene.id" :value="scene.id">{{ scene.label }}</option>
-                </select>
-              </label>
-            </template>
-            <label v-if="transitionCreate.kind !== 'text' && transitionCreate.kind !== 'fade'" class="transition-create-field">
-              <span>{{ t('episode.audit.transition.prompt') }}</span>
-              <textarea v-model="transitionCreate.prompt" class="input" rows="4" maxlength="1200" :disabled="transitionCreate.submitting" :placeholder="t('episode.audit.transition.promptPlaceholder')" />
-            </label>
-          </div>
-          <footer class="dialog-foot">
-            <button class="btn" style="margin-left:auto" :disabled="transitionCreate.submitting" @click="closeTransitionCreate">{{ t('episode.audit.transition.cancel') }}</button>
-            <button class="btn btn-primary" :disabled="transitionCreate.submitting || remoteReadonly" :title="remoteReadonly ? t('remote.readonly.notice') : undefined" @click="transitionCreateSubmit()">
-              <Loader2 v-if="transitionCreate.submitting" :size="11" class="animate-spin" />
-              {{ transitionCreate.submitting ? t('episode.audit.transition.submitting') : t('episode.audit.transition.submit') }}
-            </button>
-          </footer>
-        </div>
-      </div>
-
-      <div v-if="transitionDetailBoundary" class="overlay" @click.self="closeTransitionDetail">
-        <div class="dialog transition-detail-dialog">
-          <header class="dialog-head">
-            <div class="image-viewer-title">{{ t('episode.export.aiTransition.detailTitle') }}</div>
-            <span class="ai-transition-kind">{{ transitionKindLabel(transitionDetailBoundary) }}</span>
-            <span :class="['ai-transition-status', transitionStatusClass(transitionDetailBoundary)]">
-              {{ transitionStatusLabel(transitionDetailBoundary) }}
-            </span>
-            <span class="dim" style="font-size:11px">{{ transitionPairLabel(transitionDetailBoundary) }}</span>
-            <span v-if="transitionDurationLabel(transitionDetailBoundary)" class="dim" style="font-size:11px">
-              {{ transitionDurationLabel(transitionDetailBoundary) }}
-            </span>
-            <button class="btn btn-ghost btn-icon" style="margin-left:auto" @click="closeTransitionDetail">
-              <X :size="14" />
-            </button>
-          </header>
-          <div class="dialog-body transition-detail-body">
-            <div v-if="transitionDetailBoundary.video_url" class="transition-detail-video">
-              <video
-                :key="transitionDetailBoundary.video_url"
-                :src="'/' + transitionDetailBoundary.video_url"
-                :poster="posterOf('/' + transitionDetailBoundary.video_url) || undefined"
-                controls
-                preload="metadata"
-                playsinline
-                webkit-playsinline
-              />
-            </div>
-            <div v-else-if="transitionDetailBoundary.error_msg" class="transition-detail-error">
-              {{ mapError(transitionDetailBoundary.error_msg) }}
-            </div>
-            <div class="transition-detail-modes">
-              <span class="dim" style="font-size:11px">{{ t('episode.export.aiTransition.switchKind') }}</span>
-              <button
-                v-for="option in transitionCreateKindOptions.filter(item => item.value !== transitionKindOf(transitionDetailBoundary))"
-                :key="option.value"
-                type="button"
-                class="btn btn-sm"
-                :disabled="transitionDetailBoundary.status === 'processing' || transitionDetailBoundary.status === 'pending'"
-                @click="switchTransitionKind(transitionDetailBoundary, option.value)"
-              >{{ option.label }}</button>
-            </div>
-            <template v-if="transitionKindOf(transitionDetailBoundary) === 'ai'">
-            <div v-if="transitionDetailEffectiveFrameUrl(transitionDetailBoundary, 'first') || transitionDetailEffectiveFrameUrl(transitionDetailBoundary, 'last')" class="transition-detail-frames">
-              <button
-                v-if="transitionDetailEffectiveFrameUrl(transitionDetailBoundary, 'first')"
-                type="button"
-                class="transition-detail-frame"
-                @click="openImageViewer('/' + transitionDetailEffectiveFrameUrl(transitionDetailBoundary, 'first'), t('episode.export.aiTransition.firstFrame'))"
-              >
-                <img :src="'/' + transitionDetailEffectiveFrameUrl(transitionDetailBoundary, 'first')" :alt="t('episode.export.aiTransition.firstFrame')" loading="lazy" />
-                <span>{{ t('episode.export.aiTransition.firstFrame') }}</span>
-                <span v-if="transitionUploadedFrameUrl(transitionDetailBoundary, 'first')" class="transition-slot-tag">{{ t('episode.export.aiTransition.slotUploadedTag') }}</span>
-              </button>
-              <button
-                v-if="transitionDetailEffectiveFrameUrl(transitionDetailBoundary, 'last')"
-                type="button"
-                class="transition-detail-frame"
-                @click="openImageViewer('/' + transitionDetailEffectiveFrameUrl(transitionDetailBoundary, 'last'), t('episode.export.aiTransition.lastFrame'))"
-              >
-                <img :src="'/' + transitionDetailEffectiveFrameUrl(transitionDetailBoundary, 'last')" :alt="t('episode.export.aiTransition.lastFrame')" loading="lazy" />
-                <span>{{ t('episode.export.aiTransition.lastFrame') }}</span>
-                <span v-if="transitionUploadedFrameUrl(transitionDetailBoundary, 'last')" class="transition-slot-tag">{{ t('episode.export.aiTransition.slotUploadedTag') }}</span>
-              </button>
-            </div>
-            <div v-if="transitionDetailBoundary.id" class="transition-detail-slots">
-              <div class="transition-slot-row">
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  :disabled="transitionRefBusy['slot:first:' + transitionDetailBoundary.id]"
-                  @click="uploadTransitionSlotImage(transitionDetailBoundary, 'first')"
-                >
-                  {{ transitionRefBusy['slot:first:' + transitionDetailBoundary.id]
-                    ? t('episode.export.aiTransition.slotUploading')
-                    : t('episode.export.aiTransition.slotUpload') }}
-                </button>
-                <button
-                  v-if="transitionUploadedFrameUrl(transitionDetailBoundary, 'first')"
-                  type="button"
-                  class="btn btn-sm btn-ghost"
-                  :disabled="transitionRefBusy['slot:first:' + transitionDetailBoundary.id]"
-                  @click="resetTransitionSlot(transitionDetailBoundary, 'first')"
-                >
-                  {{ t('episode.export.aiTransition.slotRestore') }}
-                </button>
-              </div>
-              <div class="transition-slot-row">
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  :disabled="transitionRefBusy['slot:last:' + transitionDetailBoundary.id]"
-                  @click="uploadTransitionSlotImage(transitionDetailBoundary, 'last')"
-                >
-                  {{ transitionRefBusy['slot:last:' + transitionDetailBoundary.id]
-                    ? t('episode.export.aiTransition.slotUploading')
-                    : t('episode.export.aiTransition.slotUpload') }}
-                </button>
-                <button
-                  v-if="transitionUploadedFrameUrl(transitionDetailBoundary, 'last')"
-                  type="button"
-                  class="btn btn-sm btn-ghost"
-                  :disabled="transitionRefBusy['slot:last:' + transitionDetailBoundary.id]"
-                  @click="resetTransitionSlot(transitionDetailBoundary, 'last')"
-                >
-                  {{ t('episode.export.aiTransition.slotRestore') }}
-                </button>
-              </div>
-            </div>
-            <p v-if="transitionDetailEffectiveFrameUrl(transitionDetailBoundary, 'first') || transitionDetailEffectiveFrameUrl(transitionDetailBoundary, 'last')" class="ai-transition-prompt-note">
-              {{ t('episode.export.aiTransition.framesHint') }}
-            </p>
-            <div v-if="transitionDetailBoundary.id" class="transition-ref-section">
-              <div class="transition-ref-head">
-                <span class="transition-ref-title">{{ t('episode.export.aiTransition.refsTitle') }}</span>
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  :disabled="transitionRefBusy['refs:' + transitionDetailBoundary.id]"
-                  @click="addTransitionReferences(transitionDetailBoundary)"
-                >
-                  {{ transitionRefBusy['refs:' + transitionDetailBoundary.id]
-                    ? t('episode.export.aiTransition.refsAdding')
-                    : t('episode.export.aiTransition.refsAdd') }}
-                </button>
-                <span class="dim transition-ref-hint">{{ t('episode.export.aiTransition.refsHint', { n: transitionReferenceLimit() }) }}</span>
-              </div>
-              <p v-if="!transitionReferenceAllowed() && transitionReferenceUrls(transitionDetailBoundary).length" class="ai-transition-prompt-note transition-ref-warning">
-                {{ t('episode.export.aiTransition.refsNotAllowed') }}
-              </p>
-              <div v-if="transitionReferenceUrls(transitionDetailBoundary).length" class="transition-ref-list">
-                <div
-                  v-for="(url, i) in transitionReferenceUrls(transitionDetailBoundary)"
-                  :key="`${url}-${i}`"
-                  class="transition-ref-item"
-                >
-                  <img
-                    :src="'/' + url"
-                    :alt="t('episode.export.aiTransition.refsTitle')"
-                    loading="lazy"
-                    @click="openImageViewer('/' + url, t('episode.export.aiTransition.refsTitle'))"
-                  />
-                  <button
-                    type="button"
-                    class="transition-ref-remove"
-                    :disabled="transitionRefBusy['refs:' + transitionDetailBoundary.id]"
-                    :aria-label="t('episode.export.aiTransition.refsRemoved')"
-                    @click="removeTransitionReference(transitionDetailBoundary, i)"
-                  >
-                    <X :size="10" />
-                  </button>
-                </div>
-              </div>
-              <p v-else class="dim transition-ref-empty">{{ t('episode.export.aiTransition.refsEmpty') }}</p>
-            </div>
-            <div class="ai-transition-prompt transition-detail-prompt">
-              <div class="ai-transition-prompt-head">
-                <span :class="['ai-transition-prompt-source', transitionPromptSourceClass(transitionDetailBoundary)]">
-                  {{ transitionPromptSourceLabel(transitionDetailBoundary) }}
-                </span>
-                <button
-                  class="btn btn-sm btn-ghost"
-                  :disabled="transitionPromptBusy[transitionPromptKey(transitionDetailBoundary)]"
-                  @click="analyzeTransitionItem(transitionDetailBoundary)"
-                >
-                  {{ transitionPromptBusy[transitionPromptKey(transitionDetailBoundary)]
-                    ? t('episode.export.aiTransition.prompt.analyzing')
-                    : t('episode.export.aiTransition.prompt.analyze') }}
-                </button>
-              </div>
-              <textarea
-                v-model="transitionPromptDrafts[transitionPromptKey(transitionDetailBoundary)]"
-                class="input ai-transition-prompt-input"
-                rows="4"
-                maxlength="1200"
-                :disabled="transitionPromptBusy[transitionPromptKey(transitionDetailBoundary)]"
-                :aria-label="t('episode.export.aiTransition.prompt.label')"
-                :placeholder="t('episode.export.aiTransition.prompt.placeholder')"
-                @input="markTransitionPromptDirty(transitionDetailBoundary)"
-              />
-              <div class="ai-transition-prompt-actions">
-                <button
-                  class="btn btn-sm"
-                  :disabled="transitionPromptBusy[transitionPromptKey(transitionDetailBoundary)]"
-                  @click="saveTransitionPromptItem(transitionDetailBoundary)"
-                >
-                  {{ t('episode.export.aiTransition.prompt.save') }}
-                </button>
-                <button
-                  class="btn btn-sm btn-primary"
-                  :disabled="transitionPromptBusy[transitionPromptKey(transitionDetailBoundary)]
-                    || transitionDetailBoundary.status === 'processing' || transitionDetailBoundary.status === 'pending'"
-                  @click="regenerateTransitionWithPrompt(transitionDetailBoundary)"
-                >
-                  {{ t('episode.export.aiTransition.prompt.regenerate') }}
-                </button>
-              </div>
-              <p v-if="transitionPromptEffectiveSource(transitionDetailBoundary) === 'fallback'" class="ai-transition-prompt-note">
-                {{ t('episode.export.aiTransition.prompt.fallbackNote') }}
-              </p>
-              <p class="ai-transition-prompt-note">{{ t('episode.export.aiTransition.prompt.hint') }}</p>
-            </div>
-            </template>
-            <template v-else>
-              <div class="transition-detail-custom">
-                <p v-if="transitionDetailBoundary.degraded" class="ai-transition-prompt-note transition-detail-degraded">
-                  {{ t('episode.export.aiTransition.degraded') }}
-                </p>
-                <div v-if="transitionDetailBoundary.text_content" class="transition-detail-custom-text">
-                  <strong>{{ transitionDetailBoundary.text_content }}</strong>
-                  <span v-if="transitionDetailBoundary.text_subtitle" class="dim">{{ transitionDetailBoundary.text_subtitle }}</span>
-                </div>
-                <p v-if="transitionDetailBoundary.prompt" class="transition-detail-custom-text">{{ transitionDetailBoundary.prompt }}</p>
-                <p v-if="transitionKindOf(transitionDetailBoundary) === 'fade'" class="transition-detail-custom-note">
-                  {{ t('episode.audit.transition.fadeStyleLabel') }}: {{ fadeStyleLabel(transitionDetailBoundary.style) }}
-                </p>
-                <p v-if="transitionDetailBoundary.scene_id" class="dim transition-detail-custom-note">
-                  {{ getSceneName({ scene_id: transitionDetailBoundary.scene_id }) }}
-                </p>
-                <button
-                  class="btn btn-sm"
-                  :disabled="transitionDetailBoundary.status === 'processing' || transitionDetailBoundary.status === 'pending'"
-                  @click="editTransitionCustom(transitionDetailBoundary)"
-                >{{ t('episode.export.aiTransition.editCustom') }}</button>
-              </div>
-            </template>
-          </div>
-          <footer class="dialog-foot">
-            <button
-              class="btn btn-ghost transition-detail-delete"
-              :disabled="transitionDetailBoundary.status === 'processing' || transitionDetailBoundary.status === 'pending'"
-              :title="transitionDetailBoundary.status === 'processing' || transitionDetailBoundary.status === 'pending' ? t('episode.export.aiTransition.processingHint') : null"
-              @click="askDeleteTransition(transitionDetailBoundary)"
-            >
-              <Trash2 :size="12" />
-              {{ t('episode.export.aiTransition.delete') }}
-            </button>
-            <button class="btn" style="margin-left:auto" @click="closeTransitionDetail">{{ t('common.close') }}</button>
-          </footer>
-        </div>
-      </div>
-
-      <div v-if="activeMerge" class="overlay image-viewer-overlay" @click.self="closeActiveMerge">
-        <div class="dialog image-viewer-dialog merge-viewer-dialog">
-          <div class="image-viewer-head">
-            <div class="image-viewer-title">{{ activeMerge.title || t('episode.viewer.filmPreview') }}</div>
-            <span class="dim" style="font-size:11px">{{ formatHistoryTime(activeMerge.created_at) }}<template v-if="activeMerge.duration"> · {{ activeMerge.duration }}s</template></span>
-            <a :href="'/' + activeMerge.merged_url" :download="mergeDownloadName(activeMerge)" class="btn btn-sm" style="margin-left:auto">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              {{ t('episode.viewer.downloadFilm') }}
-            </a>
-            <button v-if="isTablet" class="btn btn-sm" @click.stop="shareMergeFilm(activeMerge)">
-              <Share2 :size="11" />
-              {{ t('tablet.share.label') }}
-            </button>
-            <button class="btn btn-ghost btn-icon" @click="closeActiveMerge">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </div>
-          <p v-if="isTablet && showReviewLandscapeHint" class="tablet-landscape-hint">{{ t('tablet.status.landscapeHint') }}</p>
-          <div class="merge-viewer-body">
-            <video
-              :key="activeMerge.id"
-              :src="'/' + activeMerge.merged_url"
-              controls
-              preload="metadata"
-              playsinline
-              webkit-playsinline
-              class="merge-viewer-video"
-              @loadedmetadata="onReviewVideoMetadata"
-            />
-          </div>
-          <p v-if="isTablet" class="tablet-save-hint">{{ t('tablet.share.saveHint') }}</p>
-        </div>
-      </div>
-
-      <div v-if="assetCreate.open" class="overlay" @click.self="assetCreate.open = false">
-        <div class="dialog asset-create-dialog">
-          <header class="dialog-head">
-            <h2 class="dialog-title">{{ t('episode.create.title', { type: assetCreateTypeLabel }) }}</h2>
-            <button class="btn btn-ghost btn-icon" @click="assetCreate.open = false">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </header>
-          <div class="dialog-body asset-create-body">
-            <template v-if="assetCreate.type === 'character'">
-              <label class="field"><span class="field-label">{{ t('episode.create.name') }}</span><input v-model="assetCreateDraft.name" class="input" :placeholder="t('episode.create.namePlaceholderChar')" /></label>
-              <label class="field"><span class="field-label">{{ t('episode.create.roleField') }}</span><input v-model="assetCreateDraft.role" class="input" :placeholder="t('episode.create.rolePlaceholder')" /></label>
-              <label class="field"><span class="field-label">{{ t('episode.asset.appearanceField') }}</span><textarea v-model="assetCreateDraft.appearance" class="textarea" rows="3" :placeholder="t('episode.create.appearancePlaceholder')" /></label>
-              <label class="field"><span class="field-label">{{ t('episode.asset.stylingField') }}</span><textarea v-model="assetCreateDraft.styling" class="textarea" rows="2" :placeholder="t('episode.create.stylingPlaceholder')" /></label>
-            </template>
-            <template v-else-if="assetCreate.type === 'scene'">
-              <label class="field"><span class="field-label">{{ t('episode.create.location') }}</span><input v-model="assetCreateDraft.location" class="input" :placeholder="t('episode.create.locationPlaceholder')" /></label>
-              <label class="field"><span class="field-label">{{ t('episode.create.time') }}</span><input v-model="assetCreateDraft.time" class="input" :placeholder="t('episode.create.timePlaceholder')" /></label>
-              <label class="field"><span class="field-label">{{ t('episode.asset.sceneDescField') }}</span><textarea v-model="assetCreateDraft.prompt" class="textarea" rows="3" :placeholder="t('episode.create.sceneDescPlaceholder')" /></label>
-              <label class="field"><span class="field-label">{{ t('episode.asset.sceneLightField') }}</span><input v-model="assetCreateDraft.lighting" class="input" :placeholder="t('episode.create.lightPlaceholder')" /></label>
-            </template>
-            <template v-else>
-              <label class="field"><span class="field-label">{{ t('episode.create.name') }}</span><input v-model="assetCreateDraft.name" class="input" :placeholder="t('episode.create.namePlaceholderProp')" /></label>
-              <label class="field"><span class="field-label">{{ t('episode.create.typeField') }}</span><input v-model="assetCreateDraft.type" class="input" :placeholder="t('episode.create.typePlaceholder')" /></label>
-              <label class="field"><span class="field-label">{{ t('episode.asset.appearanceOfObject') }}</span><textarea v-model="assetCreateDraft.description" class="textarea" rows="3" :placeholder="t('episode.create.appearanceOnlyPlaceholder')" /></label>
-            </template>
-          </div>
-          <footer class="dialog-foot">
-            <button class="btn" @click="assetCreate.open = false">{{ t('common.cancel') }}</button>
-            <button class="btn btn-primary" :disabled="assetCreate.saving || remoteReadonly" :title="remoteReadonly ? t('remote.readonly.notice') : undefined" @click="saveAssetCreate">
-              <Loader2 v-if="assetCreate.saving" :size="12" class="animate-spin" />
-              {{ t('common.add') }}
-            </button>
-          </footer>
-        </div>
-      </div>
-
-      <div v-if="batchVideoConfirm.open" class="overlay" @click.self="batchVideoConfirm.open = false">
-        <div class="dialog batch-video-dialog">
-          <header class="dialog-head">
-            <h2 class="dialog-title">{{ t('episode.vid.confirmTitle') }}</h2>
-            <button class="btn btn-ghost btn-icon" @click="batchVideoConfirm.open = false">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </header>
-          <div class="dialog-body batch-video-body">
-            <div class="batch-video-row"><span>{{ t('episode.vid.confirmShots') }}</span><strong>{{ t('episode.vid.confirmShotsValue', { n: batchVideoConfirm.targets.length }) }}</strong></div>
-            <div class="batch-video-row"><span>{{ t('episode.vid.confirmTotal') }}</span><strong>{{ t('episode.vid.confirmApprox', { n: batchVideoTotalDuration }) }}</strong></div>
-            <div class="batch-video-row"><span>{{ t('episode.vid.confirmModel') }}</span><strong>{{ effectiveVideoModelLabel || t('episode.vid.defaultModel') }}</strong></div>
-            <div class="batch-video-row"><span>{{ t('episode.vid.confirmResolution') }}</span><strong>{{ episodeResolutionLabel }}</strong></div>
-            <label class="batch-video-row batch-video-concurrency">
-              <span>{{ t('episode.vid.confirmConcurrency') }}</span>
-              <select v-model.number="batchVideoConcurrency" class="batch-video-concurrency-select">
-                <option v-for="n in 5" :key="n" :value="n">{{ n }}</option>
-              </select>
-            </label>
-            <p class="batch-video-concurrency-hint">{{ t('episode.vid.confirmConcurrencyHint') }}</p>
-            <p class="batch-video-note">{{ t('episode.vid.confirmNote') }}</p>
-          </div>
-          <footer class="dialog-foot">
-            <button class="btn" @click="batchVideoConfirm.open = false">{{ t('common.cancel') }}</button>
-            <button class="btn btn-primary" :disabled="remoteReadonly" :title="remoteReadonly ? t('remote.readonly.notice') : undefined" @click="confirmBatchVideos">{{ t('episode.vid.confirmStart', { n: batchVideoConfirm.targets.length }) }}</button>
-          </footer>
-        </div>
-      </div>
-
-      <div v-if="mergeDialog.open" class="overlay" @click.self="closeMergeDialog">
-        <div class="dialog merge-title-dialog">
-          <header class="dialog-head">
-            <h2 class="dialog-title">{{ t('episode.export.titleDialog') }}</h2>
-            <button class="btn btn-ghost btn-icon" @click="closeMergeDialog">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </header>
-          <div class="dialog-body">
-            <label class="field">
-              <span class="field-label">{{ t('episode.export.titleLabel') }}</span>
-              <input
-                v-model="mergeDialog.title"
-                class="input"
-                maxlength="80"
-                :placeholder="t('episode.export.titlePlaceholder')"
-                @keydown.enter.prevent="confirmMerge"
-              />
-            </label>
-            <p class="batch-video-note">{{ t('episode.export.titleNote', { n: mergeDialog.ids.length }) }}</p>
-
-            <div class="ai-transition-block">
-              <label class="ai-transition-toggle">
-                <input
-                  v-model="mergeDialog.useAiTransitions"
-                  type="checkbox"
-                  :disabled="!transitionSupported || !mergeDialogBoundaries.length"
-                  @change="mergeDialog.useAiTransitionsTouched = true"
-                />
-                <span>{{ t('episode.export.aiTransition.toggle') }}</span>
-                <span class="dim">
-                  {{ t('episode.export.aiTransition.readyHint', { ready: mergeDialogReadyCount, total: mergeDialogBoundaries.length }) }}
-                </span>
-                <span class="dim">
-                  {{ t('episode.export.aiTransition.selectedHint', { n: mergeDialogSelectedCount, total: mergeDialogBoundaries.length }) }}
-                </span>
-              </label>
-              <p v-if="!transitionSupported" class="batch-video-note">{{ t('episode.export.aiTransition.unsupported') }}</p>
-              <template v-else>
-                <div v-if="mergeDialogBoundaries.length" class="ai-transition-rows">
-                  <div
-                    v-for="b in mergeDialogBoundaries"
-                    :key="`${b.from_storyboard_id}-${b.to_storyboard_id}`"
-                    class="ai-transition-row"
-                  >
-                    <div class="ai-transition-row-head">
-                      <label class="ai-transition-pick" :title="t('episode.export.aiTransition.pickHint')">
-                        <input
-                          type="checkbox"
-                          :checked="isMergeBoundarySelected(b)"
-                          :aria-label="transitionPairLabel(b)"
-                          @change="toggleMergeBoundary(b)"
-                        />
-                      </label>
-                      <span class="ai-transition-pair">{{ transitionPairLabel(b) }}</span>
-                      <span :class="['ai-transition-status', transitionStatusClass(b)]">{{ transitionStatusLabel(b) }}</span>
-                      <span v-if="transitionRefCountLabel(b)" class="ai-transition-refs-badge">{{ transitionRefCountLabel(b) }}</span>
-                      <span v-if="transitionDurationLabel(b)" class="dim ai-transition-duration">{{ transitionDurationLabel(b) }}</span>
-                      <span class="ai-transition-actions">
-                        <button
-                          v-if="b.id"
-                          class="btn btn-sm btn-ghost"
-                          @click="toggleTransitionPrompt(b)"
-                        >
-                          {{ t('episode.export.aiTransition.prompt.toggle') }}
-                        </button>
-                        <button
-                          v-if="b.status === 'completed' && b.video_url && !b.stale"
-                          class="btn btn-sm"
-                          @click="openTransitionPreview(b)"
-                        >
-                          {{ t('episode.export.aiTransition.preview') }}
-                        </button>
-                        <button
-                          v-if="b.status === 'failed' || b.stale"
-                          class="btn btn-sm"
-                          :disabled="transitionPreparing"
-                          @click="retryTransitionItem(b)"
-                        >
-                          {{ t('episode.export.aiTransition.retry') }}
-                        </button>
-                        <button
-                          v-if="b.status === 'skipped'"
-                          class="btn btn-sm"
-                          :disabled="transitionPreparing"
-                          @click="retryTransitionItem(b)"
-                        >
-                          {{ t('episode.export.aiTransition.resume') }}
-                        </button>
-                        <button
-                          v-if="b.enabled !== false && (b.status === 'completed' || b.status === 'failed')"
-                          class="btn btn-sm btn-ghost"
-                          :disabled="transitionPreparing"
-                          @click="skipTransitionItem(b)"
-                        >
-                          {{ t('episode.export.aiTransition.skip') }}
-                        </button>
-                      </span>
-                    </div>
-                    <div v-if="b.id && transitionPromptOpen[transitionPromptKey(b)]" class="ai-transition-prompt">
-                      <div class="ai-transition-prompt-head">
-                        <span :class="['ai-transition-prompt-source', transitionPromptSourceClass(b)]">
-                          {{ transitionPromptSourceLabel(b) }}
-                        </span>
-                        <button
-                          class="btn btn-sm btn-ghost"
-                          :disabled="transitionPromptBusy[transitionPromptKey(b)]"
-                          @click="analyzeTransitionItem(b)"
-                        >
-                          {{ transitionPromptBusy[transitionPromptKey(b)]
-                            ? t('episode.export.aiTransition.prompt.analyzing')
-                            : t('episode.export.aiTransition.prompt.analyze') }}
-                        </button>
-                      </div>
-                      <textarea
-                        v-model="transitionPromptDrafts[transitionPromptKey(b)]"
-                        class="input ai-transition-prompt-input"
-                        rows="3"
-                        maxlength="1200"
-                        :disabled="transitionPromptBusy[transitionPromptKey(b)]"
-                        :aria-label="t('episode.export.aiTransition.prompt.label')"
-                        :placeholder="t('episode.export.aiTransition.prompt.placeholder')"
-                        @input="markTransitionPromptDirty(b)"
-                      />
-                      <div class="ai-transition-prompt-actions">
-                        <button
-                          class="btn btn-sm"
-                          :disabled="transitionPromptBusy[transitionPromptKey(b)]"
-                          @click="saveTransitionPromptItem(b)"
-                        >
-                          {{ t('episode.export.aiTransition.prompt.save') }}
-                        </button>
-                        <button
-                          class="btn btn-sm btn-primary"
-                          :disabled="transitionPromptBusy[transitionPromptKey(b)]
-                            || b.status === 'processing' || b.status === 'pending'"
-                          @click="regenerateTransitionWithPrompt(b)"
-                        >
-                          {{ t('episode.export.aiTransition.prompt.regenerate') }}
-                        </button>
-                      </div>
-                      <p v-if="transitionPromptEffectiveSource(b) === 'fallback'" class="ai-transition-prompt-note">
-                        {{ t('episode.export.aiTransition.prompt.fallbackNote') }}
-                      </p>
-                      <p class="ai-transition-prompt-note">{{ t('episode.export.aiTransition.prompt.hint') }}</p>
-                    </div>
-                  </div>
-                </div>
-                <p v-else class="batch-video-note">{{ t('episode.export.aiTransition.needTwoShots') }}</p>
-                <div class="ai-transition-pickers">
-                  <label class="field">
-                    <span class="field-label">{{ t('episode.export.aiTransition.duration') }}</span>
-                    <select v-model.number="mergeDialog.duration" class="input">
-                      <option v-for="seconds in [2, 3, 4, 5]" :key="seconds" :value="seconds">{{ seconds }}s</option>
-                    </select>
-                  </label>
-                  <label class="field">
-                    <span class="field-label">{{ t('episode.export.aiTransition.audioMode') }}</span>
-                    <select v-model="mergeDialog.audioMode" class="input">
-                      <option value="ambient">{{ t('episode.export.aiTransition.audioAmbient') }}</option>
-                      <option value="silent">{{ t('episode.export.aiTransition.audioSilent') }}</option>
-                    </select>
-                  </label>
-                </div>
-                <p class="batch-video-note">{{ t('episode.export.aiTransition.fallbackHint') }}</p>
-              </template>
-            </div>
-          </div>
-          <footer class="dialog-foot">
-            <button class="btn" @click="closeMergeDialog">{{ t('common.cancel') }}</button>
-            <button
-              class="btn"
-              :disabled="!transitionSupported || transitionPreparing || transitionBusy || !mergeDialogSelectedCount"
-              @click="generateMissingTransitions"
-            >
-              {{ t('episode.export.aiTransition.regenerateMissing') }}
-            </button>
-            <button class="btn btn-primary" :disabled="!mergeDialog.ids.length || remoteReadonly" :title="remoteReadonly ? t('remote.readonly.notice') : undefined" @click="confirmMerge">
-              {{ t('episode.export.mergeSelected', { n: mergeDialog.ids.length }) }}
-            </button>
-          </footer>
-        </div>
-      </div>
-
-      <div v-if="v2Preview.open" class="overlay v2-preview-overlay" @click.self="closeV2Preview">
-        <div class="dialog v2-preview-dialog" role="dialog" aria-modal="true" :aria-label="t('storyboardV2.preview.title')">
-          <header class="dialog-head">
-            <div>
-              <h2 class="dialog-title">{{ v2Preview.kind === 'v3' ? t('storyboardV2.preview.titleV3') : t('storyboardV2.preview.title') }}</h2>
-              <p class="dialog-sub">{{ t('storyboardV2.preview.subtitle') }}</p>
-            </div>
-            <div class="v2-preview-kind-tabs">
-              <button class="btn btn-sm" :class="{ 'btn-primary': v2Preview.kind === 'v2' }" @click="switchV2PreviewKind('v2')">{{ t('storyboardV2.preview.kindV2') }}</button>
-              <button class="btn btn-sm" :class="{ 'btn-primary': v2Preview.kind === 'v3' }" @click="switchV2PreviewKind('v3')">{{ t('storyboardV2.preview.kindV3') }}</button>
-            </div>
-            <button class="btn btn-ghost btn-sm" @click="closeV2Preview">{{ t('storyboardV2.preview.close') }}</button>
-          </header>
-          <div class="dialog-body v2-preview-body">
-            <div v-if="v2Preview.loading" class="v2-preview-state">
-              <Loader2 :size="18" class="animate-spin" />
-              {{ t('storyboardV2.preview.loading') }}
-            </div>
-            <div v-else-if="v2Preview.error" class="v2-preview-state is-error">{{ v2Preview.error || t('storyboardV2.preview.failed') }}</div>
-            <template v-else-if="v3Document">
-              <div class="v2-preview-summary">
-                <span class="tag mono">{{ t('storyboardV2.preview.summaryV3', { scenes: v3Document.source.scenes, beats: v3Document.source.beats, shots: v3Document.layers.shotPlan.shots.length, avg: v3Document.layers.shotPlan.averageDuration }) }}</span>
-                <span class="tag mono">{{ t('storyboardV2.preview.version', { n: v2Preview.view.version }) }}</span>
-                <span class="tag" :class="{ 'tag-success': v2Preview.view.status === 'confirmed' }">{{ V2_STATUS_LABELS[v2Preview.view.status] || v2Preview.view.status }}</span>
-                <span v-if="v2Preview.view.stale" class="tag tag-warning">{{ t('storyboardV2.preview.stalePlan') }}</span>
-                <span class="tag" :class="{ 'tag-success': v3Document.gates.combined.passed }">{{ v3Document.gates.combined.passed ? t('storyboardV2.preview.gatePass') : t('storyboardV2.preview.gateFail') }}</span>
-              </div>
-              <div class="v2-preview-issues">
-                <strong>{{ t('storyboardV2.preview.gates') }}</strong>
-                <p v-for="gate in v3GateRows" :key="gate.key">
-                  <span class="tag">{{ gate.label }}</span>
-                  {{ gate.passed ? t('storyboardV2.preview.gatePass') : t('storyboardV2.preview.gateFail') }}
-                  · {{ t('storyboardV2.preview.gateCounts', { errors: gate.errorCount, warnings: gate.warningCount }) }}
-                </p>
-              </div>
-              <div v-if="v3Issues.length" class="v2-preview-issues">
-                <strong>{{ t('storyboardV2.preview.issues') }}（{{ v3Issues.length }}）</strong>
-                <p v-for="issue in v3Issues" :key="`${issue.layer}-${issue.ruleId}-${issue.message}`">
-                  <span class="tag">{{ issue.layer }}/{{ issue.ruleId }}</span>
-                  {{ (issue.shotIds || []).join('、') || '全局' }}：{{ issue.message }}（{{ issue.evidence }}）
-                </p>
-              </div>
-              <div v-else class="v2-preview-ok">{{ t('storyboardV2.preview.noIssues') }}</div>
-              <section class="v2-preview-scenes">
-                <h3>{{ t('storyboardV2.preview.shotPlan') }}</h3>
-                <div class="v2-preview-shots">
-                  <article v-for="shot in v3Document.layers.shotPlan.shots" :key="shot.shotId" class="v2-shot-card">
-                    <header class="v2-shot-head">
-                      <strong>{{ shot.shotId }}</strong>
-                      <span class="tag">{{ P1_FUNCTION_LABELS[shot.function] || shot.function }}</span>
-                      <span class="mono">{{ shot.durationIntent }}s</span>
-                    </header>
-                    <div class="v2-shot-meta">
-                      {{ t('storyboardV2.preview.speaker') }}：{{ shot.speaker || '—' }} → {{ shot.listener || '—' }} · {{ t('storyboardV2.preview.cast') }}：{{ shot.castOnScreen.join('、') || '—' }}
-                    </div>
-                    <div class="v2-shot-meta">{{ shot.reason }}</div>
-                    <div v-if="shot.sourceExcerpt" class="v2-shot-block">
-                      <span class="v2-shot-label">{{ t('storyboardV2.preview.sourceExcerpt') }}</span>
-                      <p>{{ shot.sourceExcerpt }}</p>
-                    </div>
-                  </article>
-                </div>
-              </section>
-              <section v-if="v3DirectorMappings.length" class="v2-preview-checklist">
-                <h3>{{ t('storyboardV2.preview.directorMappings') }}（{{ v3DirectorMappings.length }}）</h3>
-                <ul>
-                  <li v-for="mapping in v3DirectorMappings" :key="`${mapping.directorShotId}-${mapping.shotId}`">
-                    <strong>{{ mapping.directorShotId }} → {{ mapping.shotId }}</strong>
-                    <span>{{ mapping.sceneKey }} · {{ mapping.purpose }} · {{ mapping.reason }}</span>
-                  </li>
-                </ul>
-              </section>
-              <section v-if="v3Slices.length" class="v2-preview-checklist">
-                <h3>{{ t('storyboardV2.preview.slices') }}（{{ v3Document.layers.slices.length }}）</h3>
-                <ul>
-                  <li v-for="slice in v3Slices" :key="slice.sliceId">
-                    <strong>{{ slice.sliceId }}</strong>
-                    <span>{{ slice.generationSeconds }}s → {{ slice.timelineSeconds }}s · {{ slice.seam }}</span>
-                  </li>
-                </ul>
-              </section>
-              <section v-if="v3Document.layers.continuity" class="v2-preview-checklist">
-                <h3>{{ t('storyboardV2.preview.continuity') }}</h3>
-                <p>{{ t('storyboardV2.preview.continuityStats', { edges: v3Document.layers.continuity.edges.length, errors: v3Document.layers.continuity.gate.errorCount, warnings: v3Document.layers.continuity.gate.warningCount }) }}</p>
-                <ul>
-                  <li v-for="issue in v3Document.layers.continuity.issues" :key="`${issue.ruleId}-${issue.message}`">
-                    <strong>{{ issue.ruleId }}</strong>
-                    <span>{{ issue.message }}；{{ issue.action }}</span>
-                  </li>
-                </ul>
-              </section>
-            </template>
-            <template v-else-if="v2Plan">
-              <div class="v2-preview-summary">
-                <span class="tag mono">{{ t('storyboardV2.preview.summary', { scenes: v2Plan.diagnostics.sceneCount, beats: v2Plan.diagnostics.beatCount, shots: v2Plan.diagnostics.shotCount, avg: v2Plan.diagnostics.averageDuration }) }}</span>
-                <span class="tag">{{ t('storyboardV2.preview.preset') }}：{{ v2Plan.config.coveragePresetName }}</span>
-                <span v-if="v2Plan.config.sceneStrategyMode" class="tag">{{ v2Plan.config.sceneStrategyMode === 'long_take' ? t('storyboardV2.preview.strategyLongTake') : v2Plan.config.sceneStrategyMode === 'coverage' ? t('storyboardV2.preview.strategyCoverage') : t('storyboardV2.preview.strategyAuto') }}</span>
-                <span class="tag mono">{{ t('storyboardV2.preview.version', { n: v2Preview.view.version }) }}</span>
-                <span class="tag" :class="{ 'tag-success': v2Preview.view.status === 'confirmed' }">{{ V2_STATUS_LABELS[v2Preview.view.status] || v2Preview.view.status }}</span>
-              </div>
-              <div v-if="v2Preview.view.issues.length" class="v2-preview-issues">
-                <strong>{{ t('storyboardV2.preview.issues') }}（{{ v2Preview.view.issues.length }}）</strong>
-                <p v-for="issue in v2Preview.view.issues" :key="`${issue.ruleId}-${issue.shotId}-${issue.message}`">
-                  <span class="tag">{{ issue.ruleId }}</span>
-                  {{ issue.shotId || '全局' }}：{{ issue.message }}（{{ issue.evidence }}）
-                </p>
-              </div>
-              <div v-else class="v2-preview-ok">{{ t('storyboardV2.preview.noIssues') }}</div>
-              <section v-if="v2Plan.scenes?.length" class="v2-preview-scenes">
-                <h3>{{ t('storyboardV2.preview.scenePlan') }}</h3>
-                <article v-for="scene in v2Plan.scenes" :key="scene.sceneDirectionId" class="v2-scene-card">
-                  <header>
-                    <strong>{{ scene.sceneLabel }}{{ scene.time ? ` · ${scene.time}` : '' }}</strong>
-                    <span class="tag">{{ scene.strategy === 'long_take' ? t('storyboardV2.preview.strategyLongTake') : t('storyboardV2.preview.strategyCoverage') }}</span>
-                  </header>
-                  <div class="v2-shot-meta">{{ t('storyboardV2.preview.cast') }}：{{ scene.cast.join('、') || '—' }}</div>
-                  <div class="v2-shot-meta">{{ t('storyboardV2.preview.camera') }}：{{ V2_SIZE_LABELS[scene.camera?.shotSize] || scene.camera?.shotSize || '—' }} / {{ V2_ANGLE_LABELS[scene.camera?.angle] || scene.camera?.angle || '—' }} / {{ V2_MOVEMENT_LABELS[scene.camera?.movement] || scene.camera?.movement || '—' }}</div>
-                  <div class="v2-shot-meta">{{ t('storyboardV2.preview.space') }}：{{ [scene.screenLeft ? `左：${scene.screenLeft}` : '', scene.screenRight ? `右：${scene.screenRight}` : '', scene.axisSide ? `轴线：${scene.axisSide}` : '', scene.landmarkSide ? `地标：${scene.landmarkSide}` : ''].filter(Boolean).join('；') || '—' }}</div>
-                  <div class="v2-shot-meta">{{ t('storyboardV2.preview.strategyReason') }}：{{ scene.strategyReason.join('；') }}</div>
-                  <div v-if="scene.longTakeUnitId" class="v2-shot-meta mono">{{ t('storyboardV2.preview.longTakeUnit') }}：{{ scene.longTakeUnitId }}</div>
-                </article>
-              </section>
-              <div class="v2-preview-shots">
-                <article v-for="shot in v2Plan.shots" :key="shot.shotId" class="v2-shot-card">
-                  <header class="v2-shot-head">
-                    <strong>{{ shot.shotId }}</strong>
-                    <span class="tag">{{ V2_COVERAGE_LABELS[shot.coverage] || shot.coverage }}</span>
-                    <span v-if="shot.renderMode === 'long_take_segment'" class="tag tag-success">{{ t('storyboardV2.preview.longTakeSegment', { i: shot.longTakeIndex, n: shot.longTakeCount }) }}</span>
-                    <span class="mono">{{ shot.duration }}s</span>
-                  </header>
-                  <div class="v2-shot-meta">
-                    {{ V2_CUT_LABELS[shot.cutReason] || shot.cutReason }} · {{ V2_SIZE_LABELS[shot.camera.shotSize] || shot.camera.shotSize }} / {{ V2_ANGLE_LABELS[shot.camera.angle] || shot.camera.angle }} / {{ V2_MOVEMENT_LABELS[shot.camera.movement] || shot.camera.movement }}
-                  </div>
-                  <div class="v2-shot-scene">{{ shot.sceneLabel }}{{ shot.time ? ` · ${shot.time}` : '' }}</div>
-                  <div v-if="shot.lines.length" class="v2-shot-block">
-                    <span class="v2-shot-label">台词</span>
-                    <p v-for="line in shot.lines" :key="line.beatId"><b>{{ line.speaker }}</b> {{ line.text }}</p>
-                  </div>
-                  <div v-if="shot.actions.length" class="v2-shot-block">
-                    <span class="v2-shot-label">{{ shot.actions.every(action => action.narration) ? '旁白' : '动作' }}</span>
-                    <p v-for="action in shot.actions" :key="action.beatId">{{ action.text }}</p>
-                  </div>
-                  <div v-if="!shot.lines.length && !shot.actions.length" class="v2-shot-empty">{{ t('storyboardV2.preview.noLines') }}</div>
-                </article>
-              </div>
-              <section v-if="v2PreviewChecklist.length" class="v2-preview-checklist">
-                <h3>{{ t('storyboardV2.preview.checklist') }}</h3>
-                <ul>
-                  <li v-for="item in v2PreviewChecklist" :key="item.key">
-                    <strong>{{ item.label }}</strong>
-                    <span>{{ item.prompt }}</span>
-                  </li>
-                </ul>
-              </section>
-            </template>
-            <p v-else class="config-empty">{{ t('storyboardV2.preview.empty') }}</p>
-          </div>
-          <footer class="dialog-foot">
-            <button class="btn" @click="closeV2Preview">{{ t('storyboardV2.preview.close') }}</button>
-            <button class="btn" :disabled="v2Preview.loading || remoteReadonly" :title="t('storyboardV2.preview.regenHint')" @click="regenerateV2Preview">
-              {{ previewHasPlan ? t('storyboardV2.preview.regenerate') : t('storyboardV2.preview.generate') }}
-            </button>
-            <button class="btn" :disabled="!previewHasPlan || v2Preview.exporting" @click="exportV2Preview">
-              {{ v2Preview.exporting ? t('storyboardV2.preview.exporting') : t('storyboardV2.preview.export') }}
-            </button>
-            <button v-if="v2Preview.kind === 'v3'" class="btn" :disabled="!previewHasPlan || v2Preview.applying || v2Preview.view?.status !== 'confirmed' || previewConfirmBlocked" @click="applyV3Plan">
-              <Loader2 v-if="v2Preview.applying" :size="12" class="animate-spin" />
-              {{ v2Preview.applying ? t('storyboardV2.preview.applying') : t('storyboardV2.preview.apply') }}
-            </button>
-            <button class="btn btn-primary ml-auto" :disabled="!previewHasPlan || v2Preview.confirming || v2Preview.view?.status === 'confirmed' || previewConfirmBlocked" @click="confirmV2Preview">
-              <Loader2 v-if="v2Preview.confirming" :size="12" class="animate-spin" />
-              {{ t('storyboardV2.preview.confirm') }}
-            </button>
-          </footer>
-        </div>
-      </div>
-
-      <div v-if="directorPreview.open" class="overlay" @click.self="closeDirectorPreview">
-        <div class="dialog v2-preview-dialog" role="dialog" aria-modal="true" :aria-label="t('storyboardV2.preview.directorTitle')">
-          <header class="dialog-head">
-            <div>
-              <h2 class="dialog-title">{{ t('storyboardV2.preview.directorTitle') }}</h2>
-              <p class="dialog-sub">{{ t('storyboardV2.preview.directorSubtitle') }}</p>
-            </div>
-            <div class="v2-preview-kind-tabs">
-              <button class="btn btn-sm" :class="{ 'btn-primary': directorPreview.stage === 'preproduction' }" @click="switchDirectorStage('preproduction')">
-                {{ t('storyboardV2.preview.directorD0') }}
-              </button>
-              <button class="btn btn-sm" :class="{ 'btn-primary': directorPreview.stage === 'production' }" @click="switchDirectorStage('production')">
-                {{ t('storyboardV2.preview.directorD1') }}
-              </button>
-            </div>
-            <button class="btn btn-ghost btn-sm" @click="closeDirectorPreview">{{ t('storyboardV2.preview.close') }}</button>
-          </header>
-
-          <div class="dialog-body v2-preview-body">
-            <div v-if="directorPreview.loading" class="v2-preview-state">
-              <Loader2 :size="18" class="animate-spin" />
-              {{ t('storyboardV2.preview.loading') }}
-            </div>
-            <div v-else-if="directorPreview.error" class="v2-preview-state is-error">{{ directorPreview.error }}</div>
-            <template v-else-if="directorPreview.view">
-              <div class="v2-preview-summary">
-                <span class="tag mono">{{ directorPreview.stage === 'preproduction' ? t('storyboardV2.preview.directorD0') : t('storyboardV2.preview.directorD1') }}</span>
-                <span class="tag mono">{{ t('storyboardV2.preview.version', { n: directorPreview.view.version }) }}</span>
-                <span class="tag" :class="{ 'tag-success': directorPreview.view.status === 'approved' }">
-                  {{ directorPreview.view.status === 'approved' ? t('storyboardV2.preview.directorApproved') : directorPreview.view.status }}
-                </span>
-                <span v-if="directorPreview.view.stale" class="tag tag-warning">{{ t('storyboardV2.preview.directorStale') }}</span>
-                <span class="tag" :class="{ 'tag-success': !directorGateBlocked }">
-                  {{ t('storyboardV2.preview.gates') }} {{ directorGateBlocked ? t('storyboardV2.preview.gateFail') : t('storyboardV2.preview.gatePass') }}
-                  · {{ t('storyboardV2.preview.gateCounts', { errors: directorPreview.view.gate?.errorCount || 0, warnings: directorPreview.view.gate?.warningCount || 0 }) }}
-                </span>
-              </div>
-
-              <p v-if="directorPreview.view.document?.lastChange?.reason" class="v2-shot-meta">
-                {{ t('storyboardV2.preview.directorLastChange') }}：{{ directorPreview.view.document.lastChange.reason }}
-              </p>
-              <div v-if="directorPreview.lastDiff.length" class="v2-preview-issues">
-                <strong>{{ t('storyboardV2.preview.directorDiff') }}</strong>
-                <p v-for="(op, i) in directorPreview.lastDiff" :key="i">
-                  <span class="tag">{{ op.op }}</span> {{ op.path }}
-                </p>
-              </div>
-
-              <section v-if="directorPreview.versions.length" class="v2-preview-issues">
-                <strong>{{ t('storyboardV2.preview.directorVersions') }}</strong>
-                <p v-for="version in directorPreview.versions" :key="version.id">
-                  <span class="tag mono">v{{ version.version }}</span>
-                  <span class="tag" :class="{ 'tag-success': version.status === 'approved' }">{{ version.status }}</span>
-                  <span v-if="version.stale" class="tag tag-warning">{{ t('storyboardV2.preview.directorStale') }}</span>
-                  <button v-if="version.id !== directorPreview.view?.id && !version.stale" class="btn btn-sm" :disabled="remoteReadonly" @click="restoreDirectorVersion(version)">
-                    {{ t('storyboardV2.preview.directorRestore') }}
-                  </button>
-                </p>
-              </section>
-
-              <div v-if="directorPlan?.episodeIntent" class="v2-preview-issues">
-                <strong>{{ t('storyboardV2.preview.directorIntent') }}</strong>
-                <p>{{ directorPlan.episodeIntent }}</p>
-                <p v-if="directorPlan.episodeStructure">{{ directorPlan.episodeStructure }}</p>
-              </div>
-
-              <div v-if="directorPreview.view.issues?.length" class="v2-preview-issues">
-                <strong>{{ t('storyboardV2.preview.issues') }}（{{ directorPreview.view.issues.length }}）</strong>
-                <p v-for="issue in directorPreview.view.issues" :key="`${issue.ruleId}-${issue.message}`">
-                  <span class="tag">{{ issue.ruleId }}</span>
-                  {{ issue.message }}（{{ issue.evidence }}）
-                </p>
-              </div>
-              <div v-else class="v2-preview-ok">{{ t('storyboardV2.preview.noIssues') }}</div>
-
-              <section v-if="directorKeyShots.length" class="v2-preview-scenes">
-                <DirectorShotBoard
-                  :shots="directorKeyShots"
-                  :scenes="directorScenes"
-                  :aspect-ratio="dramaAspectRatio"
-                  :sketch-urls="directorSketchUrls"
-                  :character-models="directorCharacterModels"
-                />
-              </section>
-
-              <section v-if="directorScenes.length" class="v2-preview-scenes">
-                <h3>{{ t('storyboardV2.preview.directorScenes') }}（{{ directorScenes.length }}）</h3>
-                <div class="v2-preview-shots">
-                  <article v-for="scene in directorScenes" :key="scene.sceneKey" class="v2-shot-card">
-                    <header class="v2-shot-head">
-                      <strong>{{ scene.sceneKey }}</strong>
-                      <span class="tag">{{ [scene.location, scene.time].filter(Boolean).join(' · ') || '—' }}</span>
-                    </header>
-                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorGoal') }}：{{ scene.goal || '—' }}</div>
-                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorObstacle') }}：{{ scene.obstacle || '—' }}</div>
-                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorTurn') }}：{{ scene.turn || '—' }}</div>
-                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorResult') }}：{{ scene.result || '—' }}</div>
-                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.cast') }}：{{ (scene.cast || []).join('、') || '—' }}</div>
-                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorSourceRefs') }}：{{ scene.sourceRefs?.length || 0 }}</div>
-                  </article>
-                </div>
-              </section>
-
-              <section class="v2-preview-scenes">
-                <h3>{{ t('storyboardV2.preview.directorSketches') }}（{{ directorPreview.sketches.length }}）</h3>
-                <div class="v2-preview-summary">
-                  <button class="btn btn-sm" :disabled="directorPreview.sketching || directorSketchBusy || remoteReadonly" @click="generateDirectorSketches">
-                    <Loader2 v-if="directorPreview.sketching" :size="12" class="animate-spin" />
-                    {{ directorPreview.sketches.length ? t('storyboardV2.preview.directorSketchRegenerate') : t('storyboardV2.preview.directorSketchGenerate') }}
-                  </button>
-                  <button class="btn btn-sm" :disabled="directorSketchBusy || remoteReadonly" @click="refreshDirectorSketches">
-                    {{ t('storyboardV2.preview.directorSketchRefresh') }}
-                  </button>
-                  <span class="v2-shot-meta">{{ t('storyboardV2.preview.directorSketchCost') }}</span>
-                </div>
-                <div v-if="directorPreview.sketches.length" class="v2-preview-shots">
-                  <article v-for="sketch in directorPreview.sketches" :key="sketch.id" class="v2-shot-card">
-                    <header class="v2-shot-head">
-                      <strong>{{ sketch.director_shot_id }}</strong>
-                      <span class="tag">{{ sketch.status }}</span>
-                    </header>
-                    <img v-if="sketchSrc(sketch)" :src="sketchSrc(sketch)" alt="director sketch" class="director-sketch-image" />
-                    <div v-if="sketch.error" class="v2-shot-meta">{{ sketch.error }}</div>
-                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorSketchNotFinal') }}</div>
-                    <div class="v2-preview-summary">
-                      <button v-if="sketch.status === 'completed'" class="btn btn-sm btn-primary" :disabled="remoteReadonly" @click="approveDirectorSketchUI(sketch)">
-                        {{ t('storyboardV2.preview.directorSketchApprove') }}
-                      </button>
-                      <button v-if="sketch.status === 'completed' || sketch.status === 'failed'" class="btn btn-sm" :disabled="remoteReadonly" @click="rejectDirectorSketchUI(sketch)">
-                        {{ t('storyboardV2.preview.directorSketchReject') }}
-                      </button>
-                    </div>
-                  </article>
-                </div>
-                <p v-else class="v2-shot-meta">{{ t('storyboardV2.preview.directorSketchNone') }}</p>
-              </section>
-
-              <section class="v2-preview-issues">
-                <strong>{{ t('storyboardV2.preview.directorRepair') }}</strong>
-                <p class="v2-shot-meta">{{ t('storyboardV2.preview.directorRepairHint') }}</p>
-                <textarea v-model="directorPreview.requirement" class="input" rows="3" :disabled="directorPreview.repairing" :placeholder="t('storyboardV2.preview.directorRepairPlaceholder')"></textarea>
-                <div class="v2-preview-summary">
-                  <button class="btn btn-sm" :disabled="!directorPreview.requirement.trim() || directorPreview.repairing || directorPreview.view.stale || remoteReadonly" @click="repairDirectorPlanUI">
-                    <Loader2 v-if="directorPreview.repairing" :size="12" class="animate-spin" />
-                    {{ t('storyboardV2.preview.directorRepair') }}
-                  </button>
-                  <button class="btn btn-sm" :disabled="directorPreview.saving || remoteReadonly" @click="beginDirectorEdit">{{ t('storyboardV2.preview.directorEdit') }}</button>
-                </div>
-                <textarea v-if="directorPreview.editing" v-model="directorPreview.planText" class="input mono" rows="12"></textarea>
-                <div v-if="directorPreview.editing" class="v2-preview-summary">
-                  <button class="btn btn-sm" @click="directorPreview.editing = false">{{ t('common.cancel') }}</button>
-                  <button class="btn btn-sm btn-primary" :disabled="directorPreview.saving || remoteReadonly" @click="saveDirectorEdit">
-                    {{ t('storyboardV2.preview.directorSave') }}
-                  </button>
-                </div>
-              </section>
-            </template>
-            <div v-else class="config-empty">
-              <p>{{ t('storyboardV2.preview.directorNoPlan') }}</p>
-              <p class="v2-shot-meta">{{ t('storyboardV2.preview.directorLegacyHint') }}</p>
-              <p v-if="directorPreview.legacyStatus" class="v2-shot-meta">
-                {{ t('storyboardV2.preview.directorLegacySummary', {
-                  scriptChars: directorPreview.legacyStatus.script_chars,
-                  storyboards: directorPreview.legacyStatus.storyboard_count,
-                }) }}
-              </p>
-              <p v-if="directorPreview.legacyStatus && !directorPreview.legacyStatus.can_seed_d0 && directorPreview.stage === 'preproduction'" class="v2-shot-meta">
-                {{ t('storyboardV2.preview.directorLegacyNoScript') }}
-              </p>
-              <p v-if="directorPreview.legacyStatus && directorPreview.stage === 'production' && !directorPreview.legacyStatus.can_seed_d1" class="v2-shot-meta">
-                {{ t('storyboardV2.preview.directorLegacyNeedD0') }}
-              </p>
-              <div v-if="directorPreview.legacyStatus" class="v2-preview-summary">
-                <button
-                  v-if="directorPreview.stage === 'preproduction' ? directorPreview.legacyStatus.can_seed_d0 : directorPreview.legacyStatus.can_seed_d1"
-                  class="btn btn-primary"
-                  :disabled="directorPreview.legacySeeding || directorPreview.generating || rn || remoteReadonly"
-                  @click="seedLegacyDirectorDraft"
-                >
-                  <Loader2 v-if="directorPreview.legacySeeding" :size="12" class="animate-spin" />
-                  {{ directorPreview.stage === 'preproduction' ? t('storyboardV2.preview.directorLegacySeedD0') : t('storyboardV2.preview.directorLegacySeedD1') }}
-                </button>
-                <button class="btn" :disabled="directorPreview.generating || rn || remoteReadonly" @click="generateDirectorPlan">
-                  <Loader2 v-if="directorPreview.generating" :size="12" class="animate-spin" />
-                  {{ t('storyboardV2.preview.directorGenerate') }}
-                </button>
-              </div>
-              <button v-else class="btn btn-primary" :disabled="directorPreview.generating || rn || remoteReadonly" @click="generateDirectorPlan">
-                <Loader2 v-if="directorPreview.generating" :size="12" class="animate-spin" />
-                {{ t('storyboardV2.preview.directorGenerate') }}
-              </button>
-              <p v-if="directorPreview.legacyStatus?.can_seed_d0 || directorPreview.legacyStatus?.can_seed_d1" class="v2-shot-meta">
-                {{ t('storyboardV2.preview.directorLegacySeedHint') }}
-              </p>
-            </div>
-          </div>
-
-          <footer class="dialog-foot">
-            <button class="btn" @click="closeDirectorPreview">{{ t('storyboardV2.preview.close') }}</button>
-            <button class="btn" :disabled="directorPreview.generating || rn || remoteReadonly" @click="generateDirectorPlan">
-              {{ directorPreview.view ? t('storyboardV2.preview.directorRegenerate') : t('storyboardV2.preview.directorGenerate') }}
-            </button>
-            <button class="btn btn-primary ml-auto" :disabled="directorApproveDisabled" @click="approveDirectorPlanUI">
-              <Loader2 v-if="directorPreview.approving" :size="12" class="animate-spin" />
-              {{ t('storyboardV2.preview.directorApprove') }}
-            </button>
-          </footer>
-        </div>
-      </div>
-
+      <!-- ===== 弹层组件（计划点7）：模板与样式下沉至 components/episode/，开态与状态仍由页面持有（v-model:open / props 桥接） ===== -->
+      <TaskCenterDrawer
+        :open="taskDrawer"
+        @update:open="closeTaskDrawer"
+        v-model:tab="taskCenterTab"
+        :task-center-rows="taskCenterRows"
+        :task-center-tabs="taskCenterTabs"
+        :task-center-active-count="taskCenterActiveCount"
+        :task-center-done-count="taskCenterDoneCount"
+        :task-center-failed-count="taskCenterFailedCount"
+        :visible-task-center-rows="visibleTaskCenterRows"
+        :gen-task-clearable-count="genTaskClearableCount"
+        :clear-tasks="clearTasks"
+        :load-gen-tasks="loadGenTasks"
+        :gen-task-preview-src="genTaskPreviewSrc"
+        :gen-task-duration="genTaskDuration"
+        :gen-task-kind-label="genTaskKindLabel"
+        :video-moderation-hint="videoModerationHint"
+        :recover-task="recoverTask"
+        :copy-task-diagnostics="copyTaskDiagnostics"
+        :open-image-viewer="openImageViewer"
+      />
+      <PipelineTraceDrawer
+        v-model:open="pipelineTrace.open"
+        :pipeline-trace="pipelineTrace"
+        :selected-chain-name="selectedChainName"
+        :split-job="splitJob"
+        :trace-status-label="traceStatusLabel"
+        :trace-step-label="traceStepLabel"
+        :trace-item-label="traceItemLabel"
+      />
+      <SoundPlanDrawer
+        :open="soundPlanPanel.open"
+        @update:open="closeSoundPlan"
+        :sound-plan-panel="soundPlanPanel"
+        :sound-plan-busy="soundPlanBusy"
+        :sound-rerun-busy="soundRerunBusy"
+        :split-running="splitRunning"
+        :split-job="splitJob"
+        :sound-plan-missing-cues="soundPlanMissingCues"
+        :sound-plan-units="soundPlanUnits"
+        :sound-tracks="soundTracks"
+        :sound-plan-done-count="soundPlanDoneCount"
+        :sound-plan-total-count="soundPlanTotalCount"
+        :sound-plan-attaching-cue-id="soundPlanAttachingCueId"
+        :sound-preview-cue-id="soundPreviewCueId"
+        :sound-prompt-drafts="soundPromptDrafts"
+        :generate-all-sound-cues="generateAllSoundCues"
+        :cancel-sound-plan-generation="cancelSoundPlanGeneration"
+        :rerun-sound-design="rerunSoundDesign"
+        :generate-sound-cue="generateSoundCue"
+        :toggle-sound-cue-preview="toggleSoundCuePreview"
+        :download-sound-cue="downloadSoundCue"
+        :attach-sound-cue-to-mix="attachSoundCueToMix"
+        :sound-cue-status-label="soundCueStatusLabel"
+        :format-sound-cue-time="formatSoundCueTime"
+        :sound-time-source-label="soundTimeSourceLabel"
+      />
+      <AssetDetailOverlay
+        :open="assetDetail.open && !!assetDetailItem"
+        @update:open="closeAssetDetail"
+        :asset-detail="assetDetail"
+        :asset-detail-item="assetDetailItem"
+        :asset-detail-refs="assetDetailRefs"
+        :asset-detail-draft="assetDetailDraft"
+        :asset-prompt-draft="assetPromptDraft"
+        :asset-final-prompt="assetFinalPrompt"
+        :max-asset-refs="MAX_ASSET_REFS"
+        :saving-asset-detail="savingAssetDetail"
+        :remote-readonly="remoteReadonly"
+        :drama-id="dramaId"
+        :ep-id="epId"
+        :asset-type-label="assetTypeLabel"
+        :asset-detail-title="assetDetailTitle"
+        :asset-detail-image-title="assetDetailImageTitle"
+        :asset-image-src="assetImageSrc"
+        :asset-ref-src="assetRefSrc"
+        :open-image-viewer="openImageViewer"
+        :remove-asset-reference="removeAssetReference"
+        :add-asset-references="addAssetReferences"
+        :is-uploading-asset-ref="isUploadingAssetRef"
+        :is-uploading-asset="isUploadingAsset"
+        :is-generating-prompt="isGeneratingPrompt"
+        :is-asset-image-pending="isAssetImagePending"
+        :gen-asset-final-prompt="genAssetFinalPrompt"
+        :copy-asset-final-prompt="copyAssetFinalPrompt"
+        :on-asset-prompt-input="onAssetPromptInput"
+        :ask-delete-asset="askDeleteAsset"
+        :upload-asset-image="uploadAssetImage"
+        :is-pending-char-image="isPendingCharImage"
+        :gen-char-img="genCharImg"
+        :is-pending-scene-image="isPendingSceneImage"
+        :gen-scene-img="genSceneImg"
+        :is-pending-prop-image="isPendingPropImage"
+        :gen-prop-img="genPropImg"
+        :save-asset-detail="saveAssetDetail"
+        :update-character-voice="updateCharacterVoice"
+      />
+      <ImageViewerOverlay
+        :open="imageViewer.open && !!imageViewer.src"
+        @update:open="closeImageViewer"
+        :image-viewer="imageViewer"
+      />
+      <ShotPreviewOverlay
+        :open="!!previewShot"
+        @update:open="closePreviewShot"
+        :preview-shot="previewShot"
+        :is-tablet="isTablet"
+        :show-review-landscape-hint="showReviewLandscapeHint"
+        :get-video-url="getVideoUrl"
+        :shot-number-of="shotNumberOf"
+        :share-preview-shot="sharePreviewShot"
+        :on-review-video-metadata="onReviewVideoMetadata"
+      />
+      <TransitionCreateDialog
+        :open="transitionCreate.open"
+        @update:open="closeTransitionCreate"
+        :transition-create="transitionCreate"
+        :remote-readonly="remoteReadonly"
+        :transition-custom-durations="TRANSITION_CUSTOM_DURATIONS"
+        :transition-create-kind-options="transitionCreateKindOptions"
+        :transition-create-pairs="transitionCreatePairs"
+        :transition-create-scenes="transitionCreateScenes"
+        :fade-style-options="fadeStyleOptions"
+        :transition-create-pair-label="transitionCreatePairLabel"
+        :transition-create-submit="transitionCreateSubmit"
+      />
+      <TransitionDetailDialog
+        :open="!!transitionDetailBoundary"
+        @update:open="closeTransitionDetail"
+        :transition-detail-boundary="transitionDetailBoundary"
+        :transition-ref-busy="transitionRefBusy"
+        :transition-prompt-busy="transitionPromptBusy"
+        :transition-prompt-drafts="transitionPromptDrafts"
+        :transition-create-kind-options="transitionCreateKindOptions"
+        :remote-readonly="remoteReadonly"
+        :transition-kind-label="transitionKindLabel"
+        :transition-kind-of="transitionKindOf"
+        :transition-pair-label="transitionPairLabel"
+        :fade-style-label="fadeStyleLabel"
+        :transition-duration-label="transitionDurationLabel"
+        :transition-status-label="transitionStatusLabel"
+        :transition-status-class="transitionStatusClass"
+        :transition-detail-effective-frame-url="transitionDetailEffectiveFrameUrl"
+        :transition-uploaded-frame-url="transitionUploadedFrameUrl"
+        :transition-reference-allowed="transitionReferenceAllowed"
+        :transition-reference-limit="transitionReferenceLimit"
+        :transition-reference-urls="transitionReferenceUrls"
+        :get-scene-name="getSceneName"
+        :switch-transition-kind="switchTransitionKind"
+        :edit-transition-custom="editTransitionCustom"
+        :reset-transition-slot="resetTransitionSlot"
+        :upload-transition-slot-image="uploadTransitionSlotImage"
+        :remove-transition-reference="removeTransitionReference"
+        :add-transition-references="addTransitionReferences"
+        :open-image-viewer="openImageViewer"
+        :ask-delete-transition="askDeleteTransition"
+        :toggle-transition-prompt="toggleTransitionPrompt"
+        :transition-prompt-key="transitionPromptKey"
+        :transition-prompt-source-class="transitionPromptSourceClass"
+        :transition-prompt-source-label="transitionPromptSourceLabel"
+        :transition-prompt-effective-source="transitionPromptEffectiveSource"
+        :analyze-transition-item="analyzeTransitionItem"
+        :mark-transition-prompt-dirty="markTransitionPromptDirty"
+        :save-transition-prompt-item="saveTransitionPromptItem"
+        :regenerate-transition-with-prompt="regenerateTransitionWithPrompt"
+      />
+      <FinalVideoPreviewOverlay
+        :open="!!activeMerge"
+        @update:open="closeActiveMerge"
+        :active-merge="activeMerge"
+        :is-tablet="isTablet"
+        :show-review-landscape-hint="showReviewLandscapeHint"
+        :format-history-time="formatHistoryTime"
+        :merge-download-name="mergeDownloadName"
+        :share-merge-film="shareMergeFilm"
+        :on-review-video-metadata="onReviewVideoMetadata"
+      />
+      <AssetCreateDialog
+        v-model:open="assetCreate.open"
+        :asset-create="assetCreate"
+        :asset-create-draft="assetCreateDraft"
+        :asset-create-type-label="assetCreateTypeLabel"
+        :remote-readonly="remoteReadonly"
+        :save-asset-create="saveAssetCreate"
+      />
+      <BatchVideoConfirmDialog
+        v-model:open="batchVideoConfirm.open"
+        v-model:concurrency="batchVideoConcurrency"
+        :batch-video-confirm="batchVideoConfirm"
+        :batch-video-total-duration="batchVideoTotalDuration"
+        :effective-video-model-label="effectiveVideoModelLabel"
+        :episode-resolution-label="episodeResolutionLabel"
+        :remote-readonly="remoteReadonly"
+        :confirm-batch-videos="confirmBatchVideos"
+      />
+      <MergeDialog
+        :open="mergeDialog.open"
+        @update:open="closeMergeDialog"
+        :merge-dialog="mergeDialog"
+        :merge-dialog-boundaries="mergeDialogBoundaries"
+        :merge-dialog-ready-count="mergeDialogReadyCount"
+        :merge-dialog-selected-count="mergeDialogSelectedCount"
+        :transition-supported="transitionSupported"
+        :transition-preparing="transitionPreparing"
+        :transition-busy="transitionBusy"
+        :remote-readonly="remoteReadonly"
+        :transition-prompt-busy="transitionPromptBusy"
+        :transition-prompt-drafts="transitionPromptDrafts"
+        :transition-prompt-open="transitionPromptOpen"
+        :confirm-merge="confirmMerge"
+        :is-merge-boundary-selected="isMergeBoundarySelected"
+        :toggle-merge-boundary="toggleMergeBoundary"
+        :transition-pair-label="transitionPairLabel"
+        :transition-status-class="transitionStatusClass"
+        :transition-status-label="transitionStatusLabel"
+        :transition-ref-count-label="transitionRefCountLabel"
+        :transition-duration-label="transitionDurationLabel"
+        :toggle-transition-prompt="toggleTransitionPrompt"
+        :open-transition-preview="openTransitionPreview"
+        :retry-transition-item="retryTransitionItem"
+        :skip-transition-item="skipTransitionItem"
+        :transition-prompt-key="transitionPromptKey"
+        :transition-prompt-source-class="transitionPromptSourceClass"
+        :transition-prompt-source-label="transitionPromptSourceLabel"
+        :transition-prompt-effective-source="transitionPromptEffectiveSource"
+        :analyze-transition-item="analyzeTransitionItem"
+        :mark-transition-prompt-dirty="markTransitionPromptDirty"
+        :save-transition-prompt-item="saveTransitionPromptItem"
+        :regenerate-transition-with-prompt="regenerateTransitionWithPrompt"
+        :generate-missing-transitions="generateMissingTransitions"
+      />
+      <V2PreviewDialog
+        :open="v2Preview.open"
+        @update:open="closeV2Preview"
+        :v2-preview="v2Preview"
+        :v2-plan="v2Plan"
+        :v3-document="v3Document"
+        :v3-gate-rows="v3GateRows"
+        :v3-issues="v3Issues"
+        :v3-director-mappings="v3DirectorMappings"
+        :v3-slices="v3Slices"
+        :v2-preview-checklist="v2PreviewChecklist"
+        :preview-has-plan="previewHasPlan"
+        :preview-confirm-blocked="previewConfirmBlocked"
+        :remote-readonly="remoteReadonly"
+        :p1-function-labels="P1_FUNCTION_LABELS"
+        :v2-status-labels="V2_STATUS_LABELS"
+        :v2-size-labels="V2_SIZE_LABELS"
+        :v2-angle-labels="V2_ANGLE_LABELS"
+        :v2-movement-labels="V2_MOVEMENT_LABELS"
+        :v2-coverage-labels="V2_COVERAGE_LABELS"
+        :v2-cut-labels="V2_CUT_LABELS"
+        :switch-v2-preview-kind="switchV2PreviewKind"
+        :regenerate-v2-preview="regenerateV2Preview"
+        :export-v2-preview="exportV2Preview"
+        :apply-v3-plan="applyV3Plan"
+        :confirm-v2-preview="confirmV2Preview"
+      />
+      <DirectorPreviewDialog
+        :open="directorPreview.open"
+        @update:open="closeDirectorPreview"
+        :director-preview="directorPreview"
+        :director-plan="directorPlan"
+        :director-gate-blocked="directorGateBlocked"
+        :director-key-shots="directorKeyShots"
+        :director-scenes="directorScenes"
+        :director-sketch-urls="directorSketchUrls"
+        :director-character-models="directorCharacterModels"
+        :drama-aspect-ratio="dramaAspectRatio"
+        :director-sketch-busy="directorSketchBusy"
+        :director-approve-disabled="directorApproveDisabled"
+        :rn="rn"
+        :remote-readonly="remoteReadonly"
+        :switch-director-stage="switchDirectorStage"
+        :generate-director-plan="generateDirectorPlan"
+        :generate-director-sketches="generateDirectorSketches"
+        :refresh-director-sketches="refreshDirectorSketches"
+        :sketch-src="sketchSrc"
+        :approve-director-sketch-u-i="approveDirectorSketchUI"
+        :reject-director-sketch-u-i="rejectDirectorSketchUI"
+        :repair-director-plan-u-i="repairDirectorPlanUI"
+        :begin-director-edit="beginDirectorEdit"
+        :save-director-edit="saveDirectorEdit"
+        :seed-legacy-director-draft="seedLegacyDirectorDraft"
+        :restore-director-version="restoreDirectorVersion"
+        :approve-director-plan-u-i="approveDirectorPlanUI"
+      />
       <ConfirmDialog
         :open="assetDelete.open"
         :title="t('episode.delete.title', { type: assetDeleteTypeLabel })"
@@ -3687,6 +2403,21 @@ import PromptSectionEditor from '~/components/PromptSectionEditor.vue'
 import ScriptSegmentView from '~/components/ScriptSegmentView.vue'
 import CoverageBoard from '~/components/CoverageBoard.vue'
 import SceneGeographyDialog from '~/components/SceneGeographyDialog.vue'
+// ===== 弹层组件（计划点7）：模板与样式下沉，开态仍由页面持有 =====
+import TaskCenterDrawer from '~/components/episode/TaskCenterDrawer.vue'
+import PipelineTraceDrawer from '~/components/episode/PipelineTraceDrawer.vue'
+import SoundPlanDrawer from '~/components/episode/SoundPlanDrawer.vue'
+import AssetDetailOverlay from '~/components/episode/AssetDetailOverlay.vue'
+import ImageViewerOverlay from '~/components/episode/ImageViewerOverlay.vue'
+import ShotPreviewOverlay from '~/components/episode/ShotPreviewOverlay.vue'
+import TransitionCreateDialog from '~/components/episode/TransitionCreateDialog.vue'
+import TransitionDetailDialog from '~/components/episode/TransitionDetailDialog.vue'
+import FinalVideoPreviewOverlay from '~/components/episode/FinalVideoPreviewOverlay.vue'
+import AssetCreateDialog from '~/components/episode/AssetCreateDialog.vue'
+import BatchVideoConfirmDialog from '~/components/episode/BatchVideoConfirmDialog.vue'
+import MergeDialog from '~/components/episode/MergeDialog.vue'
+import V2PreviewDialog from '~/components/episode/V2PreviewDialog.vue'
+import DirectorPreviewDialog from '~/components/episode/DirectorPreviewDialog.vue'
 
 definePageMeta({ layout: 'studio' })
 
@@ -11237,45 +9968,6 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
   border: 1px dashed var(--surface-outline);
   border-radius: var(--radius);
 }
-.detail-panel { flex: 1; display: flex; flex-direction: column; overflow-y: auto; min-width: 0; }
-.detail-head { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
-.detail-head-copy { display: flex; flex-direction: column; gap: 2px; }
-.detail-head-title { font-size: 14px; font-weight: 700; color: var(--text-0); }
-.detail-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
-.detail-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(220px, 0.9fr);
-  gap: 12px;
-  padding: 12px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-}
-.detail-hero-copy { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.detail-hero-label {
-  font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
-  text-transform: uppercase; color: var(--text-3);
-}
-.detail-hero-text { font-size: 13px; color: var(--text-1); line-height: 1.7; }
-.detail-status-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.detail-section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-}
-.detail-section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.detail-section-title { font-size: 12px; font-weight: 700; color: var(--text-0); }
-.detail-section-copy { font-size: 11px; color: var(--text-3); }
 
 /* Field */
 .field { display: flex; flex-direction: column; gap: 5px; }
@@ -11614,8 +10306,6 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
 }
 
 /* 新增资产弹窗 */
-.asset-create-dialog { width: 440px; max-width: calc(100vw - 48px); }
-.asset-create-body { display: flex; flex-direction: column; gap: 10px; }
 
 /* Asset grid */
 .asset-section-title {
@@ -12308,31 +10998,6 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
   font-weight: 600;
 }
 /* 批量生成确认弹窗 */
-.batch-video-dialog { width: 420px; max-width: calc(100vw - 48px); }
-.batch-video-body { display: flex; flex-direction: column; gap: 10px; }
-.batch-video-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 13px;
-  color: var(--text-2);
-  padding: 8px 12px;
-  border: 1px solid var(--surface-outline);
-  border-radius: var(--radius);
-  background: var(--bg-input);
-}
-.batch-video-row strong { color: var(--text-0); font-weight: 600; }
-.batch-video-concurrency-select {
-  min-width: 68px;
-  padding: 4px 8px;
-  border: 1px solid var(--surface-outline);
-  border-radius: 8px;
-  background: var(--bg-1);
-  color: var(--text-0);
-  font: inherit;
-}
-.batch-video-concurrency-hint { margin: -4px 0 0; font-size: 11px; color: var(--text-3); line-height: 1.5; }
-.batch-video-note { margin: 4px 0 0; font-size: 11px; color: var(--text-3); line-height: 1.6; }
 /* 批量进度：排队/处理/完成/失败一屏可见，运行中可停止后续 */
 .video-batch-strip {
   display: flex;
@@ -12854,283 +11519,6 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 .prod-actions { display: flex; gap: 6px; padding: 8px 10px 10px; border-top: 1px solid var(--surface-outline); }
 .prod-actions .btn { flex: 1; justify-content: center; }
 
-/* Asset detail dialog */
-.asset-detail-overlay {
-  z-index: 118;
-  padding: 28px;
-}
-.asset-detail-dialog {
-  width: min(1040px, calc(100vw - 56px));
-  max-height: calc(100vh - 56px);
-}
-.asset-detail-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--surface-outline);
-}
-.asset-detail-title-block {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.asset-detail-kicker {
-  color: var(--text-3);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.asset-detail-title {
-  margin: 0;
-  color: var(--text-0);
-  font-size: 18px;
-  line-height: 1.2;
-  font-family: var(--font-display);
-}
-.asset-detail-head-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-.asset-detail-body {
-  min-height: 0;
-  overflow: auto;
-  padding: 16px;
-}
-.asset-detail-shell {
-  display: grid;
-  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
-}
-.asset-detail-preview-panel,
-.asset-detail-editor-panel {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.asset-detail-preview-panel {
-  position: sticky;
-  top: 0;
-}
-.asset-detail-section-title {
-  min-height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  color: var(--text-1);
-  font-size: 12px;
-  font-weight: 820;
-  letter-spacing: 0.02em;
-}
-.asset-detail-section-title .dim {
-  font-size: 11px;
-  font-weight: 560;
-  letter-spacing: 0;
-  text-align: right;
-}
-.asset-detail-state {
-  min-height: 20px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: var(--overlay-track);
-  color: var(--text-3);
-  font-size: 10px;
-  font-weight: 760;
-  white-space: nowrap;
-}
-.asset-detail-state.is-ready {
-  color: var(--success);
-  background: var(--success-bg);
-}
-.asset-detail-media-frame {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  display: block;
-  padding: 0;
-  border: 1px solid var(--surface-outline);
-  border-radius: var(--radius);
-  background: var(--bg-2);
-  color: var(--text-3);
-  overflow: hidden;
-  cursor: zoom-in;
-}
-.asset-detail-media-frame:disabled {
-  cursor: default;
-  opacity: 1;
-}
-.asset-detail-media-frame:focus-visible {
-  outline: none;
-  border-color: var(--action-primary);
-  box-shadow: 0 0 0 3px var(--button-focus);
-}
-.asset-detail-media-frame img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-}
-.asset-detail-media-empty {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-3);
-}
-.asset-detail-desc {
-  margin: 0;
-  color: var(--text-1);
-  font-size: 13px;
-  line-height: 1.7;
-}
-.asset-detail-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.asset-detail-field {
-  min-width: 0;
-  padding: 9px 10px;
-  border: 1px solid var(--surface-outline);
-  border-radius: var(--radius);
-  background: var(--surface-muted);
-}
-.asset-detail-field span,
-.asset-detail-edit-field span,
-.asset-detail-text-block span,
-.asset-detail-shot-head {
-  display: block;
-  color: var(--text-3);
-  font-size: 10px;
-  font-weight: 780;
-  letter-spacing: 0.04em;
-}
-.asset-detail-field strong {
-  display: block;
-  margin-top: 5px;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-0);
-  font-size: 12px;
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.asset-detail-text-block {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.asset-detail-edit-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.asset-detail-edit-grid--character,
-.asset-detail-edit-grid--scene {
-  grid-template-columns: 1fr;
-}
-.asset-detail-edit-field {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.asset-detail-textarea {
-  min-height: 138px;
-  resize: vertical;
-}
-.asset-detail-edit-grid--character .asset-detail-textarea,
-.asset-detail-edit-grid--scene .asset-detail-textarea {
-  min-height: 164px;
-}
-.asset-detail-meta-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-/* 资产参考图：生成条件图，不替换资产成图 */
-.asset-ref-block {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.asset-ref-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.asset-ref-item {
-  position: relative;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background: var(--bg-hover);
-}
-.asset-ref-item img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
-.asset-ref-remove {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 15px;
-  height: 15px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.58);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.asset-ref-remove:hover { background: rgba(0, 0, 0, 0.8); }
-.asset-ref-add {
-  width: 56px;
-  height: 56px;
-  padding: 0;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--text-3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: color 0.16s var(--ease-out), border-color 0.16s var(--ease-out);
-}
-.asset-ref-add:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
-.asset-ref-add:disabled { cursor: progress; }
-.asset-ref-spinner {
-  width: 12px;
-  height: 12px;
-  border: 1.6px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: asset-ref-spin 0.7s linear infinite;
-}
-@keyframes asset-ref-spin { to { transform: rotate(360deg); } }
-.asset-ref-hint { margin: 0; color: var(--text-3); font-size: 10.5px; line-height: 1.5; }
-/* 角色音色：全宽横跨预览与编辑两栏，避免挤在窄预览列里 */
-.asset-detail-voice-row {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  border-top: 1px solid var(--surface-outline);
-  padding-top: 14px;
-  margin-top: 14px;
-}
-.asset-detail-voice-row :deep(.character-voice) { margin-top: 0; padding-top: 0; }
 .asset-ref-chip {
   font-size: 10px;
   font-weight: 700;
@@ -13141,203 +11529,6 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
   white-space: nowrap;
 }
 .tag-ref { color: var(--accent-text); background: var(--accent-bg); border-color: transparent; }
-.asset-detail-meta-item {
-  min-width: 0;
-  padding: 9px 10px;
-  border: 1px solid var(--surface-outline);
-  border-radius: var(--radius);
-  background: var(--surface-muted);
-}
-.asset-detail-meta-item span {
-  display: block;
-  color: var(--text-3);
-  font-size: 10px;
-  font-weight: 780;
-  letter-spacing: 0.04em;
-}
-.asset-detail-meta-item strong {
-  display: block;
-  margin-top: 4px;
-  min-width: 0;
-  color: var(--text-0);
-  font-size: 12px;
-  line-height: 1.35;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.asset-detail-text-block > div,
-.asset-detail-shot-list {
-  padding: 10px;
-  border: 1px solid var(--surface-outline);
-  border-radius: var(--radius);
-  background: var(--surface-muted);
-}
-.asset-detail-text-block p {
-  margin: 5px 0 0;
-  color: var(--text-2);
-  font-size: 12px;
-  line-height: 1.55;
-}
-.asset-detail-shot-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.asset-detail-shot-items {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.asset-detail-shot-row {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-2);
-  font-size: 11px;
-}
-.asset-detail-shot-row strong {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-1);
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.asset-detail-shot-row small,
-.asset-detail-empty {
-  color: var(--text-3);
-  font-size: 11px;
-}
-.asset-detail-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--surface-outline);
-}
-.asset-detail-secondary-actions,
-.asset-detail-primary-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.asset-detail-prompt-panel {
-  min-width: 0;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--surface-outline);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.asset-detail-prompt-head-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-.asset-detail-copy-btn {
-  gap: 5px;
-}
-.asset-detail-prompt-textarea {
-  min-height: 96px;
-  max-height: 260px;
-  overflow: auto;
-  padding: 12px 14px;
-  border: 1px solid var(--surface-outline);
-  border-radius: var(--radius);
-  background: var(--surface-muted);
-  color: var(--text-1);
-  font-size: 12px;
-  line-height: 1.65;
-  white-space: pre-wrap;
-  word-break: break-word;
-  resize: vertical;
-  width: 100%;
-}
-.asset-detail-prompt-hint {
-  margin: 0;
-  color: var(--text-3);
-  font-size: 11px;
-  line-height: 1.5;
-}
-.asset-detail-readonly-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.asset-detail-readonly {
-  min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--surface-outline);
-  border-radius: var(--radius);
-  background: var(--surface-muted);
-}
-.asset-detail-readonly span {
-  display: block;
-  color: var(--text-3);
-  font-size: 10px;
-  font-weight: 780;
-  letter-spacing: 0.04em;
-}
-.asset-detail-readonly p {
-  margin: 6px 0 0;
-  color: var(--text-1);
-  font-size: 12px;
-  line-height: 1.65;
-  white-space: pre-wrap;
-  word-break: break-word;
-  user-select: text;
-}
-.asset-detail-readonly p.dim {
-  color: var(--text-3);
-}
-
-/* Image viewer */
-.image-viewer-overlay {
-  z-index: 120;
-  padding: 28px;
-}
-.image-viewer-dialog {
-  width: min(1100px, calc(100vw - 56px));
-  max-height: calc(100vh - 56px);
-  background: var(--header-bg);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-}
-.image-viewer-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 18px;
-  border-bottom: 1px solid var(--surface-outline);
-}
-.image-viewer-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-1);
-  font-family: var(--font-display);
-}
-.image-viewer-body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  overflow: auto;
-  min-height: 0;
-}
-.image-viewer-img {
-  display: block;
-  max-width: 100%;
-  max-height: calc(100vh - 140px);
-  border-radius: 18px;
-  box-shadow: var(--shadow-xl);
-  background: var(--surface-muted);
-}
-
 /* Export */
 .export-split { flex: 1; display: flex; min-height: 0; }
 .export-main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: stretch; gap: 18px; padding: 16px 20px 24px; }
@@ -13403,21 +11594,6 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
   pointer-events: none;
 }
 .merge-card.playable:hover .merge-card-play { opacity: 1; }
-.merge-viewer-dialog { width: min(1080px, calc(100vw - 56px)); }
-.merge-viewer-body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-  min-height: 0;
-}
-.merge-viewer-video {
-  width: 100%;
-  max-height: calc(100vh - 220px);
-  border-radius: var(--radius);
-  background: #000;
-  display: block;
-}
 .export-merge-empty {
   padding: 14px;
   border: 1px dashed var(--border);
@@ -13589,9 +11765,6 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
     flex-wrap: wrap;
   }
 
-  /* 平板：检验抽屉全屏、过渡镜头弹窗全屏 */
-  .task-drawer.audit-drawer { width: 100%; }
-  .dialog.transition-create-dialog { width: 100%; max-width: 100%; }
 
   .asset-grid,
   .character-asset-grid,
@@ -13603,20 +11776,7 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 
   .export-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-  .image-viewer-dialog,
-  .asset-detail-dialog {
-    max-width: calc(100vw - 32px);
-    max-height: calc(var(--app-vvh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 24px);
-  }
 
-  .image-viewer-head, .asset-detail-head { position: sticky; top: 0; z-index: 2; background: var(--panel-bg); }
-  .image-viewer-body, .asset-detail-body { min-height: 0; overscroll-behavior: contain; }
-
-  /* 平板：审片层高度/关闭按钮、横屏与保存提示 */
-  .merge-viewer-video { max-height: calc(var(--app-vvh, 100dvh) - var(--safe-top) - var(--safe-bottom) - 160px); }
-  .merge-viewer-dialog .image-viewer-head .btn-icon { width: 44px; height: 44px; }
-  .tablet-landscape-hint { margin: 0; padding: 6px 18px 0; font-size: 12px; color: var(--warning); }
-  .tablet-save-hint { margin: 0; padding: 2px 18px 12px; font-size: 11px; color: var(--text-3); }
 
   /* 平板：导出头部操作收进底部粘性栏 */
   .export-head-actions { display: none; }
@@ -13709,9 +11869,6 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 
   .sb-scene-select { max-width: none; flex: 1; }
 
-  .detail-panel {
-    min-height: 420px;
-  }
 
   .field-grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -13736,48 +11893,11 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
     grid-template-columns: 56px minmax(0, 1fr) auto;
   }
 
-  .image-viewer-overlay {
-    padding: 16px;
-  }
 
-  .image-viewer-dialog {
-    width: calc(100vw - 32px);
-    max-height: calc(var(--app-vvh, 100dvh) - 32px);
-  }
-
-  .asset-detail-overlay {
-    padding: 16px;
-  }
-
-  .asset-detail-dialog {
-    width: calc(100vw - 32px);
-    max-height: calc(var(--app-vvh, 100dvh) - 32px);
-  }
-
-  .asset-detail-shell {
-    grid-template-columns: 1fr;
-  }
-
-  .asset-detail-preview-panel {
-    position: static;
-  }
-
-  .asset-detail-grid,
-  .asset-detail-edit-grid,
-  .asset-detail-text-block {
-    grid-template-columns: 1fr;
-  }
 
 }
 
 /* ===== 任务列表面板 ===== */
-.gen-task-row {
-  grid-template-columns: 84px minmax(0, 1fr) auto;
-  cursor: default;
-}
-.gen-task-row .video-task-preview img {
-  cursor: zoom-in;
-}
 
 /* 任务触发按钮(顶栏) */
 .task-drawer-trigger {
@@ -13799,81 +11919,6 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 }
 
 /* 右侧抽屉 */
-.task-drawer-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 118;
-  display: flex;
-  justify-content: flex-end;
-  background: var(--scrim);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  animation: fadeIn 0.18s var(--ease-out);
-}
-.task-drawer {
-  width: min(560px, 100vw);
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  background: var(--panel-bg);
-  border-left: 1px solid var(--panel-border);
-  box-shadow: var(--shadow-xl);
-  animation: taskDrawerIn 0.22s var(--ease-out);
-}
-@keyframes taskDrawerIn {
-  from { transform: translateX(24px); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
-}
-.task-drawer-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--surface-outline);
-}
-.task-drawer-head-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.task-drawer-metrics {
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--surface-outline);
-}
-.task-drawer-body {
-  flex: 1;
-  overflow-y: auto;
-}
-.task-drawer-empty {
-  flex: 1;
-  justify-content: center;
-}
-.pipeline-trace-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  overflow: auto;
-}
-.pipeline-trace-step {
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  padding: 8px 10px;
-}
-.pipeline-trace-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  font-size: 12px;
-}
-.pipeline-trace-issues {
-  margin-top: 4px;
-  color: var(--danger, #d9534f);
-  font-size: 12px;
-  line-height: 1.5;
-}
 .audit-progress {
   display: flex;
   align-items: center;
@@ -14007,29 +12052,6 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
   padding: 10px 16px;
   border-top: 1px solid var(--surface-outline);
 }
-.audit-kind-hint { font-size: 11px; color: var(--text-3); }
-.transition-create-dialog { width: min(620px, calc(100vw - 48px)); }
-.transition-create-body {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.transition-create-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--text-2);
-}
-.transition-create-fixed {
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-raised);
-  font-family: var(--mono, monospace);
-  font-size: 12px;
-  color: var(--text-1);
-}
 .ai-transition-kind {
   padding: 0 6px;
   border-radius: 999px;
@@ -14046,90 +12068,6 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
   background: rgba(0, 0, 0, 0.55);
   color: var(--warning);
   font-size: 9px;
-}
-.transition-detail-modes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.transition-detail-custom {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-start;
-}
-.transition-detail-custom-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-1);
-}
-.transition-detail-degraded { color: var(--warning); }
-.transition-detail-custom-note { margin: 0; font-size: 11px; }
-.task-center-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--surface-outline);
-  overflow-x: auto;
-}
-.task-center-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-3);
-  font-size: 12px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.task-center-tab:hover {
-  background: var(--surface-soft);
-  color: var(--text-1);
-}
-.task-center-tab.on {
-  background: var(--accent-bg);
-  border-color: var(--surface-outline-strong);
-  color: var(--text-1);
-}
-.task-center-tab-count {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.72;
-}
-.task-center-tab-active {
-  min-width: 15px;
-  height: 15px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-text);
-  font-size: 10px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-}
-.video-task-detail {
-  margin-top: 2px;
-  font-size: 11px;
-  color: var(--text-3);
-}
-.video-task-preview.is-audio {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.video-task-preview.is-audio audio {
-  width: 100%;
-  height: 28px;
 }
 
 @media (max-width: 900px) {
@@ -14405,54 +12343,6 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 }
 .ai-transition-chip.unsupported { opacity: 0.65; }
 .ai-transition-chip-state { display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); }
-.ai-transition-block {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--surface-outline);
-}
-.ai-transition-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--text-1);
-  cursor: pointer;
-}
-.ai-transition-toggle input { accent-color: var(--accent); }
-.ai-transition-pick { display: flex; align-items: center; }
-.ai-transition-pick input {
-  width: 13px;
-  height: 13px;
-  margin: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-.ai-transition-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: 320px;
-  overflow: auto;
-}
-.ai-transition-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 5px 7px;
-  border: 1px solid var(--surface-outline);
-  border-radius: 6px;
-  background: var(--bg-hover);
-  font-size: 11px;
-}
-.ai-transition-row-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.ai-transition-pair { min-width: 104px; color: var(--text-1); }
 .ai-transition-status {
   padding: 0 6px;
   border-radius: 999px;
@@ -14462,41 +12352,6 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 .ai-transition-status.ok { color: var(--success); }
 .ai-transition-status.failed { color: var(--error); }
 .ai-transition-status.pending { color: var(--accent); }
-.ai-transition-duration { white-space: nowrap; }
-.ai-transition-actions { display: flex; gap: 4px; margin-left: auto; }
-.ai-transition-prompt {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 6px;
-  border-top: 1px dashed var(--surface-outline);
-}
-.ai-transition-prompt-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.ai-transition-prompt-source {
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--surface-outline);
-  color: var(--text-2);
-  font-size: 10px;
-}
-.ai-transition-prompt-source.source-ai { color: var(--success); }
-.ai-transition-prompt-source.source-fallback { color: var(--accent); }
-.ai-transition-prompt-source.source-manual { color: var(--text-1); }
-.ai-transition-prompt-input {
-  width: 100%;
-  min-height: 58px;
-  resize: vertical;
-  font-size: 11px;
-  line-height: 1.5;
-}
-.ai-transition-prompt-actions { display: flex; justify-content: flex-end; gap: 6px; }
-.ai-transition-prompt-note { margin: 0; color: var(--text-2); font-size: 10px; line-height: 1.4; }
-.merge-title-dialog { width: min(760px, calc(100vw - 48px)); }
 .ai-transition-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -14569,141 +12424,6 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
   font-size: 11px;
   color: var(--text-1);
 }
-.transition-detail-dialog { width: min(760px, calc(100vw - 48px)); }
-.transition-detail-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.transition-detail-video {
-  border-radius: 8px;
-  overflow: hidden;
-  background: #000;
-}
-.transition-detail-video video {
-  display: block;
-  width: 100%;
-  max-height: 46vh;
-  background: #000;
-}
-.transition-detail-error {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--error-bg);
-  color: var(--error);
-  font-size: 12px;
-}
-.transition-detail-frames { display: flex; gap: 10px; }
-.transition-detail-frame {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 6px;
-  border: 1px solid var(--surface-outline);
-  border-radius: 8px;
-  background: var(--bg-hover);
-  color: var(--text-2);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-  transition: border-color 0.15s var(--ease-out);
-}
-.transition-detail-frame:hover { border-color: var(--border-strong); }
-.transition-detail-frame img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: 5px;
-  background: var(--media-surface);
-}
-.transition-detail-prompt {
-  padding: 10px;
-  border: 1px solid var(--surface-outline);
-  border-radius: 8px;
-}
-.transition-detail-delete { color: var(--error); }
-.transition-detail-delete:hover:not(:disabled) { background: var(--error-bg); }
-.transition-slot-tag {
-  position: absolute;
-  right: 10px;
-  top: 8px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 10px;
-  background: var(--primary-bg);
-  color: var(--primary);
-}
-.transition-detail-frame { position: relative; }
-.transition-detail-slots { display: flex; gap: 10px; }
-.transition-slot-row { display: flex; gap: 8px; flex: 1; }
-.transition-slot-row .btn { flex: 1; }
-.transition-ref-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--surface-outline);
-  border-radius: 8px;
-}
-.transition-ref-head { display: flex; align-items: center; gap: 8px; }
-.transition-ref-title { font-size: 12px; font-weight: 600; }
-.transition-ref-hint { font-size: 11px; }
-.transition-ref-warning { color: var(--warning, #b58a2b); }
-.transition-ref-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.transition-ref-item {
-  position: relative;
-  width: 86px;
-  aspect-ratio: 16 / 9;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid var(--surface-outline);
-}
-.transition-ref-item img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  background: var(--media-surface);
-  cursor: pointer;
-}
-.transition-ref-remove {
-  position: absolute;
-  right: 3px;
-  top: 3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: none;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
-  cursor: pointer;
-}
-.transition-ref-remove:hover:not(:disabled) { background: var(--error); }
-.transition-ref-empty { margin: 0; font-size: 11px; }
-.ai-transition-refs-badge {
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 10px;
-  background: var(--bg-hover);
-  border: 1px solid var(--surface-outline);
-  color: var(--text-2);
-  white-space: nowrap;
-}
-.ai-transition-pickers {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
 @media (hover: none) and (pointer: coarse) {
   .video-task-row { grid-template-columns: 56px minmax(0, 1fr) auto; }
   .video-task-actions { gap: 6px; }
@@ -14749,132 +12469,5 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 }
 
 /* 第四步声音计划：按声音单元和时间线轨道只读展示 */
-.task-drawer.sound-plan-drawer { width: min(1120px, 96vw); max-width: 96vw; }
-.sound-plan-body { padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 16px; }
-.sound-plan-summary { margin: 0; color: var(--text-3); font-size: 12px; }
-.sound-plan-warning { margin: 0; color: #b45309; font-size: 11px; line-height: 1.5; }
-.sound-unit {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--surface-2);
-}
-.sound-unit-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  background: var(--surface-3);
-  border-bottom: 1px solid var(--surface-outline);
-  font-size: 12px;
-}
-.sound-unit-head span { color: var(--text-3); font-variant-numeric: tabular-nums; }
-.sound-track {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px dashed var(--surface-outline);
-}
-.sound-track:last-child { border-bottom: 0; }
-.sound-track-label { color: var(--text-3); font-size: 11px; }
-.sound-track-cues { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.sound-cue {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  background: var(--accent-bg);
-  font-size: 12px;
-  line-height: 1.45;
-}
-.sound-cue-main {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.sound-cue-range {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-  color: var(--accent-text);
-}
-.sound-cue-text { min-width: 0; }
-.sound-cue-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.sound-cue-status {
-  margin-left: auto;
-  flex: none;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 10px;
-  color: var(--text-3);
-  background: var(--surface-3);
-}
-.sound-cue-status.is-running { color: var(--accent-text); }
-.sound-cue-status.is-ready { color: #16a34a; }
-.sound-cue-status.is-failed { color: var(--danger, #dc2626); }
-.sound-cue-asset,
-.sound-cue-meta { display: flex; flex-wrap: wrap; gap: 8px; color: var(--text-3); font-size: 11px; }
-.sound-cue-error { color: var(--danger, #dc2626); font-size: 11px; }
-.sound-cue-basis { color: var(--text-3); }
-.sound-cue-basis summary { cursor: pointer; font-size: 11px; }
-.sound-cue-source { margin: 6px 0; color: var(--text-2); }
-.sound-cue-basis textarea {
-  width: 100%;
-  box-sizing: border-box;
-  margin-top: 6px;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface-2);
-  color: var(--text-1);
-  font: inherit;
-  font-size: 11px;
-  resize: vertical;
-}
-.sound-cue-basis textarea::placeholder { color: var(--text-3); }
-@media (max-width: 900px) {
-  .task-drawer.sound-plan-drawer { width: 100vw; max-width: 100vw; }
-}
-@media (max-width: 640px) {
-  .sound-track { grid-template-columns: 60px minmax(0, 1fr); }
-}
 
-.dialog-sub { margin: 4px 0 0; color: var(--text-2); font-size: 12px; line-height: 1.5; }
-.v2-preview-dialog { width: min(1000px, calc(100vw - 48px)); max-height: 88vh; display: flex; flex-direction: column; }
-.v2-preview-body { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.v2-preview-state { display: flex; align-items: center; gap: 8px; padding: 28px 0; color: var(--text-2); font-size: 13px; }
-.v2-preview-state.is-error { color: var(--danger, #dc2626); }
-.v2-preview-summary { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.v2-preview-kind-tabs { display: flex; gap: 6px; margin-left: auto; margin-right: 8px; }
-.v2-preview-issues, .v2-preview-ok { border-radius: 8px; padding: 10px 12px; font-size: 12px; line-height: 1.6; }
-.v2-preview-issues { border: 1px solid color-mix(in srgb, var(--danger, #dc2626) 35%, var(--border)); background: color-mix(in srgb, var(--danger, #dc2626) 7%, transparent); }
-.v2-preview-issues p { margin: 5px 0 0; }
-.v2-preview-ok { border: 1px solid color-mix(in srgb, #16a34a 30%, var(--border)); color: #15803d; background: color-mix(in srgb, #16a34a 7%, transparent); }
-.v2-preview-scenes { display: flex; flex-direction: column; gap: 8px; }
-.v2-preview-scenes h3 { margin: 0; font-size: 12px; }
-.v2-scene-card { display: flex; flex-direction: column; gap: 5px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); }
-.v2-scene-card header { display: flex; align-items: center; gap: 7px; }
-.v2-preview-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
-.v2-shot-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); min-width: 0; }
-.director-sketch-image { width: 100%; max-height: 260px; object-fit: contain; border-radius: 6px; background: #111; }
-.v2-shot-head { display: flex; align-items: center; gap: 7px; }
-.v2-shot-head .mono { margin-left: auto; color: var(--text-3); font-size: 11px; }
-.v2-shot-meta, .v2-shot-scene { color: var(--text-3); font-size: 11.5px; line-height: 1.45; }
-.v2-shot-block { border-top: 1px dashed var(--border); padding-top: 6px; }
-.v2-shot-label { color: var(--text-3); font-size: 10px; font-weight: 700; letter-spacing: .04em; }
-.v2-shot-block p { margin: 3px 0 0; font-size: 12px; line-height: 1.55; color: var(--text-1); }
-.v2-shot-block p b { color: var(--text-2); font-weight: 600; }
-.v2-shot-empty { color: var(--text-3); font-size: 11.5px; }
-.v2-preview-checklist { border-top: 1px solid var(--border); padding-top: 10px; }
-.v2-preview-checklist h3 { margin: 0 0 6px; font-size: 12px; }
-.v2-preview-checklist ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
-.v2-preview-checklist li { font-size: 12px; line-height: 1.55; color: var(--text-2); }
-.v2-preview-checklist li strong { color: var(--text-1); margin-right: 6px; }
-@media (max-width: 640px) {
-  .v2-preview-dialog { width: calc(100vw - 20px); max-height: 92vh; }
-  .v2-preview-shots { grid-template-columns: 1fr; }
-}
 </style>

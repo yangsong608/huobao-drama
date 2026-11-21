@@ -144,6 +144,11 @@ const uploadGuard = await import('../app/utils/upload-guard.ts')
 const tabletLayout = await import('../app/utils/tablet-layout.ts')
 
 const episodeSource = readSource('views/drama/episode.vue')
+// 计划点7：审片/拼接弹层迁至 components/episode/，相关断点改用页面+组件拼接源或组件源
+const shotPreviewSource = readSource('components/episode/ShotPreviewOverlay.vue')
+const finalVideoSource = readSource('components/episode/FinalVideoPreviewOverlay.vue')
+const mergeDialogSource = readSource('components/episode/MergeDialog.vue')
+const episodeReviewSource = [episodeSource, shotPreviewSource, finalVideoSource].join('\n')
 const exportStageSource = readSource('components/ExportStage.vue')
 const subtitleSource = readSource('components/SubtitlePreview.vue')
 const editImagePickerSource = readSource('components/edit/EditImagePicker.vue')
@@ -163,7 +168,8 @@ const BASELINE_USE_API_IMPORT = "import { API_BASE, api, dramaAPI, episodeAPI, s
 // 1. 审片播放器：原生属性、横屏提示
 // ---------------------------------------------------------------------------
 test('审片层两个 <video> 保留原生控件且移除 autoplay，横屏提示接线完整', () => {
-  const reviewVideos = allVideoTagsWithMarker(episodeSource, 'class="merge-viewer-video"')
+  // 计划点7：两个审片层 <video> 分别迁至 ShotPreviewOverlay / FinalVideoPreviewOverlay
+  const reviewVideos = allVideoTagsWithMarker(episodeReviewSource, 'class="merge-viewer-video"')
   assert.equal(reviewVideos.length, 2, '审片层应恰好两个 <video>（镜头预览 + 成片预览）')
   for (const tag of reviewVideos) {
     assert.match(tag, /\bcontrols\b/, '审片 <video> 必须保留 controls')
@@ -178,7 +184,8 @@ test('审片层两个 <video> 保留原生控件且移除 autoplay，横屏提�
   assert.match(metaHandler, /video\.videoWidth > video\.videoHeight/, '按 videoWidth > videoHeight 判定横屏')
   assert.match(metaHandler, /reviewLandscape\.value = true/)
 
-  assert.equal(countOccurrences(episodeSource, "t('tablet.status.landscapeHint')"), 2, '两个审片层都要渲染横屏提示')
+  // 计划点7：横屏提示/保存提示随审片层模板迁至两个组件，页面+组件合计仍为 2 处
+  assert.equal(countOccurrences(episodeReviewSource, "t('tablet.status.landscapeHint')"), 2, '两个审片层都要渲染横屏提示')
   assert.match(episodeSource, /const showReviewLandscapeHint = computed\(\(\) => isTablet\.value && orientation\.value === 'portrait' && reviewLandscape\.value\)/)
   assert.match(episodeSource, /const \{ width: viewportWidth, isCompact, isNarrow, isTablet, orientation \} = useViewport\(\)/)
 
@@ -186,8 +193,8 @@ test('审片层两个 <video> 保留原生控件且移除 autoplay，横屏提�
   for (const name of ['openPreviewShot', 'closePreviewShot', 'openActiveMerge', 'closeActiveMerge']) {
     assert.match(functionBlock(episodeSource, name), /reviewLandscape\.value = false/, `${name} 需重置 reviewLandscape`)
   }
-  assert.equal(countOccurrences(episodeSource, 'class="tablet-save-hint"'), 2, '两个审片层都要渲染保存提示')
-  assert.equal(countOccurrences(episodeSource, "t('tablet.share.saveHint')"), 2)
+  assert.equal(countOccurrences(episodeReviewSource, 'class="tablet-save-hint"'), 2, '两个审片层都要渲染保存提示')
+  assert.equal(countOccurrences(episodeReviewSource, "t('tablet.share.saveHint')"), 2)
 })
 
 // ---------------------------------------------------------------------------
@@ -215,13 +222,17 @@ test('三个覆盖层各自登记历史，模板关闭按钮与遮罩走包装�
   assert.match(functionBlock(episodeSource, 'deleteMerge'), /closeActiveMerge\(\)/, '删除当前成片时关闭审片层')
 
   // 模板：遮罩与关闭按钮都调用包装函数，不得直接赋值
-  assert.match(episodeTemplate, /v-if="previewShot" class="overlay image-viewer-overlay" @click\.self="closePreviewShot"/)
-  assert.match(episodeTemplate, /<button class="btn btn-ghost btn-icon" @click="closePreviewShot">/)
-  assert.match(episodeTemplate, /v-if="activeMerge" class="overlay image-viewer-overlay" @click\.self="closeActiveMerge"/)
-  assert.match(episodeTemplate, /<button class="btn btn-ghost btn-icon" @click="closeActiveMerge">/)
-  assert.match(episodeTemplate, /v-if="mergeDialog\.open" class="overlay" @click\.self="closeMergeDialog"/)
-  assert.match(episodeTemplate, /<button class="btn btn-ghost btn-icon" @click="closeMergeDialog">/)
-  assert.match(episodeTemplate, /<button class="btn" @click="closeMergeDialog">\{\{ t\('common\.cancel'\) \}\}<\/button>/)
+  // 计划点7：三个弹层模板迁至组件，页面经 @update:open / v-model:open 桥接原包装函数，组件内遮罩与关闭按钮 $emit('update:open')
+  assert.match(episodeSource, /:open="!!previewShot"\s*@update:open="closePreviewShot"/)
+  assert.match(shotPreviewSource, /v-if="open" class="overlay image-viewer-overlay" @click\.self="\$emit\('update:open', false\)"/)
+  assert.match(shotPreviewSource, /<button class="btn btn-ghost btn-icon" @click="\$emit\('update:open', false\)">/)
+  assert.match(episodeSource, /:open="!!activeMerge"\s*@update:open="closeActiveMerge"/)
+  assert.match(finalVideoSource, /v-if="open" class="overlay image-viewer-overlay" @click\.self="\$emit\('update:open', false\)"/)
+  assert.match(finalVideoSource, /<button class="btn btn-ghost btn-icon" @click="\$emit\('update:open', false\)">/)
+  assert.match(episodeSource, /:open="mergeDialog\.open"\s*@update:open="closeMergeDialog"/)
+  assert.match(mergeDialogSource, /v-if="open" class="overlay" @click\.self="\$emit\('update:open', false\)"/)
+  assert.match(mergeDialogSource, /<button class="btn btn-ghost btn-icon" @click="\$emit\('update:open', false\)">/)
+  assert.match(mergeDialogSource, /<button class="btn" @click="\$emit\('update:open', false\)">\{\{ t\('common\.cancel'\) \}\}<\/button>/)
   assert.doesNotMatch(episodeTemplate, /previewShot\.value\s*=/, '模板不得直接赋值 previewShot')
   assert.doesNotMatch(episodeTemplate, /activeMerge\.value\s*=/, '模板不得直接赋值 activeMerge')
   assert.doesNotMatch(episodeTemplate, /mergeDialog\.open\s*=\s*false/, '模板不得直接关闭合并弹窗')
@@ -288,10 +299,10 @@ test('导出 1180 两列 / 744 单列保留，粘性栏与反选只影响平板'
   assert.match(invert, /exportReadyIds\.value\.filter\(id => !selected\.has\(id\)\)/, '反选只作用于已就绪镜头')
   assert.doesNotMatch(invert, /await|API\./, '反选不得调用接口')
 
-  // 分享入口只在平板出现
+  // 分享入口只在平板出现（页面列表内 + 两个审片层头部；后两者已迁至组件）
   assert.match(episodeSource, /v-if="isTablet && m\.status === 'completed' && m\.merged_url"[\s\S]{0,200}@click\.stop="shareMergeFilm\(m\)"/)
-  assert.match(episodeTemplate, /v-if="isTablet" class="btn btn-sm" @click\.stop="sharePreviewShot\(previewShot\)"/)
-  assert.match(episodeTemplate, /v-if="isTablet" class="btn btn-sm" @click\.stop="shareMergeFilm\(activeMerge\)"/)
+  assert.match(shotPreviewSource, /v-if="isTablet" class="btn btn-sm" @click\.stop="sharePreviewShot\(previewShot\)"/)
+  assert.match(finalVideoSource, /v-if="isTablet" class="btn btn-sm" @click\.stop="shareMergeFilm\(activeMerge\)"/)
 
   // 分享走离线守卫、未知尺寸传 null（链接分享）
   const shareReview = functionBody(episodeSource, 'shareReviewMedia')

@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = rel => readFileSync(path.join(root, rel), 'utf8')
 const episode = read('app/views/drama/episode.vue')
+// 计划点7：批量确认弹窗迁至 components/episode/BatchVideoConfirmDialog.vue
+const batchConfirm = read('app/components/episode/BatchVideoConfirmDialog.vue')
 const useApi = read('app/composables/useApi.ts')
 
 test('批量视频 API：创建、查询、停止走剧集接口', () => {
@@ -19,10 +21,12 @@ test('批量视频 API：创建、查询、停止走剧集接口', () => {
 test('确认弹窗提供并发数选择（1-5，默认 1，本地记住）', () => {
   assert.match(episode, /videoBatchConcurrency/)
   assert.match(episode, /huobao\.videoBatchConcurrency/)
-  assert.match(episode, /v-for="n in 5"/)
-  assert.match(episode, /v-model\.number="batchVideoConcurrency"/)
-  assert.match(episode, /t\('episode\.vid\.confirmConcurrency'\)/)
-  assert.match(episode, /t\('episode\.vid\.confirmConcurrencyHint'\)/)
+  // 计划点7：并发选择 UI 随弹窗迁至 BatchVideoConfirmDialog.vue（组件内 v-model 于 prop，页面经 v-model:concurrency 桥接原状态）
+  assert.match(batchConfirm, /v-for="n in 5"/)
+  assert.match(batchConfirm, /v-model\.number="concurrency"/)
+  assert.match(episode, /v-model:concurrency="batchVideoConcurrency"/)
+  assert.match(batchConfirm, /t\('episode\.vid\.confirmConcurrency'\)/)
+  assert.match(batchConfirm, /t\('episode\.vid\.confirmConcurrencyHint'\)/)
 })
 
 test('开始批量改为后端持久批次，不再逐个直接发起', () => {

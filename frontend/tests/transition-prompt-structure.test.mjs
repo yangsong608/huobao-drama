@@ -3,6 +3,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 const episode = readFileSync(new URL('../app/views/drama/episode.vue', import.meta.url), 'utf8')
+// 计划点7：拼接弹窗迁至 components/episode/MergeDialog.vue，过渡详情弹窗迁至 TransitionDetailDialog.vue
+const mergeDialog = readFileSync(new URL('../app/components/episode/MergeDialog.vue', import.meta.url), 'utf8')
+const detailDialog = readFileSync(new URL('../app/components/episode/TransitionDetailDialog.vue', import.meta.url), 'utf8')
 const api = readFileSync(new URL('../app/composables/useApi.ts', import.meta.url), 'utf8')
 const locales = ['zh', 'en', 'ja', 'ko'].map(lang => [
   lang,
@@ -10,10 +13,11 @@ const locales = ['zh', 'en', 'ja', 'ko'].map(lang => [
 ])
 
 test('断点行内提示词编辑器复用合片弹窗，不新增独立页面', () => {
-  assert.match(episode, /class="ai-transition-row-head"/)
-  assert.match(episode, /v-if="b\.id && transitionPromptOpen\[transitionPromptKey\(b\)\]"/)
-  assert.match(episode, /class="input ai-transition-prompt-input"/)
-  assert.match(episode, /toggleTransitionPrompt\(b\)/)
+  // 计划点7：拼接弹窗模板迁至 MergeDialog.vue
+  assert.match(mergeDialog, /class="ai-transition-row-head"/)
+  assert.match(mergeDialog, /v-if="b\.id && transitionPromptOpen\[transitionPromptKey\(b\)\]"/)
+  assert.match(mergeDialog, /class="input ai-transition-prompt-input"/)
+  assert.match(mergeDialog, /toggleTransitionPrompt\(b\)/)
   assert.doesNotMatch(episode, /new-page|transition-prompt-dialog/i)
 })
 
@@ -24,13 +28,14 @@ test('分析、保存、按提示词重生成均带当前文本模型', () => {
   assert.match(episode, /const model = chatModelOverride\(\)/)
   assert.match(episode, /text_model: model/)
   assert.match(episode, /text_config_id: configId/)
-  assert.match(episode, /b\.status === 'processing' \|\| b\.status === 'pending'/)
+  // 计划点7：断点行禁用态迁至 MergeDialog.vue
+  assert.match(mergeDialog, /b\.status === 'processing' \|\| b\.status === 'pending'/)
 })
 
 test('提示词来源在界面可见，视觉回退有说明', () => {
-  assert.match(episode, /transitionPromptSourceLabel\(b\)/)
-  assert.match(episode, /transitionPromptEffectiveSource\(b\) === 'fallback'/)
-  assert.match(episode, /aiTransition\.prompt\.fallbackNote/)
+  assert.match(mergeDialog, /transitionPromptSourceLabel\(b\)/)
+  assert.match(mergeDialog, /transitionPromptEffectiveSource\(b\) === 'fallback'/)
+  assert.match(mergeDialog, /aiTransition\.prompt\.fallbackNote/)
 })
 
 test('API 暴露分析与保存提示词接口', () => {
@@ -54,7 +59,8 @@ test('重试与重生成都携带当前文本模型', () => {
 
 test('提示词草稿按脏状态同步，避免旧草稿覆盖新提示词', () => {
   assert.match(episode, /transitionPromptDirty/)
-  assert.match(episode, /markTransitionPromptDirty\(b\)/)
+  // 计划点7：草稿输入框模板迁至 MergeDialog.vue
+  assert.match(mergeDialog, /markTransitionPromptDirty\(b\)/)
   assert.match(episode, /function syncTransitionPromptDrafts\(\)/)
   assert.match(episode, /if \(\(transitionPromptOpen\.value\[key\] \|\| key === detailKey\) && !transitionPromptDirty\.value\[key\]\)/)
 })
@@ -66,7 +72,8 @@ test('分析成功后本地来源立即切换为 AI 分析', () => {
 })
 
 test('跳过的断点提供重新生成入口', () => {
-  assert.match(episode, /v-if="b\.status === 'skipped'"[\s\S]{0,220}retryTransitionItem\(b\)/)
+  // 计划点7：断点行模板迁至 MergeDialog.vue
+  assert.match(mergeDialog, /v-if="b\.status === 'skipped'"[\s\S]{0,220}retryTransitionItem\(b\)/)
   for (const [lang, bundle] of locales) {
     assert.ok(bundle?.episode?.export?.aiTransition?.resume, `${lang} 缺少 aiTransition.resume`)
   }
@@ -104,8 +111,9 @@ test('分析结果不覆盖请求期间用户新写的草稿', () => {
 })
 
 test('提示词提交中禁用输入，输入框有无障碍标签', () => {
-  assert.match(episode, /class="input ai-transition-prompt-input"[\s\S]{0,320}:disabled="transitionPromptBusy\[transitionPromptKey\(b\)\]"/)
-  assert.match(episode, /:aria-label="t\('episode\.export\.aiTransition\.prompt\.label'\)"/)
+  // 计划点7：提示词输入框迁至 MergeDialog.vue
+  assert.match(mergeDialog, /class="input ai-transition-prompt-input"[\s\S]{0,320}:disabled="transitionPromptBusy\[transitionPromptKey\(b\)\]"/)
+  assert.match(mergeDialog, /:aria-label="t\('episode\.export\.aiTransition\.prompt\.label'\)"/)
   for (const [lang, bundle] of locales) {
     assert.ok(bundle?.episode?.export?.aiTransition?.prompt?.label, `${lang} 缺少 prompt.label`)
   }
@@ -113,20 +121,23 @@ test('提示词提交中禁用输入，输入框有无障碍标签', () => {
 
 test('合片弹窗异步加载不会覆盖用户手动切换的过渡开关', () => {
   assert.match(episode, /useAiTransitionsTouched: false/)
-  assert.match(episode, /@change="mergeDialog\.useAiTransitionsTouched = true"/)
+  // 计划点7：过渡开关模板迁至 MergeDialog.vue
+  assert.match(mergeDialog, /@change="mergeDialog\.useAiTransitionsTouched = true"/)
   assert.match(episode, /if \(mergeDialog\.value\.useAiTransitionsTouched\) return/)
 })
 
 test('过渡任务运行中禁用批量生成按钮', () => {
   assert.match(episode, /:disabled="!transitionSupported \|\| transitionPreparing \|\| transitionBusy"/)
-  assert.match(episode, /transitionPreparing \|\| transitionBusy \|\| !mergeDialogSelectedCount/)
+  // 计划点7：断点行批量按钮迁至 MergeDialog.vue
+  assert.match(mergeDialog, /transitionPreparing \|\| transitionBusy \|\| !mergeDialogSelectedCount/)
 })
 
 test('拼接弹窗加宽，断点列表带复选框且只提交勾选断点', () => {
-  assert.match(episode, /\.merge-title-dialog\s*\{[^}]*width:\s*min\(760px/)
+  // 计划点7：拼接弹窗样式与模板迁至 MergeDialog.vue
+  assert.match(mergeDialog, /\.merge-title-dialog\s*\{[^}]*width:\s*min\(760px/)
   assert.match(episode, /selectedBoundaries: \[\]/)
-  assert.match(episode, /class="ai-transition-pick"[\s\S]{0,260}:checked="isMergeBoundarySelected\(b\)"/)
-  assert.match(episode, /@change="toggleMergeBoundary\(b\)"/)
+  assert.match(mergeDialog, /class="ai-transition-pick"[\s\S]{0,260}:checked="isMergeBoundarySelected\(b\)"/)
+  assert.match(mergeDialog, /@change="toggleMergeBoundary\(b\)"/)
   assert.match(episode, /function selectedBoundaryPayload\(\)/)
   assert.match(episode, /const boundaries = Array\.isArray\(options\.boundaries\) \? options\.boundaries : null/)
   assert.match(episode, /if \(boundaries && boundaries\.length === 0\)/)
@@ -149,11 +160,12 @@ test('镜头素材下方提供过渡镜头卡片与详情弹窗', () => {
   assert.match(episode, /class="ai-transition-card"/)
   assert.match(episode, /@click="openTransitionDetail\(b\)"/)
   assert.match(episode, /const transitionDetailBoundary = computed/)
-  assert.match(episode, /transitionDetailEffectiveFrameUrl\(transitionDetailBoundary, 'first'\)/)
-  assert.match(episode, /transitionDetailEffectiveFrameUrl\(transitionDetailBoundary, 'last'\)/)
-  assert.match(episode, /class="input ai-transition-prompt-input"/)
-  assert.match(episode, /openImageViewer\('\/' \+ transitionDetailEffectiveFrameUrl\(transitionDetailBoundary, 'first'\)/)
-  assert.match(episode, /regenerateTransitionWithPrompt\(transitionDetailBoundary\)/)
+  // 计划点7：详情弹窗模板迁至 TransitionDetailDialog.vue，行内提示词输入迁至 MergeDialog.vue
+  assert.match(detailDialog, /transitionDetailEffectiveFrameUrl\(transitionDetailBoundary, 'first'\)/)
+  assert.match(detailDialog, /transitionDetailEffectiveFrameUrl\(transitionDetailBoundary, 'last'\)/)
+  assert.match(mergeDialog, /class="input ai-transition-prompt-input"/)
+  assert.match(detailDialog, /openImageViewer\('\/' \+ transitionDetailEffectiveFrameUrl\(transitionDetailBoundary, 'first'\)/)
+  assert.match(detailDialog, /regenerateTransitionWithPrompt\(transitionDetailBoundary\)/)
 })
 
 test('过渡详情支持删除并清理后端文件', () => {
@@ -161,7 +173,8 @@ test('过渡详情支持删除并清理后端文件', () => {
   assert.match(episode, /async function confirmDeleteTransition\(\)/)
   assert.match(episode, /transitionAPI\.del\(id\)/)
   assert.match(episode, /@confirm="confirmDeleteTransition"/)
-  assert.match(episode, /:disabled="transitionDetailBoundary\.status === 'processing' \|\| transitionDetailBoundary\.status === 'pending'"/)
+  // 计划点7：详情弹窗删除按钮禁用态迁至 TransitionDetailDialog.vue
+  assert.match(detailDialog, /:disabled="transitionDetailBoundary\.status === 'processing' \|\| transitionDetailBoundary\.status === 'pending'"/)
   assert.match(api, /del: \(id: number\) => api\.del\(`\/merge\/transitions\/\$\{id\}`\)/)
 })
 
