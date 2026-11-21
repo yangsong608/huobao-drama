@@ -49,6 +49,10 @@ function chineseLiterals(source) {
 }
 
 const settings = readSource('pages/settings.vue')
+// 计划点5：remote 面板与页签基建已迁出为独立文件；断言语义不变，仅读取指针更新
+const remoteSection = readSource('components/settings/RemoteSection.vue')
+const storageAbout = readSource('components/settings/StorageAboutSection.vue')
+const tabsComposable = readSource('composables/useSettingsTabs.js')
 const LOCALES = ['zh', 'en', 'ja', 'ko'].map((locale) => ({
   locale,
   data: JSON.parse(readSource(`locales/${locale}.json`)),
@@ -66,33 +70,33 @@ function panel(source, id) {
 }
 
 test('页签顺序：remote 紧跟 general，访客过滤主机级页签', () => {
-  assert.match(settings, new RegExp(`const SETTINGS_TABS = \\[${TAB_IDS.map(id => `'${id}'`).join(', ')}\\].*`))
-  assert.match(settings, /const GUEST_HIDDEN_TABS = new Set\(\['ai', 'storage', 'mcp', 'agents', 'remote'\]\)/)
+  assert.match(tabsComposable, new RegExp(`const SETTINGS_TABS = \\[${TAB_IDS.map(id => `'${id}'`).join(', ')}\\].*`))
+  assert.match(tabsComposable, /const GUEST_HIDDEN_TABS = new Set\(\['ai', 'storage', 'mcp', 'agents', 'remote'\]\)/)
   assert.ok(
-    settings.indexOf("{ id: 'general'") < settings.indexOf("{ id: 'remote'"),
+    tabsComposable.indexOf("{ id: 'general'") < tabsComposable.indexOf("{ id: 'remote'"),
     'remote 页签必须排在 general 之后',
   )
-  assert.match(settings, /\{ id: 'remote', label: t\('settings\.tabs\.remote'\), icon: MonitorSmartphone \}/)
-  assert.match(settings, /return tabs\.filter\(item => !GUEST_HIDDEN_TABS\.has\(item\.id\)\)/)
+  assert.match(tabsComposable, /\{ id: 'remote', label: t\('settings\.tabs\.remote'\), icon: MonitorSmartphone \}/)
+  assert.match(tabsComposable, /return tabs\.filter\(item => !GUEST_HIDDEN_TABS\.has\(item\.id\)\)/)
 
-  const initial = functionBlock(settings, 'initialTab')
+  const initial = functionBlock(tabsComposable, 'initialTab')
   assert.match(initial, /SETTINGS_TABS\.includes\(requestedTab\)/)
   assert.match(initial, /!\(isGuest\.value && GUEST_HIDDEN_TABS\.has\(requestedTab\)\)/)
   assert.match(initial, /return isGuest\.value \? 'dubbing' : 'ai'/)
 })
 
 test('深链回退：角色就绪后隐藏页签落到第一个可见页签，URL 不保留隐藏页签', () => {
-  const routeWatch = settings.slice(
-    settings.indexOf('watch(() => route.query.tab'),
-    settings.indexOf('const baseTabs = computed'),
+  const routeWatch = tabsComposable.slice(
+    tabsComposable.indexOf('watch(() => route.query.tab'),
+    tabsComposable.indexOf('const baseTabs = computed'),
   )
   assert.match(routeWatch, /SETTINGS_TABS\.includes\(next\)/)
   assert.match(routeWatch, /!\(isGuest\.value && GUEST_HIDDEN_TABS\.has\(next\)\)/)
   assert.match(routeWatch, /next !== tab\.value\) tab\.value = next/)
 
-  const fallback = settings.slice(
-    settings.indexOf('// 深链或角色变化后回到第一个可见页签'),
-    settings.indexOf('// ===== 手机接力（仅主机可见） ====='),
+  const fallback = tabsComposable.slice(
+    tabsComposable.indexOf('// 深链或角色变化后回到第一个可见页签'),
+    tabsComposable.indexOf('// ===== 平板：页签 roving'),
   )
   assert.match(fallback, /watch\(\[\(\) => remoteRole\.ready, isGuest\]/)
   assert.match(fallback, /if \(!remoteRole\.ready\) return/)
@@ -101,7 +105,7 @@ test('深链回退：角色就绪后隐藏页签落到第一个可见页签，UR
 })
 
 test('远程页签：开关注入复用对话框与设备列表，含全部断开与二次确认', () => {
-  const remote = panel(settings, 'remote')
+  const remote = remoteSection
   for (const id of ['remote', 'styles', 'rules']) assert.ok(panel(settings, id).length > 0)
 
   assert.match(remote, /remoteStatusLabel/)
@@ -130,22 +134,22 @@ test('远程页签：开关注入复用对话框与设备列表，含全部断�
 
   // 二维码与确认只复用主机对话框，不在设置页复制一套
   assert.doesNotMatch(withoutComments(remote), /qrSvg|qrcode|QRCode|createPairing|approveRequest|denyRequest/)
-  assert.match(settings, /<RemoteAccessDialog :open="remoteDialogOpen" :next="route\.fullPath" @close="closeRemoteDialog" \/>/)
-  assert.match(settings, /t\('remote\.confirm\.revokeTitle'\)/)
-  assert.match(settings, /t\('remote\.confirm\.disableTitle'\)/)
-  assert.match(settings, /t\('remote\.confirm\.revokeAllTitle'\)/)
-  assert.match(settings, /:loading="remoteRevokeAllLoading"/)
+  assert.match(remoteSection, /<RemoteAccessDialog :open="remoteDialogOpen" :next="route\.fullPath" @close="closeRemoteDialog" \/>/)
+  assert.match(remoteSection, /t\('remote\.confirm\.revokeTitle'\)/)
+  assert.match(remoteSection, /t\('remote\.confirm\.disableTitle'\)/)
+  assert.match(remoteSection, /t\('remote\.confirm\.revokeAllTitle'\)/)
+  assert.match(remoteSection, /:loading="remoteRevokeAllLoading"/)
 
-  const revoke = functionBlock(settings, 'confirmRemoteRevoke')
+  const revoke = functionBlock(remoteSection, 'confirmRemoteRevoke')
   assert.match(revoke, /await revokeRemoteDevice\(device\.id\)/)
-  const revokeAll = functionBlock(settings, 'confirmRemoteRevokeAll')
+  const revokeAll = functionBlock(remoteSection, 'confirmRemoteRevokeAll')
   assert.match(revokeAll, /await revokeAllRemoteDevices\(\)/)
-  const disable = functionBlock(settings, 'confirmRemoteDisable')
+  const disable = functionBlock(remoteSection, 'confirmRemoteDisable')
   assert.match(disable, /await disableRemoteBridge\(\)/)
 })
 
 test('反向接力只接受站内路径', () => {
-  const relay = functionBlock(settings, 'relayRemoteDevice')
+  const relay = functionBlock(remoteSection, 'relayRemoteDevice')
   assert.match(relay, /const safe = safePresenceRelayPath\(path\)/)
   assert.match(relay, /if \(!safe\)/)
   assert.match(relay, /toast\.error\(t\('remote\.errors\.badPath'\)\)/)
@@ -176,7 +180,7 @@ test('访客不发起主机级请求：角色就绪后仅主机加载', () => {
   assert.match(settings, /if \(t === 'about' && remoteRole\.ready && !isGuest\.value\) refreshUpdateState\(\)/)
   assert.match(settings, /if \(t === 'agents' && remoteRole\.ready && !isGuest\.value\) \{/)
 
-  const loadRemote = functionBlock(settings, 'loadRemoteTab')
+  const loadRemote = functionBlock(remoteSection, 'loadRemoteTab')
   assert.match(loadRemote, /if \(isGuest\.value\) return/)
   assert.match(loadRemote, /await refreshRemoteStatus\(\)/)
   assert.match(loadRemote, /if \(isGuest\.value\) return/)
@@ -191,7 +195,8 @@ test('访客保留创作设置；general 仅隐藏媒体，about 更新卡仅主
   assert.match(general, /<section v-if="!isGuest" class="card svc-group">\s*\n\s*<div class="svc-group-head">\s*\n\s*<div class="svc-group-heading">\s*\n\s*<span class="svc-group-title">\{\{ t\('settings\.general\.mediaTitle'\) \}\}/)
   assert.equal((general.match(/<section v-if="!isGuest"/g) || []).length, 2)
 
-  const about = panel(settings, 'about')
+  // 「关于」更新卡随 StorageAboutSection 组件化，仅主机可见的断言指向组件源
+  const about = storageAbout
   assert.match(about, /<section v-if="!isGuest" class="card svc-group">/)
 })
 
@@ -221,12 +226,12 @@ test('四语：settings.tabs.remote 与 settings.remote.* 键一致且非空', (
 })
 
 test('页签与卡片不硬编码中文', () => {
-  const remote = panel(settings, 'remote')
-  assert.deepEqual(chineseLiterals(remote), [], '远程页签模板不应硬编码中文')
+  assert.deepEqual(chineseLiterals(panel(settings, 'remote')), [], '远程页签包裹不应硬编码中文')
+  assert.deepEqual(chineseLiterals(remoteSection), [], '远程页签模板不应硬编码中文')
 
-  const script = settings.slice(
-    settings.indexOf('// ===== 手机接力（仅主机可见） ====='),
-    settings.indexOf('// ===== MCP 服务 ====='),
+  const script = remoteSection.slice(
+    remoteSection.indexOf('<script setup>'),
+    remoteSection.indexOf('</script>'),
   )
   assert.ok(script.length > 0, 'missing remote script block')
   assert.deepEqual(chineseLiterals(script), [], '远程页签脚本不应硬编码中文')
@@ -234,11 +239,13 @@ test('页签与卡片不硬编码中文', () => {
 
 test('窄屏：设置网格单列、操作按钮触控达标、无横向溢出', () => {
   assert.match(settings, /\.settings-content > \.settings-tabpanel \{ flex: 1 1 auto; height: auto; \}/)
-  assert.match(settings, /\.remote-settings-grid \{\s*\n\s*display: grid;\s*\n\s*grid-template-columns: repeat\(auto-fit, minmax\(220px, 1fr\)\);/)
+  assert.match(remoteSection, /\.remote-settings-grid \{\s*\n\s*display: grid;\s*\n\s*grid-template-columns: repeat\(auto-fit, minmax\(220px, 1fr\)\);/)
   const compact = blockAt(settings, settings.indexOf('@media (max-width: 900px) {'), '@media 900')
   assert.match(compact, /\.settings-readonly-banner \{ width: calc\(100% - 32px\); \}/)
-  assert.match(compact, /\.remote-tab-actions \{ width: 100%; justify-content: flex-start; \}/)
-  assert.match(compact, /\.remote-tab-actions \.btn \{ min-height: var\(--tap-min, 44px\); \}/)
-  assert.match(compact, /\.remote-settings-grid \{ grid-template-columns: 1fr; padding: 12px 16px; \}/)
+  const remoteCompact = blockAt(remoteSection, remoteSection.indexOf('@media (max-width: 900px) {'), 'remote media 900')
+  assert.match(remoteCompact, /\.remote-tab-actions \{ width: 100%; justify-content: flex-start; \}/)
+  assert.match(remoteCompact, /\.remote-tab-actions \.btn \{ min-height: var\(--tap-min, 44px\); \}/)
+  assert.match(remoteCompact, /\.remote-settings-grid \{ grid-template-columns: 1fr; padding: 12px 16px; \}/)
   assert.doesNotMatch(settings, /min-width:\s*(\d{3,})px/)
+  assert.doesNotMatch(remoteSection, /min-width:\s*(\d{3,})px/)
 })

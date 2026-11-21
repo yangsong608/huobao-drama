@@ -5,7 +5,13 @@ import assert from 'node:assert/strict'
 const root = new URL('..', import.meta.url)
 const read = (path) => readFileSync(new URL(path, root), 'utf8')
 
-const settings = read('app/pages/settings.vue')
+// 计划点5：分镜拆分面板迁至 components/settings/BreakdownPanel.vue，页签基建迁至
+// composables/useSettingsTabs.js；断言语义不变，源按设置页 + 迁出文件拼接读取
+const settings = [
+  read('app/pages/settings.vue'),
+  read('app/composables/useSettingsTabs.js'),
+  read('app/components/settings/BreakdownPanel.vue'),
+].join('\n')
 const useApi = read('app/composables/useApi.ts')
 
 const BREAKDOWN_KEYS = [

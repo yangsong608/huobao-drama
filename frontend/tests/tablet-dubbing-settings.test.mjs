@@ -53,7 +53,16 @@ function functionBlock(source, name) {
 const stage = readSource('components/DubbingStage.vue')
 const workbench = readSource('components/DubbingWorkbench.vue')
 const lineList = readSource('components/LineList.vue')
-const settings = readSource('pages/settings.vue')
+// 计划点5：设置页页签基建（useSettingsTabs/useDialogA11y）与三个低耦面板（RemoteSection/
+// BreakdownPanel/StorageAboutSection）已组件化，断言语义不变，源按设置页 + 迁出文件拼接读取
+const settings = [
+  readSource('pages/settings.vue'),
+  readSource('composables/useSettingsTabs.js'),
+  readSource('composables/useDialogA11y.js'),
+  readSource('components/settings/RemoteSection.vue'),
+  readSource('components/settings/BreakdownPanel.vue'),
+  readSource('components/settings/StorageAboutSection.vue'),
+].join('\n')
 
 const LOCALES = ['zh', 'en', 'ja', 'ko'].map((locale) => ({
   locale,

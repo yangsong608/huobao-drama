@@ -187,111 +187,7 @@
 
         <!-- ===== 跨端接力（仅主机） ===== -->
         <div class="settings-tabpanel" role="tabpanel" id="settings-panel-remote" aria-labelledby="settings-tab-remote" tabindex="0" :hidden="tab !== 'remote'">
-        <div v-if="tab === 'remote'" class="settings-scroll">
-          <div class="settings-head">
-            <h2 class="settings-title">{{ t('settings.remote.title') }}</h2>
-            <p class="settings-desc">{{ t('settings.remote.desc') }}</p>
-          </div>
-
-          <section class="card svc-group remote-card">
-            <div class="svc-group-head">
-              <div class="svc-group-heading">
-                <span class="svc-group-title">{{ t('remote.dialog.title') }}</span>
-                <div class="svc-group-sub">{{ remoteStatusLabel }}</div>
-              </div>
-              <div class="remote-tab-actions">
-                <span class="tag" :class="remoteRunning ? 'tag-success' : ''">
-                  {{ remoteRunning ? t('remote.dialog.status.running') : t('remote.dialog.status.disabled') }}
-                </span>
-                <button
-                  v-if="remoteRunning"
-                  type="button"
-                  class="btn btn-sm"
-                  :disabled="remoteState.disabling"
-                  @click="remoteDisableConfirm = true"
-                >{{ t('remote.dialog.disable') }}</button>
-                <button
-                  v-else
-                  type="button"
-                  class="btn btn-primary btn-sm"
-                  :disabled="remoteState.enabling"
-                  @click="enableRemoteTab"
-                >{{ t('remote.dialog.enable') }}</button>
-                <button type="button" class="btn btn-sm" :disabled="!remoteRunning" @click="openRemoteDialog">
-                  {{ t('settings.remote.openDialog') }}
-                </button>
-              </div>
-            </div>
-            <p class="config-empty">{{ t('settings.remote.hint') }}</p>
-            <p v-if="remoteState.actionError" class="remote-tab-error" role="alert">
-              <TriangleAlert :size="14" />
-              <span>{{ remoteErrorMessage(remoteState.actionError) }}</span>
-            </p>
-          </section>
-
-          <section class="card svc-group remote-card">
-            <div class="svc-group-head">
-              <div class="svc-group-heading">
-                <span class="svc-group-title">{{ t('remote.dialog.settings') }}</span>
-                <div class="svc-group-sub">{{ t('settings.remote.settingsHint') }}</div>
-              </div>
-              <button class="btn btn-primary btn-sm ml-auto" :disabled="remoteState.saving" @click="saveRemoteTabSettings">
-                <Loader2 v-if="remoteState.saving" :size="13" class="animate-spin" />
-                {{ t('remote.dialog.save') }}
-              </button>
-            </div>
-            <div class="remote-settings-grid">
-              <label class="field">
-                <span class="field-label">{{ t('remote.dialog.deviceName') }}</span>
-                <input v-model="remoteForm.deviceName" class="input" maxlength="40" :placeholder="t('remote.dialog.deviceNamePlaceholder')" />
-              </label>
-              <label class="field">
-                <span class="field-label">{{ t('remote.dialog.port') }}</span>
-                <input v-model.number="remoteForm.port" class="input" type="number" inputmode="numeric" min="1024" max="65535" :disabled="remoteRunning" />
-                <span v-if="remoteRunning" class="field-hint">{{ t('remote.dialog.portLocked') }}</span>
-              </label>
-              <label class="field">
-                <span class="field-label">{{ t('remote.dialog.sessionDays') }}</span>
-                <select v-model.number="remoteForm.sessionDays" class="input">
-                  <option v-for="days in remoteSessionDayOptions" :key="days" :value="days">
-                    {{ t('remote.dialog.days', { n: days }) }}
-                  </option>
-                </select>
-              </label>
-              <label class="field">
-                <span class="field-label">{{ t('remote.dialog.bindAddress') }}</span>
-                <select v-model="remoteForm.bindAddress" class="input" :disabled="remoteRunning || !remoteAddressOptions.length">
-                  <option v-if="!remoteAddressOptions.length" value="">{{ t('remote.dialog.noAddress') }}</option>
-                  <option v-for="address in remoteAddressOptions" :key="address" :value="address">{{ address }}</option>
-                </select>
-                <span class="field-hint">{{ remoteRunning ? t('remote.dialog.bindLocked') : t('remote.dialog.bindHint') }}</span>
-              </label>
-            </div>
-          </section>
-
-          <section class="card svc-group remote-card">
-            <div class="svc-group-head">
-              <div class="svc-group-heading">
-                <span class="svc-group-title">{{ t('settings.remote.devicesTitle') }}</span>
-              </div>
-              <div class="remote-tab-actions">
-                <span class="tag">{{ t('remote.dialog.deviceCount', { n: remoteDevices.length }) }}</span>
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  :disabled="!remoteRevokeAllCount"
-                  @click="remoteRevokeAllConfirm = true"
-                >{{ t('remote.dialog.revokeAll') }}</button>
-              </div>
-            </div>
-            <RemoteDeviceList
-              :devices="remoteDevices"
-              :presence="presenceState.entries"
-              @revoke="askRemoteRevoke"
-              @relay="relayRemoteDevice"
-            />
-          </section>
-        </div>
+        <RemoteSection v-if="tab === 'remote'" ref="remoteSectionRef" />
         </div>
 
         <!-- ===== AI 服务配置 ===== -->
@@ -1028,155 +924,7 @@
 
         <!-- ===== 分镜拆分方案 ===== -->
         <div class="settings-tabpanel" role="tabpanel" id="settings-panel-breakdown" aria-labelledby="settings-tab-breakdown" tabindex="0" :hidden="tab !== 'breakdown'">
-        <div v-if="tab === 'breakdown'" class="settings-scroll">          <div class="settings-head">
-            <h2 class="settings-title">{{ t('settings.breakdown.title') }}</h2>
-            <p class="settings-desc">{{ t('settings.breakdown.subtitle') }}</p>
-          </div>
-
-          <section class="card svc-group v2-coverage-card">
-            <div class="svc-group-head">
-              <div class="svc-group-heading">
-                <span class="svc-group-title">
-                  {{ t('storyboardV2.settings.title') }}
-                  <span class="tag">{{ t('storyboardV2.shadow') }}</span>
-                </span>
-                <div class="svc-group-sub">{{ t('storyboardV2.settings.subtitle') }}</div>
-              </div>
-              <span v-if="v2ConfigSaving || v2ProductionSaving" class="tag tag-accent ml-auto">{{ t('settings.breakdown.saving') }}</span>
-            </div>
-            <label class="v2-production-toggle">
-              <input
-                type="checkbox"
-                :checked="v2Config.production_enabled"
-                :disabled="v2ProductionSaving"
-                @change="toggleV2Production($event.target.checked)"
-              />
-              <span>
-                <strong>{{ t('storyboardV2.settings.productionTitle') }}</strong>
-                <small>{{ t('storyboardV2.settings.productionHint') }}</small>
-              </span>
-            </label>
-            <p v-if="v2ConfigLoading" class="config-empty"><Loader2 :size="14" class="animate-spin" /> {{ t('common.loading') }}</p>
-            <p v-else-if="v2ConfigLoadFailed" class="config-empty">{{ t('storyboardV2.settings.loadFailed') }}</p>
-            <template v-else>
-              <div class="v2-preset-grid">
-                <button
-                  v-for="preset in v2Config.presets"
-                  :key="preset.key"
-                  type="button"
-                  :class="['v2-preset-card', { active: preset.key === v2Config.active_preset_key }]"
-                  @click="selectV2Preset(preset.key)"
-                >
-                  <span class="v2-preset-head">
-                    <strong>{{ preset.name }}</strong>
-                    <span v-if="preset.key === v2Config.active_preset_key" class="tag tag-accent">{{ t('storyboardV2.settings.active') }}</span>
-                  </span>
-                  <span class="v2-preset-desc">{{ preset.description }}</span>
-                  <span class="v2-preset-meta">{{ t('storyboardV2.settings.rhythmTarget', { n: preset.targetAverageSeconds }) }}</span>
-                </button>
-              </div>
-              <div class="v2-checklist-head">
-                <div>
-                  <strong>{{ t('storyboardV2.settings.checklistTitle') }}</strong>
-                  <p class="field-hint">{{ t('storyboardV2.settings.checklistHint') }}</p>
-                </div>
-                <button class="btn btn-sm" :disabled="v2ChecklistSaving" @click="saveV2Checklist">
-                  <Loader2 v-if="v2ChecklistSaving" :size="12" class="animate-spin" />
-                  {{ t('storyboardV2.settings.checklistSave') }}
-                </button>
-              </div>
-              <div class="v2-checklist">
-                <label v-for="item in v2ChecklistItems" :key="item.key" class="v2-checklist-item">
-                  <input type="checkbox" :checked="item.enabled" @change="toggleV2Checklist(item.key, $event.target.checked)" />
-                  <span>
-                    <strong>{{ item.label }}</strong>
-                    <small>{{ item.prompt }}</small>
-                  </span>
-                </label>
-              </div>
-            </template>
-          </section>
-
-          <div class="breakdown-layout">
-            <section class="card svc-group breakdown-list-card">
-              <div class="svc-group-head">
-                <div class="svc-group-heading">
-                  <span class="svc-group-title">{{ t('settings.breakdown.title') }}</span>
-                  <div class="svc-group-sub">{{ t('settings.breakdown.methodCount', { count: breakdownMethods.length }) }}</div>
-                </div>
-                <button class="btn btn-primary btn-sm ml-auto" @click="newBreakdownMethod">
-                  <Plus :size="13" /> {{ t('settings.breakdown.new') }}
-                </button>
-              </div>
-              <div
-                v-for="m in breakdownMethods"
-                :key="m.key"
-                :class="['breakdown-item', { active: m.key === breakdownEditingKey }]"
-                role="button"
-                tabindex="0"
-                @click="selectBreakdownMethod(m)"
-                @keydown.enter.prevent="selectBreakdownMethod(m)"
-              >
-                <div class="config-line">
-                  <span class="config-name">{{ m.name }}</span>
-                  <span class="tag" :class="{ 'tag-success': m.builtin }">{{ m.builtin ? t('settings.breakdown.builtin') : t('settings.breakdown.custom') }}</span>
-                  <span v-if="m.customized" class="tag tag-accent">{{ t('settings.breakdown.customized') }}</span>
-                </div>
-                <div class="config-sub truncate">{{ m.description || '—' }}</div>
-                <div class="config-sub">{{ t('settings.breakdown.usage', { count: m.usage_count }) }}</div>
-              </div>
-              <p v-if="breakdownLoading && !breakdownMethods.length" class="config-empty">
-                <Loader2 :size="14" class="animate-spin" /> {{ t('common.loading') }}
-              </p>
-              <p v-else-if="breakdownLoadFailed" class="config-empty">{{ t('settings.breakdown.loadFailed') }}</p>
-              <p v-else-if="!breakdownMethods.length" class="config-empty">{{ t('settings.breakdown.empty') }}</p>
-            </section>
-
-            <section class="card svc-group breakdown-editor-card">
-              <div class="svc-group-head">
-                <div class="svc-group-heading">
-                  <span class="svc-group-title">{{ currentBreakdownMethod?.name || t('settings.breakdown.new') }}</span>
-                  <div v-if="currentBreakdownMethod" class="svc-group-sub">
-                    {{ currentBreakdownMethod.builtin ? t('settings.breakdown.builtin') : t('settings.breakdown.custom') }}
-                    · {{ t('settings.breakdown.usage', { count: currentBreakdownMethod.usage_count }) }}
-                  </div>
-                </div>
-                <span v-if="breakdownDirty" class="tag tag-accent ml-auto">{{ t('settings.breakdown.unsavedTag') }}</span>
-              </div>
-
-              <label class="field">
-                <span class="field-label">{{ t('settings.breakdown.name') }} <span class="dim">{{ breakdownDraft.name.length }} / 60</span></span>
-                <input v-model="breakdownDraft.name" class="input" maxlength="60" :placeholder="t('settings.breakdown.name')" />
-              </label>
-              <label class="field">
-                <span class="field-label">{{ t('settings.breakdown.description') }}</span>
-                <textarea v-model="breakdownDraft.description" class="textarea" rows="2" maxlength="500" />
-              </label>
-              <label class="field">
-                <span class="field-label">{{ t('settings.breakdown.prompt') }} <span class="dim">{{ breakdownDraft.prompt.length }} / 20000</span></span>
-                <textarea v-model="breakdownDraft.prompt" class="textarea" rows="8" maxlength="20000" :placeholder="t('settings.breakdown.promptHint')" />
-                <span class="field-hint">{{ t('settings.breakdown.promptHint') }}</span>
-              </label>
-              <label class="field">
-                <span class="field-label">{{ t('settings.breakdown.skill') }} <span class="dim">{{ breakdownDraft.skill.length }} / 40000</span></span>
-                <textarea v-model="breakdownDraft.skill" class="textarea" rows="10" maxlength="40000" :placeholder="t('settings.breakdown.skillHint')" />
-                <span class="field-hint">{{ t('settings.breakdown.skillHint') }}</span>
-              </label>
-
-              <p v-if="bothBreakdownTextsEmpty" class="breakdown-empty-hint">{{ t('settings.breakdown.bothEmptyHint') }}</p>
-
-              <div class="breakdown-actions">
-                <button class="btn btn-primary" :disabled="breakdownSaving || !breakdownDraft.name.trim()" @click="saveBreakdownMethod">
-                  <Loader2 v-if="breakdownSaving" :size="13" class="animate-spin" />
-                  {{ breakdownSaving ? t('settings.breakdown.saving') : t('settings.breakdown.save') }}
-                </button>
-                <button class="btn" :disabled="!breakdownEditingKey || breakdownSaving" @click="duplicateBreakdownMethod">{{ t('settings.breakdown.duplicate') }}</button>
-                <button v-if="currentBreakdownMethod?.builtin" class="btn btn-ghost" :disabled="breakdownSaving" @click="resetBreakdownMethod">{{ t('settings.breakdown.reset') }}</button>
-                <button v-if="currentBreakdownMethod && !currentBreakdownMethod.builtin" class="btn btn-danger" :disabled="breakdownSaving" @click="breakdownToDelete = currentBreakdownMethod">{{ t('settings.breakdown.delete') }}</button>
-              </div>
-            </section>
-          </div>
-        </div>
+        <BreakdownPanel v-if="tab === 'breakdown'" ref="breakdownPanelRef" />
         </div>
 
         <!-- ===== 分镜检验 ===== -->
@@ -1198,52 +946,7 @@
 
         <!-- ===== 存储位置 ===== -->
         <div class="settings-tabpanel" role="tabpanel" id="settings-panel-storage" aria-labelledby="settings-tab-storage" tabindex="0" :hidden="tab !== 'storage'">
-        <div v-if="tab === 'storage'" class="settings-scroll">
-          <div class="settings-head">
-            <h2 class="settings-title">{{ t('settings.storage.title') }}</h2>
-            <p class="settings-desc">{{ t('settings.storage.desc') }}</p>
-          </div>
-          <section class="card svc-group">
-            <div class="svc-group-head">
-              <div class="svc-group-heading">
-                <span class="svc-group-title">{{ t('settings.storage.currentDir') }}</span>
-                <div v-if="storageInfo?.computedAt" class="svc-group-sub">{{ t('settings.storage.computedAt', { time: new Date(storageInfo.computedAt).toLocaleString() }) }}</div>
-              </div>
-              <button v-if="isDesktopMode" class="btn btn-primary btn-sm ml-auto" :disabled="migrating" @click="pickTarget">
-                <HardDrive :size="13" /> {{ t('settings.storage.changeLocation') }}
-              </button>
-            </div>
-            <div class="config-row">
-              <div class="provider-badge style-badge"><HardDrive :size="15" /></div>
-              <div class="config-main">
-                <div class="config-line"><span class="config-name">{{ t('settings.storage.dataDir') }}</span><span class="tag mono">{{ storageInfo?.mode === 'desktop' ? t('settings.storage.desktopMode') : t('settings.storage.serverMode') }}</span></div>
-                <div class="config-sub mono truncate">{{ storageInfo?.dataDir || t('common.loading') }}</div>
-                <div class="config-sub mono truncate">{{ storageInfo?.sqlitePath || '' }}</div>
-              </div>
-            </div>
-            <div v-if="storageInfo?.usage" class="config-row">
-              <div class="provider-badge style-badge"><Database :size="15" /></div>
-              <div class="config-main">
-                <div class="config-line">
-                  <span class="config-name">{{ t('settings.storage.totalUsage', { size: formatBytes(storageInfo.usage.total) }) }}</span>
-                  <span v-if="storageInfo.usageStale" class="tag">{{ t('settings.storage.counting') }}</span>
-                </div>
-                <div class="storage-breakdown">
-                  <span class="tag mono">{{ t('settings.storage.breakdown.db') }} {{ formatBytes(storageInfo.usage.db) }}</span>
-                  <span class="tag mono">{{ t('settings.storage.breakdown.images') }} {{ formatBytes(storageInfo.usage.images) }}</span>
-                  <span class="tag mono">{{ t('settings.storage.breakdown.videos') }} {{ formatBytes(storageInfo.usage.videos) }}</span>
-                  <span class="tag mono">{{ t('settings.storage.breakdown.merged') }} {{ formatBytes(storageInfo.usage.merged) }}</span>
-                  <span class="tag mono">{{ t('settings.storage.breakdown.uploads') }} {{ formatBytes(storageInfo.usage.uploads) }}</span>
-                  <span v-if="storageInfo.usage.temp" class="tag mono">{{ t('settings.storage.breakdown.temp') }} {{ formatBytes(storageInfo.usage.temp) }}</span>
-                  <span v-if="storageInfo.usage.other" class="tag mono">{{ t('settings.storage.breakdown.other') }} {{ formatBytes(storageInfo.usage.other) }}</span>
-                </div>
-                <div v-if="storageInfo.freeBytes != null" class="config-sub">{{ t('settings.storage.diskFree', { size: formatBytes(storageInfo.freeBytes) }) }}</div>
-              </div>
-            </div>
-            <p class="config-empty">{{ t('settings.storage.note') }}</p>
-            <p v-if="!isDesktopMode" class="config-empty">{{ t('settings.storage.serverNote') }}</p>
-          </section>
-        </div>
+        <StorageAboutSection v-if="tab === 'storage'" section="storage" :storage-info="storageInfo" :migrating="migrating" @pick="pickTarget" />
         </div>
 
         <!-- ===== MCP 服务 ===== -->
@@ -1361,78 +1064,7 @@
 
         <!-- ===== 关于更新 ===== -->
         <div class="settings-tabpanel" role="tabpanel" id="settings-panel-about" aria-labelledby="settings-tab-about" tabindex="0" :hidden="tab !== 'about'">
-        <div v-if="tab === 'about'" class="settings-scroll">
-          <div class="settings-head">
-            <h2 class="settings-title">{{ t('settings.about.title') }}</h2>
-            <p class="settings-desc">{{ t('settings.about.desc') }}</p>
-          </div>
-          <section v-if="!isGuest" class="card svc-group">
-            <div class="svc-group-head">
-              <div class="svc-group-heading">
-                <span class="svc-group-title">{{ t('settings.about.currentVersion', { v: updateState?.currentVersion || '…' }) }}</span>
-                <div v-if="updateState?.latestVersion" class="svc-group-sub">{{ t('settings.about.latestVersion', { v: updateState.latestVersion }) }}</div>
-              </div>
-              <button class="btn btn-primary btn-sm ml-auto" :disabled="updateChecking" @click="checkUpdate">
-                <Loader2 v-if="updateChecking" :size="13" class="animate-spin" />
-                <RefreshCw v-else :size="13" />
-                {{ t('settings.about.check') }}
-              </button>
-            </div>
-
-            <div v-if="updateState?.status === 'up-to-date'" class="config-row">
-              <div class="provider-badge style-badge"><Check :size="15" /></div>
-              <div class="config-main"><div class="config-line"><span class="config-name">{{ t('settings.about.upToDate') }}</span></div></div>
-            </div>
-            <div v-else-if="updateState?.status === 'available' || updateState?.status === 'downloading'" class="config-row">
-              <div class="provider-badge style-badge"><Sparkles :size="15" /></div>
-              <div class="config-main">
-                <div class="config-line"><span class="config-name">{{ t('settings.about.found', { v: updateState.latestVersion }) }}</span></div>
-                <div v-if="updateState.notes" class="config-sub">{{ updateState.notes }}</div>
-                <div v-if="updateState.status === 'downloading' || updateDownloading" class="update-bar">
-                  <div class="update-bar-fill" :style="{ width: `${updateProgress}%` }"></div>
-                </div>
-                <!-- 服务器手动模式：无 Watchtower，给出更新命令 -->
-                <div v-if="!desktopBridge && serverUpdateMode === 'manual'" class="config-sub">
-                  {{ t('settings.about.serverManualHint') }} <span class="mono">docker compose pull && docker compose up -d</span>
-                </div>
-              </div>
-              <!-- 桌面版：下载更新包 -->
-              <button v-if="desktopBridge" class="btn btn-primary btn-sm" :disabled="updateDownloading" @click="downloadUpdate">
-                <Loader2 v-if="updateDownloading" :size="13" class="animate-spin" />
-                <Download v-else :size="13" />
-                {{ updateDownloading ? t('settings.about.downloading', { p: updateProgress }) : t('settings.about.download') }}
-              </button>
-              <!-- 服务器 + Watchtower：一键触发拉镜像重建 -->
-              <button v-else-if="serverUpdateMode === 'watchtower'" class="btn btn-primary btn-sm" :disabled="updateApplying" @click="applyUpdate">
-                <Loader2 v-if="updateApplying" :size="13" class="animate-spin" />
-                <Download v-else :size="13" />
-                {{ t('settings.about.serverApply') }}
-              </button>
-            </div>
-            <div v-else-if="updateState?.status === 'downloaded'" class="config-row">
-              <div class="provider-badge style-badge"><Download :size="15" /></div>
-              <div class="config-main">
-                <div class="config-line"><span class="config-name">{{ t('settings.about.ready') }}</span></div>
-                <div class="config-sub">{{ t('settings.about.readyDesc') }}</div>
-              </div>
-              <button class="btn btn-primary btn-sm" :disabled="updateApplying" @click="applyUpdate">
-                <Loader2 v-if="updateApplying" :size="13" class="animate-spin" />
-                {{ t('settings.about.restartInstall') }}
-              </button>
-            </div>
-            <div v-else-if="updateState?.status === 'error'" class="config-row">
-              <div class="provider-badge style-badge"><RefreshCw :size="15" /></div>
-              <div class="config-main">
-                <div class="config-line"><span class="config-name">{{ t('settings.about.checkFailed') }}</span></div>
-                <div class="config-sub">{{ updateState.error }}</div>
-              </div>
-              <button class="btn btn-ghost btn-sm" @click="checkUpdate">{{ t('settings.about.retry') }}</button>
-            </div>
-            <p v-else class="config-empty">{{ t('settings.about.empty') }}</p>
-          </section>
-          <p v-if="desktopBridge" class="config-empty">{{ t('settings.about.note') }}</p>
-          <p v-else class="config-empty">{{ t('settings.about.serverNote') }}</p>
-        </div>
+        <StorageAboutSection v-if="tab === 'about'" ref="aboutSectionRef" section="about" />
         </div>
 
         <!-- ===== Agent 配置（左侧 tab 切换，Prompt 与 Skills 整合在同一 Agent 下） ===== -->
@@ -2397,31 +2029,6 @@
         </div>
       </form>
     </div>
-    <RemoteAccessDialog :open="remoteDialogOpen" :next="route.fullPath" @close="closeRemoteDialog" />
-    <ConfirmDialog
-      :open="!!remoteRevokeDevice"
-      :title="t('remote.confirm.revokeTitle')"
-      :message="t('remote.confirm.revokeMessage', { name: remoteRevokeDevice?.name || '' })"
-      :loading="remoteRevokeLoading"
-      @confirm="confirmRemoteRevoke"
-      @cancel="remoteRevokeDevice = null"
-    />
-    <ConfirmDialog
-      :open="remoteDisableConfirm"
-      :title="t('remote.confirm.disableTitle')"
-      :message="t('remote.confirm.disableMessage')"
-      :loading="remoteState.disabling"
-      @confirm="confirmRemoteDisable"
-      @cancel="remoteDisableConfirm = false"
-    />
-    <ConfirmDialog
-      :open="remoteRevokeAllConfirm"
-      :title="t('remote.confirm.revokeAllTitle')"
-      :message="t('remote.confirm.revokeAllMessage', { n: remoteRevokeAllCount })"
-      :loading="remoteRevokeAllLoading"
-      @confirm="confirmRemoteRevokeAll"
-      @cancel="remoteRevokeAllConfirm = false"
-    />
     <ConfirmDialog
       :open="!!styleToDelete"
       :title="t('settings.styleDelete.title')"
@@ -2446,35 +2053,27 @@
       @confirm="confirmDeleteBgm"
       @cancel="bgmToDelete = null"
     />
-    <ConfirmDialog
-      :open="!!breakdownToDelete"
-      :title="t('settings.breakdown.deleteTitle')"
-      :message="`${t('settings.breakdown.deleteMessage', { name: breakdownToDelete?.name })} ${t('settings.breakdown.deleteUsage', { count: breakdownToDelete?.usage_count || 0 })}`"
-      :loading="breakdownDeleting"
-      @confirm="confirmDeleteBreakdownMethod"
-      @cancel="breakdownToDelete = null"
-    />
   </div>
 </template>
 
 <script setup>
-import { Plus, Pencil, Trash2, FileText, ChevronDown, Check, Loader2, Bot, Cpu, Sparkles, Palette, ExternalLink, Star, HardDrive, Database, RefreshCw, Download, Languages, SunMoon, X, Plug, KeyRound, Copy, ListOrdered, Mic, Music, BookOpen, Layers, ShieldCheck, MonitorSmartphone, TriangleAlert } from 'lucide-vue-next'
+import { Plus, Pencil, Trash2, FileText, ChevronDown, Check, Loader2, Sparkles, Palette, ExternalLink, Star, HardDrive, RefreshCw, Languages, SunMoon, X, Plug, KeyRound, Copy, Mic, Music, BookOpen, ShieldCheck } from 'lucide-vue-next'
 import BaseSelect from '~/components/BaseSelect.vue'
 import QueuePanel from '~/components/QueuePanel.vue'
 import PipelineChainSettings from '~/components/PipelineChainSettings.vue'
-import RemoteAccessDialog from '~/components/RemoteAccessDialog.vue'
-import RemoteDeviceList from '~/components/RemoteDeviceList.vue'
+import RemoteSection from '~/components/settings/RemoteSection.vue'
+import BreakdownPanel from '~/components/settings/BreakdownPanel.vue'
+import StorageAboutSection from '~/components/settings/StorageAboutSection.vue'
+import { useSettingsTabs } from '~/composables/useSettingsTabs'
+import { useDialogA11y } from '~/composables/useDialogA11y'
 import { toast } from 'vue-sonner'
 import { toastError } from '~/composables/useToast'
 import { useI18n } from 'vue-i18n'
-import { aiConfigAPI, promptAPI, skillsAPI, knowledgeAPI, storageAPI, stylePresetAPI, settingsAPI, serverUpdateAPI, mcpAPI, dshBridgeAPI, uploadAPI, pipelineRuleAPI, breakdownMethodAPI, dubbingAPI, bgmAPI, storyboardV2API } from '~/composables/useApi'
-import { useRemoteRole, remoteErrorMessage } from '~/composables/useRemoteGuest'
-import { useRemotePairing } from '~/composables/useRemotePairing'
-import { presenceState, refreshPresenceEntries, safePresenceRelayPath } from '~/composables/usePresence'
+import { aiConfigAPI, promptAPI, skillsAPI, knowledgeAPI, storageAPI, stylePresetAPI, settingsAPI, mcpAPI, dshBridgeAPI, uploadAPI, pipelineRuleAPI, dubbingAPI, bgmAPI } from '~/composables/useApi'
+import { useRemoteRole } from '~/composables/useRemoteGuest'
 import { useDesktopBridge } from '~/composables/useDesktopBridge'
 import { useMigrateState } from '~/composables/useMigrateState'
 import { useTheme } from '~/composables/useTheme'
-import { useViewport } from '~/composables/useViewport'
 import { useOverlayHistory } from '~/composables/useOverlayHistory'
 import { useVisibilityPolling } from '~/composables/useVisibilityPolling'
 import { providerIconUrl } from '~/composables/useProviderIcon'
@@ -2488,196 +2087,12 @@ const router = useRouter()
 const remoteRole = useRemoteRole()
 const isGuest = computed(() => remoteRole.role === 'guest')
 const remoteReadonly = computed(() => remoteRole.role === 'guest' && remoteRole.readonly)
-const GUEST_HIDDEN_TABS = new Set(['ai', 'storage', 'mcp', 'agents', 'remote'])
+const { tab, baseTabs, isCompact, navRef, onSettingsTabKeydown } = useSettingsTabs()
 
-const SETTINGS_TABS = ['ai', 'dubbing', 'novel', 'general', 'remote', 'styles', 'rules', 'breakdown', 'pipeline', 'agents', 'queue', 'storage', 'mcp', 'about']
-const requestedTab = typeof route.query.tab === 'string' ? route.query.tab : ''
-const showBrandImage = ref(true)
-function initialTab() {
-  if (SETTINGS_TABS.includes(requestedTab) && !(isGuest.value && GUEST_HIDDEN_TABS.has(requestedTab))) return requestedTab
-  return isGuest.value ? 'dubbing' : 'ai'
-}
-const tab = ref(initialTab())
-watch(tab, (value) => {
-  if (route.query.tab !== value) router.replace({ query: { ...route.query, tab: value } })
-})
-watch(() => route.query.tab, (value) => {
-  const next = typeof value === 'string' ? value : ''
-  if (SETTINGS_TABS.includes(next) && !(isGuest.value && GUEST_HIDDEN_TABS.has(next)) && next !== tab.value) tab.value = next
-})
-const baseTabs = computed(() => {
-  const tabs = [
-    { id: 'ai', label: t('settings.tabs.ai'), icon: Cpu },
-    { id: 'dubbing', label: t('settings.tabs.dubbing'), icon: Mic },
-    { id: 'novel', label: t('settings.tabs.novel'), icon: BookOpen },
-    { id: 'general', label: t('settings.tabs.general'), icon: Languages },
-    { id: 'remote', label: t('settings.tabs.remote'), icon: MonitorSmartphone },
-    { id: 'styles', label: t('settings.tabs.styles'), icon: Palette },
-    { id: 'rules', label: t('settings.tabs.rules'), icon: FileText },
-    { id: 'breakdown', label: t('settings.tabs.breakdown'), icon: Layers },
-    { id: 'pipeline', label: t('settings.tabs.pipeline'), icon: ShieldCheck },
-    { id: 'agents', label: t('settings.tabs.agents'), icon: Bot },
-    { id: 'queue', label: t('settings.tabs.queue'), icon: ListOrdered },
-    { id: 'storage', label: t('settings.tabs.storage'), icon: HardDrive },
-    { id: 'mcp', label: t('settings.tabs.mcp'), icon: Plug },
-    { id: 'about', label: t('settings.tabs.about'), icon: RefreshCw },
-  ]
-  if (!isGuest.value) return tabs
-  return tabs.filter(item => !GUEST_HIDDEN_TABS.has(item.id))
-})
-// 深链或角色变化后回到第一个可见页签，URL 不保留隐藏页签
-watch([() => remoteRole.ready, isGuest], () => {
-  if (!remoteRole.ready) return
-  if (baseTabs.value.some(item => item.id === tab.value)) return
-  tab.value = baseTabs.value[0]?.id || 'general'
-}, { immediate: true })
-
-// ===== 手机接力（仅主机可见） =====
-const {
-  state: remoteState,
-  refreshStatus: refreshRemoteStatus,
-  enableBridge: enableRemoteBridge,
-  disableBridge: disableRemoteBridge,
-  updateSettings: updateRemoteSettings,
-  revokeDevice: revokeRemoteDevice,
-  revokeAllDevices: revokeAllRemoteDevices,
-} = useRemotePairing()
-
-const remoteForm = reactive({ deviceName: '', port: 5680, sessionDays: 30, bindAddress: '' })
-const remoteDialogOpen = ref(false)
-const remoteDisableConfirm = ref(false)
-const remoteRevokeDevice = ref(null)
-const remoteRevokeLoading = ref(false)
-const remoteRevokeAllConfirm = ref(false)
-const remoteRevokeAllLoading = ref(false)
-const remoteSessionDayOptions = [7, 30, 90]
-
-const remoteRunning = computed(() => remoteState.status?.running === true)
-const remoteDevices = computed(() => remoteState.status?.devices ?? [])
-const remoteRevokeAllCount = computed(() => remoteDevices.value.filter(device => device.status === 'active').length)
-const remoteStatusKey = computed(() => {
-  if (!remoteState.ready && !remoteState.status) return 'loading'
-  if (remoteState.enabling) return 'enabling'
-  if (remoteState.disabling) return 'disabling'
-  if (remoteState.status?.state === 'error') return 'error'
-  return remoteRunning.value ? 'running' : 'disabled'
-})
-const remoteStatusLabel = computed(() => t(`remote.dialog.status.${remoteStatusKey.value}`))
-const remoteAddressOptions = computed(() => {
-  const list = [...(remoteState.status?.addresses ?? [])]
-  const current = remoteForm.bindAddress || remoteState.status?.bindAddress || ''
-  if (current && !list.includes(current)) list.unshift(current)
-  return list
-})
-
-function syncRemoteForm() {
-  const current = remoteState.status
-  if (!current) return
-  remoteForm.deviceName = current.deviceName
-  remoteForm.port = current.port
-  remoteForm.sessionDays = current.sessionDays
-  remoteForm.bindAddress = current.bindAddress || current.addresses[0] || ''
-}
-
-function notifyRemoteError() {
-  if (!remoteState.actionError) return
-  toast.error(remoteErrorMessage(remoteState.actionError))
-}
-
-async function loadRemoteTab() {
-  if (isGuest.value) return
-  await refreshRemoteStatus()
-  if (isGuest.value) return
-  syncRemoteForm()
-  void refreshPresenceEntries()
-}
-
-async function enableRemoteTab() {
-  const address = remoteForm.bindAddress || remoteState.status?.addresses[0] || ''
-  const ok = await enableRemoteBridge(address || undefined)
-  if (!ok) {
-    notifyRemoteError()
-    return
-  }
-  syncRemoteForm()
-  toast.success(t('remote.dialog.actionDone'))
-}
-
-function openRemoteDialog() {
-  remoteDialogOpen.value = true
-}
-
-function closeRemoteDialog() {
-  remoteDialogOpen.value = false
-  void loadRemoteTab()
-}
-
-async function saveRemoteTabSettings() {
-  const deviceName = remoteForm.deviceName.trim()
-  if (!deviceName) {
-    toast.error(t('remote.dialog.deviceNameRequired'))
-    return
-  }
-  const ok = await updateRemoteSettings({
-    deviceName,
-    port: Number(remoteForm.port),
-    sessionDays: remoteForm.sessionDays,
-  })
-  if (!ok) {
-    notifyRemoteError()
-    return
-  }
-  syncRemoteForm()
-  toast.success(t('remote.dialog.saved'))
-}
-
-function askRemoteRevoke(device) {
-  remoteRevokeDevice.value = device
-}
-
-async function confirmRemoteRevoke() {
-  const device = remoteRevokeDevice.value
-  if (!device || remoteRevokeLoading.value) return
-  remoteRevokeLoading.value = true
-  try {
-    const ok = await revokeRemoteDevice(device.id)
-    if (ok) toast.success(t('remote.dialog.actionDone'))
-    else notifyRemoteError()
-  } finally {
-    remoteRevokeLoading.value = false
-    remoteRevokeDevice.value = null
-  }
-}
-
-async function confirmRemoteRevokeAll() {
-  if (remoteRevokeAllLoading.value) return
-  remoteRevokeAllLoading.value = true
-  try {
-    const ok = await revokeAllRemoteDevices()
-    if (ok) toast.success(t('remote.dialog.actionDone'))
-    else notifyRemoteError()
-  } finally {
-    remoteRevokeAllLoading.value = false
-    remoteRevokeAllConfirm.value = false
-  }
-}
-
-async function confirmRemoteDisable() {
-  const ok = await disableRemoteBridge()
-  remoteDisableConfirm.value = false
-  if (ok) toast.success(t('remote.dialog.actionDone'))
-  else notifyRemoteError()
-}
-
-/** 反向接力：电脑端跳到手机当前所在页面；只接受站内路径 */
-function relayRemoteDevice(path) {
-  const safe = safePresenceRelayPath(path)
-  if (!safe) {
-    toast.error(t('remote.errors.badPath'))
-    return
-  }
-  void router.push(safe)
-}
+// 手机接力面板已组件化（components/settings/RemoteSection.vue）：挂载即自加载，
+// 这里保留委托桩以维持「进入页签即加载」的入口 watch 语义
+function loadRemoteTab() { void remoteSectionRef.value?.loadRemoteTab() }
+const remoteSectionRef = ref(null)
 
 // ===== MCP 服务 =====
 const mcpStatus = ref({ enabled: false, running: false, port: 5780, url: '', token: '', tool_count: 0, tools: [], error: null })
@@ -4115,224 +3530,17 @@ async function resetPipelineRuleItem(rule) {
   } catch (e) { toastError(e) }
 }
 
-// ===== 分镜 V2 覆盖预设 / 验收清单 =====
-const v2Config = ref({ active_preset_key: '', presets: [], review_checklist: { items: [], enabled: [] } })
-const v2ConfigLoading = ref(false)
-const v2ConfigLoadFailed = ref(false)
-const v2ConfigSaving = ref(false)
-const v2ChecklistSaving = ref(false)
-const v2ProductionSaving = ref(false)
-const v2ChecklistItems = computed(() => v2Config.value.review_checklist?.items || [])
-
-async function loadV2Config() {
-  v2ConfigLoading.value = true
-  v2ConfigLoadFailed.value = false
-  try {
-    v2Config.value = await storyboardV2API.config()
-  } catch (e) {
-    v2ConfigLoadFailed.value = true
-    toastError(e, { fallback: 'storyboardV2.settings.loadFailed' })
-  } finally {
-    v2ConfigLoading.value = false
-  }
-}
-
-async function toggleV2Production(enabled) {
-  if (v2ProductionSaving.value) return
-  if (enabled && !window.confirm(t('storyboardV2.settings.productionConfirm'))) {
-    await loadV2Config()
-    return
-  }
-  v2ProductionSaving.value = true
-  try {
-    const result = await storyboardV2API.setProduction(enabled)
-    v2Config.value.production_enabled = Boolean(result?.production_enabled)
-    toast.success(t('storyboardV2.settings.productionSaved'))
-  } catch (e) {
-    toastError(e)
-    await loadV2Config()
-  } finally {
-    v2ProductionSaving.value = false
-  }
-}
-
-async function selectV2Preset(key) {
-  if (!key || key === v2Config.value.active_preset_key || v2ConfigSaving.value) return
-  v2ConfigSaving.value = true
-  try {
-    const data = await storyboardV2API.setActivePreset(key)
-    v2Config.value = data
-    toast.success(t('storyboardV2.settings.saved'))
-  } catch (e) {
-    toastError(e)
-  } finally {
-    v2ConfigSaving.value = false
-  }
-}
-
-function toggleV2Checklist(key, checked) {
-  const items = v2Config.value.review_checklist?.items || []
-  const item = items.find(entry => entry.key === key)
-  if (item) item.enabled = checked
-  v2Config.value.review_checklist.enabled = items.filter(entry => entry.enabled).map(entry => entry.key)
-}
-
-async function saveV2Checklist() {
-  if (v2ChecklistSaving.value) return
-  v2ChecklistSaving.value = true
-  try {
-    const enabled = v2ChecklistItems.value.filter(item => item.enabled).map(item => item.key)
-    const result = await storyboardV2API.saveReviewChecklist(enabled)
-    v2Config.value.review_checklist = result
-    toast.success(t('storyboardV2.settings.checklistSaved'))
-  } catch (e) {
-    toastError(e)
-  } finally {
-    v2ChecklistSaving.value = false
-  }
-}
-
-// ===== 分镜拆分方案 =====
-const breakdownMethods = ref([])
-const breakdownLoading = ref(false)
-const breakdownSaving = ref(false)
-const breakdownDeleting = ref(false)
-const breakdownLoadFailed = ref(false)
-const breakdownEditingKey = ref('')
-const breakdownToDelete = ref(null)
-const BREAKDOWN_TEXT_FIELDS = ['name', 'description', 'prompt', 'skill']
-function emptyBreakdownDraft() {
-  return { key: '', name: '', description: '', prompt: '', skill: '' }
-}
-const breakdownDraft = ref(emptyBreakdownDraft())
-const breakdownOriginal = ref(emptyBreakdownDraft())
-const breakdownDirty = computed(() =>
-  BREAKDOWN_TEXT_FIELDS.some(field => (breakdownDraft.value[field] || '') !== (breakdownOriginal.value[field] || '')),
-)
-const currentBreakdownMethod = computed(() =>
-  breakdownMethods.value.find(item => item.key === breakdownEditingKey.value) || null,
-)
-const bothBreakdownTextsEmpty = computed(() =>
-  !breakdownDraft.value.prompt.trim() && !breakdownDraft.value.skill.trim(),
-)
-
-function applyBreakdownMethod(method) {
-  const next = {
-    key: method?.key || '',
-    name: method?.name || '',
-    description: method?.description || '',
-    prompt: method?.prompt || '',
-    skill: method?.skill || '',
-  }
-  breakdownEditingKey.value = next.key
-  breakdownDraft.value = next
-  breakdownOriginal.value = { ...next }
-}
-
-async function loadBreakdownMethodDetail(key) {
-  const method = await breakdownMethodAPI.get(key)
-  applyBreakdownMethod(method)
-}
-
-async function loadBreakdownMethods(preferredKey = '') {
-  breakdownLoading.value = true
-  breakdownLoadFailed.value = false
-  try {
-    const data = await breakdownMethodAPI.list()
-    breakdownMethods.value = Array.isArray(data?.list) ? data.list : []
-    const target = [preferredKey, breakdownEditingKey.value, breakdownMethods.value[0]?.key]
-      .find(key => key && breakdownMethods.value.some(item => item.key === key))
-    if (target) {
-      await loadBreakdownMethodDetail(target)
-    } else {
-      applyBreakdownMethod(null)
-    }
-  } catch (e) {
-    breakdownLoadFailed.value = true
-    toastError(e, { fallback: 'settings.breakdown.loadFailed' })
-  } finally {
-    breakdownLoading.value = false
-  }
-}
-
-async function selectBreakdownMethod(method) {
-  if (!method || method.key === breakdownEditingKey.value) return
-  if (breakdownDirty.value && !window.confirm(t('settings.breakdown.unsaved'))) return
-  try {
-    await loadBreakdownMethodDetail(method.key)
-  } catch (e) { toastError(e) }
-}
-
-function newBreakdownMethod() {
-  if (breakdownDirty.value && !window.confirm(t('settings.breakdown.unsaved'))) return
-  applyBreakdownMethod(null)
-}
-
-async function saveBreakdownMethod() {
-  if (breakdownSaving.value) return
-  const name = breakdownDraft.value.name.trim()
-  if (!name) return
-  breakdownSaving.value = true
-  try {
-    const payload = {
-      name,
-      description: breakdownDraft.value.description,
-      prompt: breakdownDraft.value.prompt,
-      skill: breakdownDraft.value.skill,
-    }
-    const saved = breakdownDraft.value.key
-      ? await breakdownMethodAPI.update(breakdownDraft.value.key, payload)
-      : await breakdownMethodAPI.create(payload)
-    toast.success(t('settings.breakdown.saved'))
-    await loadBreakdownMethods(saved?.key || breakdownDraft.value.key)
-  } catch (e) {
-    toastError(e)
-  } finally {
-    breakdownSaving.value = false
-  }
-}
-
-async function resetBreakdownMethod() {
-  const key = breakdownEditingKey.value
-  if (!key) return
-  if (!window.confirm(t('settings.breakdown.resetConfirm'))) return
-  try {
-    await breakdownMethodAPI.reset(key)
-    await loadBreakdownMethods(key)
-  } catch (e) { toastError(e) }
-}
-
-async function duplicateBreakdownMethod() {
-  const key = breakdownEditingKey.value
-  if (!key) return
-  try {
-    const copy = await breakdownMethodAPI.duplicate(key)
-    await loadBreakdownMethods(copy?.key || key)
-  } catch (e) { toastError(e) }
-}
-
-async function confirmDeleteBreakdownMethod() {
-  const target = breakdownToDelete.value
-  if (!target || breakdownDeleting.value) return
-  breakdownDeleting.value = true
-  try {
-    await breakdownMethodAPI.del(target.key)
-    breakdownToDelete.value = null
-    toast.success(t('index.deleted'))
-    await loadBreakdownMethods('standard')
-  } catch (e) {
-    toastError(e)
-  } finally {
-    breakdownDeleting.value = false
-  }
-}
+// 分镜拆分面板已组件化（components/settings/BreakdownPanel.vue）：挂载即自加载，
+// 这里保留委托桩以维持页签入口 watch 的既有语义
+function loadBreakdownMethods() { void breakdownPanelRef.value?.loadBreakdownMethods() }
+function loadV2Config() { void breakdownPanelRef.value?.loadV2Config() }
+const breakdownPanelRef = ref(null)
 
 onMounted(() => {
   loadStylePresets()
   loadPipelineRules()
   if (tab.value === 'dubbing') loadDubbing()
   if (tab.value === 'novel') loadNovel()
-  if (tab.value === 'breakdown') { loadBreakdownMethods(); loadV2Config() }
 })
 
 // 主机级设置等角色明确后再加载；访客不发起这些请求
@@ -4376,8 +3584,6 @@ const migrateTarget = ref('')
 const migrateTargetFree = ref(null)
 const migrateFiles = ref(true)
 const migrating = ref(false)
-
-const isDesktopMode = computed(() => storageInfo.value?.mode === 'desktop' && !!desktopBridge)
 
 // 存储占用 2s 轮询至新鲜（后端 stale-while-revalidate）；隐藏暂停、卸载必停
 const usagePoll = useVisibilityPolling(async () => {
@@ -4531,78 +3737,10 @@ async function pickFfmpegDir() {
   mediaFfmpegDir.value = res.path
 }
 
-// ===== 应用内更新（桌面版走 Electron 桥；服务器/Docker 走后端 server-update 路由） =====
-const updateState = ref(null)
-const updateChecking = ref(false)
-const updateDownloading = ref(false)
-const updateProgress = ref(0)
-const updateApplying = ref(false)
-const serverUpdateMode = ref('manual') // 'watchtower' | 'manual'，仅服务器模式有意义
-
-async function refreshUpdateState() {
-  try {
-    if (desktopBridge) {
-      updateState.value = await desktopBridge.getUpdateState()
-    } else {
-      const s = await serverUpdateAPI.state()
-      serverUpdateMode.value = s.updateMode || 'manual'
-      updateState.value = s
-    }
-  } catch { /* 静默 */ }
-}
-
-async function checkUpdate() {
-  updateChecking.value = true
-  try {
-    if (desktopBridge) {
-      updateState.value = await desktopBridge.checkUpdate()
-    } else {
-      const s = await serverUpdateAPI.check()
-      serverUpdateMode.value = s.updateMode || 'manual'
-      updateState.value = s
-    }
-    if (updateState.value?.status === 'up-to-date') toast.success(t('settings.about.upToDate'))
-  } catch (e) {
-    toastError(e, { fallback: 'settings.about.checkFailedToast' })
-    refreshUpdateState()
-  } finally { updateChecking.value = false }
-}
-
-async function downloadUpdate() {
-  if (!desktopBridge) return
-  updateDownloading.value = true
-  updateProgress.value = 0
-  const unProgress = desktopBridge.onUpdateProgress((p) => { updateProgress.value = p })
-  try {
-    updateState.value = await desktopBridge.downloadUpdate()
-    toast.success(t('settings.about.downloadDone'))
-  } catch (e) {
-    toastError(e, { fallback: 'settings.about.downloadFailed' })
-    refreshUpdateState()
-  } finally {
-    unProgress()
-    updateDownloading.value = false
-  }
-}
-
-async function applyUpdate() {
-  updateApplying.value = true
-  try {
-    if (desktopBridge) {
-      await desktopBridge.applyUpdate()
-      // 成功路径：应用退出并由更新后的版本接管，不会走到这里
-    } else {
-      await serverUpdateAPI.apply()
-      // Watchtower 异步拉镜像重建容器，本进程随后被替换
-      toast.success(t('settings.about.serverApplyStarted'), { duration: 8000 })
-      updateApplying.value = false
-    }
-  } catch (e) {
-    updateApplying.value = false
-    toastError(e, { fallback: desktopBridge ? 'settings.about.installFailed' : 'settings.about.serverApplyFailed' })
-    refreshUpdateState()  // 桌面端 apply 失败会把具体原因写进 updateState.error，刷新显示在错误行
-  }
-}
+// 关于更新面板已组件化（components/settings/StorageAboutSection.vue）：
+// 深链就绪后由下方就绪 watch 委托触发刷新；常规进入页签由组件挂载自加载
+function refreshUpdateState() { void aboutSectionRef.value?.refreshUpdateState() }
+const aboutSectionRef = ref(null)
 
 watch(tab, (t) => {
   if (t === 'about' && remoteRole.ready && !isGuest.value) refreshUpdateState()
@@ -4616,10 +3754,7 @@ watch(tab, (t) => {
   }
 })
 
-// ===== 平板：页签 roving tabindex + 本地弹窗返回层/焦点陷阱 =====
-const { isCompact } = useViewport()
-const navRef = ref(null)
-
+// ===== 平板：本地弹窗返回层/焦点陷阱（roving 键盘导航已随页签基建迁至 useSettingsTabs） =====
 const settingsDialogOpen = computed(() => Boolean(
   cfgDialog.value || addSkillDialog.value || knowledgeDialog.value || styleDialog.value || styleRefDialog.value || migrateDialog.value,
 ))
@@ -4634,72 +3769,7 @@ function closeSettingsDialogs() {
   if (!migrating.value) migrateDialog.value = false
 }
 
-const settingsOverlay = useOverlayHistory(closeSettingsDialogs)
-
-watch(settingsDialogOpen, (open) => {
-  if (open) {
-    settingsOverlay.open()
-    nextTick(focusFirstDialogControl)
-  } else {
-    settingsOverlay.close()
-  }
-})
-
-function dialogFocusables(root) {
-  if (!root) return []
-  // settings.vue 为纯 JS script setup：TS 泛型会被当作比较运算，用 JSDoc 显式标注为 HTMLElement
-  /** @type {NodeListOf<HTMLElement>} */
-  const nodes = root.querySelectorAll('button, a[href], input, select, textarea, audio[controls], video[controls], [tabindex]:not([tabindex="-1"])')
-  return Array.from(nodes)
-    .filter(el => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true' && el.offsetParent !== null)
-}
-
-function focusFirstDialogControl() {
-  const dialog = document.querySelector('.settings-page .overlay .dialog')
-  dialogFocusables(dialog)[0]?.focus()
-}
-
-function onSettingsDialogKeydown(event) {
-  if (event.key !== 'Tab') return
-  const focusables = dialogFocusables(event.currentTarget)
-  if (!focusables.length) return
-  const first = focusables[0]
-  const last = focusables[focusables.length - 1]
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault()
-    last.focus()
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault()
-    first.focus()
-  }
-}
-
-function onSettingsTabKeydown(event, id) {
-  const handled = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End']
-  if (!handled.includes(event.key)) return
-  const items = baseTabs.value
-  const index = items.findIndex(item => item.id === id)
-  if (index < 0) return
-  let next = index
-  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % items.length
-  else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + items.length) % items.length
-  else if (event.key === 'Home') next = 0
-  else next = items.length - 1
-  event.preventDefault()
-  const nextId = items[next].id
-  tab.value = nextId
-  nextTick(() => document.getElementById(`settings-tab-${nextId}`)?.focus())
-}
-
-function scrollActiveTabIntoView() {
-  if (!isCompact.value) return
-  void nextTick(() => {
-    const active = navRef.value?.querySelector('.nav-item.active')
-    active?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
-  })
-}
-
-watch(tab, scrollActiveTabIntoView, { immediate: true })
+const { onSettingsDialogKeydown } = useDialogA11y({ settingsDialogOpen, closeSettingsDialogs })
 
 onBeforeUnmount(stopUsagePoll)
 </script>
@@ -4796,17 +3866,6 @@ onBeforeUnmount(stopUsagePoll)
   font-size: 12.5px; line-height: 1.4;
 }
 
-/* ===== 手机接力 ===== */
-.remote-card .svc-group-head { flex-wrap: wrap; }
-.remote-tab-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.remote-tab-actions .btn { min-height: 36px; }
-.remote-settings-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px 16px;
-  padding: 12px 20px;
-}
-.remote-tab-error { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; color: var(--error); font-size: 12px; }
 .settings-scroll { height: 100%; overflow-y: auto; padding: 20px 28px 48px; animation: fadeUp 0.3s var(--ease-out); }
 /* 各分组卡片之间的间距（通用页内容语言/外观等） */
 .settings-scroll > .card + .card { margin-top: 14px; }
@@ -5255,21 +4314,6 @@ onBeforeUnmount(stopUsagePoll)
 .migrate-warn {
   color: var(--error);
 }
-.update-bar {
-  width: 220px;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--overlay-track);
-  overflow: hidden;
-  margin-top: 6px;
-}
-.update-bar-fill {
-  height: 100%;
-  border-radius: 3px;
-  background: var(--accent);
-  transition: width 0.2s ease;
-}
-
 /* 配音默认 */
 .dub-range { width: 150px; accent-color: var(--accent); }
 .dub-select { width: 180px; flex: none; }
@@ -5294,75 +4338,6 @@ onBeforeUnmount(stopUsagePoll)
 .dub-value { min-width: 48px; text-align: right; font-size: 12px; color: var(--text-2); }
 .dub-unit { font-size: 11px; color: var(--text-3); }
 
-/* ===== 分镜拆分方案 ===== */
-.breakdown-layout {
-  display: grid;
-  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
-  gap: 14px;
-  align-items: start;
-}
-.breakdown-list-card,
-.breakdown-editor-card { margin-top: 0 !important; }
-.breakdown-item {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-}
-.breakdown-item:first-of-type { margin-top: 0; }
-.breakdown-item:hover { border-color: var(--accent); }
-.breakdown-item.active { border-color: var(--accent); background: var(--accent-bg); }
-.breakdown-editor-card .field { margin-top: 14px; }
-
-.v2-coverage-card { margin-bottom: 16px; }
-.v2-preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-.v2-preset-card {
-  display: flex; flex-direction: column; gap: 6px; text-align: left;
-  padding: 12px; border: 1px solid var(--border); border-radius: 10px;
-  background: var(--surface-2); color: var(--text-1); cursor: pointer;
-}
-.v2-preset-card:hover { border-color: var(--accent); }
-.v2-preset-card.active { border-color: var(--accent); background: var(--accent-bg); }
-.v2-preset-head { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
-.v2-preset-desc { color: var(--text-2); font-size: 12px; line-height: 1.55; }
-.v2-preset-meta { color: var(--text-3); font-size: 11px; }
-.v2-production-toggle { display: flex; align-items: flex-start; gap: 9px; margin-top: 16px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); }
-.v2-production-toggle input { margin-top: 3px; }
-.v2-production-toggle span { display: flex; flex-direction: column; gap: 3px; }
-.v2-production-toggle strong { font-size: 12px; }
-.v2-production-toggle small { color: var(--text-2); font-size: 11.5px; line-height: 1.5; }
-.v2-checklist-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-top: 18px; }
-.v2-checklist-head .field-hint { margin: 4px 0 0; }
-.v2-checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px; margin-top: 10px; }
-.v2-checklist-item {
-  display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px;
-  border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
-}
-.v2-checklist-item input { margin-top: 3px; }
-.v2-checklist-item span { display: flex; flex-direction: column; gap: 3px; }
-.v2-checklist-item strong { font-size: 12px; }
-.v2-checklist-item small { color: var(--text-2); font-size: 11.5px; line-height: 1.5; }
-.breakdown-empty-hint {
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--accent-bg);
-  color: var(--accent);
-  font-size: 12px;
-}
-.breakdown-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
 @media (max-width: 1180px) {
   .settings-nav { width: 180px; }
   .settings-page.is-dialog-open .settings-scroll { overflow: hidden; }
@@ -5381,9 +4356,6 @@ onBeforeUnmount(stopUsagePoll)
   .settings-content, .settings-tabpanel { min-height: 0; }
   .settings-scroll { padding: 16px; }
   .settings-readonly-banner { width: calc(100% - 32px); }
-  .remote-tab-actions { width: 100%; justify-content: flex-start; }
-  .remote-tab-actions .btn { min-height: var(--tap-min, 44px); }
-  .remote-settings-grid { grid-template-columns: 1fr; padding: 12px 16px; }
   .field-row, .cfg-setting-grid, .huobao-quick-row, .breakdown-layout { grid-template-columns: 1fr; }
   .config-row { flex-wrap: wrap; }
   .media-dir-actions { flex: 1 1 100%; }
@@ -5399,7 +4371,6 @@ onBeforeUnmount(stopUsagePoll)
     width: calc(100vw - 32px);
     max-height: calc(var(--app-vvh, 100dvh) - var(--safe-top, 0px) - var(--safe-bottom, 0px) - 24px);
   }
-  .breakdown-layout { grid-template-columns: 1fr; }
 }
 
 /* 粗指针：复合选择器的 scoped 特异性高于全局兜底，需在本页补足命中区 */

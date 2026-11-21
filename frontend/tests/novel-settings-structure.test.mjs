@@ -21,7 +21,8 @@ test('settingsAPI 提供小说设置读取与保存', () => {
 })
 
 test('设置页注册小说 tab 并同步 URL', () => {
-  const page = read('app/pages/settings.vue')
+  // 计划点5：tab 状态与 URL 双向同步迁至 composables/useSettingsTabs.js，指针更新、语义不变
+  const page = [read('app/pages/settings.vue'), read('app/composables/useSettingsTabs.js')].join('\n')
   assert.match(page, /SETTINGS_TABS = \[[^\]]*'novel'/)
   assert.match(page, /tab === 'novel'/)
   assert.match(page, /router\.replace\(\{ query: \{ \.\.\.route\.query, tab/)
