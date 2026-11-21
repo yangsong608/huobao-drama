@@ -30,7 +30,8 @@ test('useApi exposes style preset endpoints', () => {
 
 test('settings page manages style presets in a base tab', () => {
   // 计划点5：SETTINGS_TABS/baseTabs 迁至 composables/useSettingsTabs.js，指针更新、语义不变
-  const settings = [read('app/pages/settings.vue'), read('app/composables/useSettingsTabs.js')].join('\n')
+  // 计划点6b：风格预设面板迁至 components/settings/StylePresetsSection.vue，指针更新、语义不变
+  const settings = [read('app/pages/settings.vue'), read('app/composables/useSettingsTabs.js'), read('app/components/settings/StylePresetsSection.vue')].join('\n')
 
   assert.match(settings, /风格预设/)
   assert.match(settings, /Palette/)

@@ -4,11 +4,12 @@ import { aiConfigAPI } from '~/composables/useApi'
 import { toastError } from '~/composables/useToast'
 
 /**
- * AI 服务配置（settings 页 cfgs）全局单一数据源（计划点 6 / 冻结决策四）。
+ * AI 服务配置（cfgs）settings 页域的单一数据源（计划点 6 / 冻结决策四）。
  *
  * 只承载 cfgs 列表状态、加载动作与纯派生选择器；带 toast 与表单态的写操作
- * （新增/编辑/删除/默认模型切换/火宝快捷）留在 settings 页（及后续面板组件），
- * 写完后经 load() 刷新本 store，不出现页面与 store 双份数据。
+ * （新增/编辑/删除/默认模型切换/火宝快捷）随域收口在 settings 页面板组件
+ * （AiServiceSettings/DubbingPanel 等），写完后经 load() 刷新本 store，
+ * 不出现面板与 store 双份数据。工作台等页外消费点仍走各自原有口径。
  */
 export const useAiConfigsStore = defineStore('aiConfigs', () => {
   /** 全量 AI 服务配置（service_type: text/image/video/audio/audio-gen/video-swap） */
@@ -31,7 +32,8 @@ export const useAiConfigsStore = defineStore('aiConfigs', () => {
   }
 
   // ===== 默认模型选择 =====
-  // 默认解析规则与工作台/后端一致：启用配置中优先级最高者的模型列表首位
+  // 默认解析规则与工作台/后端一致：启用配置中优先级最高者的模型列表首位。
+  // defaultModelOf 仅作 isDefaultModel 的内部推导，不对外导出
   function defaultModelOf(type: string) {
     const active = cfgs.value.filter(c => c.service_type === type && c.is_active)
     if (!active.length) return null
@@ -66,7 +68,6 @@ export const useAiConfigsStore = defineStore('aiConfigs', () => {
     load,
     byType,
     countActive,
-    defaultModelOf,
     isDefaultModel,
     textConfigOptions,
     activeAudioCfgs,

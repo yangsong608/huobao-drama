@@ -7,7 +7,12 @@ const readApp = (path) => readFileSync(new URL(path, appRoot), 'utf8')
 
 const episodePage = readApp('views/drama/episode.vue')
 const dramaPage = readApp('views/drama/detail.vue')
-const settingsPage = readApp('pages/settings.vue')
+// 计划点6b：AI 服务域（qwen3-tts 预设/serviceMeta）已组件化迁入 AiServiceSettings.vue，
+// 拼接读取（断言零改动）
+const settingsPage = [
+  readApp('pages/settings.vue'),
+  readApp('components/settings/AiServiceSettings.vue'),
+].join('\n')
 const useApi = readApp('composables/useApi.ts')
 
 /**

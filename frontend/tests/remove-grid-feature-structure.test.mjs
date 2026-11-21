@@ -6,7 +6,11 @@ const appRoot = new URL('../app/', import.meta.url)
 const readApp = (path) => readFileSync(new URL(path, appRoot), 'utf8')
 
 const dramaPage = readApp('views/drama/detail.vue')
-const settingsPage = readApp('pages/settings.vue')
+// 计划点6b：Agent 定义迁至 components/settings/AgentsPanel.vue，指针更新、语义不变
+const settingsPage = [
+  readApp('pages/settings.vue'),
+  readApp('components/settings/AgentsPanel.vue'),
+].join('\n')
 const useApi = readApp('composables/useApi.ts')
 
 /**

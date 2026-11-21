@@ -2,7 +2,11 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-const settings = readFileSync(new URL('../app/pages/settings.vue', import.meta.url), 'utf8')
+// 计划点6b：Agent/Skills/知识库面板迁至 components/settings/AgentsPanel.vue，指针更新、语义不变
+const settings = [
+  readFileSync(new URL('../app/pages/settings.vue', import.meta.url), 'utf8'),
+  readFileSync(new URL('../app/components/settings/AgentsPanel.vue', import.meta.url), 'utf8'),
+].join('\n')
 const api = readFileSync(new URL('../app/composables/useApi.ts', import.meta.url), 'utf8')
 const locales = ['zh', 'en', 'ja', 'ko'].map(lang => [
   lang,

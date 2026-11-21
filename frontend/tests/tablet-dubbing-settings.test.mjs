@@ -55,6 +55,8 @@ const workbench = readSource('components/DubbingWorkbench.vue')
 const lineList = readSource('components/LineList.vue')
 // 计划点5：设置页页签基建（useSettingsTabs/useDialogA11y）与三个低耦面板（RemoteSection/
 // BreakdownPanel/StorageAboutSection）已组件化，断言语义不变，源按设置页 + 迁出文件拼接读取
+// 计划点6b：Agent/Skills/知识库面板迁至 components/settings/AgentsPanel.vue；
+// 风格预设面板迁至 components/settings/StylePresetsSection.vue
 const settings = [
   readSource('pages/settings.vue'),
   readSource('composables/useSettingsTabs.js'),
@@ -62,6 +64,10 @@ const settings = [
   readSource('components/settings/RemoteSection.vue'),
   readSource('components/settings/BreakdownPanel.vue'),
   readSource('components/settings/StorageAboutSection.vue'),
+  readSource('components/settings/AgentsPanel.vue'),
+  readSource('components/settings/StylePresetsSection.vue'),
+  readSource('components/settings/AiServiceSettings.vue'),
+  readSource('components/settings/VideoSwapSettingsForm.vue'),
 ].join('\n')
 
 const LOCALES = ['zh', 'en', 'ja', 'ko'].map((locale) => ({

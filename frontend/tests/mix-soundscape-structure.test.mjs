@@ -160,7 +160,11 @@ test('master bus controls are locked during soundscape generation', () => {
 })
 
 test('settings exposes the audio-gen ComfyUI configuration form', () => {
-  const settings = read('app/pages/settings.vue')
+  // 计划点6b：audio-gen 配置表单已组件化迁入 AiServiceSettings.vue，拼接读取（断言零改动）
+  const settings = [
+    read('app/pages/settings.vue'),
+    read('app/components/settings/AiServiceSettings.vue'),
+  ].join('\n')
   assert.match(settings, /\{ type: 'audio-gen', label: t\('common\.serviceType\.audioGen'\) \}/)
   assert.match(settings, /'audio-gen': \{ label: t\('common\.serviceType\.audioGen'\), desc: t\('settings\.ai\.meta\.audioGen'\) \}/)
   assert.match(settings, /cfgForm\.service_type === 'audio-gen' && cfgForm\.provider === 'comfyui'/)

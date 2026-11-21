@@ -64,7 +64,13 @@ test('video module routes, nav and API are wired', () => {
 })
 
 test('video-swap settings include gateway fields and thresholds', () => {
-  const settings = read('app/pages/settings.vue')
+  // 计划点6b：video-swap 参数表单已组件化迁入 AiServiceSettings.vue + VideoSwapSettingsForm.vue，
+  // 拼接读取（断言零改动）
+  const settings = [
+    read('app/pages/settings.vue'),
+    read('app/components/settings/AiServiceSettings.vue'),
+    read('app/components/settings/VideoSwapSettingsForm.vue'),
+  ].join('\n')
   assert.match(settings, /video-swap/)
   assert.match(settings, /face_workflow_slug/)
   assert.match(settings, /character_workflow_slug/)
