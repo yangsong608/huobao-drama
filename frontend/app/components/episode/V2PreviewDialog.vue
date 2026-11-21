@@ -204,11 +204,11 @@ defineProps({
   v2MovementLabels: { type: Object, required: true },
   v2CoverageLabels: { type: Object, required: true },
   v2CutLabels: { type: Object, required: true },
-  switchV2PreviewKind: F,
-  regenerateV2Preview: F,
-  exportV2Preview: F,
-  applyV3Plan: F,
-  confirmV2Preview: F,
+  switchV2PreviewKind: { type: Function, required: true },
+  regenerateV2Preview: { type: Function, required: true },
+  exportV2Preview: { type: Function, required: true },
+  applyV3Plan: { type: Function, required: true },
+  confirmV2Preview: { type: Function, required: true },
 })
 
 defineEmits(['update:open'])

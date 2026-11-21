@@ -44,7 +44,7 @@ const props = defineProps({
   episodeResolutionLabel: { type: String, default: '' },
   remoteReadonly: { type: Boolean, default: false },
   concurrency: { type: Number, default: 2 },
-  confirmBatchVideos: F,
+  confirmBatchVideos: { type: Function, required: true },
 })
 
 const emit = defineEmits(['update:open', 'update:concurrency'])

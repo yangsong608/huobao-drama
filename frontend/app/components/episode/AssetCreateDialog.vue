@@ -50,7 +50,7 @@ defineProps({
   assetCreateDraft: { type: Object, required: true },
   assetCreateTypeLabel: { type: String, default: '' },
   remoteReadonly: { type: Boolean, default: false },
-  saveAssetCreate: F,
+  saveAssetCreate: { type: Function, required: true },
 })
 
 defineEmits(['update:open'])

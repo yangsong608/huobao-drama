@@ -39,9 +39,9 @@ defineProps({
   pipelineTrace: { type: Object, required: true },
   selectedChainName: { type: String, default: '' },
   splitJob: { type: Object, default: null },
-  traceStatusLabel: F,
-  traceStepLabel: F,
-  traceItemLabel: F,
+  traceStatusLabel: { type: Function, required: true },
+  traceStepLabel: { type: Function, required: true },
+  traceItemLabel: { type: Function, required: true },
 })
 
 defineEmits(['update:open'])

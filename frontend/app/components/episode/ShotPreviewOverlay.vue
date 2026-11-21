@@ -46,10 +46,10 @@ defineProps({
   previewShot: { type: Object, default: null },
   isTablet: { type: Boolean, default: false },
   showReviewLandscapeHint: { type: Boolean, default: false },
-  getVideoUrl: F,
-  shotNumberOf: F,
-  sharePreviewShot: F,
-  onReviewVideoMetadata: F,
+  getVideoUrl: { type: Function, required: true },
+  shotNumberOf: { type: Function, required: true },
+  sharePreviewShot: { type: Function, required: true },
+  onReviewVideoMetadata: { type: Function, required: true },
 })
 
 defineEmits(['update:open'])

@@ -89,8 +89,8 @@ defineProps({
   transitionCreatePairs: { type: Array, default: () => [] },
   transitionCreateScenes: { type: Array, default: () => [] },
   fadeStyleOptions: { type: Array, default: () => [] },
-  transitionCreatePairLabel: F,
-  transitionCreateSubmit: F,
+  transitionCreatePairLabel: { type: Function, required: true },
+  transitionCreateSubmit: { type: Function, required: true },
 })
 
 defineEmits(['update:open'])

@@ -46,10 +46,10 @@ defineProps({
   activeMerge: { type: Object, default: null },
   isTablet: { type: Boolean, default: false },
   showReviewLandscapeHint: { type: Boolean, default: false },
-  formatHistoryTime: F,
-  mergeDownloadName: F,
-  shareMergeFilm: F,
-  onReviewVideoMetadata: F,
+  formatHistoryTime: { type: Function, required: true },
+  mergeDownloadName: { type: Function, required: true },
+  shareMergeFilm: { type: Function, required: true },
+  onReviewVideoMetadata: { type: Function, required: true },
 })
 
 defineEmits(['update:open'])

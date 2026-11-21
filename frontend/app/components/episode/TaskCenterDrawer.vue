@@ -136,14 +136,14 @@ defineProps({
   visibleTaskCenterRows: { type: Array, default: () => [] },
   genTaskClearableCount: { type: Number, default: 0 },
   clearTasks: { type: Object, required: true },
-  loadGenTasks: F,
-  genTaskPreviewSrc: F,
-  genTaskDuration: F,
-  genTaskKindLabel: F,
-  videoModerationHint: F,
-  recoverTask: F,
-  copyTaskDiagnostics: F,
-  openImageViewer: F,
+  loadGenTasks: { type: Function, required: true },
+  genTaskPreviewSrc: { type: Function, required: true },
+  genTaskDuration: { type: Function, required: true },
+  genTaskKindLabel: { type: Function, required: true },
+  videoModerationHint: { type: Function, required: true },
+  recoverTask: { type: Function, required: true },
+  copyTaskDiagnostics: { type: Function, required: true },
+  openImageViewer: { type: Function, required: true },
 })
 
 defineEmits(['update:open', 'update:tab'])
