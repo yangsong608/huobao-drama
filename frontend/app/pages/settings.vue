@@ -2064,17 +2064,18 @@ import PipelineChainSettings from '~/components/PipelineChainSettings.vue'
 import RemoteSection from '~/components/settings/RemoteSection.vue'
 import BreakdownPanel from '~/components/settings/BreakdownPanel.vue'
 import StorageAboutSection from '~/components/settings/StorageAboutSection.vue'
+import { useAiConfigsStore } from '~/stores/aiConfigs'
 import { useSettingsTabs } from '~/composables/useSettingsTabs'
 import { useDialogA11y } from '~/composables/useDialogA11y'
 import { toast } from 'vue-sonner'
 import { toastError } from '~/composables/useToast'
 import { useI18n } from 'vue-i18n'
+import { storeToRefs } from 'pinia'
 import { aiConfigAPI, promptAPI, skillsAPI, knowledgeAPI, storageAPI, stylePresetAPI, settingsAPI, mcpAPI, dshBridgeAPI, uploadAPI, pipelineRuleAPI, dubbingAPI, bgmAPI } from '~/composables/useApi'
 import { useRemoteRole } from '~/composables/useRemoteGuest'
 import { useDesktopBridge } from '~/composables/useDesktopBridge'
 import { useMigrateState } from '~/composables/useMigrateState'
 import { useTheme } from '~/composables/useTheme'
-import { useOverlayHistory } from '~/composables/useOverlayHistory'
 import { useVisibilityPolling } from '~/composables/useVisibilityPolling'
 import { providerIconUrl } from '~/composables/useProviderIcon'
 import { startTour, autoTour } from '~/composables/useTour'
@@ -2226,7 +2227,13 @@ function copyMcpConfig() {
 }
 
 // ===== AI Service Configs =====
-const cfgs = ref([])
+// cfgs 已提升为 Pinia store（stores/aiConfigs.ts，冻结决策四）：AI/配音/小说/风格/video-swap
+// 五域消费点统一读 store，保持单一数据源；本页保留弹窗表单与带 toast 的写操作，
+// 加载刷新走 store.load()（沿用原 loadCfgs 命名，remote-settings-tab 守卫依赖该调用点）
+const aiConfigsStore = useAiConfigsStore()
+const { cfgs, textConfigOptions, activeAudioCfgs, defaultAudioCfg, defaultAudioModel, styleRefTextOptions } = storeToRefs(aiConfigsStore)
+const { byType, countActive, isDefaultModel } = aiConfigsStore
+const { load: loadCfgs } = aiConfigsStore
 const cfgDialog = ref(false)
 const cfgEditId = ref(null)
 const cfgTesting = ref(false)
@@ -2314,9 +2321,6 @@ const faceEngineOptions = computed(() => [
   { label: t('settings.cfg.videoSwap.faceEngineH3'), value: 'h3' },
   { label: t('settings.cfg.videoSwap.faceEngineFacefusion'), value: 'facefusion' },
 ])
-const textConfigOptions = computed(() => cfgs.value
-  .filter(c => c.service_type === 'text')
-  .map(c => ({ label: `${c.name || c.provider} (#${c.id})`, value: c.id })))
 const CFG_SETTING_KEYS = computed(() => {
   const type = cfgForm.service_type
   const provider = cfgForm.provider
@@ -2596,8 +2600,6 @@ const huobaoQuickConfigs = computed(() => {
   ]
 })
 
-function byType(t) { return cfgs.value.filter(c => c.service_type === t) }
-function countActive(t) { return byType(t).filter(c => c.is_active).length }
 function fmtModel(m) { return Array.isArray(m) ? m.join(', ') : m || '—' }
 function presetsByType(type) {
   const group = providerPresets[type] || {}
@@ -2620,21 +2622,6 @@ function applyProviderPreset(type, provider) {
   cfgForm.name = `${preset.label}-${type}`
 }
 
-async function loadCfgs() { try { cfgs.value = await aiConfigAPI.list() } catch (e) { toastError(e) } }
-
-// ===== 默认模型选择 =====
-// 默认解析规则与工作台/后端一致：启用配置中优先级最高者的模型列表首位
-function defaultModelOf(type) {
-  const active = cfgs.value.filter(c => c.service_type === type && c.is_active)
-  if (!active.length) return null
-  const top = [...active].sort((a, b) => (b.priority || 0) - (a.priority || 0))[0]
-  const first = Array.isArray(top.model) ? top.model[0] : null
-  return first ? { configId: top.id, model: first } : null
-}
-function isDefaultModel(type, c, m) {
-  const d = defaultModelOf(type)
-  return !!d && d.configId === c.id && d.model === m
-}
 const defaultSaving = ref(false)
 async function setDefaultModel(type, c, m) {
   if (defaultSaving.value || isDefaultModel(type, c, m)) return
@@ -2915,13 +2902,6 @@ const bgmLoading = ref(false)
 const bgmDeleting = ref(false)
 const bgmToDelete = ref(null)
 
-const activeAudioCfgs = computed(() => cfgs.value.filter(c => c.service_type === 'audio' && c.is_active))
-const defaultAudioCfg = computed(() =>
-  [...activeAudioCfgs.value].sort((a, b) => (b.priority || 0) - (a.priority || 0))[0] || null)
-const defaultAudioModel = computed(() => {
-  const model = defaultAudioCfg.value?.model
-  return Array.isArray(model) ? model[0] : (model || '')
-})
 const voiceLanguageOptions = computed(() => [
   { label: t('settings.dubbing.languageAuto'), value: '' },
   { label: '中文', value: 'zh' },
@@ -3436,9 +3416,6 @@ const styleRefImages = ref([])
 const styleRefUploading = ref(false)
 const styleRefAnalyzing = ref(false)
 const styleRefConfigId = ref(null)
-const styleRefTextOptions = computed(() => cfgs.value
-  .filter(c => c.service_type === 'text' && c.is_active)
-  .map(c => ({ label: `${c.name}${c.model?.[0] ? ` · ${c.model[0]}` : ''}`, value: c.id })))
 
 function startStyleFromImages() {
   styleRefImages.value = []
