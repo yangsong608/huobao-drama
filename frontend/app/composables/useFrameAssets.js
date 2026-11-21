@@ -409,6 +409,6 @@ export function useFrameAssets({
     visualVerdictLabel, loadVisualReports, runShotPreflight, runShotAcceptance,
     isCurrentShotAsset, frameAssetSource, frameAssetShotNumber,
     loadFrameAssets, extractShotLastFrame, setShotFirstFrame, clearShotFirstFrame, removeFrameAsset,
-    shotBindableAssets, toggleShotBind, getShotReferenceIndexMap, appendPreviousFramePrompt, resolveVideoPromptRefs,
+    toggleShotBind, getShotReferenceIndexMap, appendPreviousFramePrompt, resolveVideoPromptRefs,
   }
 }

@@ -295,6 +295,7 @@ export function useSoundPlan({
   return {
     // 状态
     soundPlanPanel,
+    soundPromptDrafts,
     soundPreviewCueId,
     soundPlanAttachingCueId,
     soundPlanJob,

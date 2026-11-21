@@ -32,7 +32,7 @@ const ENTRY_BASELINE_GZIP_KB = 310
 const ROUTE_BASELINE_GZIP_KB = 380
 const TOTAL_BASELINE_LABEL = '3.8MB'
 
-// 迁移后的 5 个文件与其轮询实例（共 10 处调用）
+// 迁移后的 6 个文件与其轮询实例（共 10 处调用）
 const MIGRATED_FILES = [
   {
     // 计划点8：genTasksPoll 轮询随任务中心域迁至 composables/useTaskCenter.js（指针更新，断言零改动）

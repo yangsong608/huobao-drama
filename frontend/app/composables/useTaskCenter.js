@@ -1,6 +1,6 @@
 // 计划点8（2026-11）：episode.vue 任务中心域下沉为独立 composable。
 // genTasks / pendingVideoIds / failedVideoMessages 三件套在此单点维护（页面视频域经返回值共享，
-// 页面不再有第二份声明）。只读契约：sbs / chars / scenes / propItems 作为只读入参；
+// 页面不再有第二份声明）。只读契约：sbs 作为只读入参；
 // refresh / hasVid / loadTransitions / genTaskTargetLabel 以函数句柄注入——其中 genTaskTargetLabel
 // 依赖主文件后置的 transitionBoundaries（TDZ），按契约留在主文件。
 // 轮询沿用 useVisibilityPolling（以 '~/composables/...' 别名引入，保持护航测试对迁移点的唯一来源断言），
@@ -13,7 +13,7 @@ import { taskAPI } from './useApi'
 import { toastError } from './useToast'
 
 export function useTaskCenter({
-  epId, sbs, chars, scenes, propItems,
+  epId, sbs,
   refresh, hasVid, loadTransitions, genTaskTargetLabel,
 }) {
   const { t } = useI18n()

@@ -2911,6 +2911,7 @@ const epId = computed(() => episode.value?.id || 0)
 // ===== 第四步声音计划（计划点8：状态与动作下沉 useSoundPlan；拆分域依赖只读入参） =====
 const {
   soundPlanPanel, soundPreviewCueId, soundPlanAttachingCueId, soundPlanJob, soundRerunBusy,
+  soundPlanMissingCues, soundPromptDrafts,
   soundPlanBusy, soundPlanDoneCount, soundPlanTotalCount, soundTracks, soundPlanUnits,
   soundCueStatusLabel, formatSoundCueTime, soundTimeSourceLabel,
   openSoundPlan, closeSoundPlan, generateSoundCue, generateAllSoundCues,
@@ -3197,7 +3198,7 @@ const {
   confirmClearGenTasks, isEpisodeComfyTask, genTaskRows,
   taskCenterRows, visibleTaskCenterRows, taskCenterTabs,
   genTaskKindLabel, genTaskStatusLabel, genTaskStateClass, genTaskPreviewSrc, genTaskDuration,
-} = useTaskCenter({ epId, sbs, chars, scenes, propItems, refresh, hasVid, loadTransitions, genTaskTargetLabel })
+} = useTaskCenter({ epId, sbs, refresh, hasVid, loadTransitions, genTaskTargetLabel })
 function storyboardTransitionKind(sb) {
   const kind = String(sb?.transition_kind || sb?.transitionKind || '')
   return ['empty', 'scene', 'text'].includes(kind) ? kind : ''
@@ -4469,8 +4470,8 @@ const {
   loadComfyPreview, loadComfyUiSession, resetComfyUiSession, reloadComfyUi, openComfyUI, goComfySettings,
   runComfyEpisode, pollComfyEpisode,
 } = useComfyEpisode({
-  epId, episode, sbs, isComfyVideoMode, selectedVideoConfig, videoConfigs, comfyConfigs, nativeVideoConfigs,
-  videoModelOptions, videoModel, setVideoModelQuietly, findModelOption,
+  epId, episode, sbs, isComfyVideoMode, selectedVideoConfig, videoConfigs,
+  videoModelOptions, videoModel, findModelOption,
   genTasks, isEpisodeComfyTask, loadGenTasks, refresh, sleep,
 })
 
