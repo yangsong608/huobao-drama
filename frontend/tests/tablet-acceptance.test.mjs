@@ -32,13 +32,17 @@ const ENTRY_BASELINE_GZIP_KB = 310
 const ROUTE_BASELINE_GZIP_KB = 380
 const TOTAL_BASELINE_LABEL = '3.8MB'
 
-// 迁移后的 6 个文件与其轮询实例（共 10 处调用）
+// 迁移后的文件与其轮询实例（共 10 处调用）
 const MIGRATED_FILES = [
   {
-    // 计划点8：genTasksPoll 轮询随任务中心域迁至 composables/useTaskCenter.js（指针更新，断言零改动）
+    // 计划点8：genTasksPoll 随任务中心域迁至 composables/useTaskCenter.js；
+    // 计划点9：transitionPoll/mergePoll 随过渡域迁至 composables/useEpisodeTransitions.js，
+    // videoBatchPoll 随视频生成域迁至 composables/useVideoGeneration.js（指针更新，断言零改动）
     path: 'views/drama/episode.vue',
-    polls: ['splitPoll', 'breakdownPoll', 'transitionPoll', 'mergePoll', 'videoBatchPoll'],
+    polls: ['splitPoll', 'breakdownPoll'],
   },
+  { path: 'composables/useEpisodeTransitions.js', polls: ['transitionPoll', 'mergePoll'] },
+  { path: 'composables/useVideoGeneration.js', polls: ['videoBatchPoll'] },
   { path: 'composables/useTaskCenter.js', polls: ['genTasksPoll'] },
   { path: 'components/QueuePanel.vue', polls: ['queuePoll'] },
   { path: 'components/GridSheetDialog.vue', polls: ['gridPoll'] },

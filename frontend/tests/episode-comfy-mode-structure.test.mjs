@@ -5,10 +5,12 @@ import assert from 'node:assert/strict'
 const root = new URL('..', import.meta.url)
 const read = (path) => readFileSync(new URL(path, root), 'utf8')
 
-// 计划点8：ComfyUI 整集工作流域迁至 composables/useComfyEpisode.js；断言零改动，源按页面 + 迁出文件拼接读取
+// 计划点8：ComfyUI 整集工作流域迁至 composables/useComfyEpisode.js；计划点9：视频双模式配置/生成域迁至
+// composables/useVideoGeneration.js；断言零改动，源按页面 + 迁出文件拼接读取
 const page = [
   read('app/views/drama/episode.vue'),
   read('app/composables/useComfyEpisode.js'),
+  read('app/composables/useVideoGeneration.js'),
 ].join('\n')
 const useApi = read('app/composables/useApi.ts')
 

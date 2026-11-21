@@ -2,7 +2,11 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-const episode = readFileSync(new URL('../app/views/drama/episode.vue', import.meta.url), 'utf8')
+// 计划点9：过渡域迁至 composables/useEpisodeTransitions.js；断言零改动，源按页面 + 迁出文件拼接读取
+const episode = [
+  readFileSync(new URL('../app/views/drama/episode.vue', import.meta.url), 'utf8'),
+  readFileSync(new URL('../app/composables/useEpisodeTransitions.js', import.meta.url), 'utf8'),
+].join('\n')
 // 计划点7：拼接弹窗迁至 components/episode/MergeDialog.vue，过渡详情弹窗迁至 TransitionDetailDialog.vue
 const mergeDialog = readFileSync(new URL('../app/components/episode/MergeDialog.vue', import.meta.url), 'utf8')
 const detailDialog = readFileSync(new URL('../app/components/episode/TransitionDetailDialog.vue', import.meta.url), 'utf8')

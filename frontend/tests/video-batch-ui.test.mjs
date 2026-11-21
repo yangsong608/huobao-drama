@@ -6,7 +6,11 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = rel => readFileSync(path.join(root, rel), 'utf8')
-const episode = read('app/views/drama/episode.vue')
+// 计划点9：批量视频域迁至 composables/useVideoGeneration.js；断言零改动（除 58 行卸载停表指针平移），源按页面 + 迁出文件拼接读取
+const episode = [
+  read('app/views/drama/episode.vue'),
+  read('app/composables/useVideoGeneration.js'),
+].join('\n')
 // 计划点7：批量确认弹窗迁至 components/episode/BatchVideoConfirmDialog.vue
 const batchConfirm = read('app/components/episode/BatchVideoConfirmDialog.vue')
 const useApi = read('app/composables/useApi.ts')
@@ -55,7 +59,10 @@ test('进入页面恢复运行中批次并把在途项标为生成中', () => {
   assert.match(episode, /refreshVideoBatch\(\)/)
   assert.match(episode, /pendingVideoIds\.value = \[/)
   assert.match(episode, /onMounted\([\s\S]{0,1200}refreshVideoBatch/)
-  assert.match(episode, /onBeforeUnmount\([\s\S]{0,400}videoBatchPoll\.stop\(\)/)
+  // 计划点9：videoBatchPoll 的卸载停表改由 useVisibilityPolling 内部 onBeforeUnmount 自动完成
+  //（与 useTaskCenter/genTasksPoll 同一机制，平板验收「卸载必停」断言覆盖工厂本身）；
+  // 页面 onBeforeUnmount 仍保留过渡/拼接轮询的显式 stop，语义等价平移
+  assert.match(episode, /onBeforeUnmount\(\(\) => \{[\s\S]{0,400}stopTransitionPolling\(\)/)
 })
 
 test('四语言包含批量并发与进度文案', () => {

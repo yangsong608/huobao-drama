@@ -5,7 +5,11 @@ import assert from 'node:assert/strict'
 const root = new URL('..', import.meta.url)
 const read = (path) => readFileSync(new URL(path, root), 'utf8')
 
-const page = read('app/views/drama/episode.vue')
+// 计划点9：模型选项消费与视频生成分辨率/时长门禁迁至 composables/useVideoGeneration.js；断言零改动，源按页面 + 迁出文件拼接读取
+const page = [
+  read('app/views/drama/episode.vue'),
+  read('app/composables/useVideoGeneration.js'),
+].join('\n')
 const useAgent = read('app/composables/useAgent.ts')
 const useApi = read('app/composables/useApi.ts')
 const videoResolution = read('app/utils/video-resolution.ts')

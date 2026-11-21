@@ -5,7 +5,11 @@ import assert from 'node:assert/strict'
 const root = new URL('..', import.meta.url)
 const read = (path) => readFileSync(new URL(path, root), 'utf8')
 
-const page = read('app/views/drama/episode.vue')
+// 计划点9：视频配置选择/分辨率域迁至 composables/useVideoGeneration.js；断言零改动，源按页面 + 迁出文件拼接读取
+const page = [
+  read('app/views/drama/episode.vue'),
+  read('app/composables/useVideoGeneration.js'),
+].join('\n')
 
 test('video model selection is scoped to the episode config instead of global storage', () => {
   // 视频模型不再读全局 localStorage：不同集锁定不同配置时会被串用

@@ -143,10 +143,13 @@ const share = await import('../app/utils/export-share.ts')
 const uploadGuard = await import('../app/utils/upload-guard.ts')
 const tabletLayout = await import('../app/utils/tablet-layout.ts')
 
-// 计划点8：资产上传域（pickFile/pickFiles）迁至 composables/useAssetEditor.js；断言零改动，源按页面 + 迁出文件拼接读取
+// 计划点8：资产上传域（pickFile/pickFiles）迁至 composables/useAssetEditor.js；计划点9：过渡合并链迁至
+// composables/useEpisodeTransitions.js、批量/生成域迁至 composables/useVideoGeneration.js；断言零改动，源拼接读取
 const episodeSource = [
   readSource('views/drama/episode.vue'),
   readSource('composables/useAssetEditor.js'),
+  readSource('composables/useEpisodeTransitions.js'),
+  readSource('composables/useVideoGeneration.js'),
 ].join('\n')
 // 计划点7：审片/拼接弹层迁至 components/episode/，相关断点改用页面+组件拼接源或组件源
 const shotPreviewSource = readSource('components/episode/ShotPreviewOverlay.vue')
@@ -166,7 +169,8 @@ const MQ_1180 = '@media (max-width: 1180px)'
 const MQ_744 = '@media (max-width: 744px)'
 
 const BASELINE_VIDEO_TAGS = 15
-const BASELINE_USE_API_IMPORT = "import { API_BASE, api, dramaAPI, episodeAPI, storyboardAPI, characterAPI, sceneAPI, propAPI, taskAPI, mergeAPI, transitionAPI, aiConfigAPI, uploadAPI, pipelineRuleAPI, dubbingAPI, filmAPI, breakdownMethodAPI, frameAssetAPI, planningAPI, pipelineChainAPI, soundPlanAPI, storyboardV2API, directorPlanAPI } from '~/composables/useApi'"
+// 计划点9：transitionAPI/uploadAPI 随过渡域迁至 composables/useEpisodeTransitions.js（基线指针更新）
+const BASELINE_USE_API_IMPORT = "import { API_BASE, api, dramaAPI, episodeAPI, storyboardAPI, characterAPI, sceneAPI, propAPI, taskAPI, mergeAPI, aiConfigAPI, pipelineRuleAPI, dubbingAPI, filmAPI, breakdownMethodAPI, frameAssetAPI, planningAPI, pipelineChainAPI, soundPlanAPI, storyboardV2API, directorPlanAPI } from '~/composables/useApi'"
 
 // ---------------------------------------------------------------------------
 // 1. 审片播放器：原生属性、横屏提示

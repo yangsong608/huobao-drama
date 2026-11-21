@@ -2375,15 +2375,13 @@ import {
   Plus, X, ListTodo, CircleHelp, Mic, AudioLines, SlidersHorizontal, Trash2, Scissors, Ellipsis,
   Share2, AlertCircle, Sparkles, Copy,
 } from 'lucide-vue-next'
-import { API_BASE, api, dramaAPI, episodeAPI, storyboardAPI, characterAPI, sceneAPI, propAPI, taskAPI, mergeAPI, transitionAPI, aiConfigAPI, uploadAPI, pipelineRuleAPI, dubbingAPI, filmAPI, breakdownMethodAPI, frameAssetAPI, planningAPI, pipelineChainAPI, soundPlanAPI, storyboardV2API, directorPlanAPI } from '~/composables/useApi'
+import { API_BASE, api, dramaAPI, episodeAPI, storyboardAPI, characterAPI, sceneAPI, propAPI, taskAPI, mergeAPI, aiConfigAPI, pipelineRuleAPI, dubbingAPI, filmAPI, breakdownMethodAPI, frameAssetAPI, planningAPI, pipelineChainAPI, soundPlanAPI, storyboardV2API, directorPlanAPI } from '~/composables/useApi'
 import { startTour, autoTour } from '~/composables/useTour'
 import { useAgent, coverageShortfall } from '~/composables/useAgent'
 import { resolveTextModelSelection } from '~/utils/text-model-selection'
 import { directorGateStatus, isDirectorGateReady } from '~/utils/director-gate'
-import { episodeResolutionKey, isLocalH3Config, videoResolutionKey, videoResolutionOptions, videoResolutionProvider, videoResolutionVendor } from '~/utils/video-resolution'
-import { videoMaxDuration, videoModelCapabilities } from '~/utils/model-capabilities'
 import { createStoryboardUpdateQueue } from '~/utils/storyboard-update-queue'
-import { toastError, mapError, MODERATION_RE } from '~/composables/useToast'
+import { toastError, mapError } from '~/composables/useToast'
 import { useLongPress } from '~/composables/useLongPress'
 import { useOverlayHistory } from '~/composables/useOverlayHistory'
 import { useRemoteRole } from '~/composables/useRemoteGuest'
@@ -2395,6 +2393,8 @@ import { useSoundPlan } from '~/composables/useSoundPlan'
 import { useFrameAssets } from '~/composables/useFrameAssets'
 import { useTaskCenter } from '~/composables/useTaskCenter'
 import { useAssetEditor } from '~/composables/useAssetEditor'
+import { useVideoGeneration } from '~/composables/useVideoGeneration'
+import { useEpisodeTransitions } from '~/composables/useEpisodeTransitions'
 import { useViewport } from '~/composables/useViewport'
 import { TABLET_MAX } from '~/utils/tablet-layout'
 import { checkUploadFile, uploadErrorKey } from '~/utils/upload-guard'
@@ -2461,7 +2461,7 @@ async function loadDubbingEnabled() {
   }
 }
 
-const drama = ref(null), episode = ref(null), chars = ref([]), scenes = ref([]), propItems = ref([]), sbs = ref([]), mergeData = ref(null)
+const drama = ref(null), episode = ref(null), chars = ref([]), scenes = ref([]), propItems = ref([]), sbs = ref([])
 // 工作台面板位置记忆（按剧集隔离）：仅页面刷新(reload)时恢复到上次所在步骤；
 // 从列表/详情页点击进入时始终默认「剧本」面板
 const PANEL_STORE_KEY = `huobao:workbench:panel:${dramaId}:${episodeNumber}`
@@ -3186,203 +3186,8 @@ function chatConfigId() { return resolveTextModelSelection(textModelOptions.valu
 const pendingCharImageIds = ref([])
 const pendingSceneImageIds = ref([])
 const pendingPropImageIds = ref([])
-// ===== 任务中心（计划点8：genTasks/pendingVideoIds/failedVideoMessages 三件套单点维护于 useTaskCenter；
-// 共享状态只读入参，refresh/hasVid/loadTransitions/genTaskTargetLabel 以函数句柄注入；
-// genTaskTargetLabel 依赖主文件后置的 transitionBoundaries，按契约留在主文件） =====
-const {
-  genTasks, pendingVideoIds, failedVideoMessages, genMerges,
-  taskDrawer, taskCenterData, taskCenterTab, clearTasks,
-  openTaskDrawer, closeTaskDrawer, loadGenTasks,
-  genTaskActiveCount, genTaskDoneCount, genTaskFailedCount,
-  taskCenterActiveCount, taskCenterDoneCount, taskCenterFailedCount, genTaskClearableCount,
-  confirmClearGenTasks, isEpisodeComfyTask, genTaskRows,
-  taskCenterRows, visibleTaskCenterRows, taskCenterTabs,
-  genTaskKindLabel, genTaskStatusLabel, genTaskStateClass, genTaskPreviewSrc, genTaskDuration,
-} = useTaskCenter({ epId, sbs, refresh, hasVid, loadTransitions, genTaskTargetLabel })
-function storyboardTransitionKind(sb) {
-  const kind = String(sb?.transition_kind || sb?.transitionKind || '')
-  return ['empty', 'scene', 'text'].includes(kind) ? kind : ''
-}
-function storyboardTransitionLabel(sb) {
-  const kind = storyboardTransitionKind(sb)
-  if (!kind) return ''
-  return `${t('episode.audit.transition.badge')} · ${t(`episode.audit.transition.kind.${kind}`)}`
-}
-// ===== 自定义过渡镜头：转场 / 空镜 / 场景 / 文字视频 =====
-const TRANSITION_CUSTOM_DURATIONS = [2, 2.5, 3, 3.5, 4, 4.5, 5]
-const FADE_STYLE_VALUES = ['dissolve', 'dip-black', 'dip-white', 'wipe-left', 'slide-left', 'circle-open']
-const transitionCreate = ref({
-  open: false,
-  kind: 'empty',
-  style: 'dissolve',
-  duration: 3,
-  prompt: '',
-  sceneId: null,
-  title: '',
-  subtitle: '',
-  fromId: 0,
-  toId: 0,
-  pairKey: '',
-  submitting: false,
-})
-const transitionCreateKindOptions = computed(() => [
-  { value: 'fade', label: t('episode.audit.transition.kind.fade') },
-  { value: 'empty', label: t('episode.audit.transition.kind.empty') },
-  { value: 'scene', label: t('episode.audit.transition.kind.scene') },
-  { value: 'text', label: t('episode.audit.transition.kind.text') },
-])
-const fadeStyleOptions = computed(() =>
-  FADE_STYLE_VALUES.map(value => ({ value, label: t(`episode.audit.transition.fadeStyle.${value}`) })))
-const transitionCreateScenes = computed(() => bindableScenes.value.map(scene => ({
-  id: scene.id,
-  label: `${scene.location || scene.name || ''}${scene.time ? ` · ${scene.time}` : ''}`,
-})))
-const transitionCreatePairs = computed(() => {
-  const ordered = [...sbs.value].sort((a, b) =>
-    storyboardNumberOf(a) - storyboardNumberOf(b) || a.id - b.id)
-  const pairs = []
-  for (let i = 1; i < ordered.length; i++) {
-    const from = ordered[i - 1]
-    const to = ordered[i]
-    pairs.push({
-      key: `${from.id}-${to.id}`,
-      fromId: from.id,
-      toId: to.id,
-      label: `S${storyboardNumberOf(from) || '?'} → S${storyboardNumberOf(to) || '?'}`,
-    })
-  }
-  return pairs
-})
-function transitionKindOf(boundary) {
-  const kind = String(boundary?.kind || 'ai')
-  return ['empty', 'scene', 'text', 'fade'].includes(kind) ? kind : 'ai'
-}
-function fadeStyleLabel(style) {
-  const key = String(style || '')
-  return t(`episode.audit.transition.fadeStyle.${FADE_STYLE_VALUES.includes(key) ? key : 'dissolve'}`)
-}
-function transitionKindLabel(boundary) {
-  const kind = transitionKindOf(boundary)
-  const label = t(`episode.audit.transition.kind.${kind}`)
-  return kind === 'fade' ? `${label} · ${fadeStyleLabel(boundary?.style)}` : label
-}
-function openTransitionCreate(boundary = null) {
-  const fromId = Number(boundary?.from_storyboard_id ?? boundary?.fromStoryboardId ?? 0) || 0
-  const toId = Number(boundary?.to_storyboard_id ?? boundary?.toStoryboardId ?? 0) || 0
-  const hasBoundary = fromId > 0 && toId > 0
-  const pair = transitionCreatePairs.value.find(item => item.fromId === fromId && item.toId === toId)
-  transitionCreate.value = {
-    open: true,
-    kind: 'empty',
-    style: 'dissolve',
-    duration: 3,
-    prompt: '',
-    sceneId: null,
-    title: '',
-    subtitle: '',
-    fromId: hasBoundary ? fromId : 0,
-    toId: hasBoundary ? toId : 0,
-    pairKey: hasBoundary ? (pair?.key || `${fromId}-${toId}`) : (transitionCreatePairs.value[0]?.key || ''),
-    submitting: false,
-  }
-}
-function openTransitionCreateForBoundary(boundary) {
-  openTransitionCreate(boundary)
-}
-function transitionCreatePairLabel() {
-  const from = sbs.value.find(sb => sb.id === transitionCreate.value.fromId)
-  const to = sbs.value.find(sb => sb.id === transitionCreate.value.toId)
-  if (!from || !to) return ''
-  return `S${storyboardNumberOf(from) || '?'} → S${storyboardNumberOf(to) || '?'}`
-}
-function closeTransitionCreate() {
-  transitionCreate.value = { ...transitionCreate.value, open: false, submitting: false }
-}
-async function transitionCreateSubmit() {
-  if (transitionCreate.value.submitting) return
-  let fromId = Number(transitionCreate.value.fromId)
-  let toId = Number(transitionCreate.value.toId)
-  if (!fromId || !toId) {
-    const pair = transitionCreatePairs.value.find(item => item.key === transitionCreate.value.pairKey)
-    fromId = Number(pair?.fromId) || 0
-    toId = Number(pair?.toId) || 0
-  }
-  if (!fromId || !toId) {
-    toast.error(t('episode.audit.transition.noBoundary'))
-    return
-  }
-  const kind = transitionCreate.value.kind
-  const sceneId = Number(transitionCreate.value.sceneId) || 0
-  if (kind === 'scene' && !sceneId) {
-    toast.error(t('episode.audit.transition.sceneRequired'))
-    return
-  }
-  if (kind === 'text' && !transitionCreate.value.title.trim()) {
-    toast.error(t('episode.audit.transition.needText'))
-    return
-  }
-  if (kind !== 'text' && kind !== 'fade' && !transitionCreate.value.prompt.trim()) {
-    toast.error(t('episode.audit.transition.needPrompt'))
-    return
-  }
-  transitionCreate.value.submitting = true
-  const payload = {
-    from_storyboard_id: fromId,
-    to_storyboard_id: toId,
-    kind,
-    duration: transitionCreate.value.duration,
-  }
-  if (kind !== 'text' && kind !== 'fade') payload.prompt = transitionCreate.value.prompt.trim()
-  if (kind === 'fade') payload.style = transitionCreate.value.style
-  if (sceneId) payload.scene_id = sceneId
-  if (kind === 'text') {
-    payload.text_content = transitionCreate.value.title.trim()
-    payload.text_subtitle = transitionCreate.value.subtitle.trim()
-  }
-  try {
-    await transitionAPI.createCustom(epId.value, payload)
-    toast.success(t('episode.audit.transition.submitted'))
-    closeTransitionCreate()
-    await loadTransitions()
-  } catch (e) {
-    transitionCreate.value.submitting = false
-    toastError(e, { fallback: 'episode.audit.transition.failed' })
-  }
-}
-function editTransitionCustom(boundary) {
-  openTransitionCreate(boundary)
-  const kind = transitionKindOf(boundary)
-  if (kind !== 'ai') transitionCreate.value.kind = kind
-  transitionCreate.value.style = FADE_STYLE_VALUES.includes(String(boundary?.style || ''))
-    ? boundary.style
-    : 'dissolve'
-  transitionCreate.value.duration = Number(boundary?.duration_requested ?? boundary?.durationRequested) || 3
-  transitionCreate.value.prompt = String(boundary?.prompt || '')
-  transitionCreate.value.title = String(boundary?.text_content ?? boundary?.textContent ?? '')
-  transitionCreate.value.subtitle = String(boundary?.text_subtitle ?? boundary?.textSubtitle ?? '')
-  transitionCreate.value.sceneId = Number(boundary?.scene_id ?? boundary?.sceneId) || null
-  closeTransitionDetail()
-}
-/** 详情页切换过渡方式：AI 过渡也能改成转场/空镜/场景/文字，复用新建弹窗 */
-function switchTransitionKind(boundary, kind) {
-  if (!boundary) return
-  openTransitionCreate(boundary)
-  transitionCreate.value.kind = kind
-  closeTransitionDetail()
-}
 const imageViewer = ref({ open: false, src: '', title: '' })
 const activeMerge = ref(null) // 成片大预览弹窗中正在播放的拼接记录
-const mergeDialog = ref({
-  open: false,
-  ids: [],
-  title: '',
-  useAiTransitions: false,
-  useAiTransitionsTouched: false,
-  selectedBoundaries: [],
-  boundariesTouched: false,
-  duration: 3,
-  audioMode: 'ambient',
-}) // 拼接前命名弹窗（含 AI 过渡开关与断点勾选）
 const previewShot = ref(null) // 导出页镜头素材/过渡片段预览弹窗
 // ===== 审片层（镜头预览 / 成片预览）：返回手势先关层、横屏提示、平板分享 =====
 // P5 结构测试断言 useOverlayHistory 的调用字面量只出现一次（当时只有步骤抽屉一层）。
@@ -3466,17 +3271,7 @@ function shareMergeFilm(m) {
     fileName: mergeDownloadName(m),
   })
 }
-const transitionDetail = ref({ open: false, id: null }) // 过渡镜头详情弹窗
-const transitionDelete = ref({ open: false, loading: false, id: null })
-const transitionState = ref({ loading: false, boundaries: [], provider: null })
-const transitionPreparing = ref(false)
-const transitionPromptOpen = ref({})
-const transitionPromptDrafts = ref({})
-const transitionPromptBusy = ref({})
-const transitionPromptDirty = ref({})
-const transitionPromptAnalyzed = ref({})
-let transitionSeq = 0
-let transitionRequestSeq = 0
+// 镜头序号（1 起，0 表示不在列表）：模板导出页与分享文案共用（与过渡域的 storyboardNumberOf 同义但独立存在）
 function shotNumberOf(sb) {
   const i = sbs.value.findIndex(s => s.id === sb?.id)
   return i >= 0 ? i + 1 : 0
@@ -3608,105 +3403,12 @@ onBeforeUnmount(() => {
   stopTransitionPolling()
   stopMergePolling()
   breakdownPoll.stop()
-  videoBatchPoll.stop()
 })
 
 function isPendingSceneImage(id) {
   return pendingSceneImageIds.value.includes(id)
 }
 
-function isPendingVideo(id) {
-  return pendingVideoIds.value.includes(id)
-}
-
-function videoFailMessage(id) {
-  return failedVideoMessages.value[id] || ''
-}
-
-// 内容审核类失败（真人/敏感内容，如火山的 OutputVideoSensitiveContentDetected）：
-// 各厂商审核尺度不同，给出切换模型重试的引导
-function videoModerationHint(msg) {
-  return MODERATION_RE.test(String(msg || '')) ? t('episode.vid.moderationHint') : ''
-}
-
-function videoTaskState(sb) {
-  if (hasVid(sb)) return 'done'
-  if (isPendingVideo(sb?.id)) return 'pending'
-  if (videoFailMessage(sb?.id)) return 'failed'
-  return 'ready'
-}
-
-function latestVideoTask(id) {
-  return genTasks.value.filter(task => task.type === 'video' && task.storyboard_id === id)
-    .sort((a, b) => b.id - a.id)[0]
-}
-const recoverableVideoCount = computed(() => sbs.value.filter(sb => canRecoverVideo(sb.id)).length)
-function canRecoverVideo(id) {
-  const task = latestVideoTask(id)
-  return !!task && task.status === 'failed' && task.error_code !== 'generation_failed'
-    && !!(task.task_id || task.result_url)
-}
-function videoAwaitingDelivery(sb) {
-  const task = latestVideoTask(sb?.id)
-  return !!task && (!!task.result_url || task.error_code === 'delivery_failed' || task.stage === 'transferring')
-}
-function videoErrorLabel(id, error) {
-  const task = latestVideoTask(id)
-  if (task?.error_code === 'delivery_failed' || (task?.result_url && task?.status === 'failed')) return t('episode.recovery.downloadFailed')
-  if (task?.error_code === 'submission_unknown') return t('episode.recovery.unknownSubmission')
-  return mapError(error)
-}
-async function copyVideoDiagnostics(id) {
-  const task = latestVideoTask(id)
-  if (task) await copyTaskDiagnostics(task.id)
-}
-async function copyTaskDiagnostics(taskId) {
-  try {
-    const info = await taskAPI.diagnostics(taskId)
-    await navigator.clipboard.writeText(JSON.stringify(info, null, 2))
-    toast.success(t('episode.recovery.copied'))
-  } catch (error) { toastError(error) }
-}
-async function recoverVideo(sb) {
-  const task = latestVideoTask(sb.id)
-  if (!task) return
-  return recoverTask(task.id, sb.id)
-}
-async function recoverTask(taskId, storyboardId) {
-  if (isPendingVideo(storyboardId)) return
-  if (storyboardId) pendingVideoIds.value.push(storyboardId)
-  try {
-    await taskAPI.recover(taskId)
-    delete failedVideoMessages.value[storyboardId]
-    await refresh()
-    pollVideoGeneration(taskId, storyboardId)
-  } catch (error) {
-    pendingVideoIds.value = pendingVideoIds.value.filter(id => id !== storyboardId)
-    toastError(error)
-  }
-}
-
-function videoTaskStatusLabel(sb) {
-  const state = videoTaskState(sb)
-  if (state === 'done') return t('episode.status.done')
-  if (state === 'pending') {
-    const stage = latestVideoTask(sb.id)?.stage
-    return stage === 'downloading' ? t('episode.recovery.downloading')
-      : stage === 'transferring' ? t('episode.recovery.transferring') : t('episode.status.generating')
-  }
-  if (state === 'failed' && latestVideoTask(sb?.id)?.result_url) return t('episode.recovery.localDownloadFailed')
-  if (state === 'failed') return t('episode.status.failed')
-  return t('episode.status.todo')
-}
-
-function videoTaskActionLabel(sb) {
-  if (canRecoverVideo(sb?.id)) return t('episode.recovery.restore')
-  if (latestVideoTask(sb?.id)?.status === 'failed') return t('episode.recovery.newGeneration')
-  const state = videoTaskState(sb)
-  if (state === 'done') return t('episode.asset.regen')
-  if (state === 'pending') return t('episode.asset.generating')
-  return t('episode.asset.generate')
-}
 
 const allVideoTaskRows = computed(() => sbs.value.map((sb, index) => {
   const duration = Number(sb.duration || 5)
@@ -3780,40 +3482,13 @@ function toggleVideoFilter(state) {
   videoListFilter.value = videoListFilter.value === state ? '' : state
 }
 
-// ===== 批量视频：选择模式 + 生成前确认（视频生成成本高，避免误触全量触发） =====
+// ===== 批量视频：多选模式（勾选状态注入 useVideoGeneration，确认弹窗与批次执行随生成域下沉） =====
 const videoSelectMode = ref(false)
 const selectedVideoSbIds = ref([])
 const addingStoryboard = ref(false)
 const copyingStoryboardId = ref(null)
 const sbDescriptionInput = ref(null)
 const shotDelete = ref({ open: false, target: null, title: '', number: '', loading: false, nextId: null })
-const batchVideoConfirm = ref({ open: false, targets: [] })
-// 批量并发：1-5，默认 1；本地记住，多人协作/限流场景下由用户自己取舍
-const BATCH_CONCURRENCY_KEY = 'huobao.videoBatchConcurrency'
-const batchVideoConcurrency = ref((() => {
-  try {
-    const stored = Number(localStorage.getItem(BATCH_CONCURRENCY_KEY))
-    return Number.isInteger(stored) && stored >= 1 && stored <= 5 ? stored : 1
-  } catch {
-    return 1
-  }
-})())
-watch(batchVideoConcurrency, value => {
-  try { localStorage.setItem(BATCH_CONCURRENCY_KEY, String(value)) } catch { /* 隐私模式忽略 */ }
-})
-const videoBatch = ref(null)
-const videoBatchPoll = useVisibilityPolling(() => refreshVideoBatch(), 3000)
-const videoBatchActive = computed(() => {
-  const batch = videoBatch.value
-  return !!batch && (batch.status === 'running' || Number(batch.processing) > 0)
-})
-const videoBatchProgress = computed(() => {
-  const batch = videoBatch.value
-  const total = Number(batch?.total || 0)
-  if (!total) return 0
-  const settled = Number(batch.completed || 0) + Number(batch.failed || 0) + Number(batch.stopped || 0)
-  return Math.min(100, Math.round((settled / total) * 100))
-})
 
 function isVideoSbSelected(id) { return selectedVideoSbIds.value.includes(id) }
 function toggleVideoSbSelect(id) {
@@ -4030,93 +3705,92 @@ const inEpisodeScenes = computed(() => scenes.value.filter(isEpisodeScoped))
 const inEpisodeProps = computed(() => propItems.value.filter(isEpisodeScoped))
 const episodeSceneIdSet = computed(() => new Set(inEpisodeScenes.value.map(s => s.id)))
 const episodePropIdSet = computed(() => new Set(inEpisodeProps.value.map(p => p.id)))
-// 视频制作双模式：native = 逐分镜生成，comfyui = 整集工作流一次提交
-const episodeVideoMode = computed(() =>
-  (episode.value?.video_mode || episode.value?.videoMode) === 'comfyui' ? 'comfyui' : 'native')
-const isComfyVideoMode = computed(() => episodeVideoMode.value === 'comfyui')
-const isComfyConfig = cfg => String(cfg?.provider || '').toLowerCase() === 'comfyui'
-const comfyConfigs = computed(() => videoConfigs.value.filter(isComfyConfig))
-const nativeVideoConfigs = computed(() => videoConfigs.value.filter(cfg => !isComfyConfig(cfg)))
-const videoModelConfigs = computed(() => isComfyVideoMode.value ? comfyConfigs.value : nativeVideoConfigs.value)
-const lockedVideoConfigId = computed(() => isComfyVideoMode.value
-  ? (episode.value?.comfyui_config_id || episode.value?.comfyuiConfigId || null)
-  : (episode.value?.video_config_id || episode.value?.videoConfigId || null))
-// 集视频分辨率：顶栏直接修改（持久化 episodes.resolution，生成任务按此值锁定）。
-// 档位与显示统一走 utils/video-resolution（项目详情页的「新建集 / 集卡片」共用同一套口径），
-// 避免同一条集在项目页显示 720p、在制作页显示 768P。
-const resolutionProvider = computed(() => videoResolutionProvider(selectedVideoConfig.value?.provider))
-// 分辨率档位按当前选中的视频模型生成（Seedance 2.0 mini/fast 最高 720p、H3-Highspeed 仅 768P）
-const resolutionModel = computed(() => {
-  const explicit = bareModelName(videoModel.value)
-  if (explicit) return explicit
-  return configModels(selectedVideoConfig.value)[0] || ''
+// 计划点9：selectedSb 声明位置前移（作为 useVideoGeneration 入参），ref 声明无时序副作用
+const selectedSb = ref(null)
+// ===== 过渡域（计划点9：AI 过渡创建/详情/断点/提示词/参考图/合并全链下沉 useEpisodeTransitions；
+// 函数体自页面原样搬移；chatModelOverride/chatConfigId 模型注入仍在主文件、以函数句柄传入） =====
+const {
+  transitionCreate, transitionDetail, transitionDelete, transitionState, transitionPreparing,
+  transitionPromptOpen, transitionPromptDrafts, transitionPromptBusy, transitionPromptDirty,
+  transitionPromptAnalyzed, transitionRefBusy, mergeData, mergeDialog,
+  TRANSITION_CUSTOM_DURATIONS,
+  transitionCreateKindOptions, fadeStyleOptions, transitionCreateScenes, transitionCreatePairs,
+  transitionKindOf, fadeStyleLabel, transitionKindLabel,
+  openTransitionCreate, openTransitionCreateForBoundary, transitionCreatePairLabel,
+  closeTransitionCreate, transitionCreateSubmit, editTransitionCustom, switchTransitionKind,
+  storyboardTransitionKind, storyboardTransitionLabel,
+  transitionBoundaries, summarizeTransitionBoundaries, transitionBoundaryForPair, transitionBoundariesFor,
+  exportTransitionBoundaries, transitionSummary, allTransitionSummary, transitionProvider,
+  transitionBusy, transitionSupported, storyboardNumberOf,
+  transitionCards, transitionDetailBoundary, transitionDeleteBoundary, transitionDeletePair,
+  transitionPairLabel, transitionStatusLabel, transitionStatusClass,
+  isMergeBoundarySelected, toggleMergeBoundary, selectedBoundaryPayload,
+  openTransitionDetail, closeTransitionDetail, askDeleteTransition, confirmDeleteTransition,
+  openTransitionPreview, transitionDurationLabel,
+  stopTransitionPolling, loadTransitions, transitionTargetCount, prepareTransitionsFor,
+  generateMissingTransitions, retryTransitionItem, skipTransitionItem,
+  transitionPromptKey, toggleTransitionPrompt, syncTransitionPromptDrafts,
+  markTransitionPromptDirty, markTransitionPromptClean,
+  transitionPromptEffectiveSource, transitionPromptSourceLabel, transitionPromptSourceClass,
+  transitionTextModelPayload, transitionPromptDraftOf,
+  analyzeTransitionItem, saveTransitionPromptItem, regenerateTransitionWithPrompt,
+  transitionUploadedFrameUrl, transitionDetailEffectiveFrameUrl, transitionReferenceUrls,
+  transitionReferenceLimit, transitionReferenceAllowed, transitionRefCountLabel,
+  saveTransitionReferences, uploadTransitionSlotImage, resetTransitionSlot,
+  addTransitionReferences, removeTransitionReference,
+  mergeDialogBoundaries, mergeDialogReadyCount, mergeDialogSelectedCount,
+  openMergeDialog, confirmMerge, doMerge, deleteMerge, mergeDownloadName,
+  startMergePolling, stopMergePolling,
+} = useEpisodeTransitions({
+  epId, dramaId, episodeNumber, sbs, panel, refresh, hasVid, bindableScenes,
+  exportSelectedReadyIds, activeMerge,
+  mergeDialogHistory, closeMergeDialog, loadExportMerges, closeActiveMerge,
+  openPreviewShot, ensureOnline, pickFile, pickFiles,
+  chatModelOverride, chatConfigId,
 })
-const resolutionOptions = computed(() => videoResolutionOptions(
-  resolutionProvider.value,
-  episode.value?.resolution,
-  t,
-  resolutionModel.value,
-  videoCapabilityOpts.value,
-).map(option => ({ key: option.value, model: option.label })))
-const episodeResolution = computed({
-  get: () => {
-    // 兼容历史写法（1080P / 2K / 768P 等）统一归到内部三档
-    const v = episodeResolutionKey(episode.value?.resolution)
-    return resolutionOptions.value.some(o => o.key === v) ? v : resolutionOptions.value[0]?.key || '720p'
-  },
-  set: (val) => { void changeEpisodeResolution(val) },
+// ===== 任务中心（计划点8：genTasks/pendingVideoIds/failedVideoMessages 三件套单点维护于 useTaskCenter；
+// 共享状态只读入参，refresh/hasVid/loadTransitions/genTaskTargetLabel 以函数句柄注入；
+// genTaskTargetLabel 依赖过渡域的 transitionBoundaries，按契约留在主文件） =====
+const {
+  genTasks, pendingVideoIds, failedVideoMessages, genMerges,
+  taskDrawer, taskCenterData, taskCenterTab, clearTasks,
+  openTaskDrawer, closeTaskDrawer, loadGenTasks,
+  genTaskActiveCount, genTaskDoneCount, genTaskFailedCount,
+  taskCenterActiveCount, taskCenterDoneCount, taskCenterFailedCount, genTaskClearableCount,
+  confirmClearGenTasks, isEpisodeComfyTask, genTaskRows,
+  taskCenterRows, visibleTaskCenterRows, taskCenterTabs,
+  genTaskKindLabel, genTaskStatusLabel, genTaskStateClass, genTaskPreviewSrc, genTaskDuration,
+} = useTaskCenter({ epId, sbs, refresh, hasVid, loadTransitions, genTaskTargetLabel })
+// ===== 视频生成域（计划点9：双模式配置/分辨率/原生音频/声音设计开关/模型能力/生成门禁/单镜与批量生成/
+// 失败恢复链路下沉 useVideoGeneration；分镜字段写仍走注入的 updateField 队列，sbs/selectedSb 只读） =====
+const {
+  batchVideoConfirm, batchVideoConcurrency, videoBatch, videoBatchActive, videoBatchProgress,
+  videoPromptBatch, videoPromptGeneratingIds,
+  episodeVideoMode, isComfyVideoMode, isComfyConfig, comfyConfigs, nativeVideoConfigs, videoModelConfigs,
+  lockedVideoConfigId, videoModelOptions, defaultVideoModelLabel, selectedVideoConfig,
+  videoLocalShim, videoCapabilityOpts, isWan3Video, isLocalH3Video, refImageLimit,
+  resolutionProvider, resolutionModel, resolutionOptions, episodeResolution,
+  videoAudioModeOptions, episodeVideoAudioMode, includeSoundDesign, showNativeAudioDubbingHint,
+  dramaAspectRatio, effectiveVideoModelLabel, episodeResolutionLabel, episodeResolutionShort,
+  effectiveVideoDuration, videoDurationMax, videoDurationOverLimit, batchVideoTotalDuration,
+  isPendingVideo, videoFailMessage, videoModerationHint, videoTaskState, latestVideoTask,
+  recoverableVideoCount, canRecoverVideo, videoAwaitingDelivery, videoErrorLabel,
+  videoTaskStatusLabel, videoTaskActionLabel,
+  toggleIncludeSoundDesign, changeEpisodeResolution, changeEpisodeVideoAudioMode, onVideoDurationChange,
+  openBatchVideoConfirm, batchVideos, retryFailedVideos,
+  refreshVideoBatch, startVideoBatchPolling, stopBatchVideo, confirmBatchVideos,
+  batchVideoPrompts, genVideoPrompt, genVid,
+  copyVideoDiagnostics, copyTaskDiagnostics, recoverVideo, recoverTask,
+} = useVideoGeneration({
+  epId, dramaId, sbs, selectedSb, episode, drama, videoConfigs, videoModel, dubbingEnabled,
+  genTasks, pendingVideoIds, failedVideoMessages, loadGenTasks,
+  refresh, hasVid, updateField, toggleVideoSelectMode, videoSelectMode, selectedVideoSbIds,
+  chatModelOverride, chatConfigId, collectModelOptions, bareModelName, ownerConfigId,
+  configModels, findModelOption,
+  getStoryboardCharacters, getStoryboardProps, getSceneName,
+  getPromptReferenceEntries, finalGenerationPrompt,
+  ensureAutoFrameAssets, watchAsyncResult, sleep,
 })
-async function changeEpisodeResolution(val) {
-  if (!episode.value || val === videoResolutionKey(episode.value.resolution)) return
-  const prev = episode.value.resolution
-  episode.value.resolution = val
-  const label = resolutionOptions.value.find(o => o.key === val)?.model || val
-  try {
-    await episodeAPI.update(epId.value, { resolution: val })
-    toast.success(t('episode.vid.resolutionSwitched', { label }))
-  } catch (e) {
-    episode.value.resolution = prev
-    toastError(e)
-  }
-}
-// 视频原生音频：auto/native 生成时保留模型音频，ambient 只留环境声，silent 静音便于后期 TTS。
-const videoAudioModeOptions = computed(() => [
-  { key: 'auto', model: t('settings.dubbing.videoAudioAuto') },
-  { key: 'native', model: t('settings.dubbing.videoAudioNative') },
-  { key: 'ambient', model: t('settings.dubbing.videoAudioAmbient') },
-  { key: 'silent', model: t('settings.dubbing.videoAudioSilent') },
-])
-const episodeVideoAudioMode = computed({
-  get: () => episode.value?.video_audio_mode || episode.value?.videoAudioMode || 'auto',
-  set: (val) => { void changeEpisodeVideoAudioMode(val) },
-})
-// 生成提示词是否带上环境声/群众声设计；只影响生成请求，不改分镜和后期声音计划。
-const INCLUDE_SOUND_DESIGN_KEY = 'huobao:include-sound-design'
-const includeSoundDesign = ref(true)
-try { includeSoundDesign.value = localStorage.getItem(INCLUDE_SOUND_DESIGN_KEY) !== '0' } catch { /* 隐私模式忽略 */ }
-function toggleIncludeSoundDesign(value) {
-  includeSoundDesign.value = Boolean(value)
-  try { localStorage.setItem(INCLUDE_SOUND_DESIGN_KEY, includeSoundDesign.value ? '1' : '0') } catch { /* 隐私模式忽略 */ }
-}
-// 保持 auto/native 的生成行为不变；开启配音且会生成原生对白时，提示可能与配音重叠
-const showNativeAudioDubbingHint = computed(() =>
-  dubbingEnabled.value && ['auto', 'native'].includes(episodeVideoAudioMode.value),
-)
-async function changeEpisodeVideoAudioMode(val) {
-  const prev = episodeVideoAudioMode.value
-  if (!episode.value || val === prev) return
-  episode.value.video_audio_mode = val
-  const label = videoAudioModeOptions.value.find(o => o.key === val)?.model || val
-  try {
-    await episodeAPI.update(epId.value, { video_audio_mode: val })
-    toast.success(t('episode.topbar.videoAudioSwitched', { mode: label }))
-  } catch (e) {
-    episode.value.video_audio_mode = prev
-    toastError(e)
-  }
-}
-// 画面比例在创建项目时固定，视频生成统一使用
-const dramaAspectRatio = computed(() => drama.value?.aspect_ratio || drama.value?.aspectRatio || '16:9')
 
 // 生成可选模型列表：配置中的模型数组（首位为配置默认）；API 可能返回数组或 JSON 字符串
 function configModels(cfg) {
@@ -4166,188 +3840,7 @@ function hasMultiConfigs(options) {
 }
 const textModelOptions = computed(() => collectModelOptions(textConfigs.value))
 const imageModelOptions = computed(() => collectModelOptions(imageConfigs.value))
-const videoModelOptions = computed(() => collectModelOptions(videoModelConfigs.value))
-// 未显式选择时展示集锁定配置的首个模型，而不是全部配置里优先级最高的那个
-const defaultVideoModelLabel = computed(() => {
-  const locked = videoModelConfigs.value.find(c => c.id === Number(lockedVideoConfigId.value) && c.is_active)
-  const model = configModels(locked)[0] || videoModelOptions.value[0]?.model || ''
-  return t('episode.model.defaultWith', { model })
-})
-const selectedVideoConfig = computed(() => {
-  const selected = findModelOption(videoModelOptions.value, videoModel.value)
-  if (selected) return videoModelConfigs.value.find(config => config.id === selected.configId)
-  const locked = videoModelConfigs.value.find(config => config.id === lockedVideoConfigId.value && config.is_active)
-  if (locked) return locked
-  return [...videoModelConfigs.value]
-    .filter(config => config.is_active)
-    .sort((a, b) => (b.priority || 0) - (a.priority || 0))[0]
-})
-// 本地 H3 / 自建网关可渲染 480P；云端同模型仍只认 768P/2K
-const videoLocalShim = computed(() => isLocalH3Config(selectedVideoConfig.value))
-const videoCapabilityOpts = computed(() => ({ localShim: videoLocalShim.value }))
-const isWan3Video = computed(() => selectedVideoConfig.value?.provider === 'aliyun'
-  || bareModelName(videoModel.value).startsWith('wan3.0-video'))
-// 本地 H3 的 fl2v 链路把首帧当作 Picture 1；参考图必须从 Picture 2 起编号。
-const isLocalH3Video = computed(() => Boolean(videoLocalShim.value)
-  && (selectedVideoConfig.value?.provider === 'minimax'
-    || bareModelName(videoModel.value).startsWith('MiniMax-H3')))
 
-// 切换视频模型后旧分辨率可能超出新模型能力（如 H3 的 1080p → H3-Highspeed 仅 768P）：
-// 自动降到新模型支持的档位并持久化，避免提交任务时才被适配器拒绝。
-// 只监听模型与集加载，不监听 resolution 本身，用户手动改档位不会被回弹。
-watch([resolutionProvider, resolutionModel, () => episode.value?.id], () => {
-  if (!episode.value) return
-  const tier = videoResolutionKey(episode.value.resolution)
-  const capability = videoModelCapabilities(resolutionProvider.value, resolutionModel.value, videoCapabilityOpts.value)
-  if (tier && capability.resolutions.includes(tier)) return
-  const fallback = capability.resolutions.includes('720p')
-    ? '720p'
-    : capability.resolutions[capability.resolutions.length - 1]
-  if (fallback) void changeEpisodeResolution(fallback)
-})
-
-// 参考图上限（Wan 3.0 官方 10 张，其他模型 9 张），绑定素材收集与 @名字 映射统一读取
-const refImageLimit = computed(() => isWan3Video.value ? 10 : 9)
-
-// 本次生成的生效配置（模型/分辨率/时长），用于右侧小结与批量确认弹窗
-const effectiveVideoModelLabel = computed(() => resolutionModel.value)
-const episodeResolutionLabel = computed(() =>
-  resolutionOptions.value.find(o => o.key === episodeResolution.value)?.model || episodeResolution.value)
-// 短档位标签（480p / 768P / 2K 等厂商原生档位），用于底部生效配置小结
-const episodeResolutionShort = computed(() =>
-  videoResolutionVendor(resolutionProvider.value, episodeResolution.value, resolutionModel.value, videoCapabilityOpts.value))
-const effectiveVideoDuration = computed(() => Number(selectedSb.value?.duration || 10))
-// 本地 H3 24GB：720p 最多 8 秒，480p 最多 15 秒；云端按各自模型上限
-const videoDurationMax = computed(() => Math.max(2, videoMaxDuration(
-  resolutionProvider.value,
-  resolutionModel.value,
-  episodeResolution.value,
-  videoCapabilityOpts.value,
-)))
-const videoDurationOverLimit = computed(() => effectiveVideoDuration.value > videoDurationMax.value)
-const batchVideoTotalDuration = computed(() =>
-  batchVideoConfirm.value.targets.reduce((sum, sb) => sum + (Number(sb.duration) || 5), 0))
-
-function openBatchVideoConfirm(pool) {
-  const targets = pool.filter(s => !isPendingVideo(s.id))
-  if (!targets.length) { toast.info(t('episode.vid.noneToGenerate')); return }
-  batchVideoConfirm.value = { open: true, targets }
-}
-function batchVideos() {
-  // 选择模式且有勾选 → 仅所选（允许重出已完成镜头）；否则全部未完成（待生成+失败）
-  const useSelection = videoSelectMode.value && selectedVideoSbIds.value.length
-  const pool = useSelection
-    ? sbs.value.filter(s => selectedVideoSbIds.value.includes(s.id))
-    : sbs.value.filter(s => !hasVid(s))
-  openBatchVideoConfirm(pool)
-}
-async function retryFailedVideos() {
-  await Promise.allSettled(sbs.value.filter(sb => canRecoverVideo(sb.id)).map(recoverVideo))
-}
-
-// ===== 后端持久批量视频：并发调度 + 进度轮询 =====
-let lastBatchSettled = 0
-
-function syncBatchPendingIds(items) {
-  if (!Array.isArray(items)) return
-  const batchIds = new Set(items.map(item => item.storyboard_id))
-  const activeIds = items
-    .filter(item => item.status === 'submitting' || item.status === 'processing')
-    .map(item => item.storyboard_id)
-  pendingVideoIds.value = [...pendingVideoIds.value.filter(id => !batchIds.has(id)), ...activeIds]
-}
-
-async function refreshVideoBatch() {
-  const id = episode.value?.id
-  if (!id) return
-  try {
-    const view = await episodeAPI.videoBatchStatus(id)
-    if (!view) {
-      videoBatch.value = null
-      videoBatchPoll.stop()
-      return
-    }
-    const prevStatus = videoBatch.value?.status
-    const settled = Number(view.completed || 0) + Number(view.failed || 0) + Number(view.stopped || 0)
-    videoBatch.value = view
-    syncBatchPendingIds(view.items)
-    if (settled > lastBatchSettled) {
-      lastBatchSettled = settled
-      await refresh()
-    }
-    if (view.status === 'running' || Number(view.processing) > 0) videoBatchPoll.start()
-    else videoBatchPoll.stop()
-    if (prevStatus === 'running' && view.status !== 'running') {
-      const message = t('episode.vid.batchDone', { completed: view.completed, failed: view.failed })
-      if (Number(view.failed) > 0) toast.warning(message)
-      else toast.success(message)
-    }
-  } catch {
-    // 轮询失败保持静默，避免网络抖动刷屏
-  }
-}
-
-async function startVideoBatchPolling() {
-  lastBatchSettled = 0
-  await refreshVideoBatch()
-}
-
-async function stopBatchVideo() {
-  const id = episode.value?.id
-  if (!id) return
-  try {
-    await episodeAPI.stopVideoBatch(id)
-    toast.info(t('episode.vid.batchStopped'))
-    await refreshVideoBatch()
-  } catch (error) {
-    toastError(error)
-  }
-}
-
-async function confirmBatchVideos() {
-  const targets = [...batchVideoConfirm.value.targets]
-  if (!targets.length) {
-    batchVideoConfirm.value = { open: false, targets: [] }
-    return
-  }
-  if (videoBatch.value?.status === 'running') {
-    batchVideoConfirm.value = { open: false, targets: [] }
-    toast.info(t('episode.vid.batchAlreadyRunning'))
-    void startVideoBatchPolling()
-    return
-  }
-  const failedCount = targets.filter(sb => latestVideoTask(sb.id)?.status === 'failed').length
-  if (failedCount && !window.confirm(t('episode.vid.batchFailedConfirm', { n: failedCount }))) return
-
-  // 批内后续镜头此刻还没有上一镜视频；末帧抽取与引用注入由后端在每个镜头派发时完成
-  const gateResults = await Promise.all(targets.map(async sb => ({ sb, gate: await fetchGenerationGate(sb) })))
-  const blocked = gateResults.filter(item => item.gate && item.gate.allowed === false)
-  if (blocked.length) {
-    const reasons = [...new Set(blocked.flatMap(item => (item.gate.blockers || []).map(issue => issue.message)))]
-    toast.error(`不能开始批量生成：${reasons.slice(0, 4).join('；')}${reasons.length > 4 ? '…' : ''}`, { duration: 9000 })
-    return
-  }
-  const warnings = [...new Set(gateResults.flatMap(item => (item.gate?.warnings || []).map(issue => issue.message)))]
-  if (warnings.length) toast.warning(`生成前提醒：${warnings.slice(0, 4).join('；')}${warnings.length > 4 ? '…' : ''}`, { duration: 7000 })
-
-  batchVideoConfirm.value = { open: false, targets: [] }
-  try {
-    await episodeAPI.startVideoBatch(episode.value.id, {
-      concurrency: batchVideoConcurrency.value,
-      items: targets.map(sb => {
-        const request = buildVideoGenerationParams(sb)
-        if (latestVideoTask(sb.id)?.status === 'failed') request.force_new = true
-        return { storyboard_id: sb.id, request }
-      }),
-    })
-    toast.success(t('episode.vid.batchStartedConcurrent', { n: targets.length, c: batchVideoConcurrency.value }))
-    if (videoSelectMode.value) toggleVideoSelectMode()
-    lastBatchSettled = 0
-    await refreshVideoBatch()
-  } catch (error) {
-    toastError(error, { fallback: 'episode.vid.genFailed' })
-  }
-}
 
 // 配置变化后校验持久化的模型是否仍存在（配置被删/模型被移除时回退默认，避免把失效模型传给后端）
 function pruneStaleModel(modelRef, optionsRef) {
@@ -4910,7 +4403,6 @@ const transitionOptions = computed(() => [
   { label: t('episode.sb.transitionWipe'), value: 'wipe' },
   { label: t('episode.sb.transitionSeamless'), value: 'seamless' },
 ])
-const selectedSb = ref(null)
 const optimizingShotId = ref(null)
 function pipelineShotFor(sb) {
   const shots = splitJob.value?.shots || []
@@ -5592,10 +5084,6 @@ async function syncExtractStatus() {
   } catch {}
 }
 
-// ─── 批量视频提示词：后端异步逐分镜生成，前端轮询进度 ──────────
-const videoPromptBatch = ref({ running: false, total: 0, completed: 0 })
-// 单个视频提示词生成：按分镜 ID 跟踪，允许不同分镜并行生成（不走全局 rn 锁）
-const videoPromptGeneratingIds = ref([])
 // 视频制作页多选快捷操作：全选 / 仅选未生成视频（勾选集与批量视频共用 selectedVideoSbIds）
 function toggleSelectAllVideos() {
   selectedVideoSbIds.value = selectedVideoSbIds.value.length === sbs.value.length ? [] : sbs.value.map(sb => sb.id)
@@ -5604,53 +5092,6 @@ function selectMissingVideos() {
   selectedVideoSbIds.value = sbs.value.filter(sb => !hasVid(sb)).map(sb => sb.id)
 }
 
-async function batchVideoPrompts() {
-  if (videoPromptBatch.value.running || !epId.value) return
-  if (!sbs.value.length) { toast.warning(t('episode.sb.breakFirst')); return }
-  // 选择模式下有勾选 → 仅补齐所选；否则全量补齐缺失
-  const ids = (videoSelectMode.value && selectedVideoSbIds.value.length) ? [...selectedVideoSbIds.value] : undefined
-  try {
-    const res = await episodeAPI.generateVideoPrompts(epId.value, chatModelOverride(), chatConfigId(), ids)
-    if (!res?.total) {
-      if (res?.already_running) {
-        videoPromptBatch.value = { running: true, total: 0, completed: 0 }
-        pollVideoPromptBatch()
-      } else toast.info(ids ? t('episode.sb.selectedMissing') : t('episode.sb.allHavePrompts'))
-      return
-    }
-    videoPromptBatch.value = { running: true, total: res.total, completed: 0 }
-    toast.info(t('episode.sb.batchStarted', { n: res.total }))
-    pollVideoPromptBatch()
-  } catch (e) {
-    toastError(e)
-  }
-}
-
-function pollVideoPromptBatch(attempts = 240) {
-  const tick = async (left) => {
-    try {
-      const st = await episodeAPI.videoPromptsStatus(epId.value)
-      if (st && st.status !== 'running') {
-        videoPromptBatch.value = { running: false, total: 0, completed: 0 }
-        await refresh()
-        if (st.status === 'done') {
-          toast.success(st.failed ? t('episode.sb.batchDoneFailed', { n: st.failed }) : t('episode.sb.batchDone'))
-        } else {
-          toastError(st.error, { fallback: 'episode.sb.batchFailed' })
-        }
-        return
-      }
-      if (st) {
-        const prev = videoPromptBatch.value.completed
-        videoPromptBatch.value = { running: true, total: st.total || 0, completed: st.completed || 0 }
-        if ((st.completed || 0) !== prev) await refresh() // 每完成一条刷新，提示词逐步出现
-      }
-    } catch {}
-    if (left > 0) setTimeout(() => tick(left - 1), 2500)
-    else videoPromptBatch.value = { running: false, total: 0, completed: 0 }
-  }
-  setTimeout(() => tick(attempts), 2500)
-}
 
 // ===== 分镜 V2 影子预览 =====
 const v2Preview = reactive({
@@ -6344,35 +5785,6 @@ async function onBreakdownDone() {
   if (missing.length) batchVideoPrompts()
 }
 
-// 按需为单个分镜生成视频提示词：由 prompt_generator 读取分镜字段生成并保存到 video_prompt
-async function genVideoPrompt(sb) {
-  if (!sb || videoPromptGeneratingIds.value.includes(sb.id)) return
-  const idx = sbs.value.indexOf(sb) + 1
-  const cfg = selectedVideoConfig.value
-  const label = cfg ? `${cfg.name} (${cfg.provider})` : '默认'
-  const charNames = getStoryboardCharacters(sb).map(c => c.name).join('、') || '无'
-  const propNames = getStoryboardProps(sb).map(p => p.name).join('、') || '无'
-  videoPromptGeneratingIds.value.push(sb.id)
-  try {
-    await api.post(`/agent/prompt_generator/chat`, {
-      message: `请为分镜 #${idx}(ID:${sb.id})生成视频提示词(video_prompt)。视频模型:${label},请根据该模型的特性和时长限制生成。
-
-该分镜信息:时长 ${sb.duration || 10}s;场景:${getSceneName(sb) || '未绑定'};角色:${charNames};道具:${propNames}。
-
-请先调用 read_storyboard_context 获取该分镜的画面描述(一个连续镜头的画面与台词/旁白)、氛围及时长,据此生成 video_prompt(按 3 秒分段换行、用 @角色名/@场景名/@道具名 引用参考素材；一个分镜内不切镜,不换景别/角度/对象,相邻分镜之间可换机位但不跨场景),然后调用 update_storyboard 保存到分镜 ID:${sb.id}。只更新 video_prompt 字段,不要改动其他字段,不要重新拆分整集。`,
-      drama_id: dramaId,
-      episode_id: epId.value,
-      model: chatModelOverride() || undefined,
-      config_id: chatConfigId() || undefined,
-    })
-    toast.success(t('episode.sb.promptGenerated', { n: idx }))
-    await refresh()
-  } catch (e) {
-    toastError(e)
-  } finally {
-    videoPromptGeneratingIds.value = videoPromptGeneratingIds.value.filter(id => id !== sb.id)
-  }
-}
 
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms))
@@ -6797,19 +6209,6 @@ const {
   setStoryboardFirstFrameLocal, linkBoundAssetToEpisode,
 })
 
-// 分镜时长（视频生成参数区直接编辑并保存到分镜）：
-// 下限 6s，上限按当前模型/分辨率收紧（本地 H3 720p 为 8s），列表/批量/单次生成统一读取该值
-function onVideoDurationChange(e) {
-  const sb = selectedSb.value
-  if (!sb) return
-  const min = 6
-  const max = videoDurationMax.value
-  let v = Math.round(Number(e.target.value))
-  if (!Number.isFinite(v)) v = Number(sb.duration || 10)
-  v = Math.min(max, Math.max(min, v))
-  e.target.value = v
-  updateField(sb, 'duration', v)
-}
 
 async function persistAssetRefs(type, item, next) {
   const payload = { reference_images: next }
@@ -6827,65 +6226,6 @@ async function persistAssetRefs(type, item, next) {
   apply(list.find(entry => entry.id === item.id))
 }
 
-function buildVideoGenerationParams(sb) {
-  const audioMode = episodeVideoAudioMode.value
-  const explicitFirst = sb.first_frame_image || sb.firstFrameImage || ''
-  const lastFrameImage = sb.last_frame_image || sb.lastFrameImage
-  // 首帧只在显式设置时使用；Wan 3.0 仍不支持首帧+参考图混用。
-  const firstFrameImage = isWan3Video.value ? '' : explicitFirst
-  const pictureEntries = getPromptReferenceEntries(sb)
-  let referenceImages = pictureEntries
-    .filter(entry => !(isLocalH3Video.value && firstFrameImage && entry.url === firstFrameImage))
-    .map(entry => entry.url)
-  const pictureLimit = referenceImages.length + (isLocalH3Video.value && firstFrameImage ? 1 : 0)
-  const generationPrompt = finalGenerationPrompt(sb)
-  const badPictureRefs = [...generationPrompt.matchAll(/@图片(\d+)/g)]
-    .map(match => Number(match[1]))
-    .filter(index => index > pictureLimit)
-  if (badPictureRefs.length) {
-    throw new Error(`最终提示词引用了不存在的参考图 @图片${badPictureRefs[0]}；当前只有 ${pictureLimit} 个图片位（首帧${isLocalH3Video.value && firstFrameImage ? '占 1 位' : '不占位'}）。`)
-  }
-  const requestedDuration = Number(sb.duration || 10)
-  const duration = Math.min(videoDurationMax.value, Math.max(6, Math.round(Number.isFinite(requestedDuration) ? requestedDuration : 10)))
-  const params = {
-    storyboard_id: sb.id,
-    drama_id: dramaId,
-    prompt: generationPrompt,
-    duration,
-    aspect_ratio: dramaAspectRatio.value,
-    generate_audio: audioMode !== 'ambient' && audioMode !== 'silent',
-    audio_mode: audioMode === 'ambient' || audioMode === 'silent' ? audioMode : 'native',
-    include_sound_design: includeSoundDesign.value,
-    model: bareModelName(videoModel.value) || undefined,
-    config_id: ownerConfigId(videoModelOptions.value, videoModel.value),
-    reference_image_urls: referenceImages,
-  }
-  if (firstFrameImage) params.first_frame_url = firstFrameImage
-  if (firstFrameImage && lastFrameImage) params.last_frame_url = lastFrameImage
-  return params
-}
-
-async function fetchGenerationGate(sb) {
-  try {
-    return await storyboardAPI.generationGate(sb.id)
-  } catch {
-    // 门禁接口失败不阻断旧后端/网络抖动
-    return { allowed: true, blockers: [], warnings: [] }
-  }
-}
-
-async function ensureGenerationGate(sb, opts = {}) {
-  const gate = await fetchGenerationGate(sb)
-  if (gate?.warnings?.length && !opts.silent) {
-    toast.warning(`生成前提醒：${gate.warnings.map(item => item.message).join('；')}`, { duration: 7000 })
-  }
-  if (gate && gate.allowed === false) {
-    const reason = (gate.blockers || []).map(item => item.message).join('；') || '存在未修复的审计错误'
-    toast.error(`不能生成：${reason}`, { duration: 9000 })
-    return false
-  }
-  return true
-}
 
 async function ensureAutoFrameAssets(targets) {
   const pending = new Map()
@@ -6907,739 +6247,6 @@ async function ensureAutoFrameAssets(targets) {
   await loadFrameAssets()
 }
 
-async function genVid(sb, opts = {}) {
-  if (!opts.skipGate && !(await ensureGenerationGate(sb, opts))) return
-  if (isComfyVideoMode.value) {
-    if (!opts.silent) toast.warning(t('episode.comfy.nativeOnly'))
-    return
-  }
-  if (!opts.forceNew && canRecoverVideo(sb.id)) return recoverVideo(sb)
-  const latest = latestVideoTask(sb.id)
-  const forceNew = opts.forceNew || latest?.status === 'failed'
-  if (forceNew && !window.confirm(t('episode.recovery.confirmNew'))) return
-  try {
-    await ensureAutoFrameAssets([sb])
-    const params = buildVideoGenerationParams(sb)
-    if (!params.prompt && !params.reference_image_urls.length) {
-      toast.error(t('episode.vid.needRefOrPrompt'))
-      return
-    }
-    delete failedVideoMessages.value[sb.id]
-    if (!isPendingVideo(sb.id)) pendingVideoIds.value.push(sb.id)
-    const generation = await taskAPI.generate({ type: 'video', ...params, force_new: !!forceNew })
-    if (!opts.silent) toast.success(t('episode.vid.generating'))
-    await refresh()
-    pollVideoGeneration(generation?.id, sb.id)
-  } catch (e) {
-    pendingVideoIds.value = pendingVideoIds.value.filter(item => item !== sb.id)
-    failedVideoMessages.value = {
-      ...failedVideoMessages.value,
-      [sb.id]: e.message || t('episode.vid.genFailed'),
-    }
-    toastError(e, { fallback: 'episode.vid.genFailed' })
-  }
-}
-async function pollVideoGeneration(generationId, storyboardId) {
-  if (!generationId) {
-    watchAsyncResult(() => {
-      const target = sbs.value.find(s => s.id === storyboardId)
-      const done = !!(target?.video_url || target?.videoUrl)
-      if (done) pendingVideoIds.value = pendingVideoIds.value.filter(item => item !== storyboardId)
-      return done
-    }, 60, 4000)
-    return
-  }
-  for (let i = 0; i < 120; i++) {
-    await sleep(4000)
-    try {
-      const res = await taskAPI.get(generationId)
-      await refresh()
-      if (res?.status === 'completed') {
-        pendingVideoIds.value = pendingVideoIds.value.filter(item => item !== storyboardId)
-        delete failedVideoMessages.value[storyboardId]
-        toast.success(t('episode.vid.genDone'))
-        return
-      }
-      if (res?.status === 'failed') {
-        pendingVideoIds.value = pendingVideoIds.value.filter(item => item !== storyboardId)
-        const errMsg = res?.error_msg || res?.errorMsg || t('episode.vid.genFailed')
-        failedVideoMessages.value = {
-          ...failedVideoMessages.value,
-          [storyboardId]: errMsg,
-        }
-        toastError(errMsg, { fallback: 'episode.vid.genFailed' })
-        return
-      }
-    } catch {}
-  }
-  // 页面等待结束不代表上游失败；后续由任务列表轮询继续跟踪。
-  await loadGenTasks()
-}
-function mergeDownloadName(m) {
-  const base = String(m?.title || '').replace(/[\\/:*?"<>|]+/g, '_').trim()
-  return `${base || t('episode.export.untitled')}.mp4`
-}
-const transitionBoundaries = computed(() => transitionState.value.boundaries || [])
-function summarizeTransitionBoundaries(boundaries) {
-  const summary = {
-    total: boundaries.length, ready: 0, missing: 0, pending: 0, processing: 0, failed: 0, skipped: 0,
-  }
-  for (const item of boundaries) {
-    if (item.status === 'completed' && !item.stale && item.video_url) summary.ready++
-    else if (item.status === 'skipped') summary.skipped++
-    else if (item.status === 'failed') summary.failed++
-    else if (item.status === 'processing') summary.processing++
-    else if (item.status === 'pending') summary.pending++
-    else summary.missing++
-  }
-  return summary
-}
-const transitionBoundaryIndex = computed(() => {
-  const index = new Map()
-  for (const boundary of transitionBoundaries.value) {
-    index.set(transitionPromptKey(boundary), boundary)
-  }
-  return index
-})
-function storyboardNumberOf(sb) {
-  const value = Number(sb?.storyboard_number ?? sb?.storyboardNumber)
-  return Number.isFinite(value) && value > 0 ? value : 0
-}
-function transitionBoundaryForPair(fromId, toId) {
-  const existing = transitionBoundaryIndex.value.get(`${fromId}-${toId}`)
-  if (existing) return existing
-  const from = sbs.value.find(sb => sb.id === fromId)
-  const to = sbs.value.find(sb => sb.id === toId)
-  return {
-    id: null,
-    index: 0,
-    from_storyboard_id: fromId,
-    to_storyboard_id: toId,
-    from_number: storyboardNumberOf(from) || '?',
-    to_number: storyboardNumberOf(to) || '?',
-    status: 'missing',
-    enabled: true,
-    stale: false,
-    supported: transitionSupported.value,
-    prompt: null,
-    prompt_source: null,
-    video_url: null,
-    first_frame_url: null,
-    last_frame_url: null,
-    first_frame_upload_url: null,
-    last_frame_upload_url: null,
-    reference_image_urls: [],
-    duration_requested: null,
-    duration_effective: null,
-    duration_actual: null,
-    audio_mode: null,
-    provider: null,
-    model: null,
-    sys_task_id: null,
-    error_msg: null,
-    completed_at: null,
-  }
-}
-/** 按勾选镜头的相邻顺序取断点；跨镜勾选时也要能对齐历史片段。 */
-function transitionBoundariesFor(ids) {
-  const wanted = new Set(ids || [])
-  const ordered = sbs.value
-    .filter(sb => wanted.has(sb.id) && hasVid(sb))
-    .sort((a, b) => storyboardNumberOf(a) - storyboardNumberOf(b) || a.id - b.id)
-  const boundaries = []
-  for (let i = 1; i < ordered.length; i++) {
-    boundaries.push(transitionBoundaryForPair(ordered[i - 1].id, ordered[i].id))
-  }
-  return boundaries
-}
-const exportTransitionBoundaries = computed(() => transitionBoundariesFor(exportSelectedReadyIds.value))
-const transitionSummary = computed(() => summarizeTransitionBoundaries(exportTransitionBoundaries.value))
-const allTransitionSummary = computed(() => summarizeTransitionBoundaries(transitionBoundaries.value))
-const transitionProvider = computed(() => transitionState.value.provider)
-const transitionBusy = computed(() =>
-  (allTransitionSummary.value.pending || 0) + (allTransitionSummary.value.processing || 0) > 0)
-const transitionSupported = computed(() => transitionProvider.value?.first_last_frame === true)
-const mergeDialogBoundaries = computed(() => transitionBoundariesFor(mergeDialog.value.ids))
-const mergeDialogReadyCount = computed(() =>
-  mergeDialogBoundaries.value.filter(b => b.status === 'completed' && !b.stale).length)
-const mergeDialogSelectedCount = computed(() => selectedBoundaryPayload().length)
-const transitionCards = computed(() =>
-  transitionBoundaries.value
-    .filter(b => b.id != null)
-    .sort((a, b) => (Number(a.from_number) || 0) - (Number(b.from_number) || 0)
-      || (Number(a.to_number) || 0) - (Number(b.to_number) || 0)))
-const transitionDetailBoundary = computed(() => {
-  if (!transitionDetail.value.open) return null
-  return transitionBoundaries.value.find(b => b.id === transitionDetail.value.id) || null
-})
-const transitionDeleteBoundary = computed(() =>
-  transitionBoundaries.value.find(b => b.id === transitionDelete.value.id) || null)
-const transitionDeletePair = computed(() =>
-  transitionDeleteBoundary.value ? transitionPairLabel(transitionDeleteBoundary.value) : '')
-
-function transitionPairLabel(boundary) {
-  return t('episode.export.aiTransition.pair', {
-    from: boundary?.from_number ?? '?',
-    to: boundary?.to_number ?? '?',
-  })
-}
-function transitionStatusLabel(boundary) {
-  if (boundary?.status === 'completed' && boundary?.stale) return t('episode.export.aiTransition.status.stale')
-  return t(`episode.export.aiTransition.status.${boundary?.status || 'missing'}`)
-}
-function transitionStatusClass(boundary) {
-  if (boundary?.status === 'completed' && !boundary?.stale) return 'ok'
-  if (boundary?.stale || boundary?.status === 'failed') return 'failed'
-  if (boundary?.status === 'processing' || boundary?.status === 'pending') return 'pending'
-  return 'idle'
-}
-function isMergeBoundarySelected(boundary) {
-  return mergeDialog.value.selectedBoundaries.includes(transitionPromptKey(boundary))
-}
-function toggleMergeBoundary(boundary) {
-  const key = transitionPromptKey(boundary)
-  const selected = new Set(mergeDialog.value.selectedBoundaries)
-  if (selected.has(key)) selected.delete(key)
-  else selected.add(key)
-  mergeDialog.value = {
-    ...mergeDialog.value,
-    selectedBoundaries: [...selected],
-    boundariesTouched: true,
-  }
-}
-function selectedBoundaryPayload() {
-  if (!mergeDialog.value.open) return []
-  return mergeDialogBoundaries.value
-    .filter(item => isMergeBoundarySelected(item))
-    .map(item => ({
-      from_storyboard_id: item.from_storyboard_id,
-      to_storyboard_id: item.to_storyboard_id,
-    }))
-}
-function openTransitionDetail(boundary) {
-  if (!boundary?.id) return
-  transitionDetail.value = { open: true, id: boundary.id }
-  const key = transitionPromptKey(boundary)
-  if (!(key in transitionPromptDrafts.value) || !transitionPromptDirty.value[key]) {
-    transitionPromptDrafts.value = {
-      ...transitionPromptDrafts.value,
-      [key]: String(boundary.prompt || ''),
-    }
-  }
-}
-function closeTransitionDetail() {
-  transitionDetail.value = { open: false, id: null }
-}
-function askDeleteTransition(boundary) {
-  if (!boundary?.id) return
-  transitionDelete.value = { open: true, loading: false, id: boundary.id }
-}
-async function confirmDeleteTransition() {
-  const id = transitionDelete.value.id
-  if (!id) return
-  transitionDelete.value = { ...transitionDelete.value, loading: true }
-  try {
-    await transitionAPI.del(id)
-    toast.success(t('episode.export.aiTransition.deleted'))
-    transitionDelete.value = { open: false, loading: false, id: null }
-    if (transitionDetail.value.id === id) closeTransitionDetail()
-    await loadTransitions()
-  } catch (e) {
-    toastError(e, { fallback: 'episode.export.aiTransition.deleteFailed' })
-    transitionDelete.value = { ...transitionDelete.value, loading: false }
-  }
-}
-function openTransitionPreview(boundary) {
-  if (!boundary?.video_url) return
-  openPreviewShot({
-    id: `transition-${boundary.id}`,
-    video_url: boundary.video_url,
-    duration: Number(boundary.duration_actual) || null,
-    previewLabel: t('episode.export.aiTransition.previewTitle', {
-      from: boundary.from_number,
-      to: boundary.to_number,
-    }),
-    downloadName: `transition-S${boundary.from_number}-S${boundary.to_number}.mp4`,
-  })
-}
-function transitionDurationLabel(boundary) {
-  const actual = Number(boundary?.duration_actual)
-  if (Number.isFinite(actual) && actual > 0) return `${actual.toFixed(2)}s`
-  const effective = Number(boundary?.duration_effective)
-  if (Number.isFinite(effective) && effective > 0) {
-    return t('episode.export.aiTransition.effectiveDuration', { dur: effective })
-  }
-  return ''
-}
-// 转场任务同步：3s 一轮；seq 失效（页面切走 / 重新加载）时自停，错误下一轮继续
-const transitionPoll = useVisibilityPolling(async () => {
-  if (transitionSeq !== transitionRequestSeq) { stopTransitionPolling(); return }
-  try {
-    const data = await transitionAPI.list(epId.value)
-    if (transitionSeq !== transitionRequestSeq) return
-    applyTransitionData(data)
-    if (!transitionBusy.value) stopTransitionPolling()
-  } catch { /* 下一轮继续 */ }
-}, 3000)
-function stopTransitionPolling() {
-  transitionPoll.stop()
-}
-function applyTransitionData(data) {
-  transitionState.value = {
-    loading: false,
-    boundaries: data?.boundaries || [],
-    provider: data?.provider || null,
-  }
-  syncTransitionPromptDrafts()
-}
-async function loadTransitions() {
-  if (!epId.value) return
-  const seq = ++transitionRequestSeq
-  try {
-    const data = await transitionAPI.list(epId.value)
-    if (seq !== transitionRequestSeq) return
-    applyTransitionData(data)
-    scheduleTransitionPoll(seq)
-  } catch (e) {
-    if (seq !== transitionRequestSeq) return
-    transitionState.value = { ...transitionState.value, loading: false }
-    toastError(e, { fallback: 'episode.export.aiTransition.loadFailed' })
-  }
-}
-function scheduleTransitionPoll(seq) {
-  transitionSeq = seq
-  stopTransitionPolling()
-  if (!transitionBusy.value) return
-  // 离开导出页后旧轮询不再复活
-  if (panel.value !== 'export') return
-  transitionPoll.start()
-}
-function transitionTargetCount(ids, boundaries = null) {
-  const selected = boundaries
-    ? new Set(boundaries.map(item => `${item.from_storyboard_id}-${item.to_storyboard_id}`))
-    : null
-  return transitionBoundariesFor(ids).filter(b =>
-    (!selected || selected.has(transitionPromptKey(b)))
-    && (b.status === 'missing' || b.status === 'failed' || (b.status === 'completed' && b.stale)))
-    .length
-}
-async function prepareTransitionsFor(ids, options = {}) {
-  if (transitionPreparing.value || !epId.value) return
-  if (!transitionSupported.value) {
-    toast.error(t('episode.export.aiTransition.unsupported'))
-    return
-  }
-  const boundaries = Array.isArray(options.boundaries) ? options.boundaries : null
-  if (boundaries && boundaries.length === 0) {
-    toast.warning(t('episode.export.aiTransition.needBoundary'))
-    return
-  }
-  const targets = transitionTargetCount(ids, boundaries)
-  if (targets > 0 && !window.confirm(t('episode.export.aiTransition.costHint', { n: targets }))) return
-  transitionPreparing.value = true
-  try {
-    const result = await transitionAPI.prepare(epId.value, {
-      storyboard_ids: ids,
-      mode: 'missing',
-      duration: options.duration || 3,
-      audio_mode: options.audioMode || 'ambient',
-      ...(boundaries ? { boundaries } : {}),
-      ...transitionTextModelPayload(),
-    })
-    await loadTransitions()
-    const failedCount = Number(result?.failed || 0)
-    const createdCount = Number(result?.created || 0)
-    if (failedCount > 0) {
-      const message = String(result?.failures?.[0]?.message || t('episode.export.aiTransition.actionFailed'))
-      if (createdCount === 0) toast.error(message)
-      else toast.warning(t('episode.export.aiTransition.partialFailed', { n: failedCount, message }))
-    } else {
-      toast.success(t('episode.export.aiTransition.prepared'))
-    }
-  } catch (e) {
-    toastError(e, { fallback: 'episode.export.aiTransition.actionFailed' })
-  } finally {
-    transitionPreparing.value = false
-  }
-}
-async function generateMissingTransitions() {
-  const ids = mergeDialog.value.open ? mergeDialog.value.ids : exportSelectedReadyIds.value
-  const boundaries = mergeDialog.value.open ? selectedBoundaryPayload() : null
-  await prepareTransitionsFor(ids, {
-    duration: mergeDialog.value.duration,
-    audioMode: mergeDialog.value.audioMode,
-    boundaries,
-  })
-}
-async function retryTransitionItem(boundary) {
-  if (!boundary?.id || transitionPreparing.value) return
-  transitionPreparing.value = true
-  try {
-    await transitionAPI.retry(boundary.id, transitionTextModelPayload())
-    toast.success(t('episode.export.aiTransition.retried'))
-    await loadTransitions()
-  } catch (e) {
-    toastError(e, { fallback: 'episode.export.aiTransition.actionFailed' })
-  } finally {
-    transitionPreparing.value = false
-  }
-}
-async function skipTransitionItem(boundary) {
-  if (!boundary?.id || transitionPreparing.value) return
-  transitionPreparing.value = true
-  try {
-    await transitionAPI.skip(boundary.id)
-    toast.success(t('episode.export.aiTransition.skippedToast'))
-    await loadTransitions()
-  } catch (e) {
-    toastError(e, { fallback: 'episode.export.aiTransition.actionFailed' })
-  } finally {
-    transitionPreparing.value = false
-  }
-}
-function transitionPromptKey(boundary) {
-  return `${boundary?.from_storyboard_id}-${boundary?.to_storyboard_id}`
-}
-function toggleTransitionPrompt(boundary) {
-  const key = transitionPromptKey(boundary)
-  if (transitionPromptOpen.value[key]) {
-    transitionPromptOpen.value = { ...transitionPromptOpen.value, [key]: false }
-    return
-  }
-  if (!(key in transitionPromptDrafts.value) || !transitionPromptDirty.value[key]) {
-    transitionPromptDrafts.value = {
-      ...transitionPromptDrafts.value,
-      [key]: String(boundary?.prompt || ''),
-    }
-  }
-  transitionPromptOpen.value = { ...transitionPromptOpen.value, [key]: true }
-}
-function syncTransitionPromptDrafts() {
-  const next = { ...transitionPromptDrafts.value }
-  const detailKey = transitionDetailBoundary.value
-    ? transitionPromptKey(transitionDetailBoundary.value)
-    : ''
-  for (const boundary of transitionBoundaries.value) {
-    const key = transitionPromptKey(boundary)
-    if ((transitionPromptOpen.value[key] || key === detailKey) && !transitionPromptDirty.value[key]) {
-      next[key] = String(boundary?.prompt || '')
-    }
-  }
-  transitionPromptDrafts.value = next
-}
-function markTransitionPromptDirty(boundary) {
-  const key = transitionPromptKey(boundary)
-  transitionPromptDirty.value = { ...transitionPromptDirty.value, [key]: true }
-  if (transitionPromptAnalyzed.value[key]) {
-    const next = { ...transitionPromptAnalyzed.value }
-    delete next[key]
-    transitionPromptAnalyzed.value = next
-  }
-}
-function markTransitionPromptClean(boundary) {
-  const key = transitionPromptKey(boundary)
-  const dirty = { ...transitionPromptDirty.value }
-  delete dirty[key]
-  transitionPromptDirty.value = dirty
-  const analyzed = { ...transitionPromptAnalyzed.value }
-  delete analyzed[key]
-  transitionPromptAnalyzed.value = analyzed
-}
-function transitionPromptEffectiveSource(boundary) {
-  const key = transitionPromptKey(boundary)
-  if (key && transitionPromptAnalyzed.value[key]) return 'ai'
-  return boundary?.prompt_source || null
-}
-function transitionPromptSourceLabel(boundary) {
-  const source = transitionPromptEffectiveSource(boundary)
-  if (source === 'ai' || source === 'fallback' || source === 'manual') {
-    return t(`episode.export.aiTransition.prompt.source.${source}`)
-  }
-  return t('episode.export.aiTransition.prompt.source.none')
-}
-function transitionPromptSourceClass(boundary) {
-  return `source-${transitionPromptEffectiveSource(boundary) || 'none'}`
-}
-function transitionTextModelPayload() {
-  const configId = chatConfigId()
-  const model = chatModelOverride()
-  return {
-    ...(configId ? { text_config_id: configId } : {}),
-    ...(model ? { text_model: model } : {}),
-  }
-}
-function setTransitionPromptBusy(key, value) {
-  transitionPromptBusy.value = { ...transitionPromptBusy.value, [key]: value }
-}
-function transitionPromptDraftOf(boundary) {
-  return String(transitionPromptDrafts.value[transitionPromptKey(boundary)] ?? '').trim()
-}
-async function analyzeTransitionItem(boundary) {
-  const key = transitionPromptKey(boundary)
-  if (!boundary?.id || transitionPromptBusy.value[key]) return
-  const draftAtStart = transitionPromptDraftOf(boundary)
-  setTransitionPromptBusy(key, true)
-  try {
-    const result = await transitionAPI.analyze(boundary.id, transitionTextModelPayload())
-    if (transitionPromptDraftOf(boundary) !== draftAtStart) {
-      toast.warning(t('episode.export.aiTransition.prompt.draftKept'))
-      return
-    }
-    transitionPromptDrafts.value = { ...transitionPromptDrafts.value, [key]: String(result?.prompt || '') }
-    transitionPromptDirty.value = { ...transitionPromptDirty.value, [key]: true }
-    transitionPromptAnalyzed.value = { ...transitionPromptAnalyzed.value, [key]: true }
-    toast.success(t('episode.export.aiTransition.prompt.analyzeDone'))
-  } catch (e) {
-    toastError(e, { fallback: 'episode.export.aiTransition.actionFailed' })
-  } finally {
-    setTransitionPromptBusy(key, false)
-  }
-}
-async function saveTransitionPromptItem(boundary) {
-  const key = transitionPromptKey(boundary)
-  if (!boundary?.id || transitionPromptBusy.value[key]) return
-  const prompt = transitionPromptDraftOf(boundary)
-  if (!prompt) {
-    toast.error(t('episode.export.aiTransition.prompt.empty'))
-    return
-  }
-  setTransitionPromptBusy(key, true)
-  try {
-    await transitionAPI.savePrompt(boundary.id, prompt)
-    if (transitionPromptDraftOf(boundary) === prompt) markTransitionPromptClean(boundary)
-    toast.success(t('episode.export.aiTransition.prompt.saved'))
-    await loadTransitions()
-  } catch (e) {
-    toastError(e, { fallback: 'episode.export.aiTransition.actionFailed' })
-  } finally {
-    setTransitionPromptBusy(key, false)
-  }
-}
-async function regenerateTransitionWithPrompt(boundary) {
-  const key = transitionPromptKey(boundary)
-  if (!boundary?.id || transitionPromptBusy.value[key]) return
-  const prompt = transitionPromptDraftOf(boundary)
-  if (!prompt) {
-    toast.error(t('episode.export.aiTransition.prompt.empty'))
-    return
-  }
-  setTransitionPromptBusy(key, true)
-  try {
-    await transitionAPI.retry(boundary.id, { prompt, ...transitionTextModelPayload() })
-    if (transitionPromptDraftOf(boundary) === prompt) markTransitionPromptClean(boundary)
-    toast.success(t('episode.export.aiTransition.retried'))
-    await loadTransitions()
-  } catch (e) {
-    toastError(e, { fallback: 'episode.export.aiTransition.actionFailed' })
-  } finally {
-    setTransitionPromptBusy(key, false)
-  }
-}
-
-// ===== 过渡参考图：出入帧槽位上传 + 追加参考图列表 =====
-const transitionRefBusy = ref({})
-function setTransitionRefBusy(key, busy) {
-  const next = { ...transitionRefBusy.value }
-  if (busy) next[key] = true
-  else delete next[key]
-  transitionRefBusy.value = next
-}
-function transitionUploadedFrameUrl(boundary, slot) {
-  const url = slot === 'first' ? boundary?.first_frame_upload_url : boundary?.last_frame_upload_url
-  return String(url || '').trim() || null
-}
-function transitionDetailEffectiveFrameUrl(boundary, slot) {
-  const uploaded = transitionUploadedFrameUrl(boundary, slot)
-  if (uploaded) return uploaded
-  const url = slot === 'first' ? boundary?.first_frame_url : boundary?.last_frame_url
-  return String(url || '').trim() || null
-}
-function transitionReferenceUrls(boundary) {
-  const list = Array.isArray(boundary?.reference_image_urls) ? boundary.reference_image_urls : []
-  return list.filter(u => String(u || '').trim())
-}
-function transitionReferenceLimit() {
-  const value = Number(transitionState.value.provider?.reference_images_max)
-  return Number.isFinite(value) && value > 0 ? value : 0
-}
-function transitionReferenceAllowed() {
-  return transitionState.value.provider?.reference_images_allowed === true
-}
-function transitionRefCountLabel(b) {
-  const n = transitionReferenceUrls(b).length
-  return n > 0 ? t('episode.export.aiTransition.refsBadge', { n }) : ''
-}
-async function saveTransitionReferences(boundary, payload) {
-  if (!boundary?.id) return false
-  try {
-    await transitionAPI.saveReferenceImages(boundary.id, payload)
-    await loadTransitions()
-    return true
-  } catch (e) {
-    toastError(e, { fallback: 'episode.export.aiTransition.actionFailed' })
-    return false
-  }
-}
-function uploadTransitionSlotImage(boundary, slot) {
-  if (!boundary?.id) return
-  pickFile('image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp', async (file) => {
-    const key = `slot:${slot}:${boundary.id}`
-    if (transitionRefBusy.value[key]) return
-    setTransitionRefBusy(key, true)
-    try {
-      const res = await uploadAPI.image(file, dramaId)
-      const field = slot === 'first' ? 'first_frame_upload_url' : 'last_frame_upload_url'
-      const ok = await saveTransitionReferences(boundary, { [field]: res.path })
-      if (ok) toast.success(t('episode.export.aiTransition.slotUpdated'))
-    } catch (e) {
-      toastError(e)
-    } finally {
-      setTransitionRefBusy(key, false)
-    }
-  })
-}
-async function resetTransitionSlot(boundary, slot) {
-  const key = `slot:${slot}:${boundary?.id}`
-  if (!boundary?.id || transitionRefBusy.value[key]) return
-  setTransitionRefBusy(key, true)
-  try {
-    const field = slot === 'first' ? 'first_frame_upload_url' : 'last_frame_upload_url'
-    const ok = await saveTransitionReferences(boundary, { [field]: null })
-    if (ok) toast.success(t('episode.export.aiTransition.slotRestored'))
-  } finally {
-    setTransitionRefBusy(key, false)
-  }
-}
-function addTransitionReferences(boundary) {
-  if (!boundary?.id) return
-  const existing = transitionReferenceUrls(boundary)
-  const limit = transitionReferenceLimit()
-  const room = limit > 0 ? limit - existing.length : 0
-  if (room <= 0) {
-    toast.info(t('episode.export.aiTransition.refsLimit', { n: limit }))
-    return
-  }
-  pickFiles('image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp', async (files) => {
-    const key = `refs:${boundary.id}`
-    if (transitionRefBusy.value[key]) return
-    setTransitionRefBusy(key, true)
-    try {
-      const uploaded = []
-      for (const file of files.slice(0, room)) {
-        try {
-          const res = await uploadAPI.image(file, dramaId)
-          uploaded.push(res.path)
-        } catch (error) {
-          toastError(error)
-        }
-      }
-      if (!uploaded.length) return
-      const ok = await saveTransitionReferences(boundary, { reference_image_urls: [...existing, ...uploaded] })
-      if (ok) toast.success(t('episode.export.aiTransition.refsDone'))
-    } finally {
-      setTransitionRefBusy(key, false)
-    }
-  })
-}
-async function removeTransitionReference(boundary, index) {
-  const key = `refs:${boundary?.id}`
-  if (!boundary?.id || transitionRefBusy.value[key]) return
-  setTransitionRefBusy(key, true)
-  try {
-    const next = transitionReferenceUrls(boundary).filter((_, i) => i !== index)
-    const ok = await saveTransitionReferences(boundary, { reference_image_urls: next })
-    if (ok) toast.success(t('episode.export.aiTransition.refsRemoved'))
-  } finally {
-    setTransitionRefBusy(key, false)
-  }
-}
-
-function openMergeDialog() {
-  if (!exportSelectedReadyIds.value.length) {
-    toast.error(t('episode.export.selectFirst'))
-    return
-  }
-  const ids = [...exportSelectedReadyIds.value]
-  mergeDialog.value = {
-    open: true,
-    ids,
-    title: t('episode.export.defaultTitle', { n: episodeNumber }),
-    useAiTransitions: transitionSummary.value.ready > 0,
-    useAiTransitionsTouched: false,
-    selectedBoundaries: transitionBoundariesFor(ids).map(transitionPromptKey),
-    boundariesTouched: false,
-    duration: 3,
-    audioMode: 'ambient',
-  }
-  void loadTransitions().then(() => {
-    if (!mergeDialog.value.boundariesTouched) {
-      mergeDialog.value.selectedBoundaries = mergeDialogBoundaries.value.map(transitionPromptKey)
-    }
-    if (mergeDialog.value.useAiTransitionsTouched) return
-    mergeDialog.value.useAiTransitions = transitionSupported.value && mergeDialogReadyCount.value > 0
-  })
-  mergeDialogHistory.open()
-}
-function confirmMerge() {
-  const ids = [...mergeDialog.value.ids]
-  const title = mergeDialog.value.title.trim()
-  const useAiTransitions = mergeDialog.value.useAiTransitions && transitionSupported.value
-  closeMergeDialog()
-  void doMerge(ids, title, useAiTransitions)
-}
-// 合并轮询收敛到一处：doMerge 与 refresh 共用，组件卸载 / 页面隐藏时停止
-const mergePoll = useVisibilityPolling(async () => {
-  try { mergeData.value = await mergeAPI.status(epId.value) } catch { /* 网络抖动继续轮询 */ }
-  // 请求返回时轮询已被停掉（卸载 / 被刷新取代）：不再 toast、不再改状态卡
-  if (!mergePoll.isRunning()) return
-  if (mergeData.value?.status === 'completed' || mergeData.value?.status === 'failed') {
-    stopMergePolling()
-    if (mergeData.value.status === 'completed') {
-      toast.success(t('episode.export.mergeDone'))
-      loadExportMerges()
-    } else {
-      toastError(mergeData.value?.error_msg || mergeData.value?.errorMsg, { fallback: 'episode.export.mergeFailed' })
-    }
-  }
-}, 3000)
-function stopMergePolling() {
-  mergePoll.stop()
-}
-function startMergePolling() {
-  stopMergePolling()
-  mergePoll.start()
-}
-async function doMerge(ids, title, useAiTransitions = false) {
-  if (!ensureOnline()) return
-  const storyboardIds = Array.isArray(ids) ? ids : undefined
-  if (storyboardIds && !storyboardIds.length) {
-    toast.error(t('episode.export.selectFirst'))
-    return
-  }
-  let res = null
-  try {
-    res = await mergeAPI.merge(epId.value, storyboardIds, title, useAiTransitions)
-    toast.success(t('episode.export.mergingToast'))
-  } catch (e) {
-    toastError(e, { fallback: 'episode.export.mergeFailed' })
-    return
-  }
-  // 乐观写入状态：状态卡常驻展示，不依赖 toast；后端未提供百分比，仅不确定进度
-  mergeData.value = { ...(mergeData.value || {}), id: res?.merge_id, status: 'processing', title }
-  startMergePolling()
-}
-async function deleteMerge(m) {
-  if (!m?.id) return
-  if (!window.confirm(t('episode.export.deleteConfirm', { title: m.title || t('episode.export.untitled') }))) return
-  try {
-    await mergeAPI.del(m.id)
-    if (activeMerge.value?.id === m.id) closeActiveMerge()
-    toast.success(t('episode.export.deleted'))
-    await loadExportMerges()
-  } catch (e) {
-    toastError(e, { fallback: 'episode.export.deleteFailed' })
-  }
-}
 async function loadConfigs() {
   try {
     const [imgCfgs, vidCfgs, txtCfgs] = await Promise.all([
@@ -7653,14 +6260,6 @@ async function loadConfigs() {
   } catch (e) { console.error('Failed to load AI configs', e) }
 }
 
-watch(panel, (current) => {
-  if (current !== 'export') {
-    transitionRequestSeq++
-    stopTransitionPolling()
-    return
-  }
-  void loadTransitions()
-}, { immediate: true })
 
 onMounted(async () => {
   void loadBreakdownMethods()
