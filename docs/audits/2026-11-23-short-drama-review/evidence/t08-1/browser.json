@@ -1,0 +1,488 @@
+{
+  "results": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "dimensions": {
+        "viewport": 1440,
+        "document": 1440
+      },
+      "bounds": {
+        "x": 365,
+        "y": 714,
+        "width": 131.59375,
+        "height": 26
+      },
+      "states": [
+        {
+          "action": "initial",
+          "selected": 1,
+          "checkedCount": 1,
+          "focused": false,
+          "focusVisible": false,
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(234, 88, 12)"
+        },
+        {
+          "action": "Tab/Shift+Tab",
+          "selected": 1,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowRight",
+          "selected": 1.5,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowDown",
+          "selected": 2,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowRight",
+          "selected": 0.5,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowLeft",
+          "selected": 2,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowUp",
+          "selected": 1.5,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowLeft",
+          "selected": 1,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "Space",
+          "selected": 1,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "click 0.5×",
+          "selected": 0.5,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": false,
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(234, 88, 12)"
+        },
+        {
+          "action": "click 2×",
+          "selected": 2,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": false,
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(234, 88, 12)"
+        },
+        {
+          "action": "final keyboard focus",
+          "selected": 2,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        }
+      ],
+      "playback": [
+        {
+          "rate": 0.5,
+          "measured": 0.3967886279357231,
+          "advancedSeconds": 0.160501
+        },
+        {
+          "rate": 2,
+          "measured": 1.9450271739094636,
+          "advancedSeconds": 0.787347
+        }
+      ],
+      "initialAccessibility": "- radiogroup \"预览倍速\":\n  - radio \"0.5×\"\n  - text: 0.5×\n  - radio \"1×\" [checked]\n  - text: 1×\n  - radio \"1.5×\"\n  - text: 1.5×\n  - radio \"2×\"\n  - text: 2×",
+      "accessibility": "- radiogroup \"预览倍速\":\n  - radio \"0.5×\"\n  - text: 0.5×\n  - radio \"1×\"\n  - text: 1×\n  - radio \"1.5×\"\n  - text: 1.5×\n  - radio \"2×\" [checked]\n  - text: 2×",
+      "visibleMenu": {
+        "first": "新建字幕",
+        "second": "隐藏字幕轨",
+        "arrowDown": true,
+        "arrowUp": true,
+        "escape": true
+      }
+    },
+    {
+      "viewport": {
+        "width": 1024,
+        "height": 900
+      },
+      "dimensions": {
+        "viewport": 1024,
+        "document": 1024
+      },
+      "bounds": {
+        "x": 329,
+        "y": 560.8125,
+        "width": 131.59375,
+        "height": 26
+      },
+      "states": [
+        {
+          "action": "initial",
+          "selected": 1,
+          "checkedCount": 1,
+          "focused": false,
+          "focusVisible": false,
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(234, 88, 12)"
+        },
+        {
+          "action": "Tab/Shift+Tab",
+          "selected": 1,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowRight",
+          "selected": 1.5,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowDown",
+          "selected": 2,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowRight",
+          "selected": 0.5,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowLeft",
+          "selected": 2,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowUp",
+          "selected": 1.5,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowLeft",
+          "selected": 1,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "Space",
+          "selected": 1,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "click 0.5×",
+          "selected": 0.5,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": false,
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(234, 88, 12)"
+        },
+        {
+          "action": "click 2×",
+          "selected": 2,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": false,
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(234, 88, 12)"
+        },
+        {
+          "action": "final keyboard focus",
+          "selected": 2,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        }
+      ],
+      "playback": [
+        {
+          "rate": 0.5,
+          "measured": 0.4012876171697039,
+          "advancedSeconds": 0.162682
+        },
+        {
+          "rate": 2,
+          "measured": 1.9589485403301818,
+          "advancedSeconds": 0.7918069999999999
+        }
+      ],
+      "initialAccessibility": "- radiogroup \"预览倍速\":\n  - radio \"0.5×\"\n  - text: 0.5×\n  - radio \"1×\" [checked]\n  - text: 1×\n  - radio \"1.5×\"\n  - text: 1.5×\n  - radio \"2×\"\n  - text: 2×",
+      "accessibility": "- radiogroup \"预览倍速\":\n  - radio \"0.5×\"\n  - text: 0.5×\n  - radio \"1×\"\n  - text: 1×\n  - radio \"1.5×\"\n  - text: 1.5×\n  - radio \"2×\" [checked]\n  - text: 2×",
+      "visibleMenu": null
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "dimensions": {
+        "viewport": 390,
+        "document": 390
+      },
+      "bounds": {
+        "x": 129,
+        "y": 452.21875,
+        "width": 131.59375,
+        "height": 26
+      },
+      "states": [
+        {
+          "action": "initial",
+          "selected": 1,
+          "checkedCount": 1,
+          "focused": false,
+          "focusVisible": false,
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(234, 88, 12)"
+        },
+        {
+          "action": "Tab/Shift+Tab",
+          "selected": 1,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowRight",
+          "selected": 1.5,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowDown",
+          "selected": 2,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowRight",
+          "selected": 0.5,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowLeft",
+          "selected": 2,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowUp",
+          "selected": 1.5,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "ArrowLeft",
+          "selected": 1,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "Space",
+          "selected": 1,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        },
+        {
+          "action": "click 0.5×",
+          "selected": 0.5,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": false,
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(234, 88, 12)"
+        },
+        {
+          "action": "click 2×",
+          "selected": 2,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": false,
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(234, 88, 12)"
+        },
+        {
+          "action": "final keyboard focus",
+          "selected": 2,
+          "checkedCount": 1,
+          "focused": true,
+          "focusVisible": true,
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "outlineColor": "rgb(249, 115, 22)"
+        }
+      ],
+      "playback": [
+        {
+          "rate": 0.5,
+          "measured": 0.40558859670457953,
+          "advancedSeconds": 0.165034
+        },
+        {
+          "rate": 2,
+          "measured": 1.9475165970038135,
+          "advancedSeconds": 0.792055
+        }
+      ],
+      "initialAccessibility": "- radiogroup \"预览倍速\":\n  - radio \"0.5×\"\n  - text: 0.5×\n  - radio \"1×\" [checked]\n  - text: 1×\n  - radio \"1.5×\"\n  - text: 1.5×\n  - radio \"2×\"\n  - text: 2×",
+      "accessibility": "- radiogroup \"预览倍速\":\n  - radio \"0.5×\"\n  - text: 0.5×\n  - radio \"1×\"\n  - text: 1×\n  - radio \"1.5×\"\n  - text: 1.5×\n  - radio \"2×\" [checked]\n  - text: 2×",
+      "visibleMenu": null
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "failedResponses": [
+    {
+      "url": "http://127.0.0.1:5793/api/v1/remote/status",
+      "status": 404
+    },
+    {
+      "url": "http://127.0.0.1:5793/api/v1/remote/status",
+      "status": 404
+    },
+    {
+      "url": "http://127.0.0.1:5793/api/v1/remote/status",
+      "status": 404
+    }
+  ]
+}

@@ -197,6 +197,18 @@ test('没有实际视频时间轴时加入音轨返回 409', async () => {
   )
 })
 
+test('stale V3 分镜在线索任务创建前阻断，且不改变 cue 状态', async () => {
+  const shot = db.select().from(schema.storyboards).where(eq(schema.storyboards.episodeId, episodeId)).get()!
+  db.update(schema.storyboards).set({ planId: 999999, planKind: 'v3' }).where(eq(schema.storyboards.id, shot.id)).run()
+
+  await assert.rejects(
+    () => startSoundPlanGeneration(episodeId, { cueIds: [cueId] }),
+    (error: any) => error instanceof SoundPlanError && error.status === 409 && /分镜计划已过期/.test(error.message),
+  )
+  assert.equal(db.select().from(schema.dubbingJobs).where(eq(schema.dubbingJobs.episodeId, episodeId)).all().length, 0)
+  assert.equal(db.select().from(schema.soundCues).where(eq(schema.soundCues.id, cueId)).get()?.generationStatus, 'ready')
+})
+
 test('describeSoundPlan 返回来源、素材和可加入状态', async () => {
   const view = await describeSoundPlan(episodeId, 1, { audioConfigReady: false })
   const cue = view.cues.find(item => item.id === cueId)

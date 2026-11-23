@@ -1,0 +1,139 @@
+{
+  "date": "2026-11-23",
+  "timezone": "Asia/Shanghai",
+  "task": "T08.1",
+  "status": "complete",
+  "parentT08": "partial; T08.2 remains pending",
+  "changes": [
+    "EditPreview: named native radio group, unique instance name, checked selection and visible focus",
+    "ContextMenu: ignore global keyboard events while hidden"
+  ],
+  "checks": [
+    {
+      "command": "Node24 --test tests/edit-preview-speed.test.mjs",
+      "cwd": "frontend",
+      "phase": "red before fix",
+      "exitCode": 1,
+      "tests": 4,
+      "passed": 0,
+      "failed": 4,
+      "log": "red.log"
+    },
+    {
+      "command": "Playwright browser-check.js",
+      "phase": "native radios, before ContextMenu guard",
+      "result": "ArrowDown timed out due to hidden menu preventDefault",
+      "log": "browser-red.json"
+    },
+    {
+      "command": "Node24 --test tests/edit-preview-speed.test.mjs tests/edit-preview-sync.test.mjs tests/edit-preview-transition.test.mjs tests/film-ui-structure.test.mjs tests/edit-frame-ui.test.mjs",
+      "cwd": "frontend",
+      "exitCode": 0,
+      "tests": 22,
+      "passed": 22,
+      "log": "focused.log"
+    },
+    {
+      "command": "Node24 npm test",
+      "cwd": "frontend",
+      "exitCode": 1,
+      "tests": 853,
+      "passed": 837,
+      "failed": 16,
+      "failureNames": [
+        "详情页提供罗盘 tab 并渲染 InspirationCompass",
+        "详情页挂载导出 tab",
+        "概览提供架构/大纲动作与继续写作",
+        "novel detail shows person and seven-step progress",
+        "小说列表页接线 store、卡片、创建弹窗与删除确认",
+        "小说详情路由使用 novel 布局并拉取详情",
+        "小说详情页自适应可用宽度并可独立滚动",
+        "新建与设定弹窗支持题材、背景与文风快照",
+        "小说列表复用短剧首页结构与共享基元",
+        "小说详情复用短剧页签与卡片结构",
+        "小说列表与详情在窄屏下收窄内边距与列数",
+        "详情页提供概览/架构/大纲/写作 tab 并回写 query",
+        "七个页面全部接入同步刷新，且页面卸载会注销",
+        "首页与小说列表栅格：1180 自适应、900 两列、743 单列",
+        "小说列表 743 断点保留原窄屏规则",
+        "小说详情：1180 行宽、900 单列、743 内边距，且无桌面阻断弹窗"
+      ],
+      "baseline": "Same 16 unrelated novel-page checks listed in review section 6.2",
+      "log": "frontend-test.log"
+    },
+    {
+      "command": "Node22 node_modules/nuxt/bin/nuxt.mjs generate",
+      "cwd": "frontend",
+      "exitCode": 0,
+      "log": "frontend-generate.log",
+      "warnings": "Existing duplicate Nuxt auto-imports and ssr:false prerender notice"
+    },
+    {
+      "command": "Playwright browser_run_code_unsafe(filename=browser-check.js)",
+      "result": "passed at all three widths",
+      "widths": [
+        390,
+        1024,
+        1440
+      ],
+      "log": "browser.json",
+      "covers": [
+        "1x and 2x AX checked count = 1",
+        "0.5x/2x click and video playbackRate",
+        "real media progress timed sample",
+        "Tab/Shift+Tab and 2px focus indicator",
+        "all four arrow keys and wraparound",
+        "Space does not toggle timeline playback",
+        "visible menu ArrowUp/ArrowDown/Escape",
+        "no document horizontal overflow"
+      ]
+    }
+  ],
+  "environment": {
+    "database": "isolated temporary SQLite",
+    "fixtureRoot": "/tmp/huobao-t081-ui.cXsSCH",
+    "url": "http://127.0.0.1:5793/drama/1/episode/1/edit",
+    "editWorkspace": "readonly",
+    "browser": "Chromium 157 on macOS",
+    "fixtureClipSpeed": 1,
+    "server": "stopped after verification"
+  },
+  "limitations": [
+    "16 existing frontend suite failures remain",
+    "Three remote/status 404 responses retained; O01 frontend UX belongs to T08.2",
+    "No actual screen reader listening, Safari/Firefox or touch device validation",
+    "No backend source change or backend test rerun this turn",
+    "No real model calls, production DB writes, deployment or desktop/Docker packaging",
+    "Other T08.2 UI states remain unverified"
+  ],
+  "sourceHashes": {
+    "frontend/app/components/edit/EditPreview.vue": "8f5dd0f25d4ccbdeca528bb2358aff9837cede066ede31d8bb0ce126906fbced",
+    "frontend/app/components/ContextMenu.vue": "47be2342ce24e7d57ec16ec2ef539ecec93e272281718033ddec0c20de1f99ab",
+    "frontend/tests/edit-preview-speed.test.mjs": "466aa78aadc911a6b3690590f0868405c42a2cd0b44893c6c38bac3db0bddbe7",
+    "docs/audits/2026-11-23-short-drama-review.md": "41c75c64c71efd1371c490d18378271542499600457dd282e1f3416cbecb0013",
+    "docs/audits/2026-11-23-short-drama-execution-plan.md": "7b13b0e297f0214733a6232e4dfcb4d0a1d5b3dbff5726d0b957585818339cad"
+  },
+  "buildAssets": [
+    {
+      "file": "frontend/.output/public/_nuxt/Dg1c4e2Y.js",
+      "sha256": "6b1a977bd9797d7af4654768c0996429304af956214ca5bc11fb81f3ed16b9c9"
+    },
+    {
+      "file": "frontend/.output/public/_nuxt/edit.FQB7DshR.css",
+      "sha256": "06e55088a13cf23574ee28145d102f01cca54374ac343afce9c77b164743704b"
+    }
+  ],
+  "evidenceHashes": {
+    "browser-check.js": "c4b46344047dc07baf222de7ecf1892d6d10caa51b507c11c173b15b5ddcbc56",
+    "browser-red.json": "3f7cfb93433e1c7807ecd0ca78cdd24ff0363eb2f1e9bacc9ad789b60bd7501f",
+    "browser.json": "1a390c011efdd72a3cca5143b341aab5b24395a73515dea801cb3248cd249bfb",
+    "focused.log": "46249cfabaee1314ac495fe2b5af23cd62ce273ba810b9bfe6eefc60aa414737",
+    "frontend-generate.log": "23b104133f1d9cde55d659bf25024a71f9ec2c3b857f7a529ecac79a40f9ff3c",
+    "frontend-test.log": "26345f1d1a280599c1f670c1b62c43962d6d0221f19036d48bf98238c7f9f019",
+    "red.log": "fde2232ce7b2818098a16fa1181be85ba8eaa76542540d64e209c67988b75886",
+    "speed-1024.png": "8386770f823783e2862e51cd905139c5da1413051d80bffeb65f29c3bdddad1d",
+    "speed-1440.png": "bf23b4710d719987c57087f25a0e74ce534245f842f934da0d98a888d2c767ca",
+    "speed-390.png": "64486e93234b21ebf663ec5367ff13ca3ba996cb7ce19b1424a07ccec44289f1",
+    "ui-server.log": "10896e4ed12f60ff15c796cb1077dd4077e01fbda6c24805d819b2d49e4a986c"
+  }
+}

@@ -305,12 +305,14 @@ watch(locale, checkAiConfigs)
 }
 .config-banner-link {
   margin-left: auto;
+  flex: 0 0 auto;
   font-size: 12.5px; font-weight: 600;
   color: var(--warn-link); text-decoration: none;
   padding: 2px 10px; border-radius: var(--radius-pill);
   border: 1px solid var(--warn-border);
   transition: all 0.18s var(--ease-out);
   line-height: 1.6;
+  white-space: nowrap;
 }
 .config-banner-link:hover { background: var(--warn-link-hover-bg); color: var(--warn-text); }
 

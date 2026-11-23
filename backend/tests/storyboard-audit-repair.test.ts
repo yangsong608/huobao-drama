@@ -17,6 +17,7 @@ const schema = await import('../src/db/schema.ts')
 const jobs = await import('../src/services/storyboard-audit-jobs.ts')
 const contextSvc = await import('../src/services/storyboard-audit-context.ts')
 const repair = await import('../src/services/storyboard-audit-repair.ts')
+const { rewriteStoryboardReferences } = await import('../src/services/storyboard-audit-insertion.ts')
 
 after(() => {
   try { (db as any).$client?.close() } catch {}
@@ -983,4 +984,16 @@ test('修复提示词时以 description 为原文权威：缺字拒绝，逐字�
   assert.equal(accepted.accepted.length, 1)
   assert.equal(accepted.rejected.length, 0)
   assert.equal(shotRow(shot.id).videoPrompt, restored)
+})
+
+test('供第N镜引用随分镜重排改写', () => {
+  const map = new Map([[1003, 4], [1004, 5]])
+  assert.equal(
+    rewriteStoryboardReferences('尾帧供第1003镜吕小鱼反应接住', map),
+    '尾帧供第4镜吕小鱼反应接住',
+  )
+  assert.equal(
+    rewriteStoryboardReferences('承接第2镜，尾帧供第1004镜接住', map),
+    '承接第2镜，尾帧供第5镜接住',
+  )
 })

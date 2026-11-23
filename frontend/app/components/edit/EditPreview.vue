@@ -97,14 +97,20 @@
       <button class="ed-transport-btn" type="button" :title="t('edit.stepForward')" @click="$emit('step', 1)">
         <SkipForward :size="14" />
       </button>
-      <div class="ed-transport-speed" role="radiogroup" :title="t('edit.previewSpeed')">
-        <button
+      <div class="ed-transport-speed" role="radiogroup" :aria-label="t('edit.previewSpeed')">
+        <label
           v-for="rate in [0.5, 1, 1.5, 2]"
           :key="rate"
-          type="button"
-          :class="{ 'is-on': Math.abs(Number(previewSpeed) - rate) < 0.01 }"
-          @click="$emit('speed-set', rate)"
-        >{{ rate }}×</button>
+        >
+          <input
+            type="radio"
+            :name="speedGroupName"
+            :value="rate"
+            :checked="Math.abs(Number(previewSpeed) - rate) < 0.01"
+            @change="$emit('speed-set', rate)"
+          />
+          <span>{{ rate }}×</span>
+        </label>
       </div>
       <span class="ed-clock">
         <b>{{ formatPrecise(currentMs) }}</b>
@@ -127,6 +133,7 @@
 </template>
 
 <script setup>
+import { useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Clapperboard, Pause, Play, SkipBack, SkipForward } from 'lucide-vue-next'
 import EditSubtitleOverlay from '~/components/edit/EditSubtitleOverlay.vue'
@@ -170,6 +177,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['toggle', 'seek', 'step', 'ended', 'error', 'select-cue', 'select-overlay', 'speed-set'])
 const { t } = useI18n()
+const speedGroupName = useId()
 const videoRef = ref(null)
 const frameRef = ref(null)
 const frameWidth = ref(0)
@@ -618,13 +626,16 @@ defineExpose({ seek, sync: seek, play, pause, video: videoRef })
   border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text-1); cursor: pointer;
 }
 .ed-transport-btn:hover { background: var(--bg-hover); }
-.ed-transport-speed { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-2); }
-.ed-transport-speed button {
-  height: 20px; padding: 0 7px; border: 0; border-radius: 999px; background: transparent;
+.ed-transport-speed { display: inline-flex; flex-shrink: 0; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-2); }
+.ed-transport-speed label { position: relative; display: inline-flex; cursor: pointer; }
+.ed-transport-speed input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ed-transport-speed span {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px; background: transparent;
   color: var(--text-2); font-size: 10px; cursor: pointer; white-space: nowrap;
 }
-.ed-transport-speed button:hover { color: var(--text-0); }
-.ed-transport-speed button.is-on { background: var(--accent-bg); color: var(--accent-text); }
+.ed-transport-speed label:hover span { color: var(--text-0); }
+.ed-transport-speed input:checked + span { background: var(--accent-bg); color: var(--accent-text); }
+.ed-transport-speed input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ed-clock { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-2); white-space: nowrap; }
 .ed-clock b { color: var(--text-0); font-variant-numeric: tabular-nums; }
 .ed-clock i { font-style: normal; color: var(--text-3); }
@@ -633,5 +644,10 @@ defineExpose({ seek, sync: seek, play, pause, video: videoRef })
 .ed-audio { font-size: 10px; color: var(--text-2); white-space: nowrap; }
 @media (max-width: 900px) {
   .ed-audio { display: none; }
+}
+@media (max-width: 744px) {
+  .ed-transport { height: auto; flex-wrap: wrap; padding: 6px 10px; }
+  .ed-meta { display: none; }
+  .ed-scrub { flex: 1 1 100%; min-width: 0; }
 }
 </style>

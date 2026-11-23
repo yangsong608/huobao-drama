@@ -8,7 +8,7 @@ import { cleanupFrameAssetsForStoryboard } from '../services/storyboard-frame-as
 import { getStoryboardContract, syncEpisodeContracts, syncStoryboardContract } from '../services/storyboard-contract.js'
 import { evaluateStoryboardGenerationGate } from '../services/storyboard-generation-gate.js'
 import { getPreflightState, runVisualPreflight } from '../services/storyboard-visual-preflight.js'
-import { getAcceptanceState, runAcceptance } from '../services/storyboard-acceptance.js'
+import { getAcceptanceState, reviewAcceptanceAudio, runAcceptance } from '../services/storyboard-acceptance.js'
 import { optimizeStoryboardShot } from '../services/storyboard-pipeline.js'
 import { describeSoundPlan } from '../services/sound-plan-audio.js'
 import { getActiveConfig } from '../services/ai.js'
@@ -184,6 +184,35 @@ app.post('/:id/acceptance', async (c) => {
     return success(c, report)
   } catch (error: any) {
     return badRequest(c, error?.message || '生成后验收失败')
+  }
+})
+
+// POST /storyboards/:id/acceptance/audio-review — 人工听审：说话人/内容/时序/重叠与结论
+app.post('/:id/acceptance/audio-review', async (c) => {
+  const id = Number(c.req.param('id'))
+  if (!Number.isInteger(id) || id <= 0) return badRequest(c, '分镜 id 无效')
+  let body: any = {}
+  try { body = await c.req.json() } catch { body = {} }
+  const cueKey = String(body?.cue_key ?? body?.cueKey ?? '').trim()
+  if (!cueKey) return badRequest(c, '需要 cue_key')
+  const pick = (snake: string, camel: string) => body?.[snake] ?? body?.[camel]
+  try {
+    const result = await reviewAcceptanceAudio(id, {
+      reportId: pick('report_id', 'reportId') ? Number(pick('report_id', 'reportId')) : null,
+      cueKey,
+      patch: {
+        status: pick('status', 'status'),
+        speakerStatus: pick('speaker_status', 'speakerStatus'),
+        contentStatus: pick('content_status', 'contentStatus'),
+        timingStatus: pick('timing_status', 'timingStatus'),
+        overlapStatus: pick('overlap_status', 'overlapStatus'),
+        note: pick('note', 'note'),
+        reviewedBy: pick('reviewed_by', 'reviewedBy'),
+      },
+    })
+    return success(c, result)
+  } catch (error: any) {
+    return badRequest(c, error?.message || '音频听审更新失败')
   }
 })
 

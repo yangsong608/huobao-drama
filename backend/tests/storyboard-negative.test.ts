@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 const {
   ensureNoDialogueNegativeConstraint,
   ensureNegativeConsistency,
+  ensureNegativeSection,
   promptHasNarration,
   promptHasDialogue,
   promptHasSpokenContent,
@@ -63,6 +64,32 @@ test('有旁白无对白：静音子句降级为禁对白，放开旁白', () =>
   assert.doesNotMatch(output, /不生成任何对话，对白以及旁白/)
   assert.match(output, /不生成任何对白与对话/)
   assert.equal(ensureNegativeConsistency(output), output)
+})
+
+test('内心OS按旁白处理：静音子句降级，不误判为对白', () => {
+  const prompt = SILENT_PROMPT.replace(
+    '0-3秒：贾婆子垂下肩膀，酸溜溜地望向唐记。',
+    '0-3秒：贾婆子望向唐记。贾婆子（内心OS，嘴唇闭合）：「她心里发酸，却不肯承认」',
+  )
+  assert.equal(promptHasNarration(prompt), true)
+  assert.equal(promptHasDialogue(prompt), false)
+  const output = ensureNegativeConsistency(prompt)
+  assert.doesNotMatch(output, /不生成任何对话，对白以及旁白/)
+  assert.match(output, /不生成任何对白与对话/)
+  assert.equal(ensureNegativeConsistency(output), output)
+})
+
+test('缺少负面约束分区时补最低约束，再补静音子句', () => {
+  const prompt = [
+    '出场人物：无｜场景：@街道',
+    '画面调度：画面左：手；画面右：车窗；无过肩；动作起点：手伸出；动作终点：手停住',
+    '0-3秒：一只手从车窗里伸出。',
+  ].join('\n')
+  const withSection = ensureNegativeSection(prompt)
+  assert.match(withSection, /负面约束：/)
+  const output = ensureNegativeConsistency(withSection)
+  assert.match(output, /不生成任何对话，对白以及旁白/)
+  assert.equal(ensureNegativeConsistency(ensureNegativeSection(output)), output)
 })
 
 test('有旁白有对白：静音子句整句移除', () => {

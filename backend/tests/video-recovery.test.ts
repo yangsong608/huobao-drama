@@ -15,7 +15,10 @@ process.env.MYSQL_AUTO_IMPORT = 'false'
 process.env.FFMPEG_BIN = '/usr/bin/false'
 process.env.FFPROBE_BIN = '/usr/bin/false'
 const { db, schema } = await import('../src/db/index.ts')
-const { generateVideo, recoverVideoTask, resumeInterruptedTasks } = await import('../src/services/generation.ts')
+const { generateVideo, handleVideoComplete, recoverVideoTask, resumeInterruptedTasks } = await import('../src/services/generation.ts')
+const { withProviderSlot } = await import('../src/services/provider-concurrency.ts')
+const beatPlan = await import('../src/services/beat-shot-plan.ts')
+const planDocument = await import('../src/services/storyboard-plan-document.ts')
 const tasksRoute = (await import('../src/routes/tasks.ts')).default
 let submissionCount = 0, downloads = 0, recoveryCalls = 0, available = false, brokenResponse = false
 const video = Buffer.concat([Buffer.from([0,0,0,24]), Buffer.from('ftypisom'), Buffer.alloc(32)])
@@ -73,6 +76,80 @@ test('video completion keeps the planned storyboard duration instead of overwrit
   assert.equal(written.videoUrl,`static/videos/task-${id}.mp4`)
 })
 
+test('submitted video result is not attached to a storyboard whose V3 lineage became stale', async () => {
+  available = true
+  const staleShot = db.insert(schema.storyboards).values({
+    episodeId: 1, storyboardNumber: 3, planKind: 'v3', planId: null,
+    createdAt: ts, updatedAt: ts,
+  }).returning().get()
+  const task = db.insert(schema.sysTask).values({
+    type: 'video', storyboardId: staleShot.id, provider: 'minimax',
+    resultUrl: base + '/content', status: 'processing', params: '{}',
+    createdAt: ts, updatedAt: ts,
+  }).returning().get()
+
+  await handleVideoComplete(task, base + '/content', 12)
+
+  const failed = row(task.id)
+  const storyboard = db.select().from(schema.storyboards).where(eq(schema.storyboards.id, staleShot.id)).get()!
+  assert.equal(failed.status, 'failed')
+  assert.equal(failed.errorCode, 'plan_stale')
+  assert.equal(storyboard.videoUrl, null)
+})
+
+test('queued whole-episode Comfy task rechecks every V3 shot before provider submission', async () => {
+  const script = '## S01 | 内景 · 饭馆 | 日\n\n甲：不要再等了。\n\n乙：我知道。'
+  const drama = db.insert(schema.dramas).values({ title: '整集 lineage', createdAt: ts, updatedAt: ts }).returning().get()
+  const episode = db.insert(schema.episodes).values({
+    dramaId: drama.id, episodeNumber: 1, title: '第1集', content: script, scriptContent: script,
+    createdAt: ts, updatedAt: ts,
+  }).returning().get()
+  const document = planDocument.buildPlanDocument(beatPlan.buildBeatSheet({ script, characters: [{ name: '甲' }, { name: '乙' }] }))
+  Object.assign(document.source, {
+    episodeId: episode.id,
+    dramaId: drama.id,
+    scriptHash: planDocument.scriptFingerprint(script),
+  })
+  const plan = db.insert(schema.storyboardV2Plans).values({
+    episodeId: episode.id, dramaId: drama.id, planKind: 'v3', version: 1, status: 'confirmed',
+    planJson: JSON.stringify(document), issuesJson: '[]', confirmedAt: ts, createdAt: ts, updatedAt: ts,
+  }).returning().get()
+  const shot = db.insert(schema.storyboards).values({
+    episodeId: episode.id, storyboardNumber: 1, planId: plan.id, planKind: 'v3', planVersion: 1,
+    contractVersion: 1, createdAt: ts, updatedAt: ts,
+  }).returning().get()
+
+  const comfyConfig = db.insert(schema.aiServiceConfigs).values({
+    serviceType: 'video', provider: 'comfyui', name: 'queued-comfy', baseUrl: base,
+    apiKey: 'test-secret', model: JSON.stringify(['h3-test']), createdAt: ts, updatedAt: ts,
+  }).returning().get()
+  let releaseSlot!: () => void
+  const heldSlot = withProviderSlot('video', { id: comfyConfig.id }, () => new Promise<void>(resolve => { releaseSlot = resolve }))
+  try {
+    await new Promise(resolve => setImmediate(resolve))
+    const beforeSubmissions = submissionCount
+    const taskId = await generateVideo({
+      episodeId: episode.id,
+      dramaId: drama.id,
+      prompt: 'whole episode',
+      configId: comfyConfig.id,
+      duration: 6,
+      comfyTimeline: {
+        timelineData: {}, node: '1', input: 'timeline_data', segmentStoryboardIds: [shot.id],
+        workflow: { '1': { class_type: 'TestTimeline', inputs: { timeline_data: null } } },
+      },
+    })
+    db.update(schema.episodes).set({ scriptContent: `${script}\n\n甲转身离开。` }).where(eq(schema.episodes.id, episode.id)).run()
+    releaseSlot()
+    const failed = await waitFor(taskId, 'failed')
+    assert.equal(failed.errorCode, 'plan_stale')
+    assert.equal(submissionCount, beforeSubmissions)
+  } finally {
+    releaseSlot?.()
+    await heldSlot
+  }
+})
+
 test('restart resumes persisted results, leaves unknown submissions for manual review, and does not overwrite newer videos',async()=>{
   const submissionsBefore=submissionCount
   const older=db.insert(schema.sysTask).values({type:'video',storyboardId:sb.id,provider:'minimax',resultUrl:base+'/content',status:'processing',params:'{"resultDuration":9}',createdAt:ts,updatedAt:ts}).returning().get()
@@ -103,6 +180,17 @@ test('Firemux delivery recovery calls only its recovery endpoint and task query'
   const before=submissionCount
   await recoverVideoTask(task.id);await waitFor(task.id,'completed')
   assert.equal(recoveryCalls,1);assert.equal(submissionCount,before)
+})
+
+test('stale-plan slice failures cannot be resumed into another provider submission', async () => {
+  const task = db.insert(schema.sysTask).values({
+    type: 'video', provider: 'minimax', configId: config.id, configBaseUrl: base,
+    taskId: 'upstream-1', status: 'failed', errorCode: 'plan_stale',
+    createdAt: ts, updatedAt: ts,
+  }).returning().get()
+  const before = submissionCount
+  await assert.rejects(recoverVideoTask(task.id), /分镜计划已过期/)
+  assert.equal(submissionCount, before)
 })
 
 test('response header preserves recovery ID when response JSON is interrupted; changed configuration is rejected',async()=>{

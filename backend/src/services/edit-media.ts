@@ -4,6 +4,8 @@
  * 远程 URL 不进入渲染链路；导入素材必须先落 project storage。
  */
 import fsp from 'node:fs/promises'
+import { createReadStream } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { getAbsolutePath } from '../utils/storage.js'
 import { probeMedia } from './export-validation.js'
 import type { EditClipSource, EditSourceKind } from './edit-plan.js'
@@ -26,8 +28,9 @@ export function clearEditMediaProbeCache(): void {
 }
 
 export async function fingerprintOfFile(file: string): Promise<string> {
-  const stat = await fsp.stat(file)
-  return `${stat.size}:${Math.round(stat.mtimeMs)}`
+  const hash = createHash('sha256')
+  for await (const chunk of createReadStream(file)) hash.update(chunk)
+  return hash.digest('hex')
 }
 
 function resolveLocalMediaPath(raw: string): string {
@@ -44,7 +47,7 @@ export async function probeEditMedia(url: string): Promise<EditMediaProbe> {
   const stat = await fsp.stat(file).catch(() => null)
   if (!stat?.isFile()) throw new Error(`媒体文件不存在：${url}`)
 
-  const fingerprint = `${stat.size}:${Math.round(stat.mtimeMs)}`
+  const fingerprint = await fingerprintOfFile(file)
   const cacheKey = `${url}|${fingerprint}`
   const cached = probeCache.get(cacheKey)
   if (cached) return cached

@@ -1,0 +1,190 @@
+{
+  "date": "2026-11-23",
+  "task": "T09.2",
+  "status": "complete",
+  "contract": "sys_task.params.v3SliceMerge: {requested, actual, fallback, reason}",
+  "reasonCodes": [
+    "transition_failed",
+    "silent_audio_mode"
+  ],
+  "checks": [
+    {
+      "command": "Node22 --import tsx --test tests/video-slice-merge.test.ts tests/pipeline-generation-mock-e2e.test.ts tests/video-recovery.test.ts",
+      "cwd": "backend",
+      "exitCode": 0,
+      "tests": 22,
+      "passed": 22,
+      "log": "backend-targeted.log"
+    },
+    {
+      "command": "Node22 --import tsx --test tests/video-slice-merge.test.ts tests/pipeline-generation-mock-e2e.test.ts",
+      "cwd": "backend",
+      "exitCode": 0,
+      "tests": 13,
+      "passed": 13,
+      "log": "backend-final.log",
+      "scope": "Final enhanced assertions; overlaps with first run"
+    },
+    {
+      "command": "Node22 npm test (isolated DB/storage/workspace, MYSQL_AUTO_IMPORT=false)",
+      "cwd": "backend",
+      "exitCode": 0,
+      "tests": 2003,
+      "passed": 2003,
+      "log": "backend-full.log"
+    },
+    {
+      "command": "Node22 node_modules/typescript/bin/tsc --noEmit",
+      "cwd": "backend",
+      "exitCode": 0,
+      "log": "typecheck.log"
+    },
+    {
+      "command": "Node24 --test tests/refactor-budget-guard.test.mjs tests/slice-merge-status.test.mjs tests/use-i18n-import-structure.test.mjs",
+      "cwd": "frontend",
+      "exitCode": 0,
+      "tests": 9,
+      "passed": 9,
+      "log": "frontend-targeted-final.log"
+    },
+    {
+      "command": "Node24 npm test",
+      "cwd": "frontend",
+      "exitCode": 1,
+      "tests": 849,
+      "passed": 833,
+      "failed": 16,
+      "failures": [
+        {
+          "file": "tests/novel-compass-structure.test.mjs:90:1",
+          "name": "详情页提供罗盘 tab 并渲染 InspirationCompass"
+        },
+        {
+          "file": "tests/novel-export-structure.test.mjs:33:1",
+          "name": "详情页挂载导出 tab"
+        },
+        {
+          "file": "tests/novel-interaction-structure.test.mjs:66:1",
+          "name": "概览提供架构/大纲动作与继续写作"
+        },
+        {
+          "file": "tests/novel-story-atlas-structure.test.mjs:75:1",
+          "name": "novel detail shows person and seven-step progress"
+        },
+        {
+          "file": "tests/novel-ui-structure.test.mjs:36:1",
+          "name": "小说列表页接线 store、卡片、创建弹窗与删除确认"
+        },
+        {
+          "file": "tests/novel-ui-structure.test.mjs:46:1",
+          "name": "小说详情路由使用 novel 布局并拉取详情"
+        },
+        {
+          "file": "tests/novel-ui-structure.test.mjs:53:1",
+          "name": "小说详情页自适应可用宽度并可独立滚动"
+        },
+        {
+          "file": "tests/novel-ui-structure.test.mjs:83:1",
+          "name": "新建与设定弹窗支持题材、背景与文风快照"
+        },
+        {
+          "file": "tests/novel-visual-structure.test.mjs:57:1",
+          "name": "小说列表复用短剧首页结构与共享基元"
+        },
+        {
+          "file": "tests/novel-visual-structure.test.mjs:71:1",
+          "name": "小说详情复用短剧页签与卡片结构"
+        },
+        {
+          "file": "tests/novel-visual-structure.test.mjs:107:1",
+          "name": "小说列表与详情在窄屏下收窄内边距与列数"
+        },
+        {
+          "file": "tests/novel-writer-structure.test.mjs:73:1",
+          "name": "详情页提供概览/架构/大纲/写作 tab 并回写 query"
+        },
+        {
+          "file": "tests/remote-realtime-sync.test.mjs:138:1",
+          "name": "七个页面全部接入同步刷新，且页面卸载会注销"
+        },
+        {
+          "file": "tests/tablet-browse.test.mjs:119:1",
+          "name": "首页与小说列表栅格：1180 自适应、900 两列、743 单列"
+        },
+        {
+          "file": "tests/tablet-browse.test.mjs:150:1",
+          "name": "小说列表 743 断点保留原窄屏规则"
+        },
+        {
+          "file": "tests/tablet-browse.test.mjs:196:1",
+          "name": "小说详情：1180 行宽、900 单列、743 内边距，且无桌面阻断弹窗"
+        }
+      ],
+      "log": "frontend-suite-final.log"
+    },
+    {
+      "command": "Node22 node_modules/nuxt/bin/nuxt.mjs generate",
+      "cwd": "frontend",
+      "exitCode": 0,
+      "log": "frontend-build-verified.log"
+    }
+  ],
+  "browser": "browser.json",
+  "supersededBuilds": [
+    {
+      "log": "frontend-build.log",
+      "exitCode": 143,
+      "reason": "Source changed during build; cancelled and replaced by final verified build"
+    },
+    {
+      "log": "frontend-build-final.log",
+      "exitCode": 143,
+      "reason": "Source changed during build; cancelled and replaced by final verified build"
+    }
+  ],
+  "sourceSha256": {
+    "backend/src/services/ffmpeg-merge.ts": "17a57cbcd1b884826320b8a9407c3d42d705a8e57bf003282de21f7683aea55f",
+    "backend/src/services/generation.ts": "48434e30d3d4252ea53f4b4bab3ca72b0d0a98058ed3c5299469cacb288e973c",
+    "backend/tests/video-slice-merge.test.ts": "83ca0a30e89fe3b6ab9fae8d7d293e1128086e221faf4fb0af097a91a7f4da35",
+    "backend/tests/pipeline-generation-mock-e2e.test.ts": "0dd10c4fa8b8a2e17278a492667bd03e03b5fbf9c410b80c64b7a48d02cdfac5",
+    "frontend/app/components/episode/SliceMergeStatus.vue": "60b20915c808207f0babe5b098834d9268a7824af6d6cb844a997f5ef489ef52",
+    "frontend/app/utils/slice-merge-status.js": "ea492191d70f898d26fd7d0e00ad52f1316c2d402590428f77ce0706346b455a",
+    "frontend/app/views/drama/episode.vue": "cb0d3f752706e1b2bb7966ebcf6c605a5a0f3de666440b93ad9c71ac49dc321e",
+    "frontend/tests/slice-merge-status.test.mjs": "e7a7fcd420111ea833c94a06fe5d0bdd47520d8520ffb1aaeab4bf36461d7836",
+    "frontend/app/locales/zh.json": "2cabe921de49921adf06d52a0cff56d5919fdd1db4f8e0fca1360c27daf9fca6",
+    "frontend/app/locales/en.json": "f690d4df88ecb17cc846e16ea4afb39336ed91cab91e6649ea90abf1a5eea25f",
+    "frontend/app/locales/ja.json": "1584d979e856bf3d0a58d62996222807eab320533eccf978d4c5c950e3f622e7",
+    "frontend/app/locales/ko.json": "61cf3e45dec4efba28daa3461be8f24d8895622b7fb1269cde4768cebf6c53e2"
+  },
+  "productionDataChanged": false,
+  "realModelCalls": false,
+  "committed": false,
+  "globalSuiteGreen": false,
+  "remaining": [
+    "T09.3 postproduction handoff",
+    "T08.1 accessibility",
+    "Real media creative quality"
+  ],
+  "evidenceSha256": {
+    "frontend-build-verified.log": "2607dd83ed4d0fa214a22930b8d9d669209fa94b252c1718bce67e50bccc51d6",
+    "backend-final.log": "b4daf02aaae559e004b6cee7c1e1c4d4cd3220b594ffd46d99df32a0a7a41d98",
+    "frontend-suite-final.log": "4e954b85d6b4eebcc7a7ada70bbeee4a64991f177f599ea76b11d0c098df6b2e",
+    "merge-red.log": "97c5894d476a834e607290ce6159e4e20b5d687b1395f90dd2e5a0a5bb01f165",
+    "backend-targeted.log": "62af80b1578fa56e83bcfc4711fac50eff1166b2ee8e63b6811a9f4a2eabf3ee",
+    "persistence-red.log": "74806b17bb842c7a726cd450ee48b9bc6c8bd5d734559da20e0e3a3ad895eed3",
+    "typecheck.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "frontend-targeted-final.log": "fdcf6651b1f34da9f6ffbd341dff611746b04ecf8d6c3419259e2baa561c6965",
+    "backend-full.log": "2f452824d9f1e4fc561c6bc15b8ac9a3a00e26763fbb4a3e3e90166da8182232",
+    "ui-green.log": "0ded53a6be26ac57d60ca0a3d95ee396fb0ed2d7b94f28579ad613e06ea51754",
+    "status-390.png": "725a06b03aff79643c73ed81c2f4447e0352ebf446705649f0a2e070e100e0b4",
+    "frontend-build-final.log": "5d90c6a965a9ba55c5e286ff08029e8b278b221413ebb8ec91eab405b91eb6d0",
+    "frontend-final.log": "6c085d2daf0efdec7d0a1db2249ab896b9215071d0f84fe53d5b93d7bd3c75e5",
+    "ui-render.log": "e133727606aa98318525d9e534661f19b39cdbb92742e5b8e1e1304c66773e6d",
+    "ui-red.log": "46086c05b00f69c1ef5f06f8dcfd1ee59acc32c4c2dc84adbb9cb6cb3ac53957",
+    "frontend-full.log": "f6e64ce3cf243d5f6ac69e81c31f9461da0aad0367429ab663518ca4d87226ec",
+    "browser.json": "1b0ffe6fa2edfbef4437ddfc88405e6f1ec6bb91ac6a4c45329eb52b67fe9713",
+    "ui-fixture.log": "4990ca44de013520ed6ae2753c855e1049707223bfb704b91a7a891403abbecc",
+    "status-1440.png": "f92fcbc6770605d344aefd87757c94a71f9dd8014a0d75993422f7171d5a0faf",
+    "frontend-build.log": "5d90c6a965a9ba55c5e286ff08029e8b278b221413ebb8ec91eab405b91eb6d0"
+  }
+}

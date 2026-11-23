@@ -32,6 +32,7 @@ import { getDubbingDefaults } from './app-settings.js'
 import { startEpisodeExport, getExport, cancelExport } from './export-service.js'
 import { logTaskError, logTaskProgress, logTaskStart, logTaskSuccess } from '../utils/task-logger.js'
 import { failAiTaskRun, finishAiTaskRun, patchAiTaskRun, startAiTaskRun } from './ai-task-runs.js'
+import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
 
 export type SubtitleMode = 'soft' | 'burn' | 'none'
 export type OriginalAudioMode = 'keep' | 'duck' | 'mute'
@@ -252,6 +253,8 @@ export async function synthesizeEpisodeLines(
   options: { force?: boolean; limit?: number; onProgress?: (done: number, total: number, note: string) => void } = {},
 ): Promise<{ outcomes: SynthOutcome[]; ok: number; failed: number; skipped: number }> {
   void dramaId
+  const lineageError = getStoryboardPlanLineageError(episodeId, '合成台词')
+  if (lineageError) throw new Error(lineageError)
   const rows = db.select().from(schema.storyboardLines)
     .where(and(
       eq(schema.storyboardLines.episodeId, episodeId),
@@ -337,6 +340,8 @@ export async function buildEpisodeSubtitles(
     marginV?: number | null
   } = {},
 ) {
+  const lineageError = getStoryboardPlanLineageError(episodeId, '生成字幕')
+  if (lineageError) throw new Error(lineageError)
   const rows = db.select().from(schema.storyboardLines)
     .where(eq(schema.storyboardLines.episodeId, episodeId))
     .all()
@@ -415,6 +420,9 @@ function aspectOf(dramaId: number): { width: number; height: number } {
 export function startDubbing(episodeId: number, options: DubOptions = {}): DubState {
   const existing = running.get(episodeId)
   if (existing?.state.status === 'running') return existing.state
+
+  const lineageError = getStoryboardPlanLineageError(episodeId, '启动配音')
+  if (lineageError) throw new Error(lineageError)
 
   const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
   if (!episode) throw new Error('集不存在')
@@ -560,6 +568,8 @@ export function markInterruptedDubs(): number {
 
 /** 只出字幕（不混音），供字幕预览/下载 */
 export async function renderSubtitles(episodeId: number, dramaId: number, format: 'srt' | 'ass' = 'srt') {
+  const lineageError = getStoryboardPlanLineageError(episodeId, '生成字幕')
+  if (lineageError) throw new Error(lineageError)
   const merged = await ensureMergedVideo(episodeId, dramaId)
   const aspect = aspectOf(dramaId)
   const defaults = getDubbingDefaults()

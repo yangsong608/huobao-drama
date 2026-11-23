@@ -27,6 +27,7 @@ import { EXPORT_PRESETS } from './export-presets.js'
 import { setCurrentFilm } from './film-hub.js'
 import { createEditRevision } from './edit-revision-service.js'
 import { projectStorageRelative, projectSubdirPath } from './project-storage.js'
+import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
 
 const EDIT_PRESETS = new Set(['vertical-hd', 'horizontal-hd', 'vertical-high'])
 const SUBTITLE_MODES = new Set(['burn', 'soft', 'none'])
@@ -74,6 +75,10 @@ export async function startEditExport(episodeId: number, body: {
   base_version?: unknown
 }): Promise<{ exportId: number }> {
   getReadableEpisode(episodeId)
+  const lineageError = getStoryboardPlanLineageError(episodeId, '导出')
+  if (lineageError) {
+    throw new EditWorkspaceError(409, 'V3_PLAN_STALE', lineageError)
+  }
   const projectId = Number(body.project_id)
   if (!Number.isSafeInteger(projectId) || projectId <= 0) {
     throw new EditWorkspaceError(400, 'EDIT_PROJECT_ID', '缺少有效的 project_id')
@@ -186,6 +191,8 @@ async function runEditExport(ctx: {
     const episode = db.select().from(schema.episodes)
       .where(eq(schema.episodes.id, ctx.episodeId)).get()
     if (!episode) throw new Error('分集不存在，无法导出')
+    const lineageError = getStoryboardPlanLineageError(ctx.episodeId, '导出')
+    if (lineageError) throw new Error(lineageError)
 
     // 产物目录：项目存储 episodes/<episodeId>/exports/<exportId>/（与拼接/混音导出一致）
     const subDir = `episodes/${ctx.episodeId}/exports/${ctx.exportId}`
@@ -223,6 +230,8 @@ async function runEditExport(ctx: {
     if (Math.abs(durationMs - layout.durationMs) > frameMs) {
       throw new Error(`导出时长偏差超过 1 帧：${durationMs}ms vs ${layout.durationMs}ms`)
     }
+    const finalLineageError = getStoryboardPlanLineageError(ctx.episodeId, '登记剪辑导出产物')
+    if (finalLineageError) throw new Error(finalLineageError)
     const stat = await fsp.stat(outputAbs)
     patch({
       status: 'completed',

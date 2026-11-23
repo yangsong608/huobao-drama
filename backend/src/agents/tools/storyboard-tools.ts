@@ -14,7 +14,7 @@ import { resolveVoiceMentions } from '../../services/character-voice-references.
 import { getDramaBackground } from '../../services/drama-background.js'
 import { cleanupFrameAssetsForEpisode } from '../../services/storyboard-frame-assets.js'
 import { parseContractFromPrompt, syncStoryboardContract } from '../../services/storyboard-contract.js'
-import { ensureNegativeConsistency } from '../../services/storyboard-negative.js'
+import { ensureNegativeConsistency, ensureNegativeSection } from '../../services/storyboard-negative.js'
 import { alignBlockingToFrames, alignScreenSidesToFrames, fitPromptTimeline, rebalancePromptTimeline, stripPlaceholderDialogue, validateStoryboardUnit } from '../../services/storyboard-unit-contract.js'
 import { validateRepairedShot } from '../../services/storyboard-shot-validation.js'
 import { intentPlanFromRow, narrationLinesFromText } from '../../services/shot-intent-plan.js'
@@ -389,6 +389,15 @@ const readStoryboardContext = createTool({
           prop_ids: sbPropLinks.map(link => link.propId),
           shot_type: sb.shotType || '',
           duration: sb.duration || 0,
+          screen_left: sb.screenLeft || null,
+          screen_right: sb.screenRight || null,
+          axis_side: sb.axisSide || null,
+          foreground_shoulder: sb.foregroundShoulder || null,
+          coverage_type: sb.coverageType || '',
+          background_landmarks: sb.backgroundLandmarks || null,
+          director_shot_ids: sb.directorShotIdsJson || null,
+          plan_id: sb.planId || null,
+          sound_cue: sb.soundCue || null,
           description: sb.description || '',
           atmosphere: sb.atmosphere || '',
           transition: sb.transition || 'cut',
@@ -542,6 +551,43 @@ function normalizeNarration(line: string) {
     rest = next ? rest.slice(end) : ''
   }
   return result
+}
+
+function sideValueList(value: unknown): string[] {
+  try {
+    const parsed = typeof value === 'string' ? JSON.parse(value) : value
+    if (Array.isArray(parsed)) return parsed.map(item => String(item || '').trim()).filter(Boolean)
+    if (typeof parsed === 'string' && parsed.trim()) return [parsed.trim()]
+  } catch {
+    if (typeof value === 'string' && value.trim()) return [value.trim()]
+  }
+  return []
+}
+
+function sameNameSet(left: string[], right: string[]): boolean {
+  if (left.length !== right.length) return false
+  const rightSet = new Set(right)
+  return left.every(name => rightSet.has(name))
+}
+
+function innerOsLines(description: string): Array<{ speaker: string; text: string }> {
+  return [...String(description || '').matchAll(/([^「\n]{1,24}?)（内心OS[^）]*）\s*[：:]\s*「([^」]+)」/g)]
+    .map(match => ({
+      speaker: String(match[1] || '').replace(/^@/, '').trim(),
+      text: String(match[2] || '').trim(),
+    }))
+    .filter(item => item.text)
+}
+
+function ensureAxisInBlocking(prompt: string, axis: string | null | undefined): string {
+  const expected = String(axis || '').trim()
+  if (!expected) return prompt
+  const lines = prompt.split(/\r?\n/)
+  const index = lines.findIndex(line => /^\s*(?:画面调度|Blocking)\s*[：:]/i.test(line))
+  if (index < 0) return prompt
+  if (/轴线\s*[AB]|axis\s*[AB]/i.test(lines[index])) return prompt
+  lines[index] = `${lines[index].replace(/\s*$/, '')}；轴线${expected}`
+  return lines.join('\n')
 }
 
 function normalizeVideoPromptBody(lines: string[]) {
@@ -1025,6 +1071,11 @@ const updateStoryboard = createTool({
         sceneName,
         getContentLanguageFromRC(context?.requestContext),
       ) || ''
+      if (storyboard.planId) {
+        fields.video_prompt = ensureNegativeConsistency(
+          ensureNegativeSection(fields.video_prompt, getContentLanguageFromRC(context?.requestContext)),
+        )
+      }
       // 重新生成的提示词可能只写四区；保留第四步已写入的声音短增量
       if (!parseSoundSection(fields.video_prompt)) {
         const previousSound = parseSoundSection(storyboard.videoPrompt)
@@ -1036,7 +1087,45 @@ const updateStoryboard = createTool({
           )
         }
       }
+      // V3 分镜已经把 D1 的左右轴写成合同字段；视频提示词不得重新按剧本判断左右。
+      if (storyboard.planId) {
+        fields.video_prompt = ensureAxisInBlocking(fields.video_prompt, storyboard.axisSide)
+      }
+      if (storyboard.planId && (storyboard.screenLeft || storyboard.screenRight)) {
+        const parsed = parseContractFromPrompt(
+          fields.video_prompt,
+          uniqueCharacterIds
+            .map(id => ({ id, name: characterNameMap.get(id) || '' }))
+            .filter(item => item.name),
+          uniqueCharacterIds,
+        )
+        const expectedLeft = sideValueList(storyboard.screenLeft)
+        const expectedRight = sideValueList(storyboard.screenRight)
+        if (expectedLeft.length && (!sameNameSet(expectedLeft, parsed.screenLeft) || !sameNameSet(expectedRight, parsed.screenRight))) {
+          throw new Error(
+            `拒绝更新：视频提示词左右轴与分镜合同不一致。分镜 #${storyboard.storyboardNumber} 要求画面左 ${expectedLeft.join('、') || '无'} / 画面右 ${expectedRight.join('、') || '无'}；必须逐字沿用，不能按剧本重新判断。`,
+          )
+        }
+        if (storyboard.axisSide && storyboard.axisSide !== parsed.axisSide) {
+          throw new Error(
+            `拒绝更新：视频提示词轴线 ${parsed.axisSide || '缺失'} 与分镜合同轴线 ${storyboard.axisSide} 不一致。`,
+          )
+        }
+      }
       const effectiveDescription = 'description' in fields ? fields.description : storyboard.description
+      const osLines = innerOsLines(effectiveDescription || '')
+      if (osLines.length) {
+        if (!/（内心OS[^）]*）\s*[：:]/.test(fields.video_prompt)) {
+          throw new Error(
+            `拒绝更新：本镜 description 含角色内心OS（${osLines.map(item => item.speaker).filter(Boolean).join('、') || '角色'}），video_prompt 必须保留「@角色（内心OS，嘴唇闭合）：「台词」」格式，不能改写成旁白（画外音）。`,
+          )
+        }
+        for (const line of osLines) {
+          if (/旁白（画外音）/.test(fields.video_prompt) && fields.video_prompt.includes(`「${line.text}`)) {
+            throw new Error('拒绝更新：角色内心OS不得同时写成旁白（画外音）。')
+          }
+        }
+      }
       // 只有同时重写 description + video_prompt 时才做完整单位校验；单改提示词保留手工编辑能力
       if ('description' in fields) {
         const unitErrors = validateStoryboardUnit({

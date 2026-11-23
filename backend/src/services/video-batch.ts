@@ -11,6 +11,7 @@ import { db, getInsertId, schema } from '../db/index.js'
 import { logTaskError, logTaskProgress, logTaskSuccess, logTaskWarn } from '../utils/task-logger.js'
 import { getActiveConfig, getConfigById } from './ai.js'
 import { applyAutoTailFrameToRequest, previousStoryboardFor, resolveAutoTailFrame } from './video-auto-frame.js'
+import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
 
 export const VIDEO_BATCH_MAX_CONCURRENCY = 5
 
@@ -222,6 +223,8 @@ export async function startVideoBatch(input: {
     return [{ storyboardId, request }]
   })
   if (!items.length) throw new Error('请选择要生成的分镜')
+  const lineageError = getStoryboardPlanLineageError(episodeId, '批量生成视频', items.map(item => item.storyboardId))
+  if (lineageError) throw new Error(lineageError)
 
   const concurrency = normalizeConcurrency(input.concurrency)
   const ts = new Date().toISOString()

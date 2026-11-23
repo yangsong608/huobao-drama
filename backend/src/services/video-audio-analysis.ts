@@ -28,6 +28,17 @@ export interface VideoAudioAnalysis {
   error: string | null
 }
 
+export function audioAcceptanceVerdict(
+  audio: VideoAudioAnalysis,
+  hasDialogue: boolean,
+): 'pass' | 'warn' | 'fail' | 'skipped' {
+  if (audio.error) return 'warn'
+  if (!audio.hasAudio) return hasDialogue ? 'fail' : 'skipped'
+  if (!hasDialogue) return 'pass'
+  if (audio.allSpeechSilent) return 'fail'
+  return 'warn'
+}
+
 function runFfmpegStderr(args: string[]): Promise<string> {
   const binary = resolveFfmpegSuite().ffmpeg.path
   if (!binary) return Promise.reject(new Error('FFmpeg 不可用，无法分析音轨'))
@@ -138,5 +149,5 @@ export function formatAudioAnalysis(audio: VideoAudioAnalysis, hasDialogue: bool
   if (silent.length) {
     return `台词窗口有 ${silent.length}/${audio.speechWindows.length} 段接近静音${volume ? `（${volume}）` : ''}`
   }
-  return `台词窗口有声音${volume ? `（${volume}）` : ''}`
+  return `音轨存在；台词窗口检测到非静音信号${volume ? `（${volume}）` : ''}；对白内容匹配未验证，人工听审待完成`
 }

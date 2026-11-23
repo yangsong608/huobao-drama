@@ -1,22 +1,36 @@
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { hasAgentToolCall } from '../app/utils/agent-save.js'
 
 const root = new URL('..', import.meta.url)
 const read = (path) => readFileSync(new URL(path, root), 'utf8')
 
 const useAgent = read('app/composables/useAgent.ts')
+const agentSave = read('app/utils/agent-save.js')
 const episode = read('app/views/drama/episode.vue')
 
 test('代理返回 200 但缺少必需保存调用时不提示成功', () => {
-  assert.match(useAgent, /function hasAgentToolCall/)
-  assert.match(useAgent, /toolCalls/)
+  assert.match(agentSave, /function hasAgentToolCall/)
+  assert.match(agentSave, /toolCalls/)
+  assert.match(agentSave, /requireTool|saveMode/)
   assert.match(useAgent, /requireTool/)
   const checkIndex = useAgent.indexOf('hasAgentToolCall(data, options.requireTool)')
   const successIndex = useAgent.indexOf("toast.success(i18n.global.t('composables.agent.done'))")
   assert.ok(checkIndex >= 0, '缺少 requireTool 校验')
   assert.ok(successIndex > checkIndex, '必须先校验保存调用再提示成功')
   assert.match(useAgent, /toast\.error\(i18n\.global\.t\('composables\.agent\.noSave'\)\)/)
+  assert.equal(hasAgentToolCall({ toolCalls: [] }, 'save_script'), false)
+})
+
+test('整集剧本自动保存成功时不再误报未写入', () => {
+  assert.equal(hasAgentToolCall({ saveMode: 'auto', toolCalls: [] }, 'save_script'), true)
+  assert.equal(hasAgentToolCall({ saveMode: 'tool', toolCalls: [] }, 'save_script'), true)
+  assert.equal(hasAgentToolCall({ saveMode: 'none', toolCalls: [] }, 'save_script'), false)
+  // 单段重写和导演计划没有 saveMode 自动保存语义，仍必须出现工具调用。
+  assert.equal(hasAgentToolCall({ saveMode: 'auto', toolCalls: [] }, 'save_script_segment'), false)
+  assert.equal(hasAgentToolCall({ saveMode: 'auto', toolCalls: [] }, 'save_director_plan'), false)
+  assert.equal(hasAgentToolCall({ toolCalls: [{ toolName: 'saveScript' }] }, 'save_script'), true)
 })
 
 test('重新拆分走链式流水线接口：创建/续拆/进度轮询，替换与编号由后端负责', () => {

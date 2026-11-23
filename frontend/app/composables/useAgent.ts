@@ -2,23 +2,13 @@ import { toast } from 'vue-sonner'
 import { api } from './useApi'
 import { toastError } from './useToast'
 import { i18n } from './i18n'
+import { hasAgentToolCall } from '~/utils/agent-save'
 
 export interface AgentRunOptions {
-  /** 成功响应里必须出现的工具调用；缺失说明模型只回复了文字、没有落库，按失败处理 */
+  /** 成功响应里必须出现的保存结果；缺失说明模型只回复了文字、没有落库，按失败处理 */
   requireTool?: string
   /** 附加到 chat 请求体（如单段重写的 segment_key） */
   extraBody?: Record<string, any>
-}
-
-function normalizeToolName(name: unknown) {
-  return String(name || '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
-}
-
-export function hasAgentToolCall(data: any, toolName?: string) {
-  if (!toolName) return true
-  const target = normalizeToolName(toolName)
-  const calls = Array.isArray(data?.toolCalls) ? data.toolCalls : []
-  return calls.some((call: any) => normalizeToolName(call?.toolName) === target)
 }
 
 /** 后端按剧本字数与方案单段上限计算覆盖下限；返回未达标的覆盖对象 */

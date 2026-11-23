@@ -1,0 +1,229 @@
+{
+  "axisPipeline": {
+    "mapping": {
+      "directorShotId": "D1-1",
+      "shotId": "S01-02",
+      "sceneKey": "S01",
+      "purpose": "D1-1",
+      "reason": "coverage 2/2: 连续越轴后重建空间",
+      "fallback": false,
+      "coverageSchemaVersion": 1,
+      "coverageStepIndex": 1,
+      "coverageStepText": "连续越轴后重建空间",
+      "coverageStepBeatIds": [],
+      "coverageStepSourceRefs": [],
+      "coverageStepPairId": null,
+      "coverageStepCutReason": null,
+      "screenLeft": "小满",
+      "screenRight": "阿青",
+      "axisSide": "B",
+      "axisCrossingReason": "摄影机连续跨轴，观众可见空间变化"
+    },
+    "beforeNormalize": {
+      "shotId": "S01-02",
+      "sceneId": null,
+      "sceneLabel": "S01",
+      "beatIds": [
+        "beat-S01-1-2"
+      ],
+      "function": "ots",
+      "speakers": [
+        "小满"
+      ],
+      "speaker": "小满",
+      "listener": "阿青",
+      "speakerOffscreen": null,
+      "subject": "小满",
+      "castOnScreen": [
+        "小满",
+        "阿青"
+      ],
+      "castOffScreen": [],
+      "screenLeft": "小满",
+      "screenRight": "阿青",
+      "axisSide": "B",
+      "foregroundShoulder": "阿青",
+      "camera": {
+        "shotSize": "medium",
+        "angle": "eye_level",
+        "movement": "follow"
+      },
+      "blockingStart": "小满 开口",
+      "blockingEnd": "小满 开口",
+      "gazeTarget": "阿青",
+      "props": [],
+      "durationIntent": 7.4,
+      "durationBasis": "content_estimate",
+      "reason": "同场内容分组：1 个 Beat，采用 ots",
+      "sourceExcerpt": "小满：你明知道我今天一直在等一个人，他如果来了看见我在这里吃面，会觉得我根本没有把这件事放在心上。",
+      "flags": [
+        "space_inferred"
+      ],
+      "directorShotIds": [
+        "D1-1"
+      ],
+      "coverageReason": "coverage 2: 连续越轴后重建空间",
+      "coverageStepBeatIds": [],
+      "coverageStepSourceRefs": [],
+      "axisCrossingReason": "摄影机连续跨轴，观众可见空间变化"
+    },
+    "afterNormalize": {
+      "shotId": "S01-02",
+      "sceneId": null,
+      "sceneLabel": "S01",
+      "beatIds": [
+        "beat-S01-1-2"
+      ],
+      "function": "ots",
+      "speakers": [
+        "小满"
+      ],
+      "speaker": "小满",
+      "listener": "阿青",
+      "speakerOffscreen": null,
+      "subject": "小满",
+      "castOnScreen": [
+        "小满",
+        "阿青"
+      ],
+      "castOffScreen": [],
+      "screenLeft": "阿青",
+      "screenRight": "小满",
+      "axisSide": "A",
+      "foregroundShoulder": "阿青",
+      "camera": {
+        "shotSize": "medium",
+        "angle": "eye_level",
+        "movement": "follow"
+      },
+      "blockingStart": "小满 开口",
+      "blockingEnd": "小满 开口",
+      "gazeTarget": "阿青",
+      "props": [],
+      "durationIntent": 7.4,
+      "durationBasis": "content_estimate",
+      "reason": "同场内容分组：1 个 Beat，采用 ots",
+      "sourceExcerpt": "小满：你明知道我今天一直在等一个人，他如果来了看见我在这里吃面，会觉得我根本没有把这件事放在心上。",
+      "flags": [
+        "space_inferred"
+      ],
+      "directorShotIds": [
+        "D1-1"
+      ],
+      "coverageReason": "coverage 2: 连续越轴后重建空间",
+      "coverageStepBeatIds": [],
+      "coverageStepSourceRefs": [],
+      "axisCrossingReason": "摄影机连续跨轴，观众可见空间变化"
+    }
+  },
+  "thirdPartyOverwrite": [
+    {
+      "shotId": "X1",
+      "sceneId": 1,
+      "sceneLabel": "S01",
+      "function": "master",
+      "screenLeft": "甲",
+      "screenRight": "乙",
+      "axisSide": "A"
+    },
+    {
+      "shotId": "X2",
+      "sceneId": 1,
+      "sceneLabel": "S01",
+      "function": "ots",
+      "screenLeft": "甲",
+      "screenRight": "乙",
+      "axisSide": "A"
+    }
+  ],
+  "sameLabelDifferentScene": [
+    {
+      "shotId": "L1",
+      "sceneId": 1,
+      "sceneLabel": "面馆",
+      "function": "master",
+      "screenLeft": "甲",
+      "screenRight": "乙",
+      "axisSide": "A"
+    },
+    {
+      "shotId": "L2",
+      "sceneId": 2,
+      "sceneLabel": "面馆",
+      "function": "master",
+      "screenLeft": "甲",
+      "screenRight": "乙",
+      "axisSide": "A"
+    }
+  ],
+  "overlap": {
+    "gate": {
+      "passed": true,
+      "errorCount": 0,
+      "warningCount": 1
+    },
+    "mappings": [
+      {
+        "directorShotId": "D1-1",
+        "shotId": "S01-01",
+        "sceneKey": "S01",
+        "purpose": "D1-1",
+        "reason": "coverage 1/2: 建立空间",
+        "fallback": false,
+        "coverageSchemaVersion": 1,
+        "coverageStepIndex": 0,
+        "coverageStepText": "建立空间",
+        "coverageStepBeatIds": [],
+        "coverageStepSourceRefs": [],
+        "coverageStepPairId": null,
+        "coverageStepCutReason": null,
+        "screenLeft": "阿青",
+        "screenRight": "小满",
+        "axisSide": "A",
+        "axisCrossingReason": null
+      },
+      {
+        "directorShotId": "D1-2",
+        "shotId": "S01-01",
+        "sceneKey": "S01",
+        "purpose": "D1-2",
+        "reason": "同场且 1 个 Beat 交集",
+        "fallback": false
+      }
+    ],
+    "finalCamera": {
+      "shotSize": "close_up",
+      "angle": "high_angle",
+      "movement": "static"
+    },
+    "issues": [
+      {
+        "ruleId": "D1-MAP-11",
+        "severity": "warning",
+        "shotIds": [
+          "S01-02"
+        ],
+        "message": "D1 关键镜头 D1-1 第 2 步改变景别/角度但未说明切换理由",
+        "evidence": "连续越轴后重建空间",
+        "action": "补充 cutReason，说明信息、情绪或动作变化为何需要此切点"
+      }
+    ]
+  },
+  "continuityShapes": [
+    {
+      "shape": "array",
+      "backendCount": 1,
+      "frontendCount": 1
+    },
+    {
+      "shape": "shots",
+      "backendCount": 1,
+      "frontendCount": 0
+    },
+    {
+      "shape": "states",
+      "backendCount": 1,
+      "frontendCount": 0
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import {
   buildDirectorStageLayout,
   facingYaw,
   normalizeShotSize,
+  parseCoverageText,
 } from '../app/utils/director-blocking-layout.js'
 
 const scene = {
@@ -141,6 +142,94 @@ test('人物朝向：画面左的人转向画面右，画面右的人转向画�
   assert.equal(facingYaw('right'), Math.PI / 2)
   assert.equal(facingYaw('left'), -Math.PI / 2)
   assert.equal(facingYaw('center'), 0)
+})
+
+test('D1 文本 coverage/blocking 能解析成景别、左右和覆盖顺序', () => {
+  const meta = buildDirectorShotMeta({
+    directorShotId: 'D1-01-SH1',
+    sceneKey: 'S1',
+    purpose: '建立街景与兄妹关系',
+    coverage: 'establishing wide（街景纵深）→ 顺势落到兄妹双人中景',
+    blocking: '吕小鱼在吕树右前方半步、身高及腰，仰头拽袖；糖葫芦车在画面右后景。',
+  }, { sceneKey: 'S1', cast: ['吕树', '吕小鱼', '糖葫芦老板'] })
+  assert.equal(meta.shotSize, 'medium')
+  assert.equal(meta.angle, 'eye_level')
+  assert.equal(meta.movement, 'static')
+  assert.deepEqual(meta.screenRight, ['吕小鱼'])
+  assert.deepEqual(meta.screenLeft, ['吕树'])
+  assert.match(meta.blockingText, /吕小鱼在吕树右前方/)
+  assert.equal(meta.coverageSteps.length, 2)
+  assert.equal(meta.coverageSteps[1].shotSize, 'medium')
+})
+
+test('D1 文本能识别低角度、OTS、前景肩和跟拍', () => {
+  const low = buildDirectorShotMeta({
+    directorShotId: 'D1-06-SH6',
+    sceneKey: 'S4',
+    purpose: '后台压迫',
+    coverage: '后台入口 establishing → 兄妹跑入背影跟拍 → 黑风衣群像低角度 → 麻醉针插入特写 → 表演者倒地中景',
+    blocking: '黑风衣四五人呈半包围；吕树在左前景、吕小鱼在右前景；杂技班成员贴墙。',
+  }, { sceneKey: 'S4', cast: ['吕树', '吕小鱼', '黑风衣人', '杂技班成员'] })
+  assert.equal(low.angle, 'low_angle')
+  assert.equal(low.movement, 'follow')
+  assert.equal(low.shotSize, 'medium')
+
+  const ots = buildDirectorShotMeta({
+    directorShotId: 'D1-07-SH7',
+    sceneKey: 'S4',
+    purpose: '集尾对峙',
+    coverage: '吕小鱼反应近景（仰视）→ 黑风衣说话人 OTS（过吕树肩，吕树左前景、黑风衣右）→ 吕树沉默反应近景收尾',
+    blocking: '吕小鱼在吕树右前方半步；吕树在左前景；黑风衣一人上前半步说话。',
+  }, { sceneKey: 'S4', cast: ['吕树', '吕小鱼', '黑风衣人'] })
+  assert.equal(ots.angle, 'over_shoulder')
+  assert.equal(ots.foregroundShoulder, '吕树')
+  assert.deepEqual(ots.screenLeft, ['吕树'])
+  assert.ok(ots.screenRight.includes('吕小鱼'))
+  assert.ok(ots.screenRight.includes('黑风衣人'))
+
+  const pov = buildDirectorShotMeta({
+    directorShotId: 'D1-04-SH4',
+    sceneKey: 'S3',
+    purpose: '火球逼近',
+    coverage: '观众越肩 POV → 火球短促特写 → 吕树面部近景',
+    blocking: '吕树在最前排偏中；吕小鱼在他右侧稍矮。',
+  }, { sceneKey: 'S3', cast: ['吕树', '吕小鱼'] })
+  assert.equal(pov.angle, 'over_shoulder')
+})
+
+test('版本化结构化 coverage 在预演中按序展示并保留逐步机位', () => {
+  const meta = buildDirectorShotMeta({
+    directorShotId: 'D1-SEQUENCE',
+    sceneKey: 'S01',
+    purpose: '从道具信息切到人物反应',
+    coverage: {
+      schemaVersion: 1,
+      steps: [
+        { text: '钱币插入特写', shotSize: 'close_up', angle: 'eye_level', movement: 'static' },
+        { text: '阿青过肩中近景低角度跟拍', shotSize: 'medium_close', angle: 'low_angle', movement: 'follow' },
+      ],
+    },
+  }, { sceneKey: 'S01', cast: ['阿青', '小满'] })
+  assert.deepEqual(meta.coverageSteps.map(step => step.index), [0, 1])
+  assert.deepEqual(meta.coverageSteps.map(step => step.shotSize), ['close_up', 'medium_close'])
+  assert.deepEqual(meta.coverageSteps.map(step => step.angle), ['eye_level', 'low_angle'])
+  assert.deepEqual(meta.coverageSteps.map(step => step.movement), ['static', 'follow'])
+})
+
+test('预演解析统一识别旧文本，并保留逐步来源和轴线字段', () => {
+  const legacy = parseCoverageText('establishing wide → 过肩中近景推镜')
+  assert.deepEqual(legacy.steps.map(step => [step.shotSize, step.angle, step.movement]), [
+    ['wide', null, null],
+    ['medium_close', 'over_shoulder', 'push_in'],
+  ])
+  const structured = parseCoverageText({ schemaVersion: 1, steps: [{
+    text: '阿青左、小满右，越轴后反打', beatIds: ['beat-2'], sourceRefs: [{ id: 'src-1' }],
+    screenLeft: '阿青', screenRight: '小满', axisSide: 'B', axisCrossingReason: '人物穿越轴线',
+  }] })
+  assert.deepEqual(structured.steps[0].beatIds, ['beat-2'])
+  assert.deepEqual(structured.steps[0].sourceRefs, [{ id: 'src-1' }])
+  assert.equal(structured.steps[0].axisSide, 'B')
+  assert.equal(structured.steps[0].axisCrossingReason, '人物穿越轴线')
 })
 
 test('从调度文字识别人物入场/出场，未写时不伪造', () => {

@@ -21,8 +21,9 @@ description: D0 剧本导演预演与 D1 镜头导演预演的专业方法、字
 3. D0：先定本集看点、情绪弧、集尾钩子和场次预算；逐场写目标/阻碍/转折/结果；标关键 Beat；选 3–8 个关键导演镜头。
 4. D1：先核对 D0 和剧本，再定场景空间/轴线；写覆盖阶梯、Beat-角度表、关键镜头映射、表演/反应/插入、运镜、声音/VFX。
 5. 每条关键结论写 sourceRefs（源文/剧本的 text 或 start/end）；D0 关键镜头必须有 purpose；D1 关键镜头必须有 sourceD0ShotId。
-6. 调用 `save_director_plan`，stage 与内容必须一致；如果工具返回 error/issues，先修复同一 stage 再保存，不能跳过结构错误。
-7. 保存成功后报告 plan_id、version、gate 和 issues；明确“等待人工预览/批准”。
+6. 凡对源材料做合法改写（压缩、合并、改序、改台词、补反应），必须写 `derivations[]`：`sourceRefs`（逐字源文）、`result`（改写后的情节/台词）、`reason`（改写理由）、`target`（sceneKey/beatId/directorShotId）。关键 Beat 没有逐字 sourceRefs 时必须有 derivation 指向它；不能只给摘要。
+7. 调用 `save_director_plan`，stage 与内容必须一致；如果工具返回 error/issues，先修复同一 stage 再保存，不能跳过结构错误。
+8. 保存成功后报告 plan_id、version、gate 和 issues；明确“等待人工预览/批准”。
 
 ## 三、D0 输出结构
 
@@ -33,6 +34,7 @@ description: D0 剧本导演预演与 D1 镜头导演预演的专业方法、字
 - `scenes[]`：`sceneKey`、地点/时间、cast、goal、obstacle、turn、result、sourceRefs、关键播放模式。
 - `keyBeats[]`：关键信息/关系/权力/情绪变化，带 ID/描述/sourceRefs。
 - `keyShots[]`：`directorShotId`、场景、Beat、purpose、coverage、blocking、performance、soundVfx、sourceRefs。
+- `derivations[]`：合法改写的可审阅映射，每条写 `sourceRefs`、`result`、`reason`、`target`；关键 Beat 无逐字 sourceRefs 时必须用它追溯。
 - `coverageMode`、`visualTreatment`、`atmosphere`、`extras`、`vfx`、`soundIntent`、`risks`。
 
 D0 禁止：写最终台词、写完整分镜表、用固定镜数代替内容、凭空新增命名实体。
@@ -43,6 +45,9 @@ D0 禁止：写最终台词、写完整分镜表、用固定镜数代替内容�
 
 - `scenes[]`：`sceneKey`、`beatIds`、空间/轴线、覆盖阶梯、Beat-角度表、声音/VFX、sourceRefs。
 - `keyShots[]`：保留 D0 关键镜头的目的，写 `sourceD0ShotId`、`directorShotId`、景别/角度/机位侧/轴线、站位/视线、动作起止、表演/反应、声音/VFX、sourceRefs。
+- `derivations[]`：与 D0 相同的改写映射；D1 的合法改写同样必须有源文片段、改写结果和理由。
+- `actionChains[]`：动作戏事件链，事件按 setup→contact/turn→result/reaction 排列；逐事件写 sourceRefs、participants、positions、direction、speed、landmark、props、stateBefore/stateAfter、cuttableAt；coverage 至少覆盖 main、geography、双方 reaction、insert、特效/慢镜/群演与安全边界；比赛写 score/round/equipment/boundary。
+- `continuityStates[]`：每镜 entry/exit 写姿势、屏幕位、视线、朝向、造型、持物手别与损坏态、光源/天气/时段、门窗/地标、群演、特效、速度、伤痕；相邻镜状态变化写 changedFields、eventRef、sourceRefs、reason、resolution(auto/retry/manual)。
 - `coverageLadder`、`passStrategy`、`continuityState`。
 - D1 禁止新增 D0 不存在的场次；不能删掉 D0 关键镜头的目的；不能改剧本 Beat 边界。
 

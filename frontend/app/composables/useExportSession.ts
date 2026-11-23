@@ -25,6 +25,7 @@ const POLL_MAX_ERRORS = 5
 export function useExportSession(options: UseExportSessionOptions) {
   const checks = ref<ExportChecks | null>(null)
   const records = ref<ExportRecord[]>([])
+  const lineage = ref<any>(null)
   const loading = ref(false)
   const starting = ref(false)
   const lastReused = ref(false)
@@ -88,11 +89,27 @@ export function useExportSession(options: UseExportSessionOptions) {
       notify()
       if (active.value) startPolling()
       else stopPolling()
+      try {
+        const nextLineage = await exportAPI.lineage(episodeId)
+        if (token === loadToken) lineage.value = nextLineage
+      } catch {
+        if (token === loadToken) lineage.value = null
+      }
     } catch (err: any) {
       if (token !== loadToken) return
       error.value = err?.message || '读取导出状态失败'
     } finally {
       if (token === loadToken) loading.value = false
+    }
+  }
+
+  async function loadLineage() {
+    const episodeId = options.episodeId()
+    if (!episodeId || disposed) return
+    try {
+      lineage.value = await exportAPI.lineage(episodeId)
+    } catch {
+      lineage.value = null
     }
   }
 
@@ -126,6 +143,7 @@ export function useExportSession(options: UseExportSessionOptions) {
           pollTimer = setTimeout(tick, POLL_INTERVAL_MS)
         } else {
           pollTimer = null
+          void loadLineage()
         }
       } catch (err: any) {
         if (disposed || token !== pollToken) return
@@ -222,6 +240,7 @@ export function useExportSession(options: UseExportSessionOptions) {
     starting,
     lastReused,
     error,
+    lineage,
     preset,
     subtitleMode,
     setPreset,
@@ -232,6 +251,7 @@ export function useExportSession(options: UseExportSessionOptions) {
     setCurrent,
     remove,
     refresh,
+    loadLineage,
     startPolling,
     stopPolling,
     dispose,

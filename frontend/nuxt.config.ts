@@ -72,6 +72,7 @@ export default defineNuxtConfig({
   vite: {
     server: {
       proxy: {
+        '/yinghui': { target: 'http://localhost:5679', changeOrigin: false },
         '/api': { target: 'http://localhost:5679', changeOrigin: true },
         '/static': { target: 'http://localhost:5679', changeOrigin: true },
       },

@@ -445,10 +445,19 @@ function buildD1Plan(d0: DirectorPlanView): AnyRecord {
     },
     scenes: d0Scenes.map((rawScene) => {
       const scene = (rawScene && typeof rawScene === 'object' ? rawScene : {}) as AnyRecord
-      const beatIds = array(scene.beatIds).map(text).filter(Boolean)
+      const sceneKey = text(scene.sceneKey)
+      const fromShots = keyShots
+        .filter(shot => text(shot.sceneKey) === sceneKey)
+        .flatMap(shot => array(shot.beatIds).map(text).filter(Boolean))
+      const fromD0Scene = array(scene.beatIds).map(text).filter(Boolean)
+      const fromD0Beats = array(plan.keyBeats)
+        .map(item => item as AnyRecord)
+        .filter(item => !text(item?.sceneKey) || text(item?.sceneKey) === sceneKey)
+        .map(item => text(item?.beatId || item?.id))
+        .filter(Boolean)
       return {
         ...scene,
-        beatIds: beatIds.length ? beatIds : array(plan.keyBeats).map(item => text((item as AnyRecord)?.beatId)).filter(Boolean),
+        beatIds: unique([...fromShots, ...fromD0Scene, ...fromD0Beats]),
       }
     }),
     keyShots,

@@ -1365,6 +1365,9 @@ watch(() => props.step, step => {
   .dub-player-audio { min-height: 44px; }
 }
 @media (max-width: 900px) {
+  .dub-head { flex-direction: column; align-items: stretch; }
+  .dub-steps { flex: 0 0 auto; width: 100%; }
+  .dub-head-actions { justify-content: flex-end; }
   .dub-inspector.is-drawer.is-bottom-drawer {
     top: auto; left: 0; right: 0; width: auto;
     bottom: calc(128px + var(--safe-bottom, 0px));

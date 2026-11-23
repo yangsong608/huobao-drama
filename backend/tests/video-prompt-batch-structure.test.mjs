@@ -7,6 +7,7 @@ const read = (path) => readFileSync(new URL(path, root), 'utf8')
 
 test('video prompt batch service runs per-shot async agent loop', () => {
   const svc = read('src/services/video-prompts.ts')
+  const planApply = read('src/services/storyboard-plan-apply.ts')
 
   // 默认处理缺少完整 video_prompt（出场人物+时间轴）的分镜；只有声音段也算未完成
   assert.match(svc, /const hasFullPrompt = /)
@@ -26,6 +27,9 @@ test('video prompt batch service runs per-shot async agent loop', () => {
   // 进度跟踪与文本模型覆盖
   assert.match(svc, /current_storyboard_id/)
   assert.match(svc, /modelOverride: opts\.model/)
+  assert.match(planApply, /【D1-CAMERA-V1】/)
+  assert.match(svc, /D1-CAMERA-V1/)
+  assert.match(svc, /景别\/角度\/运镜与 coverage 步骤/)
 })
 
 test('episodes route exposes video prompt batch endpoints', () => {

@@ -23,6 +23,7 @@ import {
   type LineContext,
 } from './line-context.js'
 import { getVoice, resolveVoiceForLine, type VoiceRow } from './voice-profile.js'
+import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
 
 export type LineRow = typeof schema.storyboardLines.$inferSelect
 export type TakeRow = typeof schema.lineTakes.$inferSelect
@@ -399,6 +400,8 @@ export async function generateTake(
   deps: GenerateTakeDeps = {},
 ): Promise<GenerateTakeResult> {
   const line = loadLine(input.lineId)
+  const lineageError = getStoryboardPlanLineageError(line.episodeId, '生成台词 Take', line.storyboardId ? [line.storyboardId] : undefined)
+  if (lineageError) throw new Error(lineageError)
   const mode: ContextMode = input.contextMode === 'off' || input.contextMode === 'deep'
     ? input.contextMode
     : 'light'
@@ -553,6 +556,17 @@ export async function generateTake(
   try {
     const synth = deps.synthesize ?? synthesize
     const result = await synth(composed.synthParams, { noCache: !input.reuse })
+    const latestLine = loadLine(line.id)
+    const latestLineageError = getStoryboardPlanLineageError(
+      latestLine.episodeId,
+      '保存台词 Take',
+      latestLine.storyboardId ? [latestLine.storyboardId] : undefined,
+    )
+    if (latestLineageError) {
+      const error = new Error(latestLineageError) as Error & { code?: string }
+      error.code = 'plan_stale'
+      throw error
+    }
     const ready = db.update(schema.lineTakes).set({
       audioUrl: result.url,
       durationMs: result.durationMs,

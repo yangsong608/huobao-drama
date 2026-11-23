@@ -27,6 +27,7 @@ import { compileH3Prompt, compileLocalH3Prompt } from './h3-prompt.js'
 import { isH3TranslationEnabled } from './app-settings.js'
 import { normalizeVideoAudioMode, type VideoAudioMode } from './video-audio.js'
 import { generateVideo } from './generation.js'
+import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
 import { readImageAsDataUrl } from '../utils/storage.js'
 import { logTaskProgress, logTaskStart, logTaskWarn } from '../utils/task-logger.js'
 
@@ -512,6 +513,8 @@ export async function runEpisodeComfy(
   episodeId: number,
   options: { configId?: number; forceNew?: boolean } = {},
 ): Promise<EpisodeComfyRunResult> {
+  const lineageError = getStoryboardPlanLineageError(episodeId, '启动 ComfyUI 整集生成')
+  if (lineageError) throw new Error(lineageError)
   const ctx = await loadEpisodeComfyContext(episodeId, options.configId)
   const running = await findProcessingEpisodeTask(episodeId, ctx.episode.dramaId)
   if (running) throw new Error(`本集已有运行中的 ComfyUI 整集任务（#${running}），请等待完成或恢复该任务`)

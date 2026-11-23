@@ -41,6 +41,7 @@ import {
   type SoundPlanCueAudioItem,
 } from './sound-plan-audio.js'
 import { previewTimeline } from './dubbing.js'
+import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
 
 export class SoundPlanError extends Error {
   readonly status: 400 | 404 | 409 | 503
@@ -132,6 +133,11 @@ interface ActiveSoundPlanJob {
 
 const active = new Map<number, ActiveSoundPlanJob>()
 const starting = new Set<number>()
+
+function assertCurrentStoryboardLineage(episodeId: number, action: string): void {
+  const error = getStoryboardPlanLineageError(episodeId, action)
+  if (error) throw new SoundPlanError(error, 409)
+}
 
 function emptyCounts(): SoundPlanCounts {
   return { total: 0, done: 0, failed: 0, reused: 0, generated: 0 }
@@ -304,6 +310,13 @@ async function saveGeneratedAsset(input: {
     throw new Error('生成的音频无法解析时长')
   }
 
+  try {
+    assertCurrentStoryboardLineage(input.episodeId, '保存声音素材')
+  } catch (error) {
+    fs.rmSync(file, { force: true })
+    throw error
+  }
+
   const url = projectStorageRelative(input.dramaId, 'audio/sound-plan', path.basename(file))
   const row = db.insert(schema.episodeAudioAssets).values({
     episodeId: input.episodeId,
@@ -364,6 +377,7 @@ export async function startSoundPlanGeneration(
   request: SoundPlanGenerateRequest,
 ): Promise<{ jobId: number; status: 'running'; total: number }> {
   const episode = requireEpisode(episodeId)
+  assertCurrentStoryboardLineage(episodeId, '生成声音素材')
   const cueIds = [...new Set((request.cueIds || []).map(Number).filter(id => Number.isInteger(id) && id > 0))]
   if (!cueIds.length) throw new SoundPlanError('请选择要生成的声音线索', 400)
   if (active.has(episodeId) || starting.has(episodeId)) {
@@ -500,6 +514,7 @@ async function executeSoundPlanGeneration(params: ExecuteParams): Promise<void> 
   let processed = 0
   for (const item of items) {
     if (memory.controller.signal.aborted) return
+    assertCurrentStoryboardLineage(episodeId, '生成声音素材')
     memory.step = `生成 ${CATEGORY_LABELS[item.category]} · ${item.sourceSummary}`.slice(0, 80)
 
     const seed = setup.fixedSeed != null && Number.isFinite(setup.fixedSeed)
@@ -546,6 +561,7 @@ async function executeSoundPlanGeneration(params: ExecuteParams): Promise<void> 
     try {
       const result = await withKeyedChain(comfyKey(setup.config), async () => {
         if (memory.controller.signal.aborted) throw new Error('任务已取消')
+        assertCurrentStoryboardLineage(episodeId, '提交声音素材生成')
         return runComfyAudio({
           config: setup.config,
           prompt: item.prompt,
@@ -559,6 +575,7 @@ async function executeSoundPlanGeneration(params: ExecuteParams): Promise<void> 
         })
       })
       if (memory.controller.signal.aborted) return
+      assertCurrentStoryboardLineage(episodeId, '保存声音素材')
       const saved = await saveGeneratedAsset({
         episodeId,
         dramaId,

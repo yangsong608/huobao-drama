@@ -320,6 +320,8 @@ export const directorPlanAPI = {
   get: (id: number) => api.get(`/storyboard-v2/director-plans/${id}`),
   approve: (id: number, data: { approved_by?: string; note?: string } = {}) =>
     api.post(`/storyboard-v2/director-plans/${id}/approve`, data),
+  deriveSceneBeats: (id: number, createdBy = 'local-operator') =>
+    api.post(`/storyboard-v2/director-plans/${id}/derive-scene-beats`, { created_by: createdBy }),
   patch: (id: number, data: { base_hash: string; operations: any[]; reason?: string; allow_paths?: string[] }) =>
     api.post(`/storyboard-v2/director-plans/${id}/patch`, data),
   revise: (id: number, data: { base_hash: string; plan: any; reason?: string }) =>
@@ -348,6 +350,7 @@ export const storyboardAPI = {
   runPreflight: (id: number, data: any = {}) => api.post(`/storyboards/${id}/preflight`, data),
   acceptance: (id: number) => api.get(`/storyboards/${id}/acceptance`),
   runAcceptance: (id: number, data: any = {}) => api.post(`/storyboards/${id}/acceptance`, data),
+  reviewAcceptanceAudio: (id: number, data: any) => api.post(`/storyboards/${id}/acceptance/audio-review`, data),
   optimize: (id: number) => api.post(`/storyboards/${id}/optimize`, {}),
   recalcTimingPreview: (id: number) => api.post(`/storyboards/${id}/recalc-timing/preview`, {}),
   recalcTimingApply: (id: number) => api.post(`/storyboards/${id}/recalc-timing/apply`, {}),
@@ -1369,6 +1372,7 @@ export const exportAPI = {
     data: { kind?: ExportKind; preset?: string; subtitle_mode?: ExportSubtitleMode; source_film_id?: number; title?: string; set_current?: boolean } = {},
   ) => api.post<{ record: ExportRecord; reused: boolean }>(`/episodes/${episodeId}/exports`, data),
   list: (episodeId: number) => api.get<{ items: ExportRecord[] }>(`/episodes/${episodeId}/exports`),
+  lineage: (episodeId: number) => api.get<any>(`/episodes/${episodeId}/delivery-lineage`),
   get: (id: number) => api.get<ExportRecord>(`/exports/${id}`),
   cancel: (id: number) => api.post<ExportRecord>(`/exports/${id}/cancel`),
   retry: (id: number) => api.post<ExportRecord>(`/exports/${id}/retry`),

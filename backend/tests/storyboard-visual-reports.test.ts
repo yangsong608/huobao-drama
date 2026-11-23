@@ -96,6 +96,35 @@ test('生成后验收：缺报告只警告，不阻断旧数据装配', async ()
   assert.ok(gate.warnings.some(item => item.code === 'acceptance_missing'))
 })
 
+test('V3 分镜缺少新鲜成片验收时阻断整集装配', async () => {
+  const { episode, sb } = seed()
+  db.update(schema.storyboards).set({ planId: 202 }).where(eq(schema.storyboards.id, sb.id)).run()
+
+  const gate = await acceptance.evaluateEpisodeAcceptanceGate(episode.id)
+  assert.equal(gate.allowed, false)
+  assert.ok(gate.blockers.some(item => item.code === 'acceptance_missing'))
+
+  const staleVideo = path.join(serviceRoot, 'static', 'videos', 'shot-replaced.mp4')
+  fs.mkdirSync(path.dirname(staleVideo), { recursive: true })
+  fs.writeFileSync(staleVideo, 'replacement-video')
+  db.insert(schema.acceptanceReports).values({
+    episodeId: episode.id,
+    storyboardId: sb.id,
+    videoUrl: 'static/videos/shot-1.mp4',
+    videoFingerprint: 'old-fingerprint',
+    contractVersion: 1,
+    verdict: 'pass',
+    checksJson: '[]',
+    issuesJson: '[]',
+    evidenceJson: '[]',
+    createdAt: ts,
+  }).run()
+  db.update(schema.storyboards).set({ videoUrl: 'static/videos/shot-replaced.mp4' }).where(eq(schema.storyboards.id, sb.id)).run()
+  const stale = await acceptance.evaluateEpisodeAcceptanceGate(episode.id)
+  assert.equal(stale.allowed, false)
+  assert.ok(stale.blockers.some(item => item.code === 'acceptance_stale'))
+})
+
 test('生成门禁：新鲜 block 预检阻断，过期预检不阻断', async () => {
   const gateService = await import('../src/services/storyboard-generation-gate.ts')
   const { episode, sb } = seed()

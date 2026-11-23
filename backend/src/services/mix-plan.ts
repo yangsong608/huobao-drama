@@ -21,6 +21,7 @@ import {
   type MixPlanSource,
   type MixSourceWarning,
 } from './mix-source.js'
+import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
 
 export const MIX_BUS_KEYS = ['dialogue', 'original', 'sfx', 'bgm', 'master'] as const
 export type MixBusKey = typeof MIX_BUS_KEYS[number]
@@ -553,6 +554,8 @@ export async function compileMixPlanDetailed(
   dramaId: number,
   options: { sourceFilmId?: number | null } = {},
 ): Promise<{ plan: MixPlan; source: MixPlanSource; warnings: MixSourceWarning[] }> {
+  const lineageError = getStoryboardPlanLineageError(episodeId, '混音或导出')
+  if (lineageError) throw new MixPlanError(lineageError)
   const episode = requireEpisode(episodeId)
   const drama = db.select().from(schema.dramas).where(eq(schema.dramas.id, dramaId)).get()
   const resolved = await resolveMixSource(episodeId, options.sourceFilmId)

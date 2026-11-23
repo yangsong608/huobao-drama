@@ -10,6 +10,7 @@ import { logTaskError, logTaskProgress, logTaskStart, logTaskSuccess } from '../
 import { renderPipelineRule } from './pipeline-rules.js'
 import { deriveProjectNegativeConstraints, formatProjectNegativeAnalysis } from './project-negative-constraints.js'
 import { failAiTaskRun, finishAiTaskRun, patchAiTaskRun, startAiTaskRun } from './ai-task-runs.js'
+import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
 
 export interface VideoPromptBatchStatus {
   status: 'running' | 'done' | 'error'
@@ -23,6 +24,59 @@ export interface VideoPromptBatchStatus {
 }
 
 const tasks = new Map<number, VideoPromptBatchStatus>()
+
+function sideNames(value: unknown): string[] {
+  try {
+    const parsed = typeof value === 'string' ? JSON.parse(value) : value
+    if (Array.isArray(parsed)) return parsed.map(item => String(item || '').trim()).filter(Boolean)
+    if (typeof parsed === 'string' && parsed.trim()) return [parsed.trim()]
+  } catch {
+    if (typeof value === 'string' && value.trim()) return [value.trim()]
+  }
+  return []
+}
+
+function innerOsContractBlock(storyboard: typeof schema.storyboards.$inferSelect): string {
+  const description = String(storyboard.description || '')
+  const matches = [...description.matchAll(/([^「\n]{1,24}?)（内心OS[^）]*）\s*[：:]\s*「([^」]+)」/g)]
+  if (!matches.length) return ''
+  const lines = matches.map((match, index) => {
+    const speaker = String(match[1] || '').replace(/^@/, '').trim() || '角色'
+    return `- 第${index + 1}段内心OS：@${speaker}（内心OS，嘴唇闭合）：「${match[2]}」；必须逐字写入，不得写成旁白（画外音），不得改成角色开口`
+  })
+  return [
+    '## 本镜语音类型（硬约束）',
+    ...lines,
+    '- 内心OS只允许出现在画面中该角色可见且嘴唇闭合的镜头里；同一句只能出现一次，不能在不同时间帧重复。',
+  ].join('\n')
+}
+
+function directorContractBlock(storyboard: typeof schema.storyboards.$inferSelect): string {
+  const left = sideNames(storyboard.screenLeft)
+  const right = sideNames(storyboard.screenRight)
+  const d1 = storyboard.directorShotIdsJson || ''
+  const cameraDesign = /【D1-CAMERA-V1】([^【]*)/.exec(String(storyboard.description || ''))?.[1]?.trim() || ''
+  let landmarks: any[] = []
+  try {
+    const parsed = JSON.parse(storyboard.backgroundLandmarks || '[]')
+    if (Array.isArray(parsed)) landmarks = parsed
+  } catch {}
+  if (!left.length && !right.length && !storyboard.axisSide && !d1 && !landmarks.length) return ''
+  const landmarkText = landmarks
+    .map(item => `${item.name || item.label || '地标'}：${item.side === 'right' ? '画面右' : item.side === 'left' ? '画面左' : (item.side || '未定')}`)
+    .join('；')
+  return [
+    '## 本镜 V3/D1 分镜合同（硬约束，优先级高于剧本）',
+    `- 分镜：#${storyboard.storyboardNumber}${storyboard.planId ? `；计划 ${storyboard.planId}` : ''}${d1 ? `；D1 关键镜头 ${d1}` : ''}`,
+    `- 屏幕左：${left.join('、') || '未写'}`,
+    `- 屏幕右：${right.join('、') || '未写'}`,
+    `- 轴线：${storyboard.axisSide || '未写'}`,
+    `- 过肩：${storyboard.foregroundShoulder || '无'}`,
+    ...(cameraDesign ? [`- 景别/角度/运镜与 coverage 步骤（V1）：${cameraDesign}`] : []),
+    `- 背景地标：${landmarkText || '未写'}`,
+    '- 画面调度必须逐字沿用以上景别/角度/运镜/coverage 步骤/屏幕左右/轴线/过肩/背景地标，不得按剧本、常识或人物顺序重排或重新交换左右。',
+  ].join('\n')
+}
 
 /** 启动批量生成（立即返回）；运行中返回 started:false,total:-1；无待生成分镜返回 started:false,total:0；
  *  传入 storyboardIds 时只处理所选分镜（即使已有提示词也重新生成），否则处理全部缺失提示词的分镜 */
@@ -45,6 +99,8 @@ export async function startVideoPromptBatch(
     ? sbs.filter(sb => storyboardIds.includes(sb.id))
     : sbs.filter(sb => !hasFullPrompt(sb))
   if (!pending.length) return { started: false, total: 0 }
+  const lineageError = getStoryboardPlanLineageError(episodeId, '生成视频提示词', pending.map(sb => sb.id))
+  if (lineageError) throw new Error(lineageError)
 
   // 视频模型标签：跟随该集锁定的视频配置，供 Agent 按模型特性生成
   const [ep] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId))
@@ -95,6 +151,8 @@ export async function startVideoPromptBatch(
         await agent.generate([{
           role: 'user',
           content: [
+            directorContractBlock(sb),
+            innerOsContractBlock(sb),
             renderPipelineRule('video_prompts', {
               shotNumber: sb.storyboardNumber,
               storyboardId: sb.id,
@@ -102,7 +160,7 @@ export async function startVideoPromptBatch(
               projectNegatives: projectNegative.rule,
             }),
             formatProjectNegativeAnalysis(projectNegative),
-          ].join('\n\n'),
+          ].filter(Boolean).join('\n\n'),
         }], { maxSteps: 8, requestContext })
         // 以实际落库为准判定成败
         const [fresh] = await db.select().from(schema.storyboards).where(eq(schema.storyboards.id, sb.id))

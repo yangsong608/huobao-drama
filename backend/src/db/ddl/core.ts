@@ -268,6 +268,7 @@ export const coreDdl: string[] = [
     checks_json TEXT,
     issues_json TEXT,
     evidence_json TEXT,
+    audio_json TEXT,
     model TEXT,
     provider TEXT,
     created_at TEXT NOT NULL

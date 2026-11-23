@@ -119,6 +119,11 @@ test('生成前置门禁：单镜和批量生成前读取最新审计错误并�
   assert.match(episode, /const gateResults = await Promise\.all\(targets\.map/)
   assert.match(episode, /不能开始批量生成/)
   assert.match(episode, /toast\.error\(`不能生成：/)
+  assert.match(episode, /if \(Number\(sb\.plan_id \|\| sb\.planId\) > 0\)/)
+  assert.match(episode, /allowed: false,[\s\S]*generationGateUnavailable/)
+  for (const [lang, bundle] of locales) {
+    assert.equal(typeof bundle.episode?.visualCheck?.generationGateUnavailable, 'string', `${lang} 缺少 V3 门禁不可用提示`)
+  }
 })
 
 test('首帧只在显式设置时使用；未设置时不再自动使用上一镜末帧', () => {

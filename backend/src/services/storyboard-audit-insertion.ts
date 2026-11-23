@@ -22,7 +22,7 @@ import {
 export const TRANSITION_TOKEN_RE = /@镜头(\d+)末帧/g
 /** continuity 里常见的「承接段17」「承接第 17 镜」「为第 19 镜」引用 */
 const SEGMENT_REFERENCE_RE = /承接段(\d+)/g
-const SHOT_REFERENCE_RE = /(承接第|为第)(\s*)(\d+)(\s*)镜/g
+const SHOT_REFERENCE_RE = /(承接第|为第|供第)(\s*)(\d+)(\s*)镜/g
 
 const REWRITE_FIELDS = ['description', 'videoPrompt', 'result', 'continuity', 'imagePrompt'] as const
 export type TransitionRewriteField = (typeof REWRITE_FIELDS)[number]

@@ -1,0 +1,21 @@
+{
+  "fixture": "isolated DB with manually seeded saved merge result; backend result creation verified separately by real SQLite/FFmpeg + localhost mock E2E",
+  "results": [
+    {
+      "reload": true,
+      "width": 1440,
+      "scrollWidth": 1440,
+      "text": "请求接缝：无缝淡化\n实际接缝：硬切\n已降级：转场处理失败，已使用硬切交付",
+      "screenshot": "status-1440.png"
+    },
+    {
+      "reload": true,
+      "width": 390,
+      "scrollWidth": 390,
+      "text": "请求接缝：无缝淡化\n实际接缝：硬切\n已降级：转场处理失败，已使用硬切交付",
+      "screenshot": "status-390.png"
+    }
+  ],
+  "narrowPane": "预览",
+  "knownConsoleIssue": "O01 /remote/status 404 under non-desktop server guard"
+}

@@ -9,6 +9,7 @@ export interface ContinuityEdge {
   sceneKey: string
   fromBlockingEnd: string | null
   toBlockingStart: string | null
+  axisCrossingReason: string | null
   fromSides: { screenLeft: string | null; screenRight: string | null; axisSide: string | null }
   toSides: { screenLeft: string | null; screenRight: string | null; axisSide: string | null }
   fromDirectorShotIds: string[]
@@ -99,6 +100,7 @@ export function buildContinuityGate(input: ContinuityInput): ContinuityGate {
         sceneKey,
         fromBlockingEnd: fromPlan?.blockingEnd ?? null,
         toBlockingStart: toPlan?.blockingStart ?? null,
+        axisCrossingReason: toPlan?.axisCrossingReason ?? null,
         fromSides,
         toSides,
         fromDirectorShotIds: [...(from.directorShotIds || [])],
@@ -109,10 +111,11 @@ export function buildContinuityGate(input: ContinuityInput): ContinuityGate {
       }
       edges.push(edge)
       if (axisChanged || screenChanged) {
-        add('P4-C1', 'error', [from.shotId, to.shotId],
-          '相邻镜头的屏幕左右/轴线发生无依据翻转',
-          `${from.shotId} → ${to.shotId}`,
-          '回到场景契约统一屏幕方向；若有意越轴，记录理由并改合同')
+        const justifiedCrossing = Boolean(toPlan?.axisCrossingReason?.trim())
+        add(justifiedCrossing ? 'P4-C1-EXCEPTION' : 'P4-C1', justifiedCrossing ? 'warning' : 'error', [from.shotId, to.shotId],
+          justifiedCrossing ? '镜头改变屏幕方向/轴线；已记录有意越轴理由，需人工确认呈现清晰' : '相邻镜头的屏幕左右/轴线发生无依据翻转',
+          justifiedCrossing ? `${from.shotId} → ${to.shotId}：${toPlan?.axisCrossingReason}` : `${from.shotId} → ${to.shotId}`,
+          justifiedCrossing ? '确认前镜已建立新轴，或通过 neutral/on-axis 镜头、运动穿越、切场清楚交代空间变化' : '回到场景契约统一屏幕方向；若有意越轴，在当前镜头记录理由并说明建立新轴的方式')
       }
     }
   }

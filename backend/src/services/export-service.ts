@@ -42,6 +42,7 @@ import { writeZip } from './export-zip.js'
 import { renderMixAudio } from './mix-render.js'
 import { getDubbingDefaults } from './app-settings.js'
 import { FilmError, projectFilmFromExport, setCurrentFilm } from './film-hub.js'
+import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
 import {
   MixSourceError,
   resolveMixSource,
@@ -266,7 +267,7 @@ function latestCompletedMerge(episodeId: number) {
 }
 
 /** 合片来源指纹：随镜头 URL、过渡与音频模式变化，用于判断成片是否需要复用 */
-function sourceVideoHashOf(episodeId: number, episode: typeof schema.episodes.$inferSelect): string {
+export function sourceVideoHashOf(episodeId: number, episode: typeof schema.episodes.$inferSelect): string {
   const storyboards = db.select().from(schema.storyboards)
     .where(and(eq(schema.storyboards.episodeId, episodeId), isNull(schema.storyboards.deletedAt)))
     .orderBy(schema.storyboards.storyboardNumber)
@@ -292,7 +293,7 @@ function dialogueClipsOf(plan: MixPlan) {
     .filter((clip) => clip.usable && !clip.muted && clip.audioUrl)
 }
 
-function subtitleHashOf(plan: MixPlan): string | null {
+export function subtitleHashOf(plan: MixPlan): string | null {
   const clips = dialogueClipsOf(plan)
   if (!clips.length) return null
   const lineIds = clips.map((clip) => clip.lineId).filter((id): id is number => typeof id === 'number')
@@ -843,6 +844,11 @@ async function executeExport(recordId: number, signal: AbortSignal, token: numbe
     markFailed(recordId, '集不存在')
     return
   }
+  const lineageError = getStoryboardPlanLineageError(episode.id, '执行导出')
+  if (lineageError) {
+    markFailed(recordId, lineageError)
+    return
+  }
   const preset = EXPORT_PRESETS[(row.preset || '') as keyof typeof EXPORT_PRESETS]
   if (!preset) {
     markFailed(recordId, '导出预设无效', exportDirOf(episode.dramaId, episode.id, recordId))
@@ -920,6 +926,9 @@ async function executeExport(recordId: number, signal: AbortSignal, token: numbe
       markCancelled(recordId, dir)
       return
     }
+
+    const finalLineageError = getStoryboardPlanLineageError(episode.id, '登记导出产物')
+    if (finalLineageError) throw new Error(finalLineageError)
 
     const planHash = hashMixPlan(plan)
     const sourceVideoHash = sourceVideoHashOf(episode.id, episode)
@@ -1177,6 +1186,10 @@ export async function cancelExport(id: number): Promise<ExportRecord> {
 
 export async function retryExport(id: number): Promise<ExportRecord> {
   const record = requireExport(id)
+  const lineageError = getStoryboardPlanLineageError(record.episodeId, '重试导出')
+  if (lineageError) {
+    throw new ExportError(lineageError, 409)
+  }
   if (!['failed', 'cancelled'].includes(String(record.status))) {
     throw new ExportError('只有失败或已取消的导出可以重试', 409)
   }

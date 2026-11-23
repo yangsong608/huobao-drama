@@ -216,6 +216,7 @@ function startBackend(): void {
     SQLITE_PATH: path.join(currentDataDir, 'huobao.sqlite3'),
     WORKSPACE_PATH: currentWorkspaceDir,
     FRONTEND_DIST: currentFrontendDist,
+    HUOBAO_NOVEL_STUDIO_BUNDLE: app.isPackaged ? path.join(resources, 'novel-studio') : path.resolve(app.getAppPath(), '../shared/novel-studio'),
   }
   if (app.isPackaged) {
     const exe = process.platform === 'win32' ? '.exe' : ''

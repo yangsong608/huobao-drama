@@ -114,6 +114,61 @@ export function useFrameAssets({
       acceptanceBusy.value = false
     }
   }
+  const AUDIO_REVIEW_ACTIONS = {
+    pending: { status: 'pending' },
+    accepted: { status: 'accepted' },
+    rejected: { status: 'rejected' },
+    speaker_mismatch: { status: 'rejected', speaker_status: 'mismatch' },
+    content_mismatch: { status: 'rejected', content_status: 'mismatch' },
+    timing_mismatch: { status: 'rejected', timing_status: 'mismatch' },
+    overlap_mismatch: { status: 'rejected', overlap_status: 'mismatch' },
+    retry: { status: 'retry' },
+  }
+
+  function audioCueAction(cue) {
+    if (cue?.status === 'retry') return 'retry'
+    if (cue?.status === 'accepted') return 'accepted'
+    if (cue?.speakerStatus === 'mismatch') return 'speaker_mismatch'
+    if (cue?.contentStatus === 'mismatch') return 'content_mismatch'
+    if (cue?.timingStatus === 'mismatch') return 'timing_mismatch'
+    if (cue?.overlapStatus === 'mismatch') return 'overlap_mismatch'
+    if (cue?.status === 'rejected') return 'rejected'
+    return 'pending'
+  }
+
+  async function reviewAudioCue(cue, action, event) {
+    const report = acceptanceReport.value
+    const patch = AUDIO_REVIEW_ACTIONS[action]
+    if (!report?.id || !cue?.cueKey || !patch) {
+      if (event?.target) event.target.value = audioCueAction(cue)
+      return
+    }
+    let note = ''
+    if (['speaker_mismatch', 'content_mismatch', 'timing_mismatch', 'overlap_mismatch', 'rejected', 'retry'].includes(action)) {
+      const entered = window.prompt(t('episode.visualCheck.audioReviewNotePrompt'), cue.note || '')
+      if (entered === null) {
+        if (event?.target) event.target.value = audioCueAction(cue)
+        return
+      }
+      note = entered.trim()
+    }
+    try {
+      const result = await storyboardAPI.reviewAcceptanceAudio(report.storyboard_id || selectedSb.value?.id, {
+        report_id: report.id,
+        cue_key: cue.cueKey,
+        ...patch,
+        note,
+      })
+      if (acceptanceReport.value && result?.audio) {
+        acceptanceReport.value = { ...acceptanceReport.value, audio: result.audio }
+      }
+      toast.success(t('episode.visualCheck.audioReviewSaved'))
+    } catch (e) {
+      if (event?.target) event.target.value = audioCueAction(cue)
+      toastError(e, { fallback: 'episode.visualCheck.audioReviewFailed' })
+    }
+  }
+
   const canExtractLastFrame = computed(() => {
     if (isComfyVideoMode.value || previewVideoUrl.value) return false
     const url = String(selectedSb.value?.video_url || selectedSb.value?.videoUrl || '')
@@ -406,7 +461,7 @@ export function useFrameAssets({
     currentShotFirstFrame, previousStoryboardForSelected, episodeFrameAssets, previousShotFrameRef,
     canExtractLastFrame, refBindableAssets, boundRefAssets, REF_KINDS, mentionOptions,
     // 动作
-    visualVerdictLabel, loadVisualReports, runShotPreflight, runShotAcceptance,
+    visualVerdictLabel, loadVisualReports, runShotPreflight, runShotAcceptance, audioCueAction, reviewAudioCue,
     isCurrentShotAsset, frameAssetSource, frameAssetShotNumber,
     loadFrameAssets, extractShotLastFrame, setShotFirstFrame, clearShotFirstFrame, removeFrameAsset,
     toggleShotBind, getShotReferenceIndexMap, appendPreviousFramePrompt, resolveVideoPromptRefs,

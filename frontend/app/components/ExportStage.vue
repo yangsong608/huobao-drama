@@ -42,6 +42,27 @@
         </div>
       </section>
 
+      <section v-if="lineage?.findings?.length" class="ex-card">
+        <header class="ex-card-head">
+          <div>
+            <h3>{{ t('export.lineageTitle') }}</h3>
+            <p class="ex-hint">{{ t('export.lineageHint') }}</p>
+          </div>
+        </header>
+        <p class="ex-hint">{{ t('export.lineageSummary', { stale: lineage.summary.stale, ok: lineage.summary.ok }) }}</p>
+        <ul class="ex-checks">
+          <li v-for="item in lineage.findings" :key="`${item.target}-${item.id}`" :class="['ex-check', { 'is-bad': item.stale }]">
+            <AlertCircle v-if="item.stale" :size="14" class="ex-check-icon is-bad" />
+            <CheckCircle2 v-else :size="14" class="ex-check-icon is-ok" />
+            <div class="ex-check-copy">
+              <span class="ex-check-label">{{ t(`export.lineageTargets.${item.target}`) }} #{{ item.id }}</span>
+              <span class="ex-check-msg">{{ item.stale ? item.reasons.map(lineageReasonLabel).join('、') : t('export.lineageOk') }}</span>
+              <span v-if="item.stale" class="ex-check-msg">{{ t(`export.lineageActions.${item.target}`) }}</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
       <section class="ex-card">
         <header class="ex-card-head">
           <div>
@@ -297,6 +318,7 @@ const {
   starting,
   lastReused,
   error,
+  lineage,
   preset,
   subtitleMode,
   setPreset,
@@ -350,6 +372,10 @@ watch(
 
 watch(hasOutput, (value) => emit('changed', value), { immediate: true })
 
+onMounted(() => {
+  if (props.episodeId && !checks.value && !loading.value) void refresh()
+})
+
 onBeforeUnmount(dispose)
 
 const presetOptions = computed(() => [
@@ -373,6 +399,38 @@ const canStart = computed(() => Boolean(props.episodeId)
   && !starting.value
   && Boolean(checks.value?.ffmpeg.ok)
   && Boolean(checks.value?.disk.ok))
+
+const LINEAGE_REASON_KEYS = {
+  shots_changed: 'lineageReasons.shotsChanged',
+  audio_mode_changed: 'lineageReasons.audioModeChanged',
+  film_missing: 'lineageReasons.filmMissing',
+  mix_plan_changed: 'lineageReasons.mixPlanChanged',
+  mix_plan_unavailable: 'lineageReasons.mixPlanUnavailable',
+  source_film_changed: 'lineageReasons.sourceFilmChanged',
+  source_mix_missing: 'lineageReasons.sourceMixMissing',
+  source_mix_changed: 'lineageReasons.sourceMixChanged',
+  source_export_missing: 'lineageReasons.sourceExportMissing',
+  source_export_stale: 'lineageReasons.sourceExportStale',
+  source_edit_missing: 'lineageReasons.sourceEditMissing',
+  source_edit_not_current: 'lineageReasons.sourceEditNotCurrent',
+  source_edit_changed: 'lineageReasons.sourceEditChanged',
+  source_video_changed: 'lineageReasons.sourceVideoChanged',
+  subtitle_changed: 'lineageReasons.subtitleChanged',
+  edit_plan_changed: 'lineageReasons.editPlanChanged',
+  edit_timing_changed: 'lineageReasons.editTimingChanged',
+  edit_render_changed: 'lineageReasons.editRenderChanged',
+  edit_revision_missing: 'lineageReasons.editRevisionMissing',
+  edit_subtitle_source_changed: 'lineageReasons.editSubtitleSourceChanged',
+  edit_subtitle_source_missing: 'lineageReasons.editSubtitleSourceMissing',
+  edit_take_source_changed: 'lineageReasons.editTakeSourceChanged',
+  edit_take_source_missing: 'lineageReasons.editTakeSourceMissing',
+  edit_storyboard_source_changed: 'lineageReasons.editStoryboardSourceChanged',
+  edit_storyboard_source_missing: 'lineageReasons.editStoryboardSourceMissing',
+}
+function lineageReasonLabel(reason) {
+  const key = LINEAGE_REASON_KEYS[reason]
+  return key ? t(`export.${key}`) : t('export.lineageReasons.default')
+}
 
 const checkItems = computed(() => {
   if (!checks.value) return []

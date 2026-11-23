@@ -593,12 +593,14 @@ function probeDurationMs(file: string): Promise<number> {
 
 /**
  * 按分镜 transition 拼接：硬切走 concat，淡入淡出/叠化/划像走 xfade，
- * 音频同步 acrossfade，整片最后做一次 loudnorm。失败由调用方回退 concat。
+ * 音频同步 acrossfade，有信号时整片做一次 loudnorm；全零音轨保持静音。
+ * 失败由调用方回退 concat。
  */
 async function mergeWithTransitions(videos: string[], clips: MergeClip[], outputPath: string): Promise<void> {
-  const [durationsMs, size] = await Promise.all([
+  const [durationsMs, size, hasSignal] = await Promise.all([
     Promise.all(videos.map(v => probeDurationMs(toAbsPath(v)))),
     probeVideoSize(toAbsPath(videos[0])),
+    Promise.all(videos.map(v => clipHasAudioSignal(toAbsPath(v)))),
   ])
   if (!size) throw new Error('无法读取镜头尺寸，不能做转场拼接')
   if (durationsMs.some(d => d <= 0)) throw new Error('无法读取镜头时长，不能做转场拼接')
@@ -611,6 +613,7 @@ async function mergeWithTransitions(videos: string[], clips: MergeClip[], output
     })),
     size.width,
     size.height,
+    { normalizeAudio: hasSignal.some(Boolean) },
   )
 
   const command = ffmpeg()
@@ -637,6 +640,29 @@ async function mergeWithTransitions(videos: string[], clips: MergeClip[], output
   })
 }
 
+/** 检测完整解码音轨，已有静音轨和新补轨同等处理；不把低电平环境声当静音。 */
+async function clipHasAudioSignal(video: string): Promise<boolean> {
+  let peak: string | undefined
+  await new Promise<void>((resolve, reject) => {
+    ffmpeg(video)
+      .noVideo()
+      .audioFilters('astats=metadata=0:reset=0:measure_perchannel=none:measure_overall=Peak_level')
+      .outputOptions(['-map', '0:a:0'])
+      .format('null')
+      .output('-')
+      .on('stderr', line => {
+        const match = /Peak level dB:\s*(\S+)/i.exec(line)
+        if (match) peak = match[1].toLowerCase()
+      })
+      .on('end', () => resolve())
+      .on('error', err => reject(err))
+      .run()
+  })
+  if (peak === '-inf') return false
+  if (peak === undefined || !Number.isFinite(Number(peak))) throw new Error('无法读取有限的音频峰值，不能执行响度归一化')
+  return true
+}
+
 function getVideoDuration(filePath: string): Promise<number> {
   return new Promise((resolve) => {
     ffmpeg.ffprobe(filePath, (err, metadata) => {
@@ -644,4 +670,81 @@ function getVideoDuration(filePath: string): Promise<number> {
       resolve(Math.round(metadata.format.duration || 0))
     })
   })
+}
+
+export interface StoryboardSliceClip {
+  /** 片段文件（绝对路径或项目逻辑路径均可） */
+  path: string
+  /** 该段在整镜中的目标时长（generation 产物裁剪到此值） */
+  timelineSeconds: number
+  /** V3 切片 seam：none=镜首，seamless=段间 160ms 缝合 */
+  seam: string
+  /** 已按同一 timelineSeconds 规范化的媒体，供续段抽帧和最终合片共用 */
+  pretrimmed?: boolean
+}
+
+/** 按最终时间线边界编码一份可复用切片。续段参考帧应从该文件提取。 */
+export async function trimStoryboardSlice(inputPath: string, outputPath: string, seconds: number): Promise<void> {
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true })
+  await trimClipToDuration(inputPath, outputPath, seconds)
+}
+
+export interface StoryboardSliceMergeResult {
+  requested: 'none' | 'cut' | 'seamless'
+  actual: 'none' | 'cut' | 'seamless'
+  fallback: boolean
+  /** 稳定原因码，不保存可能包含路径/签名地址的 FFmpeg 原始错误。 */
+  reason: 'transition_failed' | 'silent_audio_mode' | null
+}
+
+/**
+ * V3 多切片合并：逐段裁到 timelineSeconds → 统一画布 → 补音轨 →
+ * 段间 seamless 用 160ms 交叉淡化缝合，失败回退硬切 concat。
+ */
+export async function mergeStoryboardSlices(
+  clips: StoryboardSliceClip[],
+  outputPath: string,
+  options: { audioMode?: VideoAudioMode } = {},
+): Promise<StoryboardSliceMergeResult> {
+  if (!clips.length) throw new Error('没有可合并的切片')
+  const audioMode = options.audioMode || 'dialogue'
+  const requested = clips.length < 2 ? 'none' : clips.slice(1).some(clip => clip.seam === 'seamless') ? 'seamless' : 'cut'
+  let reason: StoryboardSliceMergeResult['reason'] = requested === 'seamless' && audioMode === 'silent' ? 'silent_audio_mode' : null
+  const workDir = path.join(path.dirname(outputPath), `.slices-${uuid()}`)
+  fs.mkdirSync(workDir, { recursive: true })
+  try {
+    const trimmed: string[] = []
+    for (let i = 0; i < clips.length; i += 1) {
+      const clip = clips[i]
+      const seconds = Math.max(0.5, Number(clip.timelineSeconds) || 0)
+      if (clip.pretrimmed) {
+        trimmed.push(toAbsPath(clip.path))
+      } else {
+        const output = path.join(workDir, `${String(i + 1).padStart(2, '0')}.mp4`)
+        await trimClipToDuration(clip.path, output, seconds)
+        trimmed.push(output)
+      }
+    }
+    let prepared = await normalizeCanvasIfNeeded(trimmed, path.join(workDir, 'canvas'))
+    if (audioMode !== 'silent') {
+      prepared = await ensureClipAudioTracks(prepared, path.join(workDir, 'audio'))
+    }
+    const hasSeamless = requested === 'seamless'
+    if (audioMode !== 'silent' && hasSeamless && prepared.length > 1) {
+      try {
+        await mergeWithTransitions(prepared, clips.map(clip => ({
+          url: clip.path,
+          transition: clip.seam === 'none' ? 'cut' : clip.seam,
+        })), outputPath)
+        return { requested, actual: 'seamless', fallback: false, reason: null }
+      } catch (error) {
+        reason = 'transition_failed'
+        console.error('[Merge] 切片无缝缝合失败，回退硬切:', error)
+      }
+    }
+    await concatVideoParts(prepared, outputPath, { silent: audioMode === 'silent' })
+    return { requested, actual: clips.length < 2 ? 'none' : 'cut', fallback: reason !== null, reason }
+  } finally {
+    fs.rmSync(workDir, { recursive: true, force: true })
+  }
 }

@@ -551,7 +551,14 @@ app.post('/:id/generate-video-prompts', async (c) => {
   const storyboardIds = Array.isArray(body.storyboard_ids)
     ? body.storyboard_ids.map(Number).filter((n: number) => Number.isInteger(n) && n > 0)
     : undefined
-  const result = await startVideoPromptBatch(ep.id, ep.dramaId, { model: body.model || undefined, configId: body.config_id ?? undefined }, storyboardIds)
+  let result: Awaited<ReturnType<typeof startVideoPromptBatch>>
+  try {
+    result = await startVideoPromptBatch(ep.id, ep.dramaId, { model: body.model || undefined, configId: body.config_id ?? undefined }, storyboardIds)
+  } catch (error: any) {
+    const message = error?.message || '视频提示词生成失败'
+    if (String(message).startsWith('V3 分镜计划已过期')) return c.json({ code: 409, message }, 409)
+    return badRequest(c, message)
+  }
   if (result.total === -1) return success(c, { status: 'running', already_running: true })
   if (!result.started) return success(c, { status: 'idle', total: 0 })
   return success(c, { status: 'running', total: result.total })

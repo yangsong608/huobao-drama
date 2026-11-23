@@ -390,6 +390,7 @@ export const acceptanceReports = sqliteTable('acceptance_reports', {
   checksJson: text('checks_json'),
   issuesJson: text('issues_json'),
   evidenceJson: text('evidence_json'),
+  audioJson: text('audio_json'),
   model: text('model'),
   provider: text('provider'),
   createdAt: text('created_at').notNull(),

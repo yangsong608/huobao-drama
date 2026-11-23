@@ -321,7 +321,7 @@
             <div class="loading-text">{{ t('episode.script.rewriting') }}</div>
           </div>
           <div v-else-if="scriptView === 'segments'" class="script-segment-stage">
-            <div v-if="scriptSegmentsLoading" class="step-loading">
+            <div v-if="scriptSegmentsLoading && !scriptSegments.length" class="step-loading">
               <Loader2 :size="22" class="animate-spin" style="color:var(--accent)" />
               <div class="loading-text">{{ t('episode.script.loadingSegments') }}</div>
             </div>
@@ -1443,6 +1443,7 @@
                   </button>
                 </div>
               </div>
+              <SliceMergeStatus :tasks="[...sbVideoHistory, ...genTasks.filter(task => task.storyboard_id === selectedSb.id)]" :media-path="previewVideoUrl || getVideoUrl(selectedSb)" :remote="playerIsRemote" />
               <div v-if="playerIsRemote" class="video-remote-source">
                 <span>{{ t('episode.recovery.remotePreview') }}</span>
                 <a :href="playerVideoUrl" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">{{ playerVideoUrl }}</a>
@@ -1632,6 +1633,7 @@
                           <img :src="videoSourceUrl(frame.path)" :alt="frame.label" loading="lazy" />
                         </button>
                       </div>
+                      <AcceptanceAudioReview v-if="acceptanceReport?.audio?.cues?.length" :cues="acceptanceReport.audio.cues" :summary="acceptanceReport.audio.summary" :audio-cue-action="audioCueAction" :review-audio-cue="reviewAudioCue" />
                     </div>
                   </section>
                 </div>
@@ -2294,6 +2296,8 @@
         :seed-legacy-director-draft="seedLegacyDirectorDraft"
         :restore-director-version="restoreDirectorVersion"
         :approve-director-plan-u-i="approveDirectorPlanUI"
+        :derive-scene-beats="deriveSceneBeats"
+        :scene-beats-repairing="sceneBeatsRepairing"
       />
       <ConfirmDialog
         :open="assetDelete.open"
@@ -2365,6 +2369,13 @@
       :y="videoTaskMenu.y"
       :items="videoTaskMenu.items"
     />
+  <div v-if="!drama && !loadError" class="studio-load-error" role="status" aria-live="polite"><Loader2 :size="28" class="animate-spin" /><h2>{{ t('episode.loadingTitle') }}</h2><p>{{ t('episode.loadingHint') }}</p></div>
+  <div v-if="!drama && loadError" class="studio-load-error">
+    <AlertCircle :size="28" />
+    <h2>{{ t('episode.loadError.title') }}</h2>
+    <p>{{ loadError }}</p>
+    <button class="btn btn-primary" type="button" @click="navigateTo('/')">{{ t('episode.loadError.back') }}</button>
+  </div>
 </template>
 
 <script setup>
@@ -2379,9 +2390,12 @@ import { API_BASE, api, dramaAPI, episodeAPI, storyboardAPI, characterAPI, scene
 import { startTour, autoTour } from '~/composables/useTour'
 import { useAgent, coverageShortfall } from '~/composables/useAgent'
 import { resolveTextModelSelection } from '~/utils/text-model-selection'
-import { directorGateStatus, isDirectorGateReady } from '~/utils/director-gate'
+import { directorGateStatus } from '~/utils/director-gate'
 import { createStoryboardUpdateQueue } from '~/utils/storyboard-update-queue'
 import { toastError, mapError } from '~/composables/useToast'
+import { useDirectorSketches } from '~/composables/useDirectorSketches'
+import { useDirectorPlanRepair } from '~/composables/useDirectorPlanRepair'
+import { useDirectorGate } from '~/composables/useDirectorGate'
 import { useLongPress } from '~/composables/useLongPress'
 import { useOverlayHistory } from '~/composables/useOverlayHistory'
 import { useRemoteRole } from '~/composables/useRemoteGuest'
@@ -2413,6 +2427,7 @@ import TaskCenterDrawer from '~/components/episode/TaskCenterDrawer.vue'
 import PipelineTraceDrawer from '~/components/episode/PipelineTraceDrawer.vue'
 import SoundPlanDrawer from '~/components/episode/SoundPlanDrawer.vue'
 import AssetDetailOverlay from '~/components/episode/AssetDetailOverlay.vue'
+import AcceptanceAudioReview from '~/components/episode/AcceptanceAudioReview.vue'
 import ImageViewerOverlay from '~/components/episode/ImageViewerOverlay.vue'
 import ShotPreviewOverlay from '~/components/episode/ShotPreviewOverlay.vue'
 import TransitionCreateDialog from '~/components/episode/TransitionCreateDialog.vue'
@@ -2423,7 +2438,7 @@ import BatchVideoConfirmDialog from '~/components/episode/BatchVideoConfirmDialo
 import MergeDialog from '~/components/episode/MergeDialog.vue'
 import V2PreviewDialog from '~/components/episode/V2PreviewDialog.vue'
 import DirectorPreviewDialog from '~/components/episode/DirectorPreviewDialog.vue'
-
+import SliceMergeStatus from '~/components/episode/SliceMergeStatus.vue'
 definePageMeta({ layout: 'studio' })
 
 const { t, te } = useI18n()
@@ -2461,7 +2476,7 @@ async function loadDubbingEnabled() {
   }
 }
 
-const drama = ref(null), episode = ref(null), chars = ref([]), scenes = ref([]), propItems = ref([]), sbs = ref([])
+const drama = ref(null), episode = ref(null), chars = ref([]), scenes = ref([]), propItems = ref([]), sbs = ref([]), loadError = ref('')
 // 工作台面板位置记忆（按剧集隔离）：仅页面刷新(reload)时恢复到上次所在步骤；
 // 从列表/详情页点击进入时始终默认「剧本」面板
 const PANEL_STORE_KEY = `huobao:workbench:panel:${dramaId}:${episodeNumber}`
@@ -4654,7 +4669,7 @@ function sceneShotCount(sceneId) {
 watch(rawContent, v => { localRaw.value = v }, { immediate: true })
 watch(scriptContent, v => { localScript.value = v }, { immediate: true })
 
-async function refresh() {
+async function refresh() { loadError.value = ''
   try {
     drama.value = await dramaAPI.get(dramaId)
     const ep = drama.value.episodes?.find(e => (e.episode_number || e.episodeNumber) === episodeNumber)
@@ -4684,7 +4699,7 @@ async function refresh() {
       void loadScriptSegments(true)
     }
   } catch (e) {
-    toastError(e)
+    loadError.value = e?.message || String(e); toastError(e)
   }
   try { mergeData.value = await mergeAPI.status(epId.value) } catch {}
   // 刷新后若合并仍在进行，恢复轮询，保证状态卡最终收敛
@@ -5300,29 +5315,15 @@ const directorPreview = reactive({
   legacySeeding: false,
 })
 const directorGates = reactive({ preproduction: 'unknown', production: 'unknown' })
-async function refreshDirectorGates() {
-  if (!epId.value) return
-  await Promise.all((['preproduction', 'production']).map(async (stage) => {
-    try {
-      directorGates[stage] = directorGateStatus(await directorPlanAPI.latest(epId.value, stage))
-    } catch {
-      directorGates[stage] = 'missing'
-    }
-  }))
-}
-async function requireDirectorGate(stage) {
-  if (!epId.value || remoteReadonly.value) return false
-  let view = null
-  try {
-    view = await directorPlanAPI.latest(epId.value, stage)
-  } catch {}
-  const status = directorGateStatus(view)
-  directorGates[stage] = status
-  if (isDirectorGateReady(view)) return true
-  await openDirectorPreview(stage, view)
-  toast.info(t(stage === 'preproduction' ? 'storyboardV2.preview.directorGateNeedD0' : 'storyboardV2.preview.directorGateNeedD1'))
-  return false
-}
+const { approvedDirectorView, refreshDirectorGates, requireDirectorGate } = useDirectorGate({
+  epId,
+  remoteReadonly,
+  directorGates,
+  directorPlanAPI,
+  openDirectorPreview,
+  toast,
+  t,
+})
 watch(epId, () => { void refreshDirectorGates() }, { immediate: true })
 const directorPlan = computed(() => directorPreview.view?.document?.plan || null)
 const directorScenes = computed(() => directorPlan.value?.scenes || [])
@@ -5341,9 +5342,6 @@ const directorSketchBusy = computed(() =>
   directorPreview.sketching
   || (directorPreview.sketches || []).some(sketch => sketch.status === 'pending' || sketch.status === 'generating'),
 )
-function latestSketchFor(directorShotId) {
-  return (directorPreview.sketches || []).find(sketch => sketch.director_shot_id === directorShotId) || null
-}
 function sketchSrc(sketch) {
   return genTaskPreviewSrc(sketch?.local_path || sketch?.asset_url || '')
 }
@@ -5366,7 +5364,7 @@ const directorApproveDisabled = computed(() =>
   || directorPreview.view.status === 'approved'
   || directorPreview.view.status === 'superseded'
   || directorPreview.approving
-  || directorGateBlocked.value
+  || directorPreview.view.stale
   || remoteReadonly.value,
 )
 
@@ -5403,6 +5401,20 @@ async function loadDirectorSketches() {
     directorPreview.sketches = []
   }
 }
+
+const { generateDirectorSketches } = useDirectorSketches({
+  directorPreview,
+  directorKeyShots,
+  remoteReadonly,
+  loadDirectorSketches,
+})
+const { deriveSceneBeats, sceneBeatsRepairing } = useDirectorPlanRepair({
+  directorPreview,
+  directorGates,
+  remoteReadonly,
+  loadDirectorSketches,
+  loadDirectorVersions,
+})
 
 async function loadLegacyDirectorStatus() {
   if (!epId.value || directorPreview.legacyLoading || remoteReadonly.value) return
@@ -5503,6 +5515,17 @@ async function switchDirectorStage(stage) {
 async function generateDirectorPlan() {
   if (!epId.value || rn.value || directorPreview.generating || remoteReadonly.value) return
   const stage = directorPreview.stage
+  if (stage === 'production') {
+    const approvedD0 = await approvedDirectorView('preproduction')
+    if (!approvedD0) {
+      directorGates.preproduction = directorGateStatus(null)
+      let latestD0 = null
+      try { latestD0 = await directorPlanAPI.latest(epId.value, 'preproduction') } catch {}
+      await openDirectorPreview('preproduction', latestD0)
+      toast.info(t('storyboardV2.preview.directorGateNeedD0'))
+      return
+    }
+  }
   const prompt = stage === 'preproduction'
     ? '请读取本集源材料/资产/场景契约，生成 D0 剧本导演预演草案：场次目标与关键 Beat、3–8 个关键导演镜头、覆盖模式、氛围/群演/VFX、声音意图和风险。只保存 draft，不要批准。'
     : '请读取本集定稿剧本、BeatSheet、场景契约和已批准 D0，生成 D1 镜头导演预演草案：场景空间/轴线、覆盖阶梯、Beat-角度映射、关键镜头、表演/反应/插入、运镜、声音/VFX、连续性和草图建议。只保存 draft，不要批准。'
@@ -5530,8 +5553,13 @@ async function approveDirectorPlanUI() {
   if (!view || directorApproveDisabled.value) return
   let note = ''
   if ((view.gate?.warningCount || 0) > 0) {
-    note = window.prompt(t('storyboardV2.preview.directorWarningPrompt')) || ''
-    if (!note.trim()) return
+    const warnings = (view.issues || [])
+      .filter(issue => issue.severity === 'warning')
+      .map(issue => `${issue.ruleId || 'warning'}：${issue.message || ''}`)
+      .join('\n')
+    const entered = window.prompt(`${t('storyboardV2.preview.directorWarningPrompt')}\n\n${warnings}`)
+    if (entered === null || !entered.trim()) return
+    note = entered.trim()
   }
   directorPreview.approving = true
   try {
@@ -5603,27 +5631,6 @@ async function repairDirectorPlanUI() {
   }
 }
 
-async function generateDirectorSketches() {
-  const view = directorPreview.view
-  if (!view || directorPreview.sketching || remoteReadonly.value) return
-  const ids = directorKeyShots.value.map(shot => shot.directorShotId).filter(Boolean).slice(0, 8)
-  if (!ids.length) return
-  if (!window.confirm(t('storyboardV2.preview.directorSketchConfirm', { n: ids.length }))) return
-  directorPreview.sketching = true
-  try {
-    const result = await directorPlanAPI.createSketches(view.id, {
-      director_shot_ids: ids,
-    })
-    directorPreview.sketches = result?.sketches || []
-    if (result?.errors?.length) {
-      toast.warning(result.errors.map(item => `${item.directorShotId}: ${item.error}`).join('；'))
-    }
-  } catch (e) {
-    toastError(e)
-  } finally {
-    directorPreview.sketching = false
-  }
-}
 
 async function refreshDirectorSketches() {
   await loadDirectorSketches()
@@ -5985,7 +5992,6 @@ const playerVideoUrl = computed(() => {
 })
 const playerIsRemote = computed(() => /^https?:\/\//i.test(playerVideoUrl.value))
 watch(playerVideoUrl, () => { playerLoadFailed.value = false })
-
 // 注意:/tasks 返回原始行(camelCase),/episodes/:id/generation-tasks 返回 snake_case,两种命名都兼容
 function taskVideoPath(t) { return t?.local_path || t?.localPath || t?.result_url || t?.resultUrl || '' }
 function taskCreatedAt(t) { return t?.created_at || t?.createdAt || '' }
@@ -6190,7 +6196,7 @@ function finalGenerationPrompt(sb) {
 const {
   frameAssets, frameAssetExtracting, frameAssetBusyId,
   currentShotFirstFrame, previousStoryboardForSelected, episodeFrameAssets, previousShotFrameRef,
-  visualVerdictLabel, loadVisualReports, runShotPreflight, runShotAcceptance,
+  visualVerdictLabel, loadVisualReports, runShotPreflight, runShotAcceptance, audioCueAction, reviewAudioCue,
   preflightReport, preflightStale, preflightBusy, acceptanceReport, acceptanceStale, acceptanceBusy,
   canExtractLastFrame, isCurrentShotAsset, frameAssetSource, frameAssetShotNumber,
   loadFrameAssets, extractShotLastFrame, setShotFirstFrame, clearShotFirstFrame, removeFrameAsset,
@@ -6298,6 +6304,7 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
   color: var(--text-3);
 }
 /* ===== Studio Layout ===== */
+.studio-load-error { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; color: var(--text-1); background: var(--bg-0); }
 .studio {
   display: flex;
   flex-direction: column;
@@ -6318,7 +6325,7 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
 .studio-topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: space-between; flex-wrap: wrap;
   gap: 8px;
   flex-shrink: 0;
   min-height: 40px;
@@ -6348,7 +6355,7 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
   box-shadow: none;
   backdrop-filter: none;
   background: transparent;
-  min-width: 0;
+  min-width: 0; flex: 1 0 auto;
 }
 
 /* 用更高特异性压过后面的 .back-btn{height:40px}，保持顶栏紧凑 */
@@ -6397,11 +6404,7 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
 }
 
 .studio-meta-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: nowrap;
-  min-width: 0;
+  display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0;
 }
 
 .studio-meta-pill {
@@ -6432,18 +6435,14 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
   white-space: nowrap;
 }
 .studio-meta-hint {
-  font-size: 9px;
-  color: var(--warning);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: help;
+  font-size: 9px; color: var(--warning); font-weight: 600; white-space: normal; cursor: help;
 }
 
 .studio-topbar-side {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-shrink: 0;
+  flex-wrap: wrap; justify-content: flex-end; flex: 1 1 0;
 }
 
 .studio-actions {
@@ -6858,9 +6857,9 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
   background: var(--surface-raised); flex-shrink: 0;
 }
 .prod-toolbar { background: var(--surface-raised); }
-.toolbar-left { display: flex; align-items: center; gap: 8px; flex: 1; }
+.toolbar-left { display: flex; align-items: center; gap: 8px; flex: 1; min-width: max-content; }
 .toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.step-indicator { display: flex; align-items: center; gap: 8px; }
+.step-indicator { display: flex; align-items: center; gap: 8px; flex-shrink: 0; white-space: nowrap; }
 .step-num {
   width: 26px; height: 26px; border-radius: 10px;
   display: inline-flex; align-items: center; justify-content: center;
@@ -7535,7 +7534,7 @@ onMounted(() => setTimeout(() => autoTour('episode', EPISODE_TOUR, t), 900))
 }
 .character-gen-btn { flex-shrink: 0; align-self: center; }
 .studio-model-picks {
-  display: flex;
+  display: flex; flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin-right: 12px;
@@ -8129,7 +8128,7 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 .video-task-row {
   position: relative;
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) auto;
+  grid-template-columns: 56px minmax(0, 1fr) auto; flex-shrink: 0;
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
@@ -8856,7 +8855,7 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
   }
   .studio-topbar-side {
     flex-wrap: wrap;
-    justify-content: space-between;
+    justify-content: space-between; flex: 0 0 auto;
   }
   .studio-model-picks {
     flex-wrap: wrap;
@@ -9435,4 +9434,5 @@ button.video-task-metric.on { box-shadow: 0 0 0 2px var(--accent); }
 
 /* 第四步声音计划：按声音单元和时间线轨道只读展示 */
 
+@media (max-width: 744px) and (hover: none) and (pointer: coarse) { .video-task-row { grid-template-columns: 72px minmax(0, 1fr); grid-template-areas: "preview main" "actions actions"; row-gap: 6px; } .video-task-preview { grid-area: preview; width: 72px; height: auto; } .video-task-main { grid-area: main; } .video-task-actions { grid-area: actions; justify-content: flex-end; } }
 </style>

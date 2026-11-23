@@ -74,11 +74,14 @@ function pick(model) {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 .model-select-label {
   font-size: 11px;
   font-weight: 600;
   color: var(--text-3);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .model-select-trigger {
   display: flex;

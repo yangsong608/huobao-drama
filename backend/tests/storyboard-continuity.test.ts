@@ -34,6 +34,17 @@ test('P4 相邻镜头轴线/屏幕方向翻转被阻断', () => {
   assert.ok(result.issues.some(issue => issue.ruleId === 'P4-C1' && issue.severity === 'error'))
 })
 
+test('P4 有明确理由的越轴转为人工复核警告，无理由翻转仍阻断', () => {
+  const { plan, editorial } = build()
+  plan.shots[1].axisSide = 'B'
+  plan.shots[1].axisCrossingReason = '人物横穿两人之间建立新轴，先用中性正面镜头交代空间'
+  const result = buildContinuityGate({ shotPlan: plan, editorialPlan: editorial })
+  assert.equal(result.gate.passed, true)
+  const issue = result.issues.find(item => item.ruleId === 'P4-C1-EXCEPTION')
+  assert.equal(issue?.severity, 'warning')
+  assert.match(issue?.message || '', /有意越轴理由/)
+})
+
 test('P4 场景缺少建立/Master 被阻断', () => {
   const { plan, editorial } = build()
   for (const shot of plan.shots) shot.function = 'ots'

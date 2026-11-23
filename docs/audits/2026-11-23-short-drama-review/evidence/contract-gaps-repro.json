@@ -1,0 +1,50 @@
+{
+  "axis": {
+    "before": [
+      {
+        "shotId": "SH1",
+        "sceneId": 1,
+        "sceneLabel": "S01",
+        "function": "master",
+        "screenLeft": "甲",
+        "screenRight": "乙",
+        "axisSide": "A"
+      },
+      {
+        "shotId": "SH2",
+        "sceneId": 1,
+        "sceneLabel": "S01",
+        "function": "reaction",
+        "screenLeft": "乙",
+        "screenRight": "甲",
+        "axisSide": "B",
+        "axisCrossingReason": "摄影机连续越轴，重新建立空间"
+      }
+    ],
+    "after": [
+      {
+        "shotId": "SH1",
+        "sceneId": 1,
+        "sceneLabel": "S01",
+        "function": "master",
+        "screenLeft": "甲",
+        "screenRight": "乙",
+        "axisSide": "A"
+      },
+      {
+        "shotId": "SH2",
+        "sceneId": 1,
+        "sceneLabel": "S01",
+        "function": "reaction",
+        "screenLeft": "甲",
+        "screenRight": "乙",
+        "axisSide": "A",
+        "axisCrossingReason": "摄影机连续越轴，重新建立空间"
+      }
+    ]
+  },
+  "continuityShape": {
+    "backendCount": 1,
+    "frontendCount": 0
+  }
+}

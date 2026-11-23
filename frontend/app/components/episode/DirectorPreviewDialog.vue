@@ -19,6 +19,10 @@
           </header>
 
           <div class="dialog-body v2-preview-body">
+            <div class="director-stage-guide">
+              <strong>{{ directorPreview.stage === 'preproduction' ? t('storyboardV2.preview.directorD0StageTitle') : t('storyboardV2.preview.directorD1StageTitle') }}</strong>
+              <p>{{ directorPreview.stage === 'preproduction' ? t('storyboardV2.preview.directorD0StageDesc') : t('storyboardV2.preview.directorD1StageDesc') }}</p>
+            </div>
             <div v-if="directorPreview.loading" class="v2-preview-state">
               <Loader2 :size="18" class="animate-spin" />
               {{ t('storyboardV2.preview.loading') }}
@@ -66,16 +70,87 @@
                 <p v-if="directorPlan.episodeStructure">{{ directorPlan.episodeStructure }}</p>
               </div>
 
-              <div v-if="directorPreview.view.issues?.length" class="v2-preview-issues">
-                <strong>{{ t('storyboardV2.preview.issues') }}（{{ directorPreview.view.issues.length }}）</strong>
-                <p v-for="issue in directorPreview.view.issues" :key="`${issue.ruleId}-${issue.message}`">
+              <section v-if="directorPreview.stage === 'preproduction' && keyBeats.length" class="v2-preview-scenes">
+                <h3>{{ t('storyboardV2.preview.directorKeyBeats') }}（{{ keyBeats.length }}）</h3>
+                <div class="v2-preview-shots">
+                  <article v-for="(beat, index) in keyBeats" :key="beat.beatId || beat.id || index" class="v2-shot-card">
+                    <header class="v2-shot-head">
+                      <strong>{{ beat.beatId || beat.id || `B${index + 1}` }}</strong>
+                      <span v-if="beat.beatType || beat.type" class="tag">{{ beat.beatType || beat.type }}</span>
+                    </header>
+                    <div class="v2-shot-meta">{{ beat.text || beat.summary || '—' }}</div>
+                  </article>
+                </div>
+              </section>
+
+              <div v-if="blockingIssues.length" class="v2-preview-issues">
+                <strong>{{ t('storyboardV2.preview.issues') }}（{{ blockingIssues.length }}）</strong>
+                <p v-for="issue in blockingIssues" :key="`${issue.ruleId}-${issue.message}`">
                   <span class="tag">{{ issue.ruleId }}</span>
                   {{ issue.message }}（{{ issue.evidence }}）
                 </p>
               </div>
+              <div v-else-if="warningIssues.length" class="v2-preview-ok">
+                {{ t('storyboardV2.preview.directorWarningsAutoAccepted', { n: warningIssues.length }) }}
+              </div>
               <div v-else class="v2-preview-ok">{{ t('storyboardV2.preview.noIssues') }}</div>
 
-              <section v-if="directorKeyShots.length" class="v2-preview-scenes">
+              <div v-if="derivations.length" class="v2-preview-summary">
+                <strong>{{ t('storyboardV2.preview.directorDerivations', { n: derivations.length }) }}</strong>
+                <p v-for="(item, index) in derivations" :key="`deriv-${index}`" class="v2-shot-meta">
+                  <span class="tag">{{ item.kind || 'rewrite' }}</span>
+                  {{ t('storyboardV2.preview.directorDerivationSource') }}：{{ derivationSource(item) }} →
+                  {{ t('storyboardV2.preview.directorDerivationResult') }}：{{ item.result }}；
+                  {{ t('storyboardV2.preview.directorDerivationReason') }}：{{ item.reason }}
+                  <span v-if="derivationTarget(item)">（{{ t('storyboardV2.preview.directorDerivationTarget') }}：{{ derivationTarget(item) }}）</span>
+                </p>
+              </div>
+
+              <div v-if="actionChains.length" class="v2-preview-summary">
+                <strong>{{ t('storyboardV2.preview.directorActionChains', { n: actionChains.length }) }}</strong>
+                <p v-for="(chain, index) in actionChains" :key="`action-${index}`" class="v2-shot-meta">
+                  <span class="tag">{{ chain.kind || 'action' }}</span>
+                  {{ chain.actionId || `#${index + 1}` }}
+                  {{ t('storyboardV2.preview.directorActionPhases') }}：{{ actionPhases(chain) }}
+                  {{ t('storyboardV2.preview.directorActionCoverage') }}：{{ actionCoverage(chain) }}
+                  <span v-if="actionScore(chain)">（{{ actionScore(chain) }}）</span>
+                </p>
+              </div>
+
+              <div class="v2-preview-summary" data-testid="director-continuity">
+                <p v-if="continuityProblem" class="v2-shot-meta" role="status">{{ t(`storyboardV2.preview.directorContinuityProblem.${continuityProblem}`) }}</p>
+                <strong>{{ t('storyboardV2.preview.directorContinuity', { n: continuityStates.length }) }}</strong>
+                <details v-for="(item, index) in continuityStates" :key="`continuity-${index}`" class="v2-continuity-detail">
+                  <summary>
+                    <span class="tag">{{ item.shotRef || '—' }}</span>
+                    <template v-if="continuityChanges(item)">{{ t('storyboardV2.preview.directorContinuityChange') }}：{{ continuityChanges(item) }}</template>
+                    <template v-else>{{ t('storyboardV2.preview.directorContinuityStable') }}</template>
+                  </summary>
+                  <div class="v2-continuity-row">
+                    <span>{{ item.sceneKey || '—' }}</span>
+                    <b>{{ t('storyboardV2.preview.directorContinuityEntry') }}</b>
+                    <b>{{ t('storyboardV2.preview.directorContinuityExit') }}</b>
+                  </div>
+                  <div v-for="field in CONTINUITY_STATE_FIELDS" :key="field" class="v2-continuity-row">
+                    <b>{{ t(`storyboardV2.preview.directorContinuityFields.${field}`) }}</b>
+                    <span>{{ item.entry[field] || '—' }}</span>
+                    <span>{{ item.exit[field] || '—' }}</span>
+                  </div>
+                  <p v-for="(change, changeIndex) in item.changes" :key="changeIndex" class="v2-shot-meta">
+                    {{ change.eventRef || '—' }} · {{ change.reason || '—' }} · {{ change.resolution || '—' }}
+                  </p>
+                </details>
+              </div>
+
+              <div v-if="needsSceneBeats" class="v2-preview-summary">
+                <button class="btn btn-sm btn-primary" :disabled="sceneBeatsRepairing || remoteReadonly" @click="deriveSceneBeats">
+                  <Loader2 v-if="sceneBeatsRepairing" :size="12" class="animate-spin" />
+                  {{ t('storyboardV2.preview.directorSceneBeatsRepair') }}
+                </button>
+                <span class="v2-shot-meta">{{ t('storyboardV2.preview.directorSceneBeatsRepairHint') }}</span>
+              </div>
+
+              <section v-if="directorPreview.stage === 'production' && directorKeyShots.length" class="v2-preview-scenes">
                 <DirectorShotBoard
                   :shots="directorKeyShots"
                   :scenes="directorScenes"
@@ -85,7 +160,50 @@
                 />
               </section>
 
-              <section v-if="directorScenes.length" class="v2-preview-scenes">
+              <section v-if="directorPreview.stage === 'production'" class="v2-preview-scenes">
+                <h3>{{ t('storyboardV2.preview.directorD1Mapping') }}</h3>
+                <div class="director-mapping">
+                  <span v-for="mapping in d1Mappings" :key="mapping.id" class="tag mono">{{ mapping.id }} ← {{ mapping.source || '—' }}</span>
+                </div>
+              </section>
+
+              <section v-if="directorPreview.stage === 'production' && scenePlans.length" class="v2-preview-scenes">
+                <h3>{{ t('storyboardV2.preview.directorSegmentPlanTitle') }}（{{ scenePlans.length }}）</h3>
+                <p class="v2-shot-meta">{{ t('storyboardV2.preview.directorSegmentPlanHint') }}</p>
+                <div class="director-segment-plan">
+                  <article v-for="plan in scenePlans" :key="plan.scene.sceneKey" class="v2-shot-card director-segment-card">
+                    <header class="v2-shot-head">
+                      <strong>{{ plan.scene.sceneKey }}</strong>
+                      <span class="tag">{{ [plan.scene.location, plan.scene.time].filter(Boolean).join(' · ') || '—' }}</span>
+                    </header>
+                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorGoal') }}：{{ plan.scene.goal || '—' }}</div>
+                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorResult') }}：{{ plan.scene.result || '—' }}</div>
+                    <div class="v2-shot-meta">{{ t('storyboardV2.preview.cast') }}：{{ (plan.scene.cast || []).join('、') || '—' }}</div>
+                    <div v-if="plan.coverageSteps.length" class="director-coverage-steps">
+                      <b>{{ t('storyboardV2.preview.directorSegmentCoverageOrder') }}</b>
+                      <span v-for="(step, stepIndex) in plan.coverageSteps" :key="stepIndex">{{ stepIndex ? ' → ' : '' }}{{ step.text }}</span>
+                    </div>
+                    <div v-for="shot in plan.shots" :key="shot.directorShotId" class="director-segment-shot">
+                      <div class="director-segment-shot-head">
+                        <strong class="mono">{{ shot.directorShotId }} ← {{ shot.sourceD0ShotId || '—' }}</strong>
+                      </div>
+                      <p class="v2-shot-meta">{{ shot.purpose }}</p>
+                      <div v-if="shot.coverageSteps.length" class="director-coverage-steps">
+                        <b>{{ t('storyboardV2.preview.directorSegmentCoverageOrder') }}</b>
+                        <span v-for="(step, stepIndex) in shot.coverageSteps" :key="stepIndex">{{ stepIndex ? ' → ' : '' }}{{ step.text }}</span>
+                      </div>
+                      <p class="v2-shot-meta">{{ t('storyboardV2.preview.directorSegmentBlocking') }}：{{ fieldText(shot.blocking) || '—' }}</p>
+                      <p class="v2-shot-meta">{{ t('storyboardV2.preview.directorSegmentPerformance') }}：{{ fieldText(shot.performance) || '—' }}</p>
+                      <p class="v2-shot-meta">{{ t('storyboardV2.preview.directorSegmentSoundVfx') }}：{{ fieldText(shot.soundVfx) || '—' }}</p>
+                    </div>
+                    <p v-if="plan.index < scenePlans.length - 1" class="director-segment-transition">
+                      {{ t('storyboardV2.preview.directorSegmentTransition') }}：{{ plan.scene.location }} → {{ scenePlans[plan.index + 1].scene.location }}；{{ plan.scene.time }} → {{ scenePlans[plan.index + 1].scene.time }}。{{ t('storyboardV2.preview.directorSegmentTransitionHint') }}
+                    </p>
+                  </article>
+                </div>
+              </section>
+
+              <section v-if="directorPreview.stage === 'preproduction' && directorScenes.length" class="v2-preview-scenes">
                 <h3>{{ t('storyboardV2.preview.directorScenes') }}（{{ directorScenes.length }}）</h3>
                 <div class="v2-preview-shots">
                   <article v-for="scene in directorScenes" :key="scene.sceneKey" class="v2-shot-card">
@@ -98,33 +216,57 @@
                     <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorTurn') }}：{{ scene.turn || '—' }}</div>
                     <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorResult') }}：{{ scene.result || '—' }}</div>
                     <div class="v2-shot-meta">{{ t('storyboardV2.preview.cast') }}：{{ (scene.cast || []).join('、') || '—' }}</div>
+                    <div v-if="directorPreview.stage === 'production'" class="v2-shot-meta">{{ t('storyboardV2.preview.directorSceneBeats') }}：{{ (scene.beatIds || []).join('、') || '—' }}</div>
                     <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorSourceRefs') }}：{{ scene.sourceRefs?.length || 0 }}</div>
                   </article>
                 </div>
               </section>
 
               <section class="v2-preview-scenes">
-                <h3>{{ t('storyboardV2.preview.directorSketches') }}（{{ directorPreview.sketches.length }}）</h3>
+                <h3>{{ t('storyboardV2.preview.directorSketches') }}（{{ sketchCards.length }}）</h3>
                 <div class="v2-preview-summary">
                   <button class="btn btn-sm" :disabled="directorPreview.sketching || directorSketchBusy || remoteReadonly" @click="generateDirectorSketches">
                     <Loader2 v-if="directorPreview.sketching" :size="12" class="animate-spin" />
-                    {{ directorPreview.sketches.length ? t('storyboardV2.preview.directorSketchRegenerate') : t('storyboardV2.preview.directorSketchGenerate') }}
+                    {{ sketchCards.length ? t('storyboardV2.preview.directorSketchRegenerate') : t('storyboardV2.preview.directorSketchGenerate') }}
                   </button>
                   <button class="btn btn-sm" :disabled="directorSketchBusy || remoteReadonly" @click="refreshDirectorSketches">
                     {{ t('storyboardV2.preview.directorSketchRefresh') }}
                   </button>
+                  <select
+                    v-model="singleSketchId"
+                    class="input director-sketch-target"
+                    :disabled="directorPreview.sketching || remoteReadonly"
+                    :aria-label="t('storyboardV2.preview.directorSketchSelectShot')"
+                  >
+                    <option value="">{{ t('storyboardV2.preview.directorSketchSelectShot') }}</option>
+                    <option v-for="shot in singleSketchOptions" :key="shot.directorShotId" :value="shot.directorShotId">
+                      {{ shot.directorShotId }}{{ shot.purpose ? ` · ${shot.purpose}` : '' }}
+                    </option>
+                  </select>
+                  <button class="btn btn-sm" :disabled="!singleSketchId || directorPreview.sketching || remoteReadonly" @click="generateSingleDirectorSketch">
+                    {{ t('storyboardV2.preview.directorSketchGenerateSingle') }}
+                  </button>
                   <span class="v2-shot-meta">{{ t('storyboardV2.preview.directorSketchCost') }}</span>
                 </div>
-                <div v-if="directorPreview.sketches.length" class="v2-preview-shots">
-                  <article v-for="sketch in directorPreview.sketches" :key="sketch.id" class="v2-shot-card">
+                <p class="v2-shot-meta">{{ t('storyboardV2.preview.directorSketchPurpose') }}</p>
+                <p class="v2-shot-meta">{{ t('storyboardV2.preview.directorSketchSingleHint') }}</p>
+                <div v-if="sketchCards.length" class="v2-preview-shots">
+                  <article v-for="sketch in sketchCards" :key="sketch.id" class="v2-shot-card">
                     <header class="v2-shot-head">
-                      <strong>{{ sketch.director_shot_id }}</strong>
+                      <strong>
+                        <template v-if="sketch.shotNumber">{{ t('storyboardV2.preview.directorSketchShotLabel', { n: sketch.shotNumber }) }} · </template>
+                        {{ sketch.director_shot_id }}
+                      </strong>
                       <span class="tag">{{ sketch.status }}</span>
                     </header>
+                    <div class="v2-shot-meta">{{ sketch.shotPurpose || '—' }}</div>
                     <img v-if="sketchSrc(sketch)" :src="sketchSrc(sketch)" alt="director sketch" class="director-sketch-image" />
                     <div v-if="sketch.error" class="v2-shot-meta">{{ sketch.error }}</div>
                     <div class="v2-shot-meta">{{ t('storyboardV2.preview.directorSketchNotFinal') }}</div>
                     <div class="v2-preview-summary">
+                      <button v-if="canRegenerateSketch(sketch)" class="btn btn-sm" :disabled="directorPreview.sketching || remoteReadonly" @click="regenerateDirectorSketch(sketch)">
+                        {{ t('storyboardV2.preview.directorSketchRegenerateOne') }}
+                      </button>
                       <button v-if="sketch.status === 'completed'" class="btn btn-sm btn-primary" :disabled="remoteReadonly" @click="approveDirectorSketchUI(sketch)">
                         {{ t('storyboardV2.preview.directorSketchApprove') }}
                       </button>
@@ -212,13 +354,16 @@
 </template>
 
 <script setup>
+import { computed, ref, watch } from 'vue'
 import { Loader2 } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import DirectorShotBoard from '~/components/DirectorShotBoard.vue'
+import { parseCoverageText } from '~/utils/director-blocking-layout'
+import { CONTINUITY_STATE_FIELDS, normalizeDirectorContinuityStates } from '../../../../backend/src/services/director-plan-continuity.ts'
 
 const { t } = useI18n()
 
-defineProps({
+const props = defineProps({
   open: { type: Boolean, default: false },
   directorPreview: { type: Object, required: true },
   directorPlan: { type: Object, default: null },
@@ -245,9 +390,117 @@ defineProps({
   seedLegacyDirectorDraft: { type: Function, required: true },
   restoreDirectorVersion: { type: Function, required: true },
   approveDirectorPlanUI: { type: Function, required: true },
+  deriveSceneBeats: { type: Function, default: null },
+  sceneBeatsRepairing: { type: Boolean, default: false },
 })
 
 defineEmits(['update:open'])
+
+const blockingIssues = computed(() => (props.directorPreview.view?.issues || []).filter(issue => issue.severity === 'error'))
+const warningIssues = computed(() => (props.directorPreview.view?.issues || []).filter(issue => issue.severity !== 'error'))
+const singleSketchId = ref('')
+const singleSketchOptions = computed(() => (props.directorKeyShots || []).filter(shot => shot?.directorShotId))
+const keyBeats = computed(() => (props.directorPlan?.keyBeats || []).filter(Boolean))
+const derivations = computed(() => (Array.isArray(props.directorPlan?.derivations) ? props.directorPlan.derivations : []).filter(Boolean))
+function derivationSource(item) {
+  const refs = Array.isArray(item?.sourceRefs) ? item.sourceRefs : []
+  return refs.map(ref => typeof ref === 'string'
+    ? ref
+    : [ref?.start, ref?.end, ref?.text].filter(value => value !== undefined && value !== null && value !== '').join(' → '))
+    .filter(Boolean)
+    .join('；') || '-'
+}
+function derivationTarget(item) {
+  const target = item?.target || {}
+  return [target.sceneKey, target.beatId, target.directorShotId].filter(Boolean).join(' / ')
+}
+const actionChains = computed(() => (Array.isArray(props.directorPlan?.actionChains) ? props.directorPlan.actionChains : []).filter(Boolean))
+function actionPhases(chain) {
+  return (Array.isArray(chain?.events) ? chain.events : []).map(event => event?.phase).filter(Boolean).join(' → ')
+}
+function actionCoverage(chain) {
+  return (Array.isArray(chain?.coverage) ? chain.coverage : []).map(item => item?.type).filter(Boolean).join('、')
+}
+function actionScore(chain) {
+  return [chain?.score, chain?.round].filter(Boolean).join(' / ')
+}
+const continuityStates = computed(() => {
+  return normalizeDirectorContinuityStates(props.directorPlan?.continuityStates ?? props.directorPlan?.continuity?.shots)
+})
+const continuityProblem = computed(() => {
+  const raw = props.directorPlan?.continuityStates ?? props.directorPlan?.continuity?.shots
+  if (raw == null) return 'missing'
+  if (!Array.isArray(raw) && !Array.isArray(raw?.shots) && !Array.isArray(raw?.states)) return 'invalid'
+  if (!continuityStates.value.length) return 'empty'
+  if (continuityStates.value.some(item => !item.shotRef || !item.entryProvided || !item.exitProvided)) return 'incomplete'
+  return ''
+})
+function continuityChanges(item) {
+  return (Array.isArray(item?.changes) ? item.changes : []).map(change => {
+    const fields = (Array.isArray(change?.changedFields) ? change.changedFields : []).join('/')
+    return `${fields}${change?.eventRef ? `@${change.eventRef}` : ''}${change?.resolution ? `(${change.resolution})` : ''}`
+  }).filter(Boolean).join('；')
+}
+const d1Mappings = computed(() => (props.directorKeyShots || [])
+  .filter(shot => shot?.directorShotId)
+  .map(shot => ({ id: shot.directorShotId, source: shot.sourceD0ShotId || '' })))
+function fieldText(value) {
+  if (typeof value === 'string') return value.trim()
+  if (value && typeof value === 'object') {
+    if (value.schemaVersion === 1 && Array.isArray(value.steps)) return value
+    return [value.start, value.end, value.text].filter(Boolean).map(item => String(item).trim()).join(' → ')
+  }
+  return ''
+}
+
+const scenePlans = computed(() => (props.directorScenes || []).map((scene, index) => {
+  const shots = (props.directorKeyShots || []).filter(shot => shot.sceneKey === scene.sceneKey)
+  return {
+    scene,
+    index,
+    coverageSteps: parseCoverageText(fieldText(scene.coverageMode)).steps,
+    shots: shots.map(shot => ({
+      ...shot,
+      coverageSteps: parseCoverageText(fieldText(shot.coverage)).steps,
+    })),
+  }
+}))
+const needsSceneBeats = computed(() => props.directorPreview.stage === 'production'
+  && (props.directorPreview.view?.issues || []).some(issue =>
+    issue.ruleId === 'D1-SCENE' && /beatIds/i.test(issue.message)))
+const sketchCards = computed(() => {
+  const shots = props.directorKeyShots || []
+  const order = new Map(shots.map((shot, index) => [shot.directorShotId, index]))
+  const meta = new Map(shots.map((shot, index) => [shot.directorShotId, { number: index + 1, purpose: shot.purpose || '' }]))
+  return [...(props.directorPreview.sketches || [])]
+    .sort((a, b) => {
+      const left = order.get(a.director_shot_id) ?? 999
+      const right = order.get(b.director_shot_id) ?? 999
+      return left - right || Number(b.id) - Number(a.id)
+    })
+    .map(sketch => ({
+      ...sketch,
+      shotNumber: meta.get(sketch.director_shot_id)?.number || 0,
+      shotPurpose: meta.get(sketch.director_shot_id)?.purpose || '',
+    }))
+})
+watch(
+  () => singleSketchOptions.value.map(shot => shot.directorShotId).join('|'),
+  () => {
+    if (!singleSketchOptions.value.some(shot => shot.directorShotId === singleSketchId.value)) singleSketchId.value = ''
+  },
+)
+function generateSingleDirectorSketch() {
+  if (!singleSketchId.value) return
+  props.generateDirectorSketches(singleSketchId.value)
+}
+function regenerateDirectorSketch(sketch) {
+  if (!sketch?.director_shot_id) return
+  props.generateDirectorSketches(sketch.director_shot_id)
+}
+function canRegenerateSketch(sketch) {
+  return ['completed', 'failed', 'rejected'].includes(sketch?.status)
+}
 </script>
 
 <style scoped>
@@ -270,6 +523,20 @@ defineEmits(['update:open'])
 .v2-shot-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); min-width: 0; }
 /* 随组件迁出的导演预演样式（计划点7） */
 .director-sketch-image { width: 100%; max-height: 260px; object-fit: contain; border-radius: 6px; background: #111; }
+.director-sketch-target { width: min(300px, 100%); min-width: 0; }
+.director-stage-guide { padding: 9px 12px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--surface-soft); }
+.director-stage-guide strong { font-size: 12px; }
+.director-stage-guide p { margin: 4px 0 0; color: var(--text-2); font-size: 11px; line-height: 1.5; }
+.director-ladder, .director-mapping { display: flex; flex-wrap: wrap; gap: 6px; }
+.director-ladder .tag, .director-mapping .tag { background: var(--surface-2); }
+.director-segment-plan { display: flex; flex-direction: column; gap: 10px; }
+.director-segment-card { gap: 6px; }
+.director-segment-shot { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.director-segment-shot-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.director-coverage-steps { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; color: var(--text-2); font-size: 10px; line-height: 1.55; }
+.director-coverage-steps b { min-width: 60px; color: var(--text-3); font-weight: 500; }
+.director-coverage-steps span { padding: 2px 6px; border-radius: 999px; background: var(--surface-2); }
+.director-segment-transition { margin: 4px 0 0; color: var(--text-3); font-size: 10px; line-height: 1.5; }
 .v2-shot-head { display: flex; align-items: center; gap: 7px; }
 .v2-shot-head .mono { margin-left: auto; color: var(--text-3); font-size: 11px; }
 .v2-shot-meta, .v2-shot-scene { color: var(--text-3); font-size: 11.5px; line-height: 1.45; }
@@ -277,4 +544,7 @@ defineEmits(['update:open'])
   .v2-preview-dialog { width: calc(100vw - 20px); max-height: 92vh; }
   .v2-preview-shots { grid-template-columns: 1fr; }
 }
+.v2-continuity-detail { width: 100%; min-width: 0; font-size: 12px; }
+.v2-continuity-detail summary { cursor: pointer; overflow-wrap: anywhere; }
+.v2-continuity-row { display: grid; grid-template-columns: 1fr 1.5fr 1.5fr; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
 </style>

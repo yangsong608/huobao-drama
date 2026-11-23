@@ -1,0 +1,159 @@
+ M Dockerfile
+ M backend/src/agents/tools/storyboard-tools.ts
+ M backend/src/db/ddl/core.ts
+ M backend/src/db/migrations/column-migrations.ts
+ M backend/src/db/schema.ts
+ M backend/src/index.ts
+ M backend/src/routes/episodes.ts
+ M backend/src/routes/exports.ts
+ M backend/src/routes/storyboardV2.ts
+ M backend/src/routes/storyboards.ts
+ M backend/src/routes/tasks.ts
+ M backend/src/services/beat-shot-plan.ts
+ M backend/src/services/comfyui-episode.ts
+ M backend/src/services/director-legacy-migration.ts
+ M backend/src/services/director-plan-context.ts
+ M backend/src/services/director-plan-prompt.ts
+ M backend/src/services/director-plan.ts
+ M backend/src/services/director-shot-map.ts
+ M backend/src/services/director-sketch.ts
+ M backend/src/services/dubbing.ts
+ M backend/src/services/edit-export-service.ts
+ M backend/src/services/edit-media.ts
+ M backend/src/services/editorial-plan.ts
+ M backend/src/services/export-service.ts
+ M backend/src/services/ffmpeg-merge.ts
+ M backend/src/services/generation.ts
+ M backend/src/services/line-takes.ts
+ M backend/src/services/mix-plan.ts
+ M backend/src/services/pipeline-rules.ts
+ M backend/src/services/sound-plan-generation.ts
+ M backend/src/services/storyboard-acceptance.ts
+ M backend/src/services/storyboard-audit-insertion.ts
+ M backend/src/services/storyboard-continuity.ts
+ M backend/src/services/storyboard-generation-gate.ts
+ M backend/src/services/storyboard-negative.ts
+ M backend/src/services/storyboard-pipeline.ts
+ M backend/src/services/storyboard-plan-apply.ts
+ M backend/src/services/storyboard-plan-document.ts
+ M backend/src/services/storyboard-v3-production.ts
+ M backend/src/services/video-audio-analysis.ts
+ M backend/src/services/video-batch.ts
+ M backend/src/services/video-prompts.ts
+ M backend/src/services/video-swap-preflight.ts
+ M backend/tests/director-plan-apply.test.ts
+ M backend/tests/director-plan.test.ts
+ M backend/tests/director-shot-map.test.ts
+ M backend/tests/director-sketch.test.ts
+ M backend/tests/edit-media.test.ts
+ M backend/tests/line-takes.test.ts
+ M backend/tests/sound-plan-generation.test.ts
+ M backend/tests/storyboard-audit-repair.test.ts
+ M backend/tests/storyboard-continuity.test.ts
+ M backend/tests/storyboard-gate.test.ts
+ M backend/tests/storyboard-negative.test.ts
+ M backend/tests/storyboard-visual-reports.test.ts
+ M backend/tests/video-audio-analysis.test.ts
+ M backend/tests/video-prompt-batch-structure.test.mjs
+ M backend/tests/video-recovery.test.ts
+ M backend/workspace/prompts/director_planner.md
+ M backend/workspace/skills/director-planner/SKILL.md
+ M desktop/electron-builder.yml
+ M desktop/package-lock.json
+ M desktop/package.json
+ M desktop/resources/workspace-template/prompts/director_planner.md
+ M desktop/resources/workspace-template/skills/director-planner/SKILL.md
+ M desktop/src/main.ts
+ M frontend/app/assets/studio.css
+ M frontend/app/components/AppHeader.vue
+ M frontend/app/components/DirectorShotBoard.vue
+ M frontend/app/components/DubbingStage.vue
+ M frontend/app/components/ExportStage.vue
+ M frontend/app/components/MixStage.vue
+ M frontend/app/components/ModelSelect.vue
+ M frontend/app/components/edit/EditPreview.vue
+ M frontend/app/components/episode/DirectorPreviewDialog.vue
+ M frontend/app/composables/useAgent.ts
+ M frontend/app/composables/useApi.ts
+ M frontend/app/composables/useExportSession.ts
+ M frontend/app/composables/useFrameAssets.js
+ M frontend/app/composables/useVideoGeneration.js
+ M frontend/app/locales/en.json
+ M frontend/app/locales/ja.json
+ M frontend/app/locales/ko.json
+ M frontend/app/locales/zh.json
+ M frontend/app/pages/novels/index.vue
+ M frontend/app/utils/director-blocking-layout.js
+ M frontend/app/views/drama/episode.vue
+ M frontend/app/views/novel/detail.vue
+ M frontend/nuxt.config.ts
+ M frontend/tests/agent-save-guard.test.mjs
+ M frontend/tests/director-blocking-layout.test.mjs
+ M frontend/tests/script-segments-structure.test.mjs
+ M frontend/tests/storyboard-pipeline-ui.test.mjs
+?? .playwright-mcp/
+?? .serena/
+?? backend/scripts/seed-video-audit-fixture.ts
+?? backend/src/routes/novelArchive.ts
+?? backend/src/routes/novelStudio.ts
+?? backend/src/services/acceptance-audio-review.ts
+?? backend/src/services/delivery-lineage.ts
+?? backend/src/services/director-asset-versions.ts
+?? backend/src/services/director-coverage-contract.ts
+?? backend/src/services/director-plan-action-chains.ts
+?? backend/src/services/director-plan-autofix.ts
+?? backend/src/services/director-plan-continuity.ts
+?? backend/src/services/director-plan-derivations.ts
+?? backend/src/services/director-plan-intent.ts
+?? backend/src/services/director-plan-space.ts
+?? backend/src/services/director-shot-hints.ts
+?? backend/src/services/novel-studio-runtime.ts
+?? backend/src/services/novel-studio.ts
+?? backend/src/services/storyboard-side-normalizer.ts
+?? backend/src/services/video-slice-plan.ts
+?? backend/tests/acceptance-audio-review.test.ts
+?? backend/tests/delivery-lineage.test.ts
+?? backend/tests/director-action-chains.test.ts
+?? backend/tests/director-continuity-contract.test.ts
+?? backend/tests/director-traceability.test.ts
+?? backend/tests/novel-studio-routes.test.ts
+?? backend/tests/novel-studio-runtime.test.ts
+?? backend/tests/novel-studio.test.ts
+?? backend/tests/pipeline-acceptance-e2e.test.ts
+?? backend/tests/pipeline-dubbing-tts-e2e.test.ts
+?? backend/tests/pipeline-failure-recovery-e2e.test.ts
+?? backend/tests/pipeline-generation-mock-e2e.test.ts
+?? backend/tests/pipeline-lineage-matrix-e2e.test.ts
+?? backend/tests/pipeline-state-e2e.test.ts
+?? backend/tests/storyboard-side-normalizer.test.ts
+?? backend/tests/storyboard-v3-segment.test.ts
+?? backend/tests/video-slice-merge.test.ts
+?? backend/tests/video-slice-plan.test.ts
+?? backend/tests/video-slice-structure.test.mjs
+?? docs/audits/
+?? docs/novel-studio-integration.md
+?? frontend/app/components/NovelStudioFrame.vue
+?? frontend/app/components/episode/AcceptanceAudioReview.vue
+?? frontend/app/composables/useDirectorGate.js
+?? frontend/app/composables/useDirectorPlanRepair.js
+?? frontend/app/composables/useDirectorSketches.js
+?? frontend/app/utils/agent-save.js
+?? frontend/tests/acceptance-audio-review.test.mjs
+?? frontend/tests/build-context-boundary.test.mjs
+?? frontend/tests/delivery-lineage-ui.test.mjs
+?? frontend/tests/director-action-chains.test.mjs
+?? frontend/tests/director-approval.test.mjs
+?? frontend/tests/director-continuity.test.mjs
+?? frontend/tests/director-derivations.test.mjs
+?? frontend/tests/director-sketch-single.test.mjs
+?? frontend/tests/director-stage-distinction.test.mjs
+?? frontend/tests/episode-loading-state.test.mjs
+?? review-d1-1440.png
+?? review-d1-390.png
+?? review-dubbing-390.png
+?? review-edit-1024.png
+?? review-edit-390.png
+?? review-lines-390.png
+?? review-mix-390.png
+?? review-script-1440.png
+?? shared/

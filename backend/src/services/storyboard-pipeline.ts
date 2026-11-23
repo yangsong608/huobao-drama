@@ -122,13 +122,15 @@ export async function createStoryboardPipelineJob(
     .get()
   if (active) return { job: toView(active), alreadyRunning: true }
 
-  // 全局默认 V3：整集拆分直接走五层计划→确认→落镜；单段拆分暂保留 V2 路径。
-  if (getStoryboardPlanEngine() === 'v3' && !input.segmentKey) {
+  // 全局默认 V3：整集与单段都走五层计划→确认→落镜；单段只替换目标场景。
+  if (getStoryboardPlanEngine() === 'v3') {
+    cleanupStagingStoryboards(episodeId)
     const result = await createV3ProductionJob({
       episodeId,
       dramaId,
       message: input.message,
       replace: true,
+      segmentKey: input.segmentKey,
     })
     const v3Row = getJobRow(result.jobId)
     if (!v3Row) throw new Error('V3 拆分完成但读取任务失败')

@@ -7,8 +7,19 @@ import { and, desc, eq, gt } from 'drizzle-orm'
 import fs from 'node:fs'
 import path from 'node:path'
 import { downloadVideo, safeTaskError } from './video-download.js'
-import { concatVideoParts } from './ffmpeg-merge.js'
+import { concatVideoParts, mergeStoryboardSlices, trimStoryboardSlice } from './ffmpeg-merge.js'
 import { getProjectStorageRoot, isValidDramaId, projectStorageRelative } from './project-storage.js'
+import { extractVideoFrame } from './video-frames.js'
+import { STORAGE_ROOT } from '../utils/paths.js'
+import { isLocalShimConfig } from './adapters/minimax-video.js'
+import {
+  buildSlicePrompt,
+  computeSliceChainHash,
+  parseStoryboardSlices,
+  reusableSliceState,
+  type V3GenerationSlice,
+  type V3SliceState,
+} from './video-slice-plan.js'
 import { stripVideoAudio } from '../utils/video-audio-track.js'
 import { prepareReferenceAudio, resolveReferenceAudioUrls } from './reference-audio.js'
 import { getActiveConfig, getConfigById } from './ai.js'
@@ -21,6 +32,7 @@ import { imageModelSupportsReferenceImages, imageReferenceLimit } from './model-
 import { normalizeVideoAudioMode, type VideoAudioMode } from './video-audio.js'
 import { bootstrapCurrentFilmIfEmpty } from './film-hub.js'
 import { queueAcceptance } from './storyboard-acceptance.js'
+import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
 import type { AIConfig, ComfyTimelineTask, ImageProviderAdapter } from './adapters/types'
 import { logTaskError, logTaskPayload, logTaskProgress, logTaskStart, logTaskSuccess, logTaskWarn, redactUrl } from '../utils/task-logger.js'
 import { withProviderSlot } from './provider-concurrency.js'
@@ -34,6 +46,18 @@ function runBackground(id: number, job: () => Promise<void>) {
   if (activeTasks.has(id)) return
   activeTasks.add(id)
   void job().catch(error => failTask(id, safeTaskError(error))).finally(() => activeTasks.delete(id))
+}
+
+/** 续段在当前任务回调内启动，必须等 activeTasks 释放后再排队，否则会被自锁丢弃。 */
+function runBackgroundDeferred(id: number, job: () => Promise<void>) {
+  const schedule = () => {
+    if (activeTasks.has(id)) {
+      setTimeout(schedule, 10)
+      return
+    }
+    runBackground(id, job)
+  }
+  setTimeout(schedule, 0)
 }
 
 const taskLabel = (type: TaskType) => (type === 'image' ? 'ImageTask' : 'VideoTask')
@@ -184,6 +208,41 @@ export async function generateVideo(params: GenerateVideoParams): Promise<number
 
     params.referenceAudioUrls = await prepareReferenceAudio(params.referenceAudioUrls, config.provider)
 
+    // V3 多切片：单镜拆成多个生成段时任务只先跑第 1 段；完成后链式续段并合并。
+    // 成本保护：同切片配置的上一失败任务已下载的分段直接复用，不重复计费。
+    let sliceChain: { slices: V3GenerationSlice[]; state: V3SliceState; taskParams: Record<string, unknown> } | null = null
+    if (storyboardId && !transitionId && !params.comfyTimeline) {
+      const [sb] = await db.select({ generationSlicesJson: schema.storyboards.generationSlicesJson })
+        .from(schema.storyboards).where(eq(schema.storyboards.id, storyboardId))
+      const slices = parseStoryboardSlices(sb?.generationSlicesJson)
+      if (slices.length > 1) {
+        const [failed] = await db.select().from(schema.sysTask).where(and(
+          eq(schema.sysTask.type, 'video'),
+          eq(schema.sysTask.storyboardId, storyboardId),
+          eq(schema.sysTask.status, 'failed'),
+        )).orderBy(desc(schema.sysTask.id)).limit(1)
+        const state = failed?.params
+          ? reusableSliceState(parseTaskParams(failed.params), slices, params.prompt, p => fs.existsSync(getAbsolutePath(p)))
+          : undefined
+        const nextIndex = (state?.completed.length ?? 0) + 1
+        const next = slices[nextIndex - 1]
+        const firstFrameFromState = state && nextIndex > 1 ? state.completed[nextIndex - 2]?.endFramePath : undefined
+        sliceChain = {
+          slices,
+          state: state ?? { completed: [] },
+          taskParams: {
+            v3Slices: slices,
+            v3SliceState: state ?? { completed: [] },
+            v3BasePrompt: params.prompt,
+            v3SliceChainHash: computeSliceChainHash(slices, params.prompt),
+          },
+        }
+        params.prompt = buildSlicePrompt(params.prompt, next, slices, { isLocalShim: isLocalShimConfig(config) })
+        params.duration = next.generationSeconds
+        if (firstFrameFromState) params.firstFrameUrl = firstFrameFromState
+      }
+    }
+
     const id = await createTask('video', config, {
       storyboardId: params.storyboardId,
       transitionId: params.transitionId,
@@ -220,6 +279,7 @@ export async function generateVideo(params: GenerateVideoParams): Promise<number
       seed: params.seed,
       promptExtend: params.promptExtend,
       watermark: params.watermark,
+      ...(sliceChain ? sliceChain.taskParams : {}),
     })
 
     logTaskStart('VideoTask', 'enqueue', {
@@ -334,8 +394,24 @@ async function runTask(id: number, config: AIConfig) {
     const [record] = await db.select().from(schema.sysTask).where(eq(schema.sysTask.id, id))
     if (!record) return
     const type = record.type as TaskType
-    const label = taskLabel(type)
     const params = parseTaskParams(record.params)
+    if (type === 'video') {
+      const timeline = params.comfyTimeline as ComfyTimelineTask | undefined
+      const storyboardIds = record.storyboardId
+        ? [record.storyboardId]
+        : Array.isArray(timeline?.segmentStoryboardIds)
+          ? timeline.segmentStoryboardIds.map(Number).filter(id => Number.isInteger(id) && id > 0)
+          : []
+      const targetEpisodeId = Number(record.episodeId || params.episodeId) || null
+      const lineageError = targetEpisodeId && storyboardIds.length
+        ? getStoryboardPlanLineageError(targetEpisodeId, '提交视频生成', storyboardIds)
+        : null
+      if (lineageError) {
+        await failTask(id, lineageError, 'plan_stale')
+        return
+      }
+    }
+    const label = taskLabel(type)
     logTaskProgress(label, 'build-request', {
       id,
       provider: config.provider,
@@ -736,6 +812,10 @@ export async function handleVideoComplete(record: SysTaskRecord, videoUrl: strin
     .where(eq(schema.sysTask.id, record.id))
   try {
     const audioMode = normalizeVideoAudioMode(params.audioMode, params.generateAudio)
+    // V3 多切片链：分镜级任务且 params 带切片序列时走链式执行，不进入单段下载回写。
+    if (!record.transitionId && record.storyboardId && isV3SliceChainParams(initialParams)) {
+      return await handleV3SliceChain(record, videoUrl, duration, audioMode)
+    }
     const localPath = record.localPath && fs.existsSync(getAbsolutePath(record.localPath))
       ? record.localPath
       : record.transitionId
@@ -789,75 +869,286 @@ export async function handleVideoComplete(record: SysTaskRecord, videoUrl: strin
       return
     }
 
-    const episodeId = timeline && Number(params.episodeId) > 0 ? Number(params.episodeId) : 0
-    const mergeTitle = episodeId ? await timelineMergeTitle(episodeId) : ''
-    const mergeDuration = duration || (timeline?.totalFrames && timeline.fps
-      ? Math.max(1, Math.round(timeline.totalFrames / timeline.fps))
-      : undefined)
-    // 完成状态与业务回写原子提交；恢复旧任务不能覆盖用户后来生成的视频。
-    let newMergeId: number | null = null
-    db.transaction(tx => {
-      const newer = record.storyboardId ? tx.select({ id: schema.sysTask.id }).from(schema.sysTask)
-        .where(and(eq(schema.sysTask.storyboardId, record.storyboardId), eq(schema.sysTask.type, 'video'), gt(schema.sysTask.id, record.id))).get() : null
-      if (record.storyboardId && !newer) {
-        const planned = tx.select({ duration: schema.storyboards.duration }).from(schema.storyboards)
-          .where(eq(schema.storyboards.id, record.storyboardId)).get()
-        // 分镜时长是计划/时间帧合同；实际成片时长只用于无计划时兜底，避免 15 秒镜头被写成 15.083 后再次生成被拒。
-        tx.update(schema.storyboards)
-          .set({ videoUrl: localPath, duration: planned?.duration && planned.duration > 0 ? planned.duration : (duration || undefined), updatedAt: now() })
-          .where(eq(schema.storyboards.id, record.storyboardId)).run()
-      }
-      // 整集产物登记为拼接导出候选项；同集同 prompt 的恢复任务只更新不新增。
-      if (timeline && episodeId) {
-        const taskKey = record.taskId || `task-${record.id}`
-        const existing = tx.select({ id: schema.videoMerges.id }).from(schema.videoMerges)
-          .where(and(eq(schema.videoMerges.episodeId, episodeId), eq(schema.videoMerges.taskId, taskKey),
-            eq(schema.videoMerges.kind, 'concat'))).get()
-        if (existing) {
-          tx.update(schema.videoMerges).set({ status: 'completed', mergedUrl: localPath, duration: mergeDuration ?? null,
-            kind: 'concat', origin: 'concat', completedAt: now(), errorMsg: null })
-            .where(eq(schema.videoMerges.id, existing.id)).run()
-        } else {
-          const inserted = tx.insert(schema.videoMerges).values({
-            episodeId,
-            dramaId: record.dramaId ?? undefined,
-            title: mergeTitle,
-            provider: record.provider,
-            model: record.model || undefined,
-            status: 'completed',
-            scenes: JSON.stringify(timeline.segmentStoryboardIds || []),
-            mergedUrl: localPath,
-            duration: mergeDuration ?? null,
-            taskId: taskKey,
-            kind: 'concat',
-            origin: 'concat',
-            mixOptions: JSON.stringify({
-              audioMode,
-              source: 'comfyui-timeline',
-              totalFrames: timeline.totalFrames,
-              fps: timeline.fps,
-            }),
-            createdAt: now(),
-            completedAt: now(),
-          }).run()
-          newMergeId = getInsertId(inserted as any)
-        }
-      }
-      tx.update(schema.sysTask).set({ localPath, status: 'completed', stage: 'completed', errorCode: null,
-        errorMsg: null, completedAt: now(), updatedAt: now() }).where(eq(schema.sysTask.id, record.id)).run()
-    })
+    const { newMergeId, episodeId } = await completeStoryboardDelivery(record, localPath, duration, audioMode)
     // 事务提交后：仅当本次新建了拼接成片且该集还没有当前成片时，才接管当前指针
     if (newMergeId != null) bootstrapCurrentFilmIfEmpty(episodeId, newMergeId)
-    if (record.storyboardId || record.transitionId || timeline) emitTaskChange(record)
-    if (record.storyboardId && !timeline) {
-      const [fresh] = await db.select({ videoUrl: schema.storyboards.videoUrl })
-        .from(schema.storyboards)
-        .where(eq(schema.storyboards.id, record.storyboardId))
-      if (fresh?.videoUrl === localPath) queueAcceptance(record.storyboardId)
-    }
   } catch (error) {
-    await failTask(record.id, safeTaskError(error), 'delivery_failed')
+    const code = (error as { code?: string } | null)?.code === 'plan_stale' ? 'plan_stale' : 'delivery_failed'
+    await failTask(record.id, safeTaskError(error), code)
   }
+}
+
+/** 分镜/整集完成回写的共享尾部：完成状态与业务回写原子提交，随后发事件并排验收。 */
+async function completeStoryboardDelivery(
+  record: SysTaskRecord,
+  localPath: string,
+  duration: number | null | undefined,
+  audioMode: VideoAudioMode,
+): Promise<{ newMergeId: number | null; episodeId: number }> {
+  const params = parseTaskParams(record.params)
+  const timeline = params.comfyTimeline as ComfyTimelineTask | undefined
+  const episodeId = timeline && Number(params.episodeId) > 0 ? Number(params.episodeId) : 0
+  const mergeTitle = episodeId ? await timelineMergeTitle(episodeId) : ''
+  const mergeDuration = duration || (timeline?.totalFrames && timeline.fps
+    ? Math.max(1, Math.round(timeline.totalFrames / timeline.fps))
+    : undefined)
+  // 完成状态与业务回写原子提交；恢复旧任务不能覆盖用户后来生成的视频。
+  let newMergeId: number | null = null
+  db.transaction(tx => {
+    const targetStoryboardIds = record.storyboardId
+      ? [record.storyboardId]
+      : timeline?.segmentStoryboardIds || []
+    if (targetStoryboardIds.length) {
+      const targetEpisodeId = record.storyboardId
+        ? tx.select({ episodeId: schema.storyboards.episodeId }).from(schema.storyboards)
+          .where(eq(schema.storyboards.id, record.storyboardId)).get()?.episodeId
+        : episodeId
+      const lineageError = targetEpisodeId
+        ? getStoryboardPlanLineageError(targetEpisodeId, '完成视频产物回写', targetStoryboardIds)
+        : null
+      if (lineageError) {
+        const error = new Error(lineageError) as Error & { code?: string }
+        error.code = 'plan_stale'
+        throw error
+      }
+    }
+    const newer = record.storyboardId ? tx.select({ id: schema.sysTask.id }).from(schema.sysTask)
+      .where(and(eq(schema.sysTask.storyboardId, record.storyboardId), eq(schema.sysTask.type, 'video'), gt(schema.sysTask.id, record.id))).get() : null
+    if (record.storyboardId && !newer) {
+      const planned = tx.select({ duration: schema.storyboards.duration }).from(schema.storyboards)
+        .where(eq(schema.storyboards.id, record.storyboardId)).get()
+      // 分镜时长是计划/时间帧合同；实际成片时长只用于无计划时兜底，避免 15 秒镜头被写成 15.083 后再次生成被拒。
+      tx.update(schema.storyboards)
+        .set({ videoUrl: localPath, duration: planned?.duration && planned.duration > 0 ? planned.duration : (duration || undefined), updatedAt: now() })
+        .where(eq(schema.storyboards.id, record.storyboardId)).run()
+    }
+    // 整集产物登记为拼接导出候选项；同集同 prompt 的恢复任务只更新不新增。
+    if (timeline && episodeId) {
+      const taskKey = record.taskId || `task-${record.id}`
+      const existing = tx.select({ id: schema.videoMerges.id }).from(schema.videoMerges)
+        .where(and(eq(schema.videoMerges.episodeId, episodeId), eq(schema.videoMerges.taskId, taskKey),
+          eq(schema.videoMerges.kind, 'concat'))).get()
+      if (existing) {
+        tx.update(schema.videoMerges).set({ status: 'completed', mergedUrl: localPath, duration: mergeDuration ?? null,
+          kind: 'concat', origin: 'concat', completedAt: now(), errorMsg: null })
+          .where(eq(schema.videoMerges.id, existing.id)).run()
+      } else {
+        const inserted = tx.insert(schema.videoMerges).values({
+          episodeId,
+          dramaId: record.dramaId ?? undefined,
+          title: mergeTitle,
+          provider: record.provider,
+          model: record.model || undefined,
+          status: 'completed',
+          scenes: JSON.stringify(timeline.segmentStoryboardIds || []),
+          mergedUrl: localPath,
+          duration: mergeDuration ?? null,
+          taskId: taskKey,
+          kind: 'concat',
+          origin: 'concat',
+          mixOptions: JSON.stringify({
+            audioMode,
+            source: 'comfyui-timeline',
+            totalFrames: timeline.totalFrames,
+            fps: timeline.fps,
+          }),
+          createdAt: now(),
+          completedAt: now(),
+        }).run()
+        newMergeId = getInsertId(inserted as any)
+      }
+    }
+    tx.update(schema.sysTask).set({ localPath, status: 'completed', stage: 'completed', errorCode: null,
+      errorMsg: null, completedAt: now(), updatedAt: now() }).where(eq(schema.sysTask.id, record.id)).run()
+  })
+  if (record.storyboardId || record.transitionId || timeline) emitTaskChange(record)
+  if (record.storyboardId && !timeline) {
+    const [fresh] = await db.select({ videoUrl: schema.storyboards.videoUrl })
+      .from(schema.storyboards)
+      .where(eq(schema.storyboards.id, record.storyboardId))
+    if (fresh?.videoUrl === localPath) queueAcceptance(record.storyboardId)
+  }
+  return { newMergeId, episodeId }
+}
+
+// ─── V3 多切片链式执行 ─────────────────────────────────────────────
+
+function isV3SliceChainParams(params: Record<string, any>): boolean {
+  return Array.isArray(params.v3Slices) && params.v3Slices.length > 1
+    && Array.isArray(params.v3SliceState?.completed)
+    && typeof params.v3BasePrompt === 'string' && !!params.v3BasePrompt.trim()
+}
+
+async function v3SliceOutputPath(record: SysTaskRecord): Promise<string> {
+  const name = `sb${record.storyboardId}-slices-task-${record.id}.mp4`
+  if (record.dramaId && isValidDramaId(record.dramaId)) return path.join(getProjectStorageRoot(record.dramaId), 'videos', name)
+  return path.join(STORAGE_ROOT, 'videos', name)
+}
+
+/** 单段切片完成：下载 → 静音处理 → 末帧抽取 → 状态推进 → 续段或合并。 */
+async function handleV3SliceChain(record: SysTaskRecord, videoUrl: string, duration: number | null | undefined, audioMode: VideoAudioMode) {
+  const params = parseTaskParams(record.params)
+  const slices = params.v3Slices as V3GenerationSlice[]
+  const state = params.v3SliceState as V3SliceState
+  const total = slices.length
+  // sliceConsumedUrl 命中说明该 resultUrl 对应的分段已入库（续段未启动或合并失败中断）：
+  // 直接推进链路，不重复下载计费。
+  if (params.sliceConsumedUrl === videoUrl) {
+    if (state.completed.length >= total) {
+      await finalizeV3SliceChain(record, slices, state, audioMode, params)
+      return
+    }
+    await continueV3SliceChain(record, slices, state, state.completed.length, params)
+    return
+  }
+  const index = state.completed.length + 1
+  const slice = slices[index - 1]
+  if (!slice || slice.index !== index) throw new Error('切片状态与切片序列不一致，请重新生成该镜头')
+  try {
+    const pad = String(index).padStart(2, '0')
+    const localPath = await downloadVideo(videoUrl, record.id, {
+      dramaId: record.dramaId,
+      subdir: 'videos/slices',
+      // 任务号入文件名：恢复重下不会互相覆盖；合并成功后分段会被清理。
+      name: `sb${record.storyboardId}-slice${pad}-task-${record.id}`,
+    })
+    if (audioMode === 'silent') {
+      await stripVideoAudio(getAbsolutePath(localPath))
+      logTaskProgress('VideoTask', 'silent-strip', { id: record.id, slice: index })
+    }
+    const generatedDuration = Number(duration) > 0
+      ? Number(duration)
+      : (await probeDurationSeconds(localPath)) ?? slice.generationSeconds
+    // 先按最终时间线裁切并持久化。续段参考帧与最终合片都消费这份相同的画面边界。
+    const preparedName = `sb${record.storyboardId}-slice${pad}-timeline-task-${record.id}.mp4`
+    const preparedAbsolute = path.join(path.dirname(getAbsolutePath(localPath)), preparedName)
+    await trimStoryboardSlice(localPath, preparedAbsolute, slice.timelineSeconds)
+    const preparedPath = record.dramaId && isValidDramaId(record.dramaId)
+      ? projectStorageRelative(record.dramaId, 'videos/slices', preparedName)
+      : `static/videos/slices/${preparedName}`
+    const preparedDuration = (await probeDurationSeconds(preparedPath))
+      ?? Math.min(generatedDuration, slice.timelineSeconds)
+    void fs.promises.rm(getAbsolutePath(localPath), { force: true }).catch(() => {})
+    // 抽帧从规范化裁切媒体的尾部提取；旧的无项目数据仍保留分段，但没有续段图像引用。
+    let endFramePath: string | undefined
+    if (index < total && record.dramaId && isValidDramaId(record.dramaId)) {
+      const frame = await extractVideoFrame(preparedPath, 'last', {
+        dramaId: record.dramaId,
+        label: `sb${record.storyboardId}-slice${pad}-end`,
+        subDir: 'videos/slices/frames',
+      })
+      endFramePath = frame.relativePath
+    }
+    state.completed.push({ index, localPath: preparedPath, resultUrl: videoUrl, durationSeconds: preparedDuration, endFramePath })
+    const freshParams = { ...params, v3SliceState: state, sliceConsumedUrl: videoUrl }
+    await db.update(schema.sysTask).set({
+      localPath: preparedPath,
+      params: JSON.stringify(freshParams),
+      stage: index < total ? `slice-${index}/${total}` : 'merging',
+      updatedAt: now(),
+    }).where(eq(schema.sysTask.id, record.id))
+    emitTaskChange(record)
+    logTaskProgress('VideoTask', 'slice-downloaded', { id: record.id, slice: index, total, duration: preparedDuration })
+    if (index < total) {
+      await continueV3SliceChain(record, slices, state, index, freshParams)
+      return
+    }
+    await finalizeV3SliceChain(record, slices, state, audioMode, freshParams)
+  } catch (error: any) {
+    await failTask(record.id, safeTaskError(error), error?.code === 'plan_stale' ? 'plan_stale' : 'delivery_failed')
+  }
+}
+
+/** 续段：以末段结束画面为首帧、按切片窗口重写 prompt，交给原配置继续生成。 */
+async function continueV3SliceChain(
+  record: SysTaskRecord,
+  slices: V3GenerationSlice[],
+  state: V3SliceState,
+  completedIndex: number,
+  freshParams: Record<string, any>,
+) {
+  if (record.storyboardId) {
+    const [storyboard] = await db.select({ episodeId: schema.storyboards.episodeId })
+      .from(schema.storyboards).where(eq(schema.storyboards.id, record.storyboardId))
+    const lineageError = storyboard
+      ? getStoryboardPlanLineageError(storyboard.episodeId, '继续切片', [record.storyboardId])
+      : null
+    if (lineageError) {
+      const error = new Error(lineageError)
+      ;(error as Error & { code?: string }).code = 'plan_stale'
+      throw error
+    }
+  }
+  const next = slices[completedIndex]
+  const previous = state.completed[completedIndex - 1]
+  if (!next || next.index !== completedIndex + 1) throw new Error('切片序列不连续，请重新生成该镜头')
+  const config = await recoveryConfig(record)
+  const slicePrompt = buildSlicePrompt(String(freshParams.v3BasePrompt), next, slices, { isLocalShim: isLocalShimConfig(config) })
+  await db.update(schema.sysTask).set({
+    prompt: slicePrompt,
+    params: JSON.stringify({
+      ...freshParams,
+      duration: next.generationSeconds,
+      firstFrameUrl: previous?.endFramePath ?? null,
+      v3SliceState: state,
+    }),
+    stage: `slice-${next.index}/${slices.length}`,
+    status: 'processing',
+    errorCode: null,
+    errorMsg: null,
+    updatedAt: now(),
+  }).where(eq(schema.sysTask.id, record.id))
+  emitTaskChange(record)
+  logTaskProgress('VideoTask', 'slice-chain-continue', { id: record.id, next: next.index, total: slices.length })
+  runBackgroundDeferred(record.id, () => processTask(record.id, config, 'video'))
+}
+
+/** 末段完成：按 timelineSeconds 裁剪并以 seamless 缝合，随后走共享完成尾部。 */
+async function finalizeV3SliceChain(
+  record: SysTaskRecord,
+  slices: V3GenerationSlice[],
+  state: V3SliceState,
+  audioMode: VideoAudioMode,
+  freshParams: Record<string, any>,
+) {
+  const ordered = [...state.completed].sort((a, b) => a.index - b.index)
+  const outputAbs = await v3SliceOutputPath(record)
+  await db.update(schema.sysTask).set({ stage: 'merging', updatedAt: now() }).where(eq(schema.sysTask.id, record.id))
+  emitTaskChange(record)
+  let mergeResult: Awaited<ReturnType<typeof mergeStoryboardSlices>>
+  try {
+    mergeResult = await mergeStoryboardSlices(
+      ordered.map(entry => ({
+        path: getAbsolutePath(entry.localPath),
+        timelineSeconds: slices[entry.index - 1].timelineSeconds,
+        seam: slices[entry.index - 1].seam,
+        pretrimmed: true,
+      })),
+      outputAbs,
+      { audioMode },
+    )
+  } catch (error) {
+    // 缝合失败时保留分段文件以便恢复重合，只回退任务状态
+    await failTask(record.id, safeTaskError(error), 'delivery_failed')
+    return
+  }
+  const localPath = record.dramaId && isValidDramaId(record.dramaId)
+    ? projectStorageRelative(record.dramaId, 'videos', path.basename(outputAbs))
+    : `static/videos/${path.basename(outputAbs)}`
+  const mergedDuration = await probeDurationSeconds(localPath)
+  await db.update(schema.sysTask).set({
+    localPath,
+    params: JSON.stringify({ ...freshParams, v3SliceMerge: mergeResult, resultUrls: ordered.map(entry => entry.resultUrl).filter(Boolean) }),
+    stage: 'saving',
+    updatedAt: now(),
+  }).where(eq(schema.sysTask.id, record.id))
+  // 合并成功后清理分段与末帧；失败重试路径仍需要它们，所以放在 merge 之后
+  for (const entry of ordered) {
+    void fs.promises.rm(getAbsolutePath(entry.localPath), { force: true }).catch(() => {})
+    if (entry.endFramePath) void fs.promises.rm(getAbsolutePath(entry.endFramePath), { force: true }).catch(() => {})
+  }
+  await extractVideoPoster(localPath)
+  await completeStoryboardDelivery(record, localPath, mergedDuration ?? undefined, audioMode)
 }
 
 async function recoveryConfig(record: SysTaskRecord): Promise<AIConfig> {
@@ -879,6 +1170,7 @@ export async function recoverVideoTask(id: number): Promise<void> {
   const [record] = await db.select().from(schema.sysTask).where(eq(schema.sysTask.id, id))
   if (!record || record.type !== 'video') throw new Error('视频任务不存在')
   if (activeTasks.has(id) || record.status === 'completed') return
+  if (record.errorCode === 'plan_stale') throw new Error('分镜计划已过期；请重新确认计划后创建新生成任务')
   if (!record.resultUrl && !record.taskId) throw new Error('未保存上游任务编号，请先核对上游记录，勿重复生成')
   if (record.errorCode === 'generation_failed') throw new Error('上游已确认生成失败，无法恢复原任务')
   // 在任何异步配置读取前获取锁，重复点击不会启动多个下载。

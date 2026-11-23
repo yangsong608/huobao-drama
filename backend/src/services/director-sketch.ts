@@ -181,10 +181,18 @@ function defaultSize(aspectRatio: string): string {
 }
 
 export function listDirectorSketches(planId: number): DirectorSketchView[] {
-  return db.select().from(schema.directorSketches)
+  const rows = db.select().from(schema.directorSketches)
     .where(eq(schema.directorSketches.planId, planId))
     .orderBy(desc(schema.directorSketches.id))
     .all()
+  // 同一关键镜头只暴露最新一张；历史记录保留在库中但不混进当前视图。
+  const seen = new Set<string>()
+  return rows
+    .filter(row => {
+      if (seen.has(row.directorShotId)) return false
+      seen.add(row.directorShotId)
+      return true
+    })
     .map(sketchView)
 }
 
@@ -244,6 +252,14 @@ export async function createDirectorSketches(
     const referenceImages = inputReferences.length
       ? inputReferences
       : resolveDirectorSketchReferenceImages(plan, keyShot, imageConfig?.provider, input.model || imageConfig?.model)
+    // 同一镜头重建时旧图退居历史，当前视图只保留最新一张，避免列表和镜头板错位。
+    db.update(schema.directorSketches)
+      .set({ status: 'superseded', updatedAt: ts })
+      .where(and(
+        eq(schema.directorSketches.planId, plan.id),
+        eq(schema.directorSketches.directorShotId, directorShotId),
+      ))
+      .run()
     const row = db.insert(schema.directorSketches).values({
       planId: plan.id,
       planVersion: plan.version,

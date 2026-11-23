@@ -15,6 +15,14 @@ export interface ApplyPlanResult {
   storyboardIds: number[]
 }
 
+export interface ApplyPlanOptions {
+  replace?: boolean
+  /** 单段落镜：只写入这些场景，旧行由 finalizeScopedSegmentSplit 事务替换。 */
+  scopeSceneIds?: number[]
+  /** 单段落镜时先写入 staging 高编号，合并阶段再重排。 */
+  numberBase?: number
+}
+
 function sceneKeyOf(shot: EditorialShot): string {
   return `${shot.sceneId ?? ''}|${shot.sceneLabel}`
 }
@@ -35,6 +43,15 @@ function descriptionOf(shot: ShotPlanShot, beatsById: Map<string, any>): string 
       if (action) parts.push(action)
     }
   }
+  if (shot.directorShotIds?.length) {
+    const design = [
+      `景别=${shot.camera.shotSize}`,
+      `角度=${shot.camera.angle}`,
+      `运镜=${shot.camera.movement}`,
+      shot.coverageReason ? `覆盖依据=${shot.coverageReason}` : '',
+    ].filter(Boolean).join('；')
+    parts.push(`【D1-CAMERA-V1】${design}`)
+  }
   return parts.join(' ')
 }
 
@@ -51,7 +68,7 @@ function lineTypeOf(speaker: string, os: boolean): string {
   return 'dialogue'
 }
 
-export function applyPlanDocument(planId: number, options: { replace?: boolean } = {}): ApplyPlanResult {
+export function applyPlanDocument(planId: number, options: ApplyPlanOptions = {}): ApplyPlanResult {
   const view = getPlanDocument(planId)
   if (!view) throw new Error('五层计划不存在')
   if (view.status !== 'confirmed') throw new Error('只有已确认的五层计划才能落镜')
@@ -63,7 +80,13 @@ export function applyPlanDocument(planId: number, options: { replace?: boolean }
   const episodeId = document.source.episodeId
   const dramaId = document.source.dramaId || 0
   const sheet = document.layers.beatSheet
-  const shots = document.layers.shotPlan.shots
+  const scopeSceneIds = new Set((options.scopeSceneIds || []).map(Number).filter(Number.isFinite))
+  const scoped = scopeSceneIds.size > 0
+  const allShots = document.layers.shotPlan.shots
+  const shots = scoped
+    ? allShots.filter(shot => shot.sceneId != null && scopeSceneIds.has(shot.sceneId))
+    : allShots
+  if (!shots.length) throw new Error('单段落镜没有匹配到目标场景镜头')
   const editorialById = new Map(document.layers.editorialPlan.shots.map(shot => [shot.shotId, shot]))
   const beatsById = new Map(sheet.beats.map(beat => [beat.beatId, beat]))
   const timeByScene = new Map(sheet.scenes.map(scene => [`${scene.sceneId ?? ''}|${scene.label}`, scene.time]))
@@ -98,7 +121,11 @@ export function applyPlanDocument(planId: number, options: { replace?: boolean }
       .where(and(eq(schema.storyboards.episodeId, episodeId), isNull(schema.storyboards.deletedAt)))
       .all()
     let nextNumber = 1
-    if (replace && existing.length) {
+    if (scoped) {
+      nextNumber = Number(options.numberBase) || (
+        existing.reduce((max, row) => Math.max(max, row.number || 0), 0) + 1000
+      )
+    } else if (replace && existing.length) {
       const ids = existing.map(row => row.id)
       tx.update(schema.storyboards).set({ deletedAt: ts, updatedAt: ts })
         .where(and(eq(schema.storyboards.episodeId, episodeId), isNull(schema.storyboards.deletedAt))).run()
@@ -136,7 +163,7 @@ export function applyPlanDocument(planId: number, options: { replace?: boolean }
         transition: editorial?.transitionIn || 'cut',
         continuity: shot.blockingEnd,
         duration,
-        status: 'pending',
+        status: scoped ? 'staging' : 'pending',
         tags,
         coverageType: shot.function,
         axisSide: shot.axisSide,
@@ -204,7 +231,7 @@ export function applyPlanDocument(planId: number, options: { replace?: boolean }
       planId: view.id,
       planVersion: view.version,
       created: storyboardIds.length,
-      deleted: replace ? existing.length : 0,
+      deleted: scoped ? 0 : replace ? existing.length : 0,
       storyboardIds,
     }
   })

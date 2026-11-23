@@ -1,0 +1,15 @@
+{
+  "date": "2026-11-23",
+  "phase": "Native radios added, before ContextMenu visibility guard",
+  "reproduction": "1440px edit preview, Tab to 1×, ArrowRight selects 1.5×, then ArrowDown",
+  "expected": { "selected": 2, "playbackRate": 2 },
+  "observed": { "selected": 1.5, "playbackRate": 1.5, "focused": "1.5×", "videoPaused": true, "currentTime": 0 },
+  "failure": "browser-check.js: page.waitForFunction Timeout 30000ms exceeded",
+  "diagnosis": {
+    "ArrowRight": "selects 2× from 1.5×",
+    "ArrowLeft": "selects 1.5× from 2×",
+    "ArrowUpAndDown": "preventDefault called by two mounted hidden ContextMenu instances",
+    "preventDefaultStack": "at M (http://127.0.0.1:5793/_nuxt/BFNXn_qI.js:1:2650)",
+    "source": "frontend/app/components/ContextMenu.vue::onKey handles window keydown without checking props.show"
+  }
+}

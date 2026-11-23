@@ -9,6 +9,14 @@ import { and, desc, eq, isNull } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
 import { now } from '../utils/response.js'
 import type { DirectorPlanContextVersions } from './director-plan-context.js'
+import { currentDirectorAssetVersions } from './director-asset-versions.js'
+import { parseDirectorShotHints } from './director-shot-hints.js'
+import { formatEpisodeIntent, normalizeDirectorPlanIntent } from './director-plan-intent.js'
+import { normalizeDirectorPlanSpace } from './director-plan-space.js'
+import { normalizeDirectorDerivations, type DirectorPlanDerivation } from './director-plan-derivations.js'
+import { normalizeDirectorActionChains } from './director-plan-action-chains.js'
+import { CONTINUITY_STATE_FIELDS, normalizeDirectorContinuityStates, type DirectorShotContinuity } from './director-plan-continuity.js'
+import { autofixDirectorPlan } from './director-plan-autofix.js'
 
 export type DirectorPlanStage = 'preproduction' | 'production'
 export type DirectorPlanIssueSeverity = 'error' | 'warning'
@@ -97,6 +105,7 @@ export interface CreateDirectorPlanInput {
 
 export interface DirectorPlanValidationOptions {
   sourceLength?: number
+  sourceText?: string
   knownCharacters?: string[]
   d0Plan?: Record<string, any> | null
 }
@@ -140,14 +149,16 @@ function sourceRefs(value: unknown): any[] {
 }
 
 function hasSourceEvidence(ref: AnyRecord): boolean {
-  return Boolean(text(ref.text))
-    || Number.isFinite(Number(ref.start))
-    || Number.isFinite(Number(ref.end))
+  const hasText = Boolean(text(ref.text))
+  const hasStart = Number.isInteger(ref.start)
+  const hasEnd = Number.isInteger(ref.end)
+  return hasText || (hasStart && hasEnd)
 }
 
 function checkSourceRefs(
   refs: any[],
   sourceLength: number | undefined,
+  sourceText: string | undefined,
   add: (ruleId: string, severity: DirectorPlanIssueSeverity, message: string, evidence: string, action: string) => void,
   label: string,
   ruleId = 'D0-SOURCE',
@@ -159,11 +170,233 @@ function checkSourceRefs(
   if (refs.some(ref => !hasSourceEvidence(ref))) {
     add(ruleId, 'error', `${label}的 sourceRefs 没有可验证的源文证据`, label, 'sourceRefs 至少写 text 或 start/end')
   }
+  if (sourceText != null) {
+    for (const ref of refs) {
+      const quote = text(ref.text)
+      if (quote && !sourceText.includes(quote)) {
+        add(ruleId, 'error', `${label}引用的文本不在当前源文中`, quote.slice(0, 80), '改用源文中的逐字片段；改写内容应另列衍生依据，不得伪装成原文')
+      }
+      if (Number.isInteger(ref.start) && Number.isInteger(ref.end)
+        && ref.start >= 0 && ref.end <= sourceText.length && ref.start <= ref.end
+        && quote && sourceText.slice(ref.start, ref.end).trim() !== quote) {
+        add(ruleId, 'error', `${label}的 sourceRefs 文本与位置范围不一致`, `${ref.start}:${ref.end}`, '令原文引用与起止范围指向同一片段')
+      }
+    }
+  }
   if (sourceLength != null) {
-    const invalid = refs.find(ref => (Number.isFinite(Number(ref.start)) && Number(ref.start) < 0)
-      || (Number.isFinite(Number(ref.end)) && Number(ref.end) > sourceLength)
-      || (Number.isFinite(Number(ref.start)) && Number.isFinite(Number(ref.end)) && Number(ref.start) > Number(ref.end)))
+    const invalid = refs.find(ref => (ref.start != null && !Number.isInteger(ref.start))
+      || (ref.end != null && !Number.isInteger(ref.end))
+      || (Number.isInteger(ref.start) && (ref.start < 0 || ref.start > sourceLength))
+      || (Number.isInteger(ref.end) && (ref.end < 0 || ref.end > sourceLength))
+      || ((ref.start == null) !== (ref.end == null))
+      || (Number.isInteger(ref.start) && Number.isInteger(ref.end) && ref.start > ref.end))
     if (invalid) add(ruleId, 'error', `${label}的源文范围越界或起止颠倒`, label, '修正 sourceRefs 的 start/end')
+  }
+}
+
+function checkDerivations(
+  stage: 'D0' | 'D1',
+  rawDerivations: unknown,
+  sceneKeys: Set<string>,
+  beatIds: Set<string>,
+  shotIds: Set<string>,
+  options: DirectorPlanValidationOptions,
+  add: (ruleId: string, severity: DirectorPlanIssueSeverity, message: string, evidence: string, action: string) => void,
+): DirectorPlanDerivation[] {
+  if (rawDerivations == null) return []
+  const ruleId = `${stage}-DERIV`
+  if (!Array.isArray(rawDerivations)) {
+    add(ruleId, 'error', `${stage} derivations 必须是数组`, 'derivations', '改为数组；每条写 sourceRefs/result/reason')
+    return []
+  }
+  const derivations = normalizeDirectorDerivations(rawDerivations)
+  for (const [index, item] of derivations.entries()) {
+    const label = `${stage} 第 ${index + 1} 条改写依据`
+    checkSourceRefs(item.sourceRefs, options.sourceLength, options.sourceText, add, label, ruleId)
+    if (!item.result) add(ruleId, 'error', `${label}缺少 result`, label, '写改写后的情节/台词结果')
+    if (!item.reason) add(ruleId, 'error', `${label}缺少 reason`, label, '写改写理由')
+    const { sceneKey, beatId, directorShotId } = item.target
+    if (!sceneKey && !beatId && !directorShotId) {
+      add(ruleId, 'warning', `${label}未绑定场景/Beat/镜头`, label, '补 target，便于逐项审阅')
+    }
+    if (sceneKey && sceneKeys.size && !sceneKeys.has(sceneKey)) {
+      add(ruleId, 'warning', `${label}引用不存在的场次 ${sceneKey}`, sceneKey, '修正 target.sceneKey')
+    }
+    if (beatId && beatIds.size && !beatIds.has(beatId)) {
+      add(ruleId, 'warning', `${label}引用不存在的 Beat ${beatId}`, beatId, '修正 target.beatId')
+    }
+    if (directorShotId && shotIds.size && !shotIds.has(directorShotId)) {
+      add(ruleId, 'warning', `${label}引用不存在的镜头 ${directorShotId}`, directorShotId, '修正 target.directorShotId')
+    }
+  }
+  return derivations
+}
+
+function checkContinuityStates(
+  raw: unknown,
+  keyShots: any[],
+  sceneKeys: Set<string>,
+  beatIds: Set<string>,
+  options: DirectorPlanValidationOptions,
+  add: (ruleId: string, severity: DirectorPlanIssueSeverity, message: string, evidence: string, action: string) => void,
+): void {
+  if (raw == null) return
+  const container = record(raw)
+  if (!Array.isArray(raw) && !Array.isArray(container?.shots) && !Array.isArray(container?.states)) {
+    add('D1-CONT-SCHEMA', 'error', 'continuityStates 必须是数组或 { shots: [] }', 'continuityStates', '改为数组；每镜写 shotRef/entry/exit/changes')
+    return
+  }
+  const shots = keyShots.map(rawShot => {
+    const shot = record(rawShot)
+    return shot ? { id: text(shot.directorShotId || shot.shotId), sceneKey: text(shot.sceneKey) } : null
+  }).filter((shot): shot is { id: string; sceneKey: string } => Boolean(shot?.id))
+  const shotById = new Map(shots.map(shot => [shot.id, shot]))
+  const entries = normalizeDirectorContinuityStates(raw)
+  const entryByShot = new Map<string, DirectorShotContinuity>()
+  for (const [index, entry] of entries.entries()) {
+    const label = `D1 连续性 ${entry.shotRef || index + 1}`
+    if (!entry.shotRef) add('D1-CONT', 'error', `${label}缺少 shotRef`, label, '绑定 D1 关键镜头')
+    else if (shotById.size && !shotById.has(entry.shotRef)) add('D1-CONT', 'error', `${label}引用不存在的关键镜头 ${entry.shotRef}`, entry.shotRef, '对到 D1 keyShots')
+    if (entry.sceneKey && sceneKeys.size && !sceneKeys.has(entry.sceneKey)) add('D1-CONT', 'error', `${label}引用不存在的场次 ${entry.sceneKey}`, entry.sceneKey, '修正 sceneKey')
+    const shot = shotById.get(entry.shotRef)
+    if (entry.sceneKey && shot?.sceneKey && entry.sceneKey !== shot.sceneKey) {
+      add('D1-CONT', 'warning', `${label}场次与镜头不一致`, `${entry.sceneKey} ≠ ${shot.sceneKey}`, '统一 sceneKey')
+    }
+    if (entry.shotRef) {
+      if (entryByShot.has(entry.shotRef)) add('D1-CONT', 'warning', `${label}重复声明`, entry.shotRef, '每镜只保留一条连续性状态')
+      entryByShot.set(entry.shotRef, entry)
+    }
+    if (!entry.entryProvided || !entry.exitProvided) {
+      add('D1-CONT-MISSING', 'warning', `${label}缺少 entry/exit 状态`, label, '补齐入场/出场状态')
+    } else {
+      const missing = CONTINUITY_STATE_FIELDS.filter(field => !entry.entry[field] || !entry.exit[field])
+      if (missing.length) {
+        add('D1-CONT-INCOMPLETE', 'warning', `${label}缺少状态字段：${missing.join('、')}`, label, '补齐姿势/屏幕位/视线/朝向/造型/持物/环境/群演/特效/速度/伤痕')
+      }
+    }
+    for (const [changeIndex, change] of entry.changes.entries()) {
+      const changeLabel = `${label} 变化 ${changeIndex + 1}`
+      if (!change.changedFields.length) add('D1-CONT', 'warning', `${changeLabel}没有 changedFields`, changeLabel, '列出发生变化的字段')
+      checkSourceRefs(change.sourceRefs, options.sourceLength, options.sourceText, add, changeLabel, 'D1-CONT-SOURCE')
+      if (!change.eventRef) add('D1-CONT', 'error', `${changeLabel}没有链接剧本事件`, changeLabel, '补 eventRef（Beat/事件 ID）')
+      else if (beatIds.size && !beatIds.has(change.eventRef)) add('D1-CONT', 'warning', `${changeLabel}引用未知 Beat ${change.eventRef}`, change.eventRef, '对到本场 Beat')
+      if (!change.reason) add('D1-CONT', 'error', `${changeLabel}缺少 reason`, changeLabel, '写状态变化理由')
+      if (!change.resolution) add('D1-CONT', 'warning', `${changeLabel}未分级`, changeLabel, '补 auto/retry/manual，供阻断/重试/人工确认')
+      else if (!['auto', 'retry', 'manual'].includes(change.resolution)) add('D1-CONT', 'warning', `${changeLabel}使用未知分级 ${change.resolution}`, change.resolution, '使用 auto/retry/manual')
+      if (change.resolution === 'auto' && !change.sourceRefs.length) add('D1-CONT', 'error', `${changeLabel}标记 auto 但缺少源文证据`, changeLabel, '补 sourceRefs 或改为 retry/manual')
+    }
+  }
+  for (const shot of shots) {
+    if (!entryByShot.has(shot.id)) add('D1-CONT-MISSING', 'warning', `D1 关键镜头 ${shot.id} 缺少入场/出场状态`, shot.id, '补 continuityStates，或人工确认该镜不适用')
+  }
+  const sceneShots = new Map<string, DirectorShotContinuity[]>()
+  for (const shot of shots) {
+    const entry = entryByShot.get(shot.id)
+    if (!entry || !entry.entryProvided || !entry.exitProvided) continue
+    const list = sceneShots.get(shot.sceneKey) || []
+    list.push(entry)
+    sceneShots.set(shot.sceneKey, list)
+  }
+  for (const list of sceneShots.values()) {
+    for (let index = 1; index < list.length; index += 1) {
+      const previous = list[index - 1]
+      const next = list[index]
+      for (const field of CONTINUITY_STATE_FIELDS) {
+        if (!previous.exit[field] || !next.entry[field]) continue
+        if (previous.exit[field] === next.entry[field]) continue
+        const snake = field.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`)
+        const declared = next.changes.some(change => change.changedFields.includes(field) || change.changedFields.includes(snake))
+        if (!declared) {
+          add('D1-CONT-STATE', 'error', `D1 ${previous.shotRef} → ${next.shotRef} 的 ${field} 变化未链接剧本事件`, `${previous.exit[field]} → ${next.entry[field]}`, '在下一镜 changes 写 changedFields/eventRef/sourceRefs/reason')
+        }
+      }
+    }
+  }
+}
+
+function checkActionChains(
+  rawChains: unknown,
+  sceneKeys: Set<string>,
+  sceneByKey: Map<string, Record<string, any>>,
+  shotIds: Set<string>,
+  beatIds: Set<string>,
+  options: DirectorPlanValidationOptions,
+  add: (ruleId: string, severity: DirectorPlanIssueSeverity, message: string, evidence: string, action: string) => void,
+): void {
+  if (rawChains == null) return
+  if (!Array.isArray(rawChains)) {
+    add('D1-ACTION-SCHEMA', 'error', 'actionChains 必须是数组', 'actionChains', '改为数组；每条动作链写事件、覆盖、空间和安全边界')
+    return
+  }
+  const chains = normalizeDirectorActionChains(rawChains)
+  const actionKinds = new Set(['fight', 'sport', 'chase', 'struggle', 'other'])
+  const phases = new Set(['setup', 'contact', 'turn', 'result', 'reaction'])
+  for (const [index, chain] of chains.entries()) {
+    const label = `D1 动作链 ${chain.actionId || index + 1}`
+    const isAction = ['fight', 'sport', 'chase', 'struggle'].includes(chain.kind)
+    if (!chain.actionId) add('D1-ACTION', 'error', `${label}缺少 actionId`, label, '使用稳定动作链 ID')
+    if (!actionKinds.has(chain.kind)) add('D1-ACTION', 'error', `${label}缺少或使用未知 kind`, chain.kind || '-', '使用 fight/sport/chase/struggle/other')
+    if (!chain.sceneKey) add('D1-ACTION', 'error', `${label}缺少 sceneKey`, label, '绑定 D1 场次')
+    else if (sceneKeys.size && !sceneKeys.has(chain.sceneKey)) add('D1-ACTION', 'error', `${label}引用不存在的场次 ${chain.sceneKey}`, chain.sceneKey, '先补场次')
+    const cast = new Set(array(record(sceneByKey.get(chain.sceneKey))?.cast).map(text).filter(Boolean))
+    if (!chain.participants.length) {
+      add('D1-ACTION', isAction ? 'error' : 'warning', `${label}没有参与者`, label, '写清各方参与者及其位置/方向')
+    }
+    for (const participant of chain.participants) {
+      if (cast.size && !cast.has(participant)) add('D1-ACTION', 'warning', `${label}参与者 ${participant} 不在本场 cast`, participant, '补 cast 或改为已有角色/记录例外')
+    }
+    if (chain.events.length < 3) add('D1-ACTION', 'error', `${label}少于 3 个事件，无法形成动作因果`, String(chain.events.length), '补起势、接触/局势变化、结果与反应')
+    const present = new Set(chain.events.map(event => event.phase))
+    for (const phase of ['setup', 'result']) {
+      if (!present.has(phase)) add('D1-ACTION', 'error', `${label}缺少 ${phase} 事件`, label, '补起势与结果事件')
+    }
+    if (!present.has('contact') && !present.has('turn')) add('D1-ACTION', 'error', `${label}缺少 contact/turn 事件`, label, '补接触、命中、比分变化或局势转折')
+    for (const [eventIndex, event] of chain.events.entries()) {
+      const eventLabel = `${label} 事件 ${eventIndex + 1}`
+      if (!phases.has(event.phase)) add('D1-ACTION', 'error', `${eventLabel}使用未知 phase`, event.phase || '-', '使用 setup/contact/turn/result/reaction')
+      if (!event.description) add('D1-ACTION', 'error', `${eventLabel}缺少 description`, eventLabel, '写可拍的动作/反应描述')
+      checkSourceRefs(event.sourceRefs, options.sourceLength, options.sourceText, add, eventLabel, 'D1-ACTION-SOURCE')
+      if (['contact', 'turn', 'result'].includes(event.phase) && !event.cuttableAt) {
+        add('D1-ACTION', 'warning', `${eventLabel}没有可剪切端点`, eventLabel, '写可安全切出的画面端点或动作落点')
+      }
+      if (isAction && !event.positions) add('D1-ACTION', 'warning', `${eventLabel}缺少位置`, eventLabel, '写参与者位置/与地标的关系')
+      if (isAction && !event.direction) add('D1-ACTION', 'warning', `${eventLabel}缺少运动方向`, eventLabel, '写运动/朝向/击打方向')
+      if (isAction && (!event.stateBefore || !event.stateAfter)) {
+        add('D1-ACTION', 'warning', `${eventLabel}缺少动作前后状态`, eventLabel, '写姿势/持物/比分/损伤等前后状态')
+      }
+    }
+    if (!chain.coverage.length) {
+      add('D1-ACTION', 'error', `${label}没有动作覆盖`, label, '至少补 main 与全景地理/反应/插入覆盖')
+    } else {
+      if (!chain.coverage.some(item => item.type === 'main')) add('D1-ACTION', 'error', `${label}缺少主动作覆盖`, label, '补 main 覆盖')
+      if (!chain.coverage.some(item => item.type === 'geography')) add('D1-ACTION-COVERAGE', 'warning', `${label}缺少全景地理`, label, '补 geography，交代空间与双方位置')
+      const reactions = chain.coverage.filter(item => item.type === 'reaction')
+      if (chain.participants.length >= 2 && reactions.length < 2) add('D1-ACTION-COVERAGE', 'warning', `${label}缺少双方反应覆盖`, label, '为主动作双方各补 reaction')
+      if (!chain.coverage.some(item => item.type === 'insert')) add('D1-ACTION-COVERAGE', 'warning', `${label}缺少细节插入`, label, '补 insert，交代手/武器/球/道具状态')
+      if (isAction && !chain.coverage.some(item => ['vfx', 'crowd', 'slow_motion', 'repeat', 'emphasis'].includes(item.type))) {
+        add('D1-ACTION-COVERAGE', 'warning', `${label}缺少特效/慢镜/强调/群演覆盖`, label, '按动作需要补强调或安全覆盖')
+      }
+      for (const item of chain.coverage) {
+        if (!item.type) add('D1-ACTION-COVERAGE', 'warning', `${label}覆盖项缺少 type`, label, '写 main/reaction/geography/insert 等类型')
+        if (item.shotRef && shotIds.size && !shotIds.has(item.shotRef) && !beatIds.has(item.shotRef)) {
+          add('D1-ACTION-COVERAGE', 'warning', `${label}覆盖引用不存在的镜头/Beat ${item.shotRef}`, item.shotRef, '对到 D1 关键镜头或 Beat')
+        }
+      }
+    }
+    if (chain.kind === 'sport') {
+      for (const [field, missing] of [
+        ['score', !chain.score],
+        ['round', !chain.round],
+        ['equipment', !chain.equipment.length],
+        ['boundary', !chain.boundary],
+      ] as const) {
+        if (missing) add('D1-ACTION-SPORT', 'warning', `${label}缺少比赛字段 ${field}`, label, '补比分/回合/器材/边界，保证比赛可追踪')
+      }
+    }
+    if (isAction && !chain.safety) add('D1-ACTION-SAFETY', 'warning', `${label}缺少安全边界`, label, '写武器/接触/群演/特效的安全边界')
+    if (chain.kind === 'other' && chain.coverage.some(item => ['vfx', 'slow_motion', 'repeat'].includes(item.type))) {
+      add('D1-ACTION-EXPAND', 'warning', `${label}普通动作扩展了特效/慢镜/重复覆盖`, label, '确认有剧本依据，避免把普通戏扩成动作特效戏')
+    }
   }
 }
 
@@ -197,7 +430,7 @@ export function validateDirectorPlan(
   const knownCharacters = new Set((options.knownCharacters || []).map(name => name.trim()).filter(Boolean))
 
   if (stage === 'preproduction') {
-    if (!text(plan.episodeIntent)) add('D0-INTENT', 'error', '缺少 episodeIntent', 'episodeIntent', '写本集核心看点/情绪弧/集尾钩子')
+    if (!formatEpisodeIntent(plan.episodeIntent)) add('D0-INTENT', 'error', '缺少 episodeIntent', 'episodeIntent', '写本集核心看点/情绪弧/集尾钩子')
     const scenes = array(plan.scenes)
     if (!scenes.length) add('D0-SCENE', 'error', 'D0 没有场次', 'scenes', '至少建立一个场次')
     for (const [index, rawScene] of scenes.entries()) {
@@ -212,7 +445,7 @@ export function validateDirectorPlan(
       if (!text(scene.result)) add('D0-SCENE', 'error', `${label}缺少 result`, sceneKey || label, '写场景结果/变化')
       if (!text(scene.obstacle)) add('D0-SCENE', 'warning', `${label}缺少 obstacle`, sceneKey || label, '补冲突/阻碍')
       if (!text(scene.turn)) add('D0-SCENE', 'warning', `${label}缺少 turn`, sceneKey || label, '补转折/让步/发现')
-      checkSourceRefs(sourceRefs(scene.sourceRefs), options.sourceLength, add, `${label} sourceRefs`)
+      checkSourceRefs(sourceRefs(scene.sourceRefs), options.sourceLength, options.sourceText, add, `${label} sourceRefs`)
       for (const name of array(scene.cast).map(text).filter(Boolean)) {
         if (knownCharacters.size && !knownCharacters.has(name)) {
           add('D0-ASSET', 'warning', `${label}引用了未建档角色：${name}`, name, '先提取资产或改为已有角色/记录风险例外')
@@ -250,7 +483,22 @@ export function validateDirectorPlan(
       else if (sceneKeys.size && !sceneKeys.has(text(shot.sceneKey))) add('D0-KEYSHOT', 'error', `${label}引用不存在的场次 ${text(shot.sceneKey)}`, id || label, '先补场次')
       if (!text(shot.purpose)) add('D0-KEYSHOT', 'error', `${label}缺少 purpose`, id || label, '写镜头叙事目的')
       if (!array(shot.beatIds).length) add('D0-KEYSHOT', 'warning', `${label}没有 beatIds`, id || label, '绑定关键 Beat')
-      checkSourceRefs(sourceRefs(shot.sourceRefs), options.sourceLength, add, `${label} sourceRefs`)
+      checkSourceRefs(sourceRefs(shot.sourceRefs), options.sourceLength, options.sourceText, add, `${label} sourceRefs`)
+    }
+    const d0BeatIds = new Set(array(plan.keyBeats).map(raw => {
+      const beat = record(raw)
+      return beat ? text(beat.beatId || beat.id) : ''
+    }).filter(Boolean))
+    const derivations = checkDerivations('D0', plan.derivations, sceneKeys, d0BeatIds, keyShotIds, options, add)
+    const derivationBeatTargets = new Set(
+      derivations.map(item => item.target.beatId).filter((id): id is string => Boolean(id)),
+    )
+    for (const [index, rawBeat] of array(plan.keyBeats).entries()) {
+      const beat = record(rawBeat)
+      if (!beat || sourceRefs(beat.sourceRefs).length) continue
+      const beatId = text(beat.beatId || beat.id)
+      if (beatId && derivationBeatTargets.has(beatId)) continue
+      add('D0-TRACE', 'error', `关键 Beat ${index + 1} 既无逐字 sourceRefs 也无改写依据`, beatId || text(beat.text) || '-', '补源文逐字片段，或补 derivations（sourceRefs/result/reason，并 target 到该 Beat）')
     }
     return { issues, gate: countGate(issues) }
   }
@@ -272,7 +520,7 @@ export function validateDirectorPlan(
     else sceneKeys.add(sceneKey)
     if (d0Scenes.size && sceneKey && !d0Scenes.has(sceneKey)) add('D1-SCENE', 'error', `D1 新增了 D0 不存在的场次：${sceneKey}`, sceneKey, '回到 D0 修改并重新批准')
     if (!array(scene.beatIds).length) add('D1-SCENE', 'error', `${label}没有 beatIds`, sceneKey || label, '绑定剧本 Beat')
-    checkSourceRefs(sourceRefs(scene.sourceRefs), options.sourceLength, add, `${label} sourceRefs`, 'D1-SOURCE')
+    checkSourceRefs(sourceRefs(scene.sourceRefs), options.sourceLength, options.sourceText, add, `${label} sourceRefs`, 'D1-SOURCE')
   }
 
   const keyShots = array(plan.keyShots)
@@ -292,13 +540,76 @@ export function validateDirectorPlan(
     if (!sourceD0ShotId) add('D1-KEYSHOT', 'error', `${label}缺少 sourceD0ShotId`, id || label, '绑定 D0 关键镜头')
     else if (d0Shots.size && !d0Shots.has(sourceD0ShotId)) add('D1-KEYSHOT', 'error', `${label}引用不存在的 D0 关键镜头 ${sourceD0ShotId}`, id || label, '先修 D0 映射')
     if (!array(shot.beatIds).length) add('D1-KEYSHOT', 'warning', `${label}没有 beatIds`, id || label, '绑定 Beat')
-    checkSourceRefs(sourceRefs(shot.sourceRefs), options.sourceLength, add, `${label} sourceRefs`, 'D1-SOURCE')
+    checkSourceRefs(sourceRefs(shot.sourceRefs), options.sourceLength, options.sourceText, add, `${label} sourceRefs`, 'D1-SOURCE')
   }
+
+  // D1 不是“有 purpose 就能落镜”：检查每个关键镜头是否真的带有可解析的
+  // 景别/角度/左右轴，并检查场次 Beat 是否至少有一个关键镜头覆盖。
+  const sceneByKey = new Map<string, Record<string, any>>()
+  for (const rawScene of scenes) {
+    const scene = record(rawScene)
+    const sceneKey = text(scene?.sceneKey)
+    if (scene) sceneByKey.set(sceneKey, scene)
+  }
+  const coveredBeats = new Set<string>()
+  const sidesByScene = new Map<string, Set<string>>()
+  for (const rawShot of keyShots) {
+    const shot = record(rawShot)
+    if (!shot) continue
+    const sceneKey = text(shot.sceneKey)
+    const scene = sceneByKey.get(sceneKey)
+    const cast = array(scene?.cast).map(text).filter(Boolean)
+    const hints = parseDirectorShotHints(shot, cast)
+    for (const beatId of array(shot.beatIds).map(text).filter(Boolean)) coveredBeats.add(beatId)
+    if (!hints.rawText) {
+      add('D1-SHOT-TEXT', 'warning', `${text(shot.directorShotId || shot.shotId) || '关键镜头'} 缺少可解析的 coverage/blocking`, sceneKey, '补覆盖步骤和站位文字，分镜才能执行')
+    }
+    if (hints.screenLeft && hints.screenRight) {
+      const key = `${hints.screenLeft}|${hints.screenRight}|${hints.axisSide || 'A'}`
+      const set = sidesByScene.get(sceneKey) || new Set<string>()
+      set.add(key)
+      sidesByScene.set(sceneKey, set)
+    }
+  }
+  for (const rawScene of scenes) {
+    const scene = record(rawScene)
+    if (!scene) continue
+    const sceneKey = text(scene.sceneKey)
+    const missingBeats = array(scene.beatIds).map(text).filter(Boolean).filter(beatId => !coveredBeats.has(beatId))
+    if (missingBeats.length) {
+      add('D1-BEAT-SHOT', 'warning', `D1 场次 ${sceneKey || '未定'} 的 Beat 没有关键镜头覆盖：${missingBeats.join('、')}`, sceneKey, '补关键镜头，或确认这些 Beat 由 ShotPlan 展开')
+    }
+    const sides = sidesByScene.get(sceneKey)
+    if (sides && sides.size > 1) {
+      add('D1-SPACE-CONFLICT', 'warning', `D1 场次 ${sceneKey || '未定'} 的关键镜头左右轴互相冲突`, [...sides].join('；'), '统一同场屏幕左右和轴线')
+    }
+    if (!sides && array(scene.cast).map(text).filter(Boolean).length >= 2) {
+      add('D1-SPACE', 'warning', `D1 场次 ${sceneKey || '未定'} 没有可执行的屏幕左右/轴线`, sceneKey, '在关键镜头里写明确「画面左/右」或过肩关系')
+    }
+  }
+  const d1BeatIds = new Set<string>()
+  for (const rawScene of scenes) {
+    for (const id of array(record(rawScene)?.beatIds).map(text).filter(Boolean)) d1BeatIds.add(id)
+  }
+  for (const rawShot of keyShots) {
+    for (const id of array(record(rawShot)?.beatIds).map(text).filter(Boolean)) d1BeatIds.add(id)
+  }
+  checkContinuityStates(plan.continuityStates ?? plan.continuity, keyShots, sceneKeys, d1BeatIds, options, add)
+  checkActionChains(plan.actionChains, sceneKeys, sceneByKey, keyShotIds, d1BeatIds, options, add)
+  checkDerivations('D1', plan.derivations, sceneKeys, d1BeatIds, keyShotIds, options, add)
   return { issues, gate: countGate(issues) }
 }
 
 function parseDocument(row: typeof schema.storyboardV2Plans.$inferSelect): DirectorPlanDocument {
-  return JSON.parse(row.planJson) as DirectorPlanDocument
+  const document = JSON.parse(row.planJson) as DirectorPlanDocument
+  // 旧 D0 可能把 episodeIntent 存成对象；读出时先归一化，避免 UI 显示 [object Object]。
+  if (document?.plan && (document.stage === 'preproduction' || document.stage === 'production')) {
+    document.plan = normalizeDirectorPlanSpace(
+      document.stage,
+      normalizeDirectorPlanIntent(document.stage, document.plan as Record<string, any>),
+    )
+  }
+  return document
 }
 
 function episodeOrThrow(episodeId: number) {
@@ -338,9 +649,16 @@ function sourcePlanIsStale(row: typeof schema.storyboardV2Plans.$inferSelect, do
   return sourceIsStale(source, parseDocument(source))
 }
 
+function assetsAreStale(row: typeof schema.storyboardV2Plans.$inferSelect): boolean {
+  const versions = row.assetVersionsJson ? JSON.parse(row.assetVersionsJson) as { hash?: unknown } : null
+  // Older plans and hand-authored fixtures may not carry the captured asset hash.
+  if (typeof versions?.hash !== 'string' || !/^[a-f0-9]{64}$/i.test(versions.hash)) return false
+  return versions.hash !== currentDirectorAssetVersions(row.dramaId).hash
+}
+
 export function directorPlanView(row: typeof schema.storyboardV2Plans.$inferSelect): DirectorPlanView {
   const document = parseDocument(row)
-  const stale = sourceIsStale(row, document) || sourcePlanIsStale(row, document)
+  const stale = sourceIsStale(row, document) || sourcePlanIsStale(row, document) || assetsAreStale(row)
   return {
     id: row.id,
     episode_id: row.episodeId,
@@ -430,8 +748,8 @@ export async function createDirectorPlan(input: CreateDirectorPlanInput): Promis
   const episode = episodeOrThrow(Number(input.episodeId))
   const stage = input.stage
   if (stage !== 'preproduction' && stage !== 'production') throw new Error('导演计划阶段无效')
-  const plan = record(input.plan)
-  if (!plan) throw new Error('导演计划必须是对象')
+  const rawPlan = record(input.plan)
+  if (!rawPlan) throw new Error('导演计划必须是对象')
   const context = input.context
   if (!context?.skills?.hash || !context?.knowledge?.version) {
     throw new Error('导演计划缺少 Skill/知识上下文，不能保存；请通过 director_planner 或捕获上下文后再创建')
@@ -462,8 +780,13 @@ export async function createDirectorPlan(input: CreateDirectorPlanInput): Promis
   const characters = db.select({ name: schema.characters.name }).from(schema.characters)
     .where(and(eq(schema.characters.dramaId, episode.dramaId), isNull(schema.characters.deletedAt)))
     .all()
+  const plan = autofixDirectorPlan(stage, normalizeDirectorPlanIntent(stage, rawPlan), {
+    knownCharacters: characters.map(item => item.name),
+    d0Plan: sourcePlan?.document.plan || null,
+  })
   const validation = validateDirectorPlan(stage, plan, {
     sourceLength: sourceText.length,
+    sourceText,
     knownCharacters: characters.map(item => item.name),
     d0Plan: sourcePlan?.document.plan || null,
   })
@@ -658,12 +981,13 @@ function applyPatchOperation(plan: Record<string, any>, operation: DirectorPatch
 
 function validateRevisionSource(
   old: DirectorPlanView,
-): { sourceLength: number; sourcePlan: DirectorPlanView | null; characters: string[] } {
+): { sourceLength: number; sourceText: string; sourcePlan: DirectorPlanView | null; characters: string[] } {
   if (old.stale) throw new Error('导演计划基于旧源材料/旧剧本，不能修改；请重新生成或重新核对')
   const episode = episodeOrThrow(old.episode_id)
-  const sourceLength = old.stage === 'preproduction'
-    ? String(old.document.source.snapshot || '').length
-    : String(episode.scriptContent || '').trim().length
+  const sourceText = old.stage === 'preproduction'
+    ? String(old.document.source.snapshot || '')
+    : String(episode.scriptContent || '').trim()
+  const sourceLength = sourceText.length
   if (!sourceLength) throw new Error('计划缺少可用源材料，不能修改')
   let sourcePlan: DirectorPlanView | null = null
   if (old.stage === 'production') {
@@ -677,7 +1001,7 @@ function validateRevisionSource(
     .where(and(eq(schema.characters.dramaId, old.drama_id), isNull(schema.characters.deletedAt)))
     .all()
     .map(item => item.name)
-  return { sourceLength, sourcePlan, characters }
+  return { sourceLength, sourceText, sourcePlan, characters }
 }
 
 export function reviseDirectorPlan(id: number, input: ReviseDirectorPlanInput): DirectorPlanView {
@@ -687,12 +1011,18 @@ export function reviseDirectorPlan(id: number, input: ReviseDirectorPlanInput): 
   const latestView = getLatestDirectorPlan(old.episode_id, old.stage)
   if (latestView && latestView.id !== old.id) throw new Error('已有更新版本，请基于最新版本修改')
   if (!input.baseHash || input.baseHash !== old.plan_hash) throw new Error('导演计划已变化，请基于最新版本修改')
-  const plan = record(input.plan)
-  if (!plan) throw new Error('导演计划必须是对象')
-  assertDirectorPlanIdentity(old.document.plan, plan, old.stage)
-  const { sourceLength, sourcePlan, characters } = validateRevisionSource(old)
+  const rawPlan = record(input.plan)
+  if (!rawPlan) throw new Error('导演计划必须是对象')
+  const normalized = normalizeDirectorPlanSpace(old.stage, normalizeDirectorPlanIntent(old.stage, rawPlan))
+  assertDirectorPlanIdentity(old.document.plan, normalized, old.stage)
+  const { sourceLength, sourceText, sourcePlan, characters } = validateRevisionSource(old)
+  const plan = autofixDirectorPlan(old.stage, normalized, {
+    knownCharacters: characters,
+    d0Plan: sourcePlan?.document.plan || null,
+  })
   const validation = validateDirectorPlan(old.stage, plan, {
     sourceLength,
+    sourceText,
     knownCharacters: characters,
     d0Plan: sourcePlan?.document.plan || null,
   })
@@ -744,6 +1074,55 @@ export function reviseDirectorPlan(id: number, input: ReviseDirectorPlanInput): 
   return getDirectorPlan(inserted.id)!
 }
 
+/** D1 场次 beatIds 是可由关键镜头/上游 D0 推导的字段；缺字段时生成一个新草稿版本。 */
+export function deriveD1SceneBeatIds(
+  planId: number,
+  input: { createdBy?: string } = {},
+): { view: DirectorPlanView; repaired: number } {
+  const old = getDirectorPlan(planId)
+  if (!old) throw new Error('导演计划不存在')
+  if (old.stage !== 'production') throw new Error('只有 D1 镜头预演支持按关键镜头补全场次 Beat')
+  if (old.status !== 'draft') throw new Error('只有草案可以自动补全场次 Beat；已批准计划请先重新生成草案')
+  if (old.stale) throw new Error('导演计划基于旧剧本，不能自动修复；请重新生成 D1')
+  const plan = JSON.parse(JSON.stringify(old.document.plan)) as AnyRecord
+  const scenes = array(plan.scenes)
+  const keyShots = array(plan.keyShots)
+  const source = old.source_plan_id ? getDirectorPlan(old.source_plan_id) : null
+  const d0Plan = record(source?.document?.plan) || {}
+  const d0Scenes = array(d0Plan.scenes)
+  const d0Beats = array(d0Plan.keyBeats)
+  let repaired = 0
+  for (const rawScene of scenes) {
+    const scene = record(rawScene)
+    if (!scene) continue
+    const existing = array(scene.beatIds).map(text).filter(Boolean)
+    if (existing.length) continue
+    const sceneKey = text(scene.sceneKey)
+    const fromShots = keyShots
+      .filter(shot => text(record(shot)?.sceneKey) === sceneKey)
+      .flatMap(shot => array(record(shot)?.beatIds).map(text).filter(Boolean))
+    const d0Scene = d0Scenes.map(record).find(item => text(item?.sceneKey) === sceneKey)
+    const fromD0Scene = array(d0Scene?.beatIds).map(text).filter(Boolean)
+    const fromD0Beats = d0Beats
+      .map(record)
+      .filter(beat => !text(beat?.sceneKey) || text(beat?.sceneKey) === sceneKey)
+      .map(beat => text(beat?.beatId || beat?.id))
+      .filter(Boolean)
+    const beatIds = [...new Set([...fromShots, ...fromD0Scene, ...fromD0Beats])]
+    if (!beatIds.length) continue
+    scene.beatIds = beatIds
+    repaired++
+  }
+  if (!repaired) return { view: old, repaired: 0 }
+  const view = reviseDirectorPlan(planId, {
+    baseHash: old.plan_hash,
+    plan,
+    reason: '按关键镜头补全场次 beatIds',
+    createdBy: input.createdBy || 'local-operator',
+  })
+  return { view, repaired }
+}
+
 export function applyDirectorPlanPatch(id: number, input: DirectorPlanPatchInput): DirectorPlanView {
   const old = getDirectorPlan(id)
   if (!old) throw new Error('导演计划不存在')
@@ -769,9 +1148,14 @@ export function restoreDirectorPlan(id: number, input: { createdBy?: string; rea
   const source = getDirectorPlan(id)
   if (!source) throw new Error('导演计划不存在')
   if (source.stale) throw new Error('要恢复的导演计划已过期，不能恢复')
-  const { sourceLength, sourcePlan, characters } = validateRevisionSource(source)
-  const validation = validateDirectorPlan(source.stage, source.document.plan, {
+  const { sourceLength, sourceText, sourcePlan, characters } = validateRevisionSource(source)
+  const restoredPlan = autofixDirectorPlan(source.stage, normalizeDirectorPlanIntent(source.stage, source.document.plan as Record<string, any>), {
+    knownCharacters: characters,
+    d0Plan: sourcePlan?.document.plan || null,
+  })
+  const validation = validateDirectorPlan(source.stage, restoredPlan, {
     sourceLength,
+    sourceText,
     knownCharacters: characters,
     d0Plan: sourcePlan?.document.plan || null,
   })
@@ -788,6 +1172,7 @@ export function restoreDirectorPlan(id: number, input: { createdBy?: string; rea
   const ts = now()
   const document: DirectorPlanDocument = {
     ...source.document,
+    plan: restoredPlan,
     gates: validation,
     createdBy: input.createdBy || 'local-operator',
     lastChange: {
@@ -806,7 +1191,7 @@ export function restoreDirectorPlan(id: number, input: { createdBy?: string; rea
     sourcePlanVersion: source.source_plan_version,
     sourceKind: source.source_kind,
     sourceHash: source.source_hash,
-    planHash: directorPlanHash(source.document.plan),
+    planHash: directorPlanHash(restoredPlan),
     schemaVersion: source.schema_version,
     skillVersionsJson: source.skill_versions ? JSON.stringify(source.skill_versions) : null,
     knowledgeVersionsJson: source.knowledge_versions ? JSON.stringify(source.knowledge_versions) : null,
@@ -825,13 +1210,21 @@ export function approveDirectorPlan(id: number, input: { approvedBy?: string; no
   const view = getDirectorPlan(id)
   if (!view) throw new Error('导演计划不存在')
   if (view.status === 'approved') throw new Error('导演计划已经批准')
-  if (view.status === 'superseded') throw new Error('导演计划已被新版本替代')
+  if (view.status === 'superseded') throw new Error('导演计划已被新版替代')
   if (view.stale) throw new Error('导演计划基于旧源材料/旧剧本，不能批准')
-  if (view.issues.some(issue => issue.severity === 'error')) {
-    const first = view.issues.find(issue => issue.severity === 'error')
-    throw new Error(`导演计划门禁未通过：${first?.ruleId || ''} ${first?.message || ''}`.trim())
+  // 审批只针对当前展示给操作者的不可变内容。修复必须通过显式保存产生新草稿。
+  const { sourceLength, sourceText, sourcePlan, characters } = validateRevisionSource(view)
+  const validation = validateDirectorPlan(view.stage, view.document.plan as Record<string, any>, {
+    sourceLength,
+    sourceText,
+    knownCharacters: characters,
+    d0Plan: sourcePlan?.document.plan || null,
+  })
+  if (validation.issues.some(issue => issue.severity === 'error')) {
+    const first = validation.issues.find(issue => issue.severity === 'error')
+    throw new Error(`导演计划存在未解决的结构问题：${first?.ruleId || ''} ${first?.message || ''}`.trim())
   }
-  const warnings = view.issues.filter(issue => issue.severity === 'warning')
+  const warnings = validation.issues.filter(issue => issue.severity === 'warning')
   const note = String(input.note || '').trim()
   if (warnings.length && !note) throw new Error('导演计划有警告，批准时必须填写例外理由')
   const approvedBy = String(input.approvedBy || 'local-operator').trim() || 'local-operator'

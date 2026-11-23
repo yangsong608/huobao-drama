@@ -46,7 +46,7 @@
       <span><b>{{ t('storyboardV2.preview.directorBoardShotSize') }}</b>{{ sizeLabel(selected.meta.shotSize) }}</span>
       <span><b>{{ t('storyboardV2.preview.directorBoardAngle') }}</b>{{ angleLabel(selected.meta.angle) }}</span>
       <span><b>{{ t('storyboardV2.preview.directorBoardMovement') }}</b>{{ movementLabel(selected.meta.movement) }}</span>
-      <span><b>{{ t('storyboardV2.preview.directorBoardTilt') }}</b>{{ selected.layout.camera.angleDegrees }}°</span>
+      <span><b>{{ tiltLabel(selected.layout.camera.angleDegrees) }}</b>{{ Math.abs(selected.layout.camera.angleDegrees) }}°</span>
       <span><b>{{ t('storyboardV2.preview.directorBoardCameraSide') }}</b>{{ selected.meta.cameraSide || '—' }}</span>
       <span><b>{{ t('storyboardV2.preview.directorBoardScreenLeft') }}</b>{{ selected.meta.screenLeft.join('、') || '—' }}{{ selected.meta.screenLeftInferred ? `（${t('storyboardV2.preview.directorBoardInferred')}）` : '' }}</span>
       <span><b>{{ t('storyboardV2.preview.directorBoardScreenRight') }}</b>{{ selected.meta.screenRight.join('、') || '—' }}{{ selected.meta.screenRightInferred ? `（${t('storyboardV2.preview.directorBoardInferred')}）` : '' }}</span>
@@ -54,6 +54,24 @@
       <span class="is-wide"><b>{{ t('storyboardV2.preview.directorBoardBlocking') }}</b>{{ selected.blockingText || t('storyboardV2.preview.directorBoardNoBlocking') }}</span>
     </div>
     <p v-if="selected && !selected.layout.entryExitKnown" class="director-shot-note">{{ t('storyboardV2.preview.directorBoardEntryUnrecordedHint') }}</p>
+
+    <div v-if="shotRecipe" class="director-shot-recipe">
+      <div class="director-shot-recipe-head">
+        <strong>{{ t('storyboardV2.preview.directorBoardRecipeTitle') }}</strong>
+        <span>{{ t('storyboardV2.preview.directorBoardRecipeHint') }}</span>
+      </div>
+      <p><b>{{ t('storyboardV2.preview.directorBoardRecipeCameraLabel') }}</b>{{ shotRecipe.camera }}</p>
+      <p><b>{{ t('storyboardV2.preview.directorBoardRecipeFramingLabel') }}</b>{{ shotRecipe.framing }}</p>
+      <p><b>{{ t('storyboardV2.preview.directorBoardRecipeBlockingLabel') }}</b>{{ shotRecipe.blocking }}</p>
+      <p><b>{{ t('storyboardV2.preview.directorBoardRecipeMovementLabel') }}</b>{{ shotRecipe.movement }}</p>
+      <div v-if="selected.meta.coverageSteps?.length" class="director-coverage-sequence">
+        <b>{{ t('storyboardV2.preview.directorBoardCoverageSequence') }}</b>
+        <span v-for="(step, index) in selected.meta.coverageSteps" :key="index">
+          {{ index ? ' → ' : '' }}{{ step.text }}
+          <small>({{ step.shotSize ? sizeLabel(step.shotSize) : '—' }} / {{ step.angle ? angleLabel(step.angle) : '—' }} / {{ step.movement ? movementLabel(step.movement) : '—' }})</small>
+        </span>
+      </div>
+    </div>
 
     <div v-if="planDiagram && angleDiagram" class="director-shot-diagrams">
       <figure>
@@ -94,7 +112,7 @@
           <rect class="diagram-camera" :x="angleDiagram.cameraX - 12" :y="angleDiagram.cameraY - 9" width="24" height="18" rx="3" />
           <circle class="diagram-target" :cx="angleDiagram.targetX" :cy="angleDiagram.targetY" r="10" />
           <text class="diagram-label" :x="angleDiagram.cameraX" :y="angleDiagram.groundY + 20" text-anchor="middle">{{ t('storyboardV2.preview.directorBoardCameraLabel') }}</text>
-          <text class="diagram-label" :x="angleDiagram.labelX" :y="angleDiagram.labelY">{{ t('storyboardV2.preview.directorBoardTilt') }} {{ selected.layout.camera.angleDegrees }}°</text>
+          <text class="diagram-label" :x="angleDiagram.labelX" :y="angleDiagram.labelY">{{ tiltText(selected.layout.camera.angleDegrees) }}</text>
           <text class="diagram-note" :x="angleDiagram.cameraX - 30" :y="angleDiagram.cameraY - 8" text-anchor="end">{{ selected.layout.camera.height.toFixed(2) }}m</text>
           <text class="diagram-note" :x="angleDiagram.targetX + 16" :y="angleDiagram.targetY - 8">{{ selected.layout.camera.targetHeight.toFixed(2) }}m</text>
           <text class="diagram-note" :x="angleDiagram.width - 40" :y="angleDiagram.groundY + 20" text-anchor="end">{{ t('storyboardV2.preview.directorBoardDistance') }} {{ selected.layout.camera.distance.toFixed(2) }}m</text>
@@ -129,6 +147,41 @@
           <span class="director-shot-card-blocking">{{ card.entryExitText }} · {{ card.blockingText || t('storyboardV2.preview.directorBoardNoBlocking') }}</span>
         </span>
       </button>
+    </div>
+
+    <div v-if="cards.length" class="director-shot-schedule">
+      <div class="director-shot-schedule-head">
+        <h4>{{ t('storyboardV2.preview.directorBoardScheduleTitle') }}</h4>
+        <span>{{ t('storyboardV2.preview.directorBoardScheduleHint') }}</span>
+      </div>
+      <div class="director-schedule-scroll">
+        <div class="director-schedule-row is-head">
+          <span>#</span>
+          <span>{{ t('storyboardV2.preview.directorBoardScheduleScene') }}</span>
+          <span>{{ t('storyboardV2.preview.directorBoardShotSize') }} / {{ t('storyboardV2.preview.directorBoardAngle') }}</span>
+          <span>{{ t('storyboardV2.preview.directorBoardMovement') }}</span>
+          <span>{{ t('storyboardV2.preview.directorBoardScreenLeft') }} / {{ t('storyboardV2.preview.directorBoardScreenRight') }}</span>
+          <span>{{ t('storyboardV2.preview.directorBoardEntryExit') }}</span>
+          <span>{{ t('storyboardV2.preview.directorBoardPurpose') }}</span>
+        </div>
+        <button
+          v-for="(card, index) in cards"
+          :key="`schedule-${card.key}`"
+          type="button"
+          class="director-schedule-row"
+          :class="{ selected: index === selectedIndex }"
+          :aria-pressed="index === selectedIndex"
+          @click="selectShot(index)"
+        >
+          <span class="mono">#{{ index + 1 }}</span>
+          <span class="mono">{{ card.meta.sceneKey }}</span>
+          <span>{{ sizeLabel(card.meta.shotSize) }} / {{ angleLabel(card.meta.angle) }}</span>
+          <span>{{ movementLabel(card.meta.movement) }}</span>
+          <span :title="`${card.meta.screenLeft.join('、') || '—'} / ${card.meta.screenRight.join('、') || '—'}`">{{ card.meta.screenLeft.join('、') || '—' }} / {{ card.meta.screenRight.join('、') || '—' }}</span>
+          <span :title="card.entryExitText">{{ card.entryExitText }}</span>
+          <span :title="card.meta.purpose">{{ card.meta.purpose }}</span>
+        </button>
+      </div>
     </div>
   </section>
 </template>
@@ -190,20 +243,74 @@ const sceneMap = computed(() => {
 const cards = computed(() => (props.shots || []).map((shot, index) => {
   const scene = sceneMap.value.get(shot?.sceneKey) || null
   const layout = buildDirectorStageLayout(shot, scene, { aspectRatio: props.aspectRatio })
-  const blocking = shot?.blocking && typeof shot.blocking === 'object' ? shot.blocking : {}
-  const blockingText = [blocking.start, blocking.end].filter(Boolean).join(' → ')
   return {
     key: shot?.directorShotId || `shot-${index + 1}`,
     shot,
     layout,
     meta: layout.meta,
-    blockingText,
+    blockingText: layout.meta.blockingText || '',
     entryExitText: entryExitTextOf(layout),
     sketchUrl: props.sketchUrls?.[shot?.directorShotId] || '',
   }
 }))
 
 const selected = computed(() => cards.value[selectedIndex.value] || null)
+
+function tiltText(degrees) {
+  const value = Number(degrees) || 0
+  return value < 0
+    ? t('storyboardV2.preview.directorBoardTiltUp', { n: Math.abs(value) })
+    : t('storyboardV2.preview.directorBoardTiltDown', { n: value })
+}
+
+function tiltLabel(degrees) {
+  return Number(degrees) < 0
+    ? t('storyboardV2.preview.directorBoardTiltUpLabel')
+    : t('storyboardV2.preview.directorBoardTilt')
+}
+
+function movementDetail(movement) {
+  if (movement === 'follow') return t('storyboardV2.preview.directorBoardMovementFollowDetail')
+  if (movement === 'push_in') return t('storyboardV2.preview.directorBoardMovementPushDetail')
+  return t('storyboardV2.preview.directorBoardMovementStaticDetail')
+}
+
+const shotRecipe = computed(() => {
+  const card = selected.value
+  if (!card) return null
+  const meta = card.meta
+  const camera = card.layout.camera
+  const left = `${meta.screenLeft.join('、') || '—'}${meta.screenLeftInferred ? `（${t('storyboardV2.preview.directorBoardInferred')}）` : ''}`
+  const right = `${meta.screenRight.join('、') || '—'}${meta.screenRightInferred ? `（${t('storyboardV2.preview.directorBoardInferred')}）` : ''}`
+  return {
+    camera: t('storyboardV2.preview.directorBoardRecipeCamera', {
+      size: sizeLabel(meta.shotSize),
+      angle: angleLabel(meta.angle),
+      height: camera.height.toFixed(2),
+      distance: camera.distance.toFixed(2),
+      tilt: tiltText(camera.angleDegrees),
+      side: meta.cameraSide || '—',
+    }),
+    framing: t('storyboardV2.preview.directorBoardRecipeFraming', {
+      left,
+      right,
+      shoulder: meta.foregroundShoulder
+        ? t('storyboardV2.preview.directorBoardOverShoulderName', { name: meta.foregroundShoulder })
+        : meta.angle === 'over_shoulder'
+          ? t('storyboardV2.preview.directorBoardOverShoulderUnassigned')
+          : t('storyboardV2.preview.directorBoardNoShoulder'),
+      axis: meta.axisSide || (card.layout.axis ? t('storyboardV2.preview.directorBoardAxisDefault') : t('storyboardV2.preview.directorBoardAxisUnknown')),
+    }),
+    blocking: t('storyboardV2.preview.directorBoardRecipeBlocking', {
+      entryExit: card.entryExitText,
+      blocking: (card.blockingText || t('storyboardV2.preview.directorBoardNoBlocking')).replace(/[。；;]+$/, ''),
+    }),
+    movement: t('storyboardV2.preview.directorBoardRecipeMovement', {
+      movement: movementLabel(meta.movement),
+      detail: movementDetail(meta.movement),
+    }),
+  }
+})
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value))
@@ -293,6 +400,7 @@ const sizeLabels = {
 const angleLabels = {
   eye_level: 'directorBoardEyeLevel',
   high_angle: 'directorBoardHighAngle',
+  low_angle: 'directorBoardLowAngle',
   over_shoulder: 'directorBoardOverShoulder',
 }
 const movementLabels = {
@@ -1005,6 +1113,25 @@ onBeforeUnmount(dispose)
 .diagram-label { font-size: 12px; }
 .diagram-note { font-size: 10.5px; }
 .diagram-actor { fill: var(--text-2); font-size: 11px; font-weight: 600; }
+.director-shot-recipe { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 9px; background: var(--surface-soft); }
+.director-shot-recipe-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.director-shot-recipe-head strong { font-size: 12px; }
+.director-shot-recipe-head span { color: var(--text-3); font-size: 10px; }
+.director-shot-recipe p { margin: 0; color: var(--text-2); font-size: 11px; line-height: 1.55; }
+.director-shot-recipe p b { display: inline-block; min-width: 66px; margin-right: 5px; color: var(--text-3); font-weight: 500; }
+.director-coverage-sequence { padding-top: 5px; border-top: 1px dashed var(--border); color: var(--text-2); font-size: 11px; line-height: 1.6; }
+.director-coverage-sequence b { display: inline-block; min-width: 66px; margin-right: 5px; color: var(--text-3); font-weight: 500; }
+.director-shot-schedule { display: flex; flex-direction: column; gap: 6px; }
+.director-shot-schedule-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.director-shot-schedule-head h4 { margin: 0; font-size: 12px; }
+.director-shot-schedule-head span { color: var(--text-3); font-size: 10px; }
+.director-schedule-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); }
+.director-schedule-row { display: grid; grid-template-columns: 34px 64px 100px 58px 150px 120px minmax(180px, 1fr); gap: 8px; align-items: center; min-width: 840px; width: 100%; padding: 7px 10px; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text-2); font-size: 10px; line-height: 1.35; text-align: left; cursor: pointer; }
+.director-schedule-row:last-child { border-bottom: 0; }
+.director-schedule-row.is-head { position: sticky; top: 0; z-index: 1; color: var(--text-3); font-weight: 600; background: var(--surface-soft); cursor: default; }
+.director-schedule-row:not(.is-head):hover, .director-schedule-row.selected { background: var(--accent-bg); }
+.director-schedule-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.director-schedule-row .mono { font-family: var(--font-mono); }
 .director-shot-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
 .director-shot-card { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 0; overflow: hidden; text-align: left; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-raised); color: var(--text-1); cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease; }
 .director-shot-card:hover { border-color: var(--accent); }

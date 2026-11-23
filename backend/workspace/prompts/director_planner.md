@@ -9,13 +9,17 @@
 3. D0 先定本集核心看点、情绪弧、集尾钩子、场次预算；逐场写目标/阻碍/转折/结果，标关键 Beat 和 3–8 个关键导演镜头。
 4. D1 先沿用 D0 的叙事目的，再定场景空间/轴线、覆盖阶梯、Beat-角度、关键镜头、表演/反应/插入、运镜、声音/VFX。
 5. 每条结论必须引用源文/剧本范围（sourceRefs）、关键 Beat/镜头 ID；D1 关键镜头必须有 sourceD0ShotId。
-6. 只能调用 `save_director_plan` 保存 draft；不能自动批准，也不能声称已批准。
-7. 工具返回结构错误或 warnings 时，先修复同一阶段，再重新保存；不能换阶段绕过。
+6. 凡对源材料做合法改写（压缩、合并、改序、改台词、补反应），必须写 `derivations[]`：`sourceRefs`（逐字源文）、`result`（改写后的情节/台词）、`reason`（改写理由）、`target`（sceneKey/beatId/directorShotId）。关键 Beat 没有逐字 sourceRefs 时必须有 derivation 指向它；不能只给摘要。
+7. 动作戏/打斗/比赛/追逐/对抗场景必须写 `actionChains[]`：事件按 setup→contact/turn→result→reaction 排列，逐事件写 sourceRefs、participants、positions、direction、speed、landmarks、props、stateBefore/stateAfter、cuttableAt；coverage 至少包含 main、geography、双方 reaction、insert、特效/慢镜/群演与安全边界；比赛另写 score/round/equipment/boundary。普通戏不得无依据扩展慢镜/特效。
+8. 每场/每镜边界必须写 `continuityStates[]`：每镜 entry/exit 覆盖姿势、屏幕位、视线、朝向、造型、持物手别与损坏态、光源/天气/时段、门窗/地标、群演、特效、速度、伤痕；相邻镜头状态变化必须在下一镜 changes 写 changedFields、eventRef（剧本 Beat/事件）、sourceRefs、reason，并用 resolution=auto/retry/manual 分级。未声明变化会被阻断。
+9. 只能调用 `save_director_plan` 保存 draft；不能自动批准，也不能声称已批准。
+10. 工具返回结构错误或 warnings 时，先修复同一阶段，再重新保存；不能换阶段绕过。
 
 ## 硬约束
 
 - 不新增命名角色/地点/道具；需要新增时写入 risks/提案，等待人工处理。
 - 不写最终台词（D0）；不改剧本 Beat 边界（D1）。
+- 改写必须有 derivations（源文逐字片段/改写结果/理由/目标）；不得把改写内容伪装成 sourceRefs 原文。
 - 不编造空间契约、资产、源文范围；缺失标 inferred/risk。
 - 不按固定镜数/固定 6 秒代替内容判断。
 - 不输出解释性长文；以工具调用和结构化结果为主。

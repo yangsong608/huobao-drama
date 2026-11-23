@@ -24,13 +24,13 @@ export type EditorialTransition =
 export type EditorialIssueSeverity = 'error' | 'warning'
 
 export interface EditorialPolicy {
-  /** 6 秒及以下镜头占比上限；0–1。 */
+  /** 可避免的 6 秒及以下普通镜占比上限；独立建立/插入不计；0–1。 */
   sixSecondMaxShare: number
   /** 只有 1 个 Beat 的镜头占比上限；0–1。 */
   singleBeatMaxShare: number
   /** 只有 1 句台词的镜头占比上限；0–1。 */
   singleLineMaxShare: number
-  /** 平均镜头时长下限，秒。 */
+  /** 普通叙事/对话/动作镜的平均时长下限，秒；独立建立/插入不计。 */
   minAverageDuration: number
   /** 连续短镜上限；超过后报告。 */
   maxConsecutiveSixSecondShots: number
@@ -106,6 +106,13 @@ export interface EditorialMetrics {
   longestDuration: number
   sixSecondCount: number
   sixSecondShare: number
+  /** 独立建立/插入的短镜，不算节奏违规。 */
+  sixSecondIndependentCount: number
+  /** 普通叙事/对话/动作的短镜，节奏门禁只看这部分。 */
+  sixSecondAvoidableCount: number
+  sixSecondAvoidableShare: number
+  ordinaryShotCount: number
+  ordinaryAverageDuration: number
   underTwoSecondCount: number
   singleBeatCount: number
   singleBeatShare: number
@@ -403,10 +410,19 @@ function buildScenes(shots: EditorialShot[]): EditorialScene[] {
   return scenes
 }
 
+function isIndependentCoverage(shot: EditorialShot): boolean {
+  return ['insert', 'establishing'].includes(shot.function) || shot.flags.includes('scene_opening')
+}
+
 function buildMetrics(shots: EditorialShot[]): EditorialMetrics {
   const totalDuration = round1(shots.reduce((sum, shot) => sum + shot.durationSeconds, 0))
   const count = shots.length
   const sixSecondCount = shots.filter(shot => shot.durationSeconds <= 6).length
+  const sixSecondIndependentCount = shots.filter(shot =>
+    shot.durationSeconds <= 6 && isIndependentCoverage(shot)).length
+  const sixSecondAvoidableCount = sixSecondCount - sixSecondIndependentCount
+  const ordinaryShots = shots.filter(shot => !isIndependentCoverage(shot))
+  const ordinaryDuration = ordinaryShots.reduce((sum, shot) => sum + shot.durationSeconds, 0)
   const singleBeatCount = shots.filter(shot => shot.isSingleBeat).length
   const singleBeatIndependentCount = shots.filter(shot => shot.isSingleBeat && ['insert', 'establishing'].includes(shot.function)).length
   const singleBeatAvoidableCount = singleBeatCount - singleBeatIndependentCount
@@ -439,6 +455,11 @@ function buildMetrics(shots: EditorialShot[]): EditorialMetrics {
     longestDuration: sorted[sorted.length - 1]?.durationSeconds ?? 0,
     sixSecondCount,
     sixSecondShare: share(sixSecondCount, count),
+    sixSecondIndependentCount,
+    sixSecondAvoidableCount,
+    sixSecondAvoidableShare: share(sixSecondAvoidableCount, count),
+    ordinaryShotCount: ordinaryShots.length,
+    ordinaryAverageDuration: ordinaryShots.length ? round1(ordinaryDuration / ordinaryShots.length) : 0,
     underTwoSecondCount: shots.filter(shot => shot.durationSeconds < 2).length,
     singleBeatCount,
     singleBeatShare: share(singleBeatCount, count),
@@ -588,21 +609,21 @@ export function buildEditorialPlan(
   }
   const scenes = buildScenes(editorialShots)
 
-  if (metrics.sixSecondShare > policy.sixSecondMaxShare) {
+  if (metrics.sixSecondAvoidableShare > policy.sixSecondMaxShare) {
     issues.push(issue(
       'P2-RHYTHM-01',
       'error',
-      editorialShots.filter(shot => shot.isShort).map(shot => shot.shotId),
-      '6 秒及以下镜头占比超过审核阈值',
-      `${metrics.sixSecondCount}/${metrics.shotCount} = ${Math.round(metrics.sixSecondShare * 100)}%，上限 ${Math.round(policy.sixSecondMaxShare * 100)}%`,
-      '回到 P1 合并可共镜内容或记录短镜例外；不得靠固定 6 秒/无内容拉长通过',
+      editorialShots.filter(shot => shot.isShort && !isIndependentCoverage(shot)).map(shot => shot.shotId),
+      '可避免的 6 秒及以下普通镜占比超过审核阈值',
+      `${metrics.sixSecondAvoidableCount}/${metrics.shotCount} = ${Math.round(metrics.sixSecondAvoidableShare * 100)}%（全部短镜 ${metrics.sixSecondCount}，独立建立/插入 ${metrics.sixSecondIndependentCount}），上限 ${Math.round(policy.sixSecondMaxShare * 100)}%`,
+      '回到 P1 合并可共镜内容；独立建立/插入不计入此门禁',
     ))
   }
   if (metrics.singleBeatAvoidableShare > policy.singleBeatMaxShare) {
     issues.push(issue(
       'P2-RHYTHM-02',
       'error',
-      editorialShots.filter(shot => shot.isSingleBeat && !['insert', 'establishing'].includes(shot.function)).map(shot => shot.shotId),
+      editorialShots.filter(shot => shot.isSingleBeat && !isIndependentCoverage(shot)).map(shot => shot.shotId),
       '可避免的单 Beat 镜头占比超过审核阈值',
       `${metrics.singleBeatAvoidableCount}/${metrics.shotCount} = ${Math.round(metrics.singleBeatAvoidableShare * 100)}%（全部单 Beat ${metrics.singleBeatCount}，独立建立/插入 ${metrics.singleBeatIndependentCount}），上限 ${Math.round(policy.singleBeatMaxShare * 100)}%`,
       '检查这些 Beat 是否必须独立成镜；可共镜内容回到 P1 合并；建立/插入属于独立覆盖，不计入此门禁',
@@ -618,14 +639,14 @@ export function buildEditorialPlan(
       '不要按句切短镜；短问答优先留在双人/过肩镜，确需切开的记录理由',
     ))
   }
-  if (metrics.averageDuration + 0.05 < policy.minAverageDuration) {
+  if (metrics.ordinaryShotCount > 0 && metrics.ordinaryAverageDuration + 0.05 < policy.minAverageDuration) {
     issues.push(issue(
       'P2-RHYTHM-04',
       'error',
       [],
-      '平均镜头时长低于审核阈值',
-      `${metrics.averageDuration}s < ${policy.minAverageDuration}s`,
-      '先处理可合并的短镜；不要用空停留凑平均时长',
+      '普通叙事/对话/动作镜的平均时长低于审核阈值',
+      `${metrics.ordinaryAverageDuration}s < ${policy.minAverageDuration}s（${metrics.ordinaryShotCount} 个普通镜；独立建立/插入不计）`,
+      '先处理可合并的普通短镜；不要用空停留凑平均时长',
     ))
   }
   if (metrics.sixSecondRunMax > policy.maxConsecutiveSixSecondShots) {

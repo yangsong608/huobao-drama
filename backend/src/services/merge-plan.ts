@@ -41,7 +41,7 @@ export function mergeTransitionDurationMs(previousMs: number, currentMs: number)
  * 输入按镜头顺序排列；第 i 个剪辑的 transition 表示「从第 i-1 镜进入第 i 镜」。
  * 输出统一分辨率/帧率/音频格式，混合使用 concat（硬切）与 xfade + acrossfade（转场）。
  */
-export function buildMergeTransitionGraph(clips: MergeClipPlan[], width: number, height: number) {
+export function buildMergeTransitionGraph(clips: MergeClipPlan[], width: number, height: number, options: { normalizeAudio?: boolean } = {}) {
   if (!clips.length) throw new Error('至少需要一个镜头')
   const w = Math.max(2, Math.round(width) & ~1)
   const h = Math.max(2, Math.round(height) & ~1)
@@ -94,7 +94,9 @@ export function buildMergeTransitionGraph(clips: MergeClipPlan[], width: number,
     lastA = outA
   }
 
-  parts.push(`[${lastA}]loudnorm=I=-16.5:TP=-3.0:LRA=11[aout]`)
+  // 全静音没有可归一化的响度；部分 FFmpeg 的动态 loudnorm 会输出 NaN。
+  const audioFilter = options.normalizeAudio === false ? 'anull' : 'loudnorm=I=-16.5:TP=-3.0:LRA=11'
+  parts.push(`[${lastA}]${audioFilter}[aout]`)
   parts.push(`[${lastV}]null[vout]`)
 
   return { graph: parts.join(';'), totalMs, usedTransitions }

@@ -562,7 +562,15 @@ export function useVideoGeneration({
     try {
       return await storyboardAPI.generationGate(sb.id)
     } catch {
-      // 门禁接口失败不阻断旧后端/网络抖动
+      // V3 分镜依赖服务端门禁；接口不可用时不允许绕过关键检查。
+      if (Number(sb.plan_id || sb.planId) > 0) {
+        return {
+          allowed: false,
+          blockers: [{ message: t('episode.visualCheck.generationGateUnavailable') }],
+          warnings: [],
+        }
+      }
+      // 旧后端无法识别门禁接口时，保留 legacy 生成兼容。
       return { allowed: true, blockers: [], warnings: [] }
     }
   }

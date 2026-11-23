@@ -53,6 +53,12 @@ test('script panel renders segmented scene cards with mapped shots', () => {
   assert.match(component, /block\.simultaneous/)
 })
 
+test('刷新分段时保留已选中的分段，不卸载分段组件', () => {
+  assert.match(page, /scriptSegmentsLoading && !scriptSegments\.length/)
+  assert.match(page, /<ScriptSegmentView\s+v-else/)
+  assert.doesNotMatch(page, /<div v-if="scriptSegmentsLoading"[\s\S]{0,240}<ScriptSegmentView\s+v-else/)
+})
+
 test('each scene can be rewritten or edited without touching other scenes', () => {
   assert.match(component, /emit\('rewrite-segment', selectedSegment\.value\)/)
   assert.match(component, /episodeAPI\.updateScriptSegment\(/)

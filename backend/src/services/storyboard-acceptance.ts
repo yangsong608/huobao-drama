@@ -14,8 +14,15 @@ import { getAbsolutePath } from '../utils/storage.js'
 import { probeMedia } from './export-validation.js'
 import { extractVideoFrameAt } from './video-frames.js'
 import { callVisionJson, loadVisionImages } from './vision-call.js'
-import { analyzeVideoAudio, formatAudioAnalysis, type SpeechWindow } from './video-audio-analysis.js'
+import { analyzeVideoAudio, audioAcceptanceVerdict, formatAudioAnalysis, type SpeechWindow } from './video-audio-analysis.js'
 import { logTaskWarn } from '../utils/task-logger.js'
+import { getStoryboardPlanLineageIssues } from './storyboard-plan-document.js'
+import {
+  buildAcceptanceAudioReview,
+  applyAcceptanceAudioReview,
+  type AcceptanceAudioReview,
+  type AcceptanceAudioReviewPatch,
+} from './acceptance-audio-review.js'
 
 type StoryboardRow = typeof schema.storyboards.$inferSelect
 
@@ -41,6 +48,7 @@ export interface AcceptanceReport {
   checks: AcceptanceCheck[]
   issues: AcceptanceIssue[]
   evidence: Array<{ label: string; path: string; time?: number }>
+  audio: AcceptanceAudioReview | null
   model: string
   provider: string
   video_url: string
@@ -70,6 +78,16 @@ function parseJsonArray(value: string | null | undefined): any[] {
     return Array.isArray(parsed) ? parsed : []
   } catch {
     return []
+  }
+}
+
+function parseAudioReview(value: string | null | undefined): AcceptanceAudioReview | null {
+  if (!value) return null
+  try {
+    const parsed = JSON.parse(value)
+    return parsed && typeof parsed === 'object' && Array.isArray(parsed.cues) ? parsed as AcceptanceAudioReview : null
+  } catch {
+    return null
   }
 }
 
@@ -208,11 +226,16 @@ export async function runAcceptance(
 
   const context = await buildContext(row)
   const dialogueLines = await db.select({
+    id: schema.storyboardLines.id,
     text: schema.storyboardLines.text,
     speakerType: schema.storyboardLines.speakerType,
     speakerName: schema.storyboardLines.speakerName,
     plannedStartMs: schema.storyboardLines.plannedStartMs,
     plannedEndMs: schema.storyboardLines.plannedEndMs,
+    startMs: schema.storyboardLines.startMs,
+    endMs: schema.storyboardLines.endMs,
+    activeTakeId: schema.storyboardLines.activeTakeId,
+    audioUrl: schema.storyboardLines.audioUrl,
   })
     .from(schema.storyboardLines)
     .where(and(eq(schema.storyboardLines.storyboardId, row.id), isNull(schema.storyboardLines.deletedAt)))
@@ -290,6 +313,7 @@ export async function runAcceptance(
 
   const hasAudio = Boolean(mediaProbe?.audio)
   const audioAnalysis = await analyzeVideoAudio(videoUrl, speechWindows)
+  const audioReview = buildAcceptanceAudioReview(dialogueLines, audioAnalysis)
   const audioFact = formatAudioAnalysis(audioAnalysis, hasDialogue)
   const dialogueFact = hasDialogue ? '本镜有台词' : '本镜无台词'
   const speechTimeline = speechWindows.length
@@ -358,9 +382,7 @@ export async function runAcceptance(
       }]
     }
 
-    const audioVerdict: AcceptanceCheck['verdict'] = !hasAudio
-      ? (hasDialogue ? 'fail' : 'skipped')
-      : (!hasDialogue ? 'pass' : (audioAnalysis.error ? 'skipped' : (audioAnalysis.allSpeechSilent ? 'fail' : 'pass')))
+    const audioVerdict: AcceptanceCheck['verdict'] = audioAcceptanceVerdict(audioAnalysis, hasDialogue)
     const audioCheck = checks.find(check => check.key === 'audio')
     if (audioCheck) {
       audioCheck.verdict = audioVerdict
@@ -400,6 +422,14 @@ export async function runAcceptance(
         suggestion: '核对台词标签与时间帧；必要时重跑声音设计/后期配音。',
         evidence: audioFact,
       })
+    } else if (hasDialogue && audioAnalysis.hasAudio && !audioAnalysis.error && !audioAnalysis.allSpeechSilent) {
+      issues.push({
+        code: 'accept_audio_content_unverified',
+        severity: 'warning',
+        message: '检测到台词窗口有非静音信号；系统未核对内容，也没有逐条人工听审结论。',
+        suggestion: '在音频听审区逐条确认说话人/内容/时序/重叠，或标记不符/重试；未确认的 cue 仍视为待审。',
+        evidence: audioFact,
+      })
     }
     for (const key of ['action', 'prop', 'lip', 'subtitle'] as const) {
       if (checks.some(check => check.key === key)) continue
@@ -430,6 +460,7 @@ export async function runAcceptance(
     checksJson: JSON.stringify(checks),
     issuesJson: JSON.stringify(issues),
     evidenceJson: JSON.stringify(evidence),
+    audioJson: JSON.stringify(audioReview),
     model: model || null,
     provider: provider || null,
     createdAt: ts,
@@ -441,6 +472,7 @@ export async function runAcceptance(
     checks,
     issues,
     evidence,
+    audio: audioReview,
     model,
     provider,
     video_url: videoUrl,
@@ -483,6 +515,7 @@ export async function getLatestAcceptance(storyboardId: number): Promise<Accepta
     checks: parseJsonArray(row.checksJson) as AcceptanceCheck[],
     issues: parseJsonArray(row.issuesJson) as AcceptanceIssue[],
     evidence: parseJsonArray(row.evidenceJson) as Array<{ label: string; path: string; time?: number }>,
+    audio: parseAudioReview(row.audioJson),
     model: row.model || '',
     provider: row.provider || '',
     video_url: row.videoUrl || '',
@@ -507,13 +540,37 @@ export async function getAcceptanceState(storyboardId: number): Promise<{
   return { report, stale: Boolean(stored?.fingerprint && stored.fingerprint !== latestFingerprint) }
 }
 
+export async function reviewAcceptanceAudio(
+  storyboardId: number,
+  input: { reportId?: number | null; cueKey: string; patch: AcceptanceAudioReviewPatch },
+): Promise<{ audio: AcceptanceAudioReview; cue: AcceptanceAudioReview['cues'][number] }> {
+  const cueKey = String(input.cueKey || '').trim()
+  if (!cueKey) throw new Error('需要 cue_key')
+  const reportId = Number(input.reportId)
+  const [row] = await db.select().from(schema.acceptanceReports)
+    .where(and(
+      eq(schema.acceptanceReports.storyboardId, storyboardId),
+      ...(Number.isInteger(reportId) && reportId > 0 ? [eq(schema.acceptanceReports.id, reportId)] : []),
+    ))
+    .orderBy(desc(schema.acceptanceReports.id))
+    .limit(1)
+  if (!row) throw new Error('验收报告不存在')
+  const current = parseAudioReview(row.audioJson)
+  if (!current) throw new Error('该验收报告没有音频听审记录')
+  const { review, cue } = applyAcceptanceAudioReview(current, cueKey, input.patch)
+  await db.update(schema.acceptanceReports)
+    .set({ audioJson: JSON.stringify(review) })
+    .where(eq(schema.acceptanceReports.id, row.id))
+  return { audio: review, cue }
+}
+
 export interface AcceptanceGateItem {
   code: string
   message: string
   storyboard_number: number
 }
 
-/** 装配门禁：只阻断「有新鲜 fail 报告」的镜头；缺报告/报告过期只作警告，兼容旧数据 */
+/** 装配门禁：V3 必须有新鲜验收；legacy 缺失/过期报告保留兼容警告。 */
 export async function evaluateEpisodeAcceptanceGate(
   episodeId: number,
   storyboardIds?: number[],
@@ -521,22 +578,30 @@ export async function evaluateEpisodeAcceptanceGate(
   const rows = await db.select({
     id: schema.storyboards.id,
     number: schema.storyboards.storyboardNumber,
+    planId: schema.storyboards.planId,
     videoUrl: schema.storyboards.videoUrl,
     composedVideoUrl: schema.storyboards.composedVideoUrl,
   }).from(schema.storyboards)
     .where(and(eq(schema.storyboards.episodeId, episodeId), isNull(schema.storyboards.deletedAt)))
     .orderBy(schema.storyboards.storyboardNumber)
   const allow = storyboardIds?.length ? new Set(storyboardIds.map(Number)) : null
-  const blockers: AcceptanceGateItem[] = []
+  const numberById = new Map(rows.map(row => [row.id, row.number]))
+  const blockers: AcceptanceGateItem[] = getStoryboardPlanLineageIssues(episodeId, storyboardIds).map(issue => ({
+    code: issue.code,
+    storyboard_number: numberById.get(issue.storyboardId) || 0,
+    message: issue.message,
+  }))
   const warnings: AcceptanceGateItem[] = []
   for (const row of rows) {
     if (allow && !allow.has(row.id)) continue
     if (!row.videoUrl && !row.composedVideoUrl) continue
     const { report, stale } = await getAcceptanceState(row.id)
     if (!report) {
-      warnings.push({ code: 'acceptance_missing', storyboard_number: row.number, message: `第 ${row.number} 镜还没有生成后验收。` })
+      const item = { code: 'acceptance_missing', storyboard_number: row.number, message: `第 ${row.number} 镜还没有生成后验收。` }
+      ;(row.planId ? blockers : warnings).push(item)
     } else if (stale) {
-      warnings.push({ code: 'acceptance_stale', storyboard_number: row.number, message: `第 ${row.number} 镜的验收报告已过期（视频已重生成）。` })
+      const item = { code: 'acceptance_stale', storyboard_number: row.number, message: `第 ${row.number} 镜的验收报告已过期（视频已重生成）。` }
+      ;(row.planId ? blockers : warnings).push(item)
     } else if (report.verdict === 'fail') {
       blockers.push({ code: 'acceptance_failed', storyboard_number: row.number, message: `第 ${row.number} 镜生成后验收未通过。` })
     } else if (report.verdict === 'warn') {

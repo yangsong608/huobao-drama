@@ -16,6 +16,7 @@ asarUnpack:
   - "**/node_modules/@img/**"
   - "**/node_modules/better-sqlite3/**"
 extraResources:
+  - { from: ../shared/novel-studio, to: novel-studio }
   - { from: resources/frontend, to: frontend }
   - { from: resources/workspace-template, to: workspace-template }
   # 按系统与 CPU 架构选择 ffmpeg/ffprobe，避免 Intel Mac 包带入 ARM 二进制。

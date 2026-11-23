@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-23",
+  "node": "22.16.0",
+  "scope": "second document/source verification; no business fixes",
+  "checks": [
+    {
+      "command": "node22 --import tsx evidence/recheck-contracts.mjs (from backend; path expanded in plan)",
+      "exitCode": 0,
+      "meaning": "defect behavior assertions confirmed; not fixed"
+    },
+    {
+      "command": "node22 --import tsx evidence/recheck-media.mjs (from backend; path expanded in plan)",
+      "exitCode": 0,
+      "ffmpeg": "6.0",
+      "audioSuccessDuration": 3.3,
+      "noAudioFallbackDuration": 2.04,
+      "sameInputLoudnormExitCode": 1,
+      "sameInputAnullExitCode": 0,
+      "meaning": "isolated reproduction and diagnostic control; not production fix"
+    },
+    {
+      "command": "node22 --import tsx --test tests/remote-routes.test.ts tests/storyboard-side-normalizer.test.ts tests/director-shot-map.test.ts",
+      "exitCode": 0,
+      "pass": 21,
+      "fail": 0,
+      "overlapWithFirstRun": true
+    }
+  ],
+  "businessSourceEdited": false,
+  "productionDataMutated": false,
+  "realModelsCalled": false,
+  "frontendRebuilt": false,
+  "verificationLimits": [
+    "no new browser run",
+    "F02 actual model request capture pending",
+    "real footage/semantic audio quality not verified"
+  ],
+  "evidenceSha256": {
+    "recheck-contracts.mjs": "469b3eff0039989d213ebbd4dc542bf185fc8ca2481cca7758436afdbde04961",
+    "recheck-contracts.json": "8d6c866393ea98a7e6fdfb3b67ef9b8243d7d472bb3f3a5b41d41311ac323673",
+    "recheck-media.mjs": "92d3c02c87886eec351c68b718ddca7c65bc48dcf7fab39b6ddbe683476447c0",
+    "recheck-media.log": "9e2ed2f4b0da2ee7107845d94952084b4ab043bdd3b683b7e2cf9d5b2bbc9144",
+    "recheck-tests.log": "b90a16c61c22b9033f1dbcd408b4195e42468aed9ca6ae4ad65f299e8ed77c67"
+  }
+}

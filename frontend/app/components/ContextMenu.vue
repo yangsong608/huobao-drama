@@ -47,6 +47,7 @@ function run(item: MenuItem) {
   void item.action()
 }
 function onKey(event: KeyboardEvent) {
+  if (!props.show) return
   if (event.key === 'Escape') return close()
   if (event.key === 'ArrowDown') { event.preventDefault(); active.value = (active.value + 1) % props.items.length }
   if (event.key === 'ArrowUp') { event.preventDefault(); active.value = (active.value - 1 + props.items.length) % props.items.length }

@@ -47,9 +47,9 @@ import grid from './routes/grid.js'
 import scriptImport from './routes/scriptImport.js'
 import jobs from './routes/jobs.js'
 import bgm from './routes/bgm.js'
-import novels from './routes/novels.js'
-import novelImports from './routes/novelImports.js'
-import novelJobs from './routes/novelJobs.js'
+import novelArchive from './routes/novelArchive.js'
+import novelStudio from './routes/novelStudio.js'
+import { localStudio } from './services/novel-studio-runtime.js'
 import films from './routes/films.js'
 import remoteRoutes from './routes/remote.js'
 import syncRoutes from './routes/sync.js'
@@ -165,9 +165,10 @@ api.route('/script-import', scriptImport)
 api.route('/', scriptImport)
 api.route('/jobs', jobs)
 api.route('/bgm', bgm)
-api.route('/novels', novelImports)
-api.route('/novels', novels)
-api.route('/novel-jobs', novelJobs)
+api.route('/novels', novelArchive)
+api.route('/novel-studio', novelStudio)
+api.all('/novel-jobs', c => c.json({code:410,message:'旧小说生成入口已关闭，请使用小说工坊'},410))
+api.all('/novel-jobs/*', c => c.json({code:410,message:'旧小说生成入口已关闭，请使用小说工坊'},410))
 // 成片中心：/episodes/:id/films、/films/:id、/episodes/:id/exports/:exportId/project-film
 api.route('/', films)
 // 链式分镜流水线：模板、步骤、规则包、运行与 trace
@@ -180,6 +181,8 @@ api.route('/sync', syncRoutes)
 api.route('/presence', presenceRoutes)
 
 app.route('/api/v1', api)
+app.all('/yinghui', c => localStudio.handle(c.req.raw))
+app.all('/yinghui/*', c => localStudio.handle(c.req.raw))
 
 // Serve static files (storage)
 // 项目媒体先走自定义解析（支持任意磁盘 + Range）；未命中再回落到历史全局目录。

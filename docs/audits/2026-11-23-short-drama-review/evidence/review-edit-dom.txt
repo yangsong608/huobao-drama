@@ -1,0 +1,132 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e10]:
+    - generic [ref=f1e11]:
+      - banner [ref=f1e12]:
+        - generic [ref=f1e14]:
+          - button "返回分集" [ref=f1e15] [cursor=pointer]
+          - generic [ref=f1e121]: 剪辑工作台
+          - generic [ref=f1e128]: 第 1 集 · 第一集
+          - generic [ref=f1e18]: 只读预览
+          - generic [ref=f1e19]: 尚未混音
+        - generic [ref=f1e23]:
+          - button [ref=f1e129] [cursor=pointer]
+          - button "字幕列表" [ref=f1e24] [cursor=pointer]
+          - button "成片列表" [ref=f1e28] [cursor=pointer]
+          - button "快捷键" [ref=f1e134] [cursor=pointer]
+          - button "检查器" [ref=f1e31] [cursor=pointer]
+      - paragraph [ref=f1e38]: 只读模式：可预览时间线与成片，编辑、保存、版本与初剪均不可用
+    - generic [ref=f1e39]:
+      - complementary [ref=f1e137]:
+        - generic [ref=f1e138]:
+          - generic [ref=f1e139]: 成片
+          - button "新建拼接成片" [ref=f1e140] [cursor=pointer]
+          - button "刷新" [ref=f1e141] [cursor=pointer]
+        - list [ref=f1e147]:
+          - listitem [ref=f1e148]:
+            - button "第一集成片 拼接成片 0:12 当前 已剪辑" [ref=f1e149] [cursor=pointer]:
+              - generic [ref=f1e150]: 第一集成片
+              - generic [ref=f1e151]
+      - generic [ref=f1e40]:
+        - figure [ref=f1e41]:
+          - generic [ref=f1e42]:
+            - generic [ref=f1e43] [cursor=pointer]
+            - generic: 第一集成片
+          - generic [ref=f1e44]:
+            - button "播放" [active] [ref=f1e156] [cursor=pointer]
+            - button "上一帧" [ref=f1e48] [cursor=pointer]
+            - button "下一帧" [ref=f1e51] [cursor=pointer]
+            - radiogroup "预览倍速" [ref=f1e54]:
+              - button "0.5×" [ref=f1e55] [cursor=pointer]
+              - button "1×" [ref=f1e56] [cursor=pointer]
+              - button "1.5×" [ref=f1e57] [cursor=pointer]
+              - button "2×" [ref=f1e58] [cursor=pointer]
+            - generic [ref=f1e59]:
+              - generic [ref=f1e60]: 00:04.000
+              - generic [ref=f1e61]: /
+              - generic [ref=f1e62]: 00:04.000
+            - slider [ref=f1e63]: "4000"
+            - generic [ref=f1e159]: 25 fps
+        - generic [ref=f1e64]:
+          - generic [ref=f1e65]:
+            - generic [ref=f1e66]: 时间线
+            - generic [ref=f1e67]: 1 个片段
+            - generic [ref=f1e68]: 时长 00:04.000
+            - generic [ref=f1e69]:
+              - button "帧操作 ▾" [disabled] [ref=f1e70]
+              - button "插入素材 ▾" [disabled] [ref=f1e71]
+              - button "转场 ▾" [disabled] [ref=f1e72]
+              - button "画中画 ▾" [disabled] [ref=f1e73]
+              - button "字幕 ▾" [ref=f1e74] [cursor=pointer]
+              - button "分割" [disabled] [ref=f1e75]
+              - button "删除" [disabled] [ref=f1e76]
+              - button "适应画幅" [ref=f1e77] [cursor=pointer]
+              - button "吸附" [ref=f1e79] [cursor=pointer]
+              - button "缩小" [ref=f1e84] [cursor=pointer]
+              - generic [ref=f1e88]: 100%
+              - button "放大" [ref=f1e89] [cursor=pointer]
+              - button "分割" [disabled] [ref=f1e93]
+          - generic [ref=f1e100]:
+            - generic [ref=f1e101]:
+              - generic [ref=f1e103]: 叠加
+              - generic [ref=f1e104]: 视频轨
+              - generic [ref=f1e105]: 字幕轨
+              - generic [ref=f1e106]: 音频轨
+            - generic [ref=f1e108]:
+              - generic [ref=f1e109]
+              - generic [ref=f1e110]
+              - generic [ref=f1e112]
+              - generic [ref=f1e113]
+              - generic "第一集成片 · 音频" [ref=f1e115]
+      - complementary [ref=f1e160]:
+        - paragraph [ref=f1e164]: 选择一个片段查看属性
+        - generic [ref=f1e165]:
+          - heading "工程设置" [level=4] [ref=f1e166]
+          - generic [ref=f1e167]:
+            - generic [ref=f1e168]:
+              - term [ref=f1e169]: 分辨率
+              - definition [ref=f1e170]: 1920×1080
+            - generic [ref=f1e171]:
+              - term [ref=f1e172]: 帧率
+              - definition [ref=f1e173]: "25"
+            - generic [ref=f1e174]:
+              - term [ref=f1e175]: 画幅
+              - definition [ref=f1e176]: 16:9
+            - generic [ref=f1e177]:
+              - term [ref=f1e178]: 片尾留白
+              - definition [ref=f1e179]: 00:00
+        - generic [ref=f1e180]:
+          - heading "同步指纹" [level=4] [ref=f1e181]
+          - generic [ref=f1e182]:
+            - generic [ref=f1e183]:
+              - term [ref=f1e184]: 计划哈希
+              - definition [ref=f1e185]: fbcc7247ccaf462e1cbebfdcfa90308d
+            - generic [ref=f1e186]:
+              - term [ref=f1e187]: 时间同步
+              - definition [ref=f1e188]: ff3d72da5a6e258a68184f6bf7318b9c
+            - generic [ref=f1e189]:
+              - term [ref=f1e190]: 画面
+              - definition [ref=f1e191]: 4dc47ef155990d3518e1631bf9063d93
+            - generic [ref=f1e192]:
+              - term [ref=f1e193]: 配音同步
+              - definition [ref=f1e194]: 070a53450efab321cfc44815e28ea5c4
+            - generic [ref=f1e195]:
+              - term [ref=f1e196]: 字幕同步
+              - definition [ref=f1e197]: cc303717e1c2997141bf03702508fd84
+        - generic [ref=f1e198]:
+          - heading "音频" [level=4] [ref=f1e199]
+          - paragraph [ref=f1e200]: 播放成片原声
+          - generic [ref=f1e201]:
+            - generic [ref=f1e202]: 片头淡入 (ms)
+            - spinbutton "片头淡入 (ms)" [disabled] [ref=f1e203]: "0"
+          - generic [ref=f1e204]:
+            - generic [ref=f1e205]: 片尾淡出 (ms)
+            - spinbutton "片尾淡出 (ms)" [disabled] [ref=f1e206]: "0"
+          - paragraph [ref=f1e207]: 工程级片头/片尾淡入淡出：导出真实生效，预览同步模拟
+        - generic [ref=f1e208]:
+          - heading "提示" [level=4] [ref=f1e209]
+          - list [ref=f1e210]:
+            - listitem [ref=f1e211]: SUBTITLE_EMPTY 可手动添加字幕，或去配音页生成台词
+            - listitem [ref=f1e212]: LINE_UNMAPPED 台词未映射到片段（no_clip）
+            - listitem [ref=f1e213]: LINE_UNMAPPED 台词未映射到片段（no_clip）
+  - region "Notifications alt+T":
+    - list

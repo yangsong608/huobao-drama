@@ -50,14 +50,22 @@ test('探测本地视频的时长、尺寸、帧率、音轨与指纹', async ()
   assert.equal(probe.fps, 25)
   assert.equal(probe.hasAudio, true)
   assert.ok(probe.sizeBytes > 0)
-  assert.match(probe.fingerprint, /^\d+:\d+$/)
+  assert.match(probe.fingerprint, /^[a-f0-9]{64}$/)
 })
 
-test('源指纹随文件 mtime 改变', async () => {
-  const first = await fingerprintOfFile(videoFile)
-  await fs.utimes(videoFile, new Date(), new Date(Date.now() + 5000))
-  const second = await fingerprintOfFile(videoFile)
+test('源指纹随内容改变，即使大小和 mtime 不变', async () => {
+  const fingerprintFile = path.join(root, 'fingerprint.mp4')
+  await fs.copyFile(videoFile, fingerprintFile)
+  const first = await fingerprintOfFile(fingerprintFile)
+  const stat = await fs.stat(fingerprintFile)
+  const original = await fs.readFile(fingerprintFile)
+  const changed = Buffer.from(original)
+  changed[changed.length - 1] ^= 0xff
+  await fs.writeFile(fingerprintFile, changed)
+  await fs.utimes(fingerprintFile, stat.atime, stat.mtime)
+  const second = await fingerprintOfFile(fingerprintFile)
   assert.notEqual(first, second)
+  assert.equal((await fs.stat(fingerprintFile)).size, stat.size)
 })
 
 test('从逻辑路径构建 EditClipSource', async () => {
@@ -75,7 +83,7 @@ test('从逻辑路径构建 EditClipSource', async () => {
   assert.equal(source.fps, 25)
   assert.equal(source.hasAudio, true)
   assert.equal(source.label, '当前成片')
-  assert.match(source.fingerprint, /^\d+:\d+$/)
+  assert.match(source.fingerprint, /^[a-f0-9]{64}$/)
 })
 
 test('拒绝远程 URL 与不存在的文件', async () => {
@@ -97,7 +105,7 @@ test('/static/ 前缀的站点内部地址可解析并探测', async () => {
   assert.equal(probe.fps, 25)
   assert.equal(probe.hasAudio, true)
   assert.ok(probe.sizeBytes > 0)
-  assert.match(probe.fingerprint, /^\d+:\d+$/)
+  assert.match(probe.fingerprint, /^[a-f0-9]{64}$/)
 })
 
 test('拒绝绝对路径、穿越路径、反斜杠与盘符路径', async () => {

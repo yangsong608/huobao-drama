@@ -5,7 +5,10 @@
 import { and, desc, eq, isNull } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
 import { getCoveragePlan } from './scene-planning.js'
+import { getStoryboardPlanLineageIssues } from './storyboard-plan-document.js'
 import { getPreflightState } from './storyboard-visual-preflight.js'
+import { buildAuditEpisodeContext } from './storyboard-audit-context.js'
+import { evaluateStoryboardRules } from './storyboard-audit-rules.js'
 
 export interface GenerationGateItem {
   code: string
@@ -62,6 +65,16 @@ export async function evaluateStoryboardGenerationGate(
 
   const blockers: GenerationGateItem[] = []
   const warnings: GenerationGateItem[] = []
+  const isV3 = storyboard.planKind === 'v3' || Number(storyboard.planId) > 0
+  const addMissingGateItem = (code: string, message: string) => {
+    const item: GenerationGateItem = { code, message, severity: isV3 ? 'error' : 'warning' }
+    ;(isV3 ? blockers : warnings).push(item)
+  }
+  if (isV3) {
+    for (const issue of getStoryboardPlanLineageIssues(episodeId, [storyboardId])) {
+      addMissingGateItem(issue.code, issue.message)
+    }
+  }
   const shotStatusMap = parseJsonObject(latestJob?.shotStatusJson)
   const shotStatus = shotStatusMap?.[String(storyboardId)] ?? shotStatusMap?.[storyboardId] ?? null
   const jobUpdatedAt = latestJob?.updatedAt ? Date.parse(latestJob.updatedAt) : 0
@@ -71,13 +84,6 @@ export async function evaluateStoryboardGenerationGate(
     || (jobUpdatedAt > 0 && shotUpdatedAt > jobUpdatedAt)
   )
   const issues = auditStale ? [] : parseIssues(latestJob?.issuesJson)
-  if (auditStale) {
-    warnings.push({
-      code: 'audit_stale',
-      message: '该镜在最近一次审计后有修改，旧审计结论已过期；请重跑审计后再生成。',
-      severity: 'warning',
-    })
-  }
   for (const issue of issues) {
     const related = Array.isArray(issue.relatedStoryboardIds) ? issue.relatedStoryboardIds : []
     if (issue.storyboardId !== storyboardId && !related.includes(storyboardId)) continue
@@ -94,20 +100,67 @@ export async function evaluateStoryboardGenerationGate(
   }
 
   if (!latestJob) {
-    warnings.push({ code: 'audit_missing', message: '该集还没有动作检验结果，建议先检验再生成。', severity: 'warning' })
+    if (isV3) {
+      warnings.push({
+        code: 'semantic_audit_unavailable',
+        message: '旧版批量语义审计已退役；本次生成门禁已对当前分镜运行确定性规则，跨镜语义复核仍未完成。',
+        severity: 'warning',
+      })
+    } else {
+      addMissingGateItem('audit_missing', '该集还没有动作检验结果，建议先检验再生成。')
+    }
   } else if (['pending', 'preparing', 'auditing', 'repairing', 'rechecking'].includes(String(latestJob.status || ''))) {
-    warnings.push({ code: 'audit_running', message: '动作检验仍在进行，生成前请等待检验完成。', severity: 'warning' })
+    addMissingGateItem('audit_running', '动作检验仍在进行，生成前请等待检验完成。')
+  } else if (['failed', 'interrupted', 'cancelled'].includes(String(latestJob.status || ''))) {
+    if (isV3) {
+      warnings.push({
+        code: 'semantic_audit_unavailable',
+        message: '最近一次旧版语义审计未完成；本次生成门禁已对当前分镜运行确定性规则，跨镜语义复核仍未完成。',
+        severity: 'warning',
+      })
+    } else {
+      addMissingGateItem('audit_unavailable', '最近一次动作检验未完成；请重跑检验后再生成。')
+    }
+  } else if (isV3 && auditStale) {
+    warnings.push({
+      code: 'semantic_audit_unavailable',
+      message: '旧版语义审计结论已过期；本次生成门禁已对当前分镜运行确定性规则，跨镜语义复核仍未完成。',
+      severity: 'warning',
+    })
+  }
+
+  if (isV3) {
+    try {
+      const currentRuleIssues = evaluateStoryboardRules(buildAuditEpisodeContext(episodeId).ruleInput)
+      const existingCodes = new Set([...blockers, ...warnings].map(issue => issue.code))
+      for (const issue of currentRuleIssues) {
+        if (issue.storyboardId !== storyboardId && !(issue.relatedStoryboardIds || []).includes(storyboardId)) continue
+        if (existingCodes.has(issue.code)) continue
+        existingCodes.add(issue.code)
+        const item: GenerationGateItem = {
+          code: issue.code,
+          message: issue.message,
+          severity: issue.severity,
+          storyboard_number: issue.storyboardNumber,
+        }
+        if (item.severity === 'error') blockers.push(item)
+        else if (item.severity === 'warning') warnings.push(item)
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      addMissingGateItem('rule_audit_unavailable', `无法运行当前分镜确定性检查：${message}`)
+    }
   }
 
   if ((storyboard.contractVersion || 0) === 0) {
-    warnings.push({ code: 'contract_missing', message: '该镜还没有解析镜头合同（画内人物/屏幕方向/时间帧）；建议先保存一次提示词或同步合同。', severity: 'warning' })
+    addMissingGateItem('contract_missing', '该镜还没有解析镜头合同（画内人物/屏幕方向/时间帧）；建议先保存一次提示词或同步合同。')
   }
 
   const preflight = await getPreflightState(storyboardId)
   if (!preflight.report) {
-    warnings.push({ code: 'preflight_missing', message: '该镜还没有视觉预检；建议生成前先跑一次视觉预检。', severity: 'warning' })
+    addMissingGateItem('preflight_missing', '该镜还没有视觉预检；建议生成前先跑一次视觉预检。')
   } else if (preflight.stale) {
-    warnings.push({ code: 'preflight_stale', message: '该镜的视觉预检在合同/首帧修改后已过期；请重跑预检。', severity: 'warning' })
+    addMissingGateItem('preflight_stale', '该镜的视觉预检在合同/首帧修改后已过期；请重跑预检。')
   } else if (preflight.report.verdict === 'block') {
     blockers.push({ code: 'preflight_blocked', message: '视觉预检未通过：合同与参考图存在身份/场景/轴线冲突，请先修复或改合同。', severity: 'error' })
   } else if (preflight.report.verdict === 'warn') {

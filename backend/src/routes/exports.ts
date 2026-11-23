@@ -23,6 +23,7 @@ import {
   type ExportRecord,
 } from '../services/export-service.js'
 import { MixSourceError } from '../services/mix-source.js'
+import { buildDeliveryLineage } from '../services/delivery-lineage.js'
 
 const app = new Hono()
 
@@ -68,6 +69,18 @@ app.get('/episodes/:id/export-checks', async (c) => {
     return success(c, await getExportChecks(episodeId))
   } catch (error) {
     return handleError(c, error, '读取导出检查失败')
+  }
+})
+
+// GET /episodes/:id/delivery-lineage — 只读交付血缘：来源、成片/混音/剪辑/导出关系与 stale 原因
+app.get('/episodes/:id/delivery-lineage', async (c) => {
+  const episodeId = parseId(c.req.param('id'))
+  if (!episodeId) return badRequest(c, '集编号无效')
+  try {
+    return success(c, await buildDeliveryLineage(episodeId))
+  } catch (error) {
+    if (error instanceof Error && error.message === '剧集不存在') return notFound(c, error.message)
+    return handleError(c, error, '读取交付血缘失败')
   }
 })
 

@@ -1,6 +1,6 @@
 /** 五层计划信封：P1 → P2 → P3 → P4 一条门禁链，v2/v3 共用 storyboard_v2_plans。 */
 import { createHash } from 'node:crypto'
-import { and, desc, eq, isNull, ne } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
 import { now } from '../utils/response.js'
 import {
@@ -39,6 +39,7 @@ import { getSceneContractMap } from './scene-contract.js'
 import { getV2ReviewChecklist } from './storyboard-v2-config.js'
 import { getApprovedDirectorPlan, type DirectorPlanView } from './director-plan.js'
 import { buildDirectorShotMappings, type DirectorMappingIssue, type DirectorShotMapping } from './director-shot-map.js'
+import { normalizeShotPlanSceneSides } from './storyboard-side-normalizer.js'
 
 export interface PlanDocumentOptions {
   p1?: ShotPlanOptions
@@ -146,7 +147,7 @@ export function buildPlanDocument(sheet: BeatSheet, options: PlanDocumentOptions
   let directorWarnings = 0
   if (options.directorPlan || options.requireDirectorPlan) {
     const director = options.directorPlan
-      ? buildDirectorShotMappings(shotPlan, options.directorPlan)
+      ? buildDirectorShotMappings(shotPlan, options.directorPlan, sheet)
       : {
           mappings: [] as DirectorShotMapping[],
           issues: [{
@@ -178,6 +179,8 @@ export function buildPlanDocument(sheet: BeatSheet, options: PlanDocumentOptions
     }
   }
 
+  // 仅补缺省；显式轴线/人物关系不得被整场归一化抹除，冲突留给 P4。
+  normalizeShotPlanSceneSides(shotPlan, base.layers.directorMappings || [])
   const editorialPlan = buildEditorialPlan(sheet, shotPlan, { policy: options.p2 })
   base.layers.editorialPlan = editorialPlan
   base.gates.p2 = editorialPlan.gate
@@ -278,6 +281,15 @@ function currentScriptHash(episodeId: number): string {
 export function planDocumentView(row: typeof schema.storyboardV2Plans.$inferSelect): PlanDocumentView {
   const document = parseDocument(row)
   const current = currentScriptHash(row.episodeId)
+  const directorSource = document.source.directorPlanId
+    ? getApprovedDirectorPlan(row.episodeId, 'production')
+    : null
+  const directorStale = Boolean(document.source.directorPlanId && (
+    !directorSource
+    || directorSource.id !== document.source.directorPlanId
+    || directorSource.version !== document.source.directorPlanVersion
+    || directorSource.plan_hash !== document.source.directorPlanHash
+  ))
   return {
     id: row.id,
     episode_id: row.episodeId,
@@ -285,7 +297,7 @@ export function planDocumentView(row: typeof schema.storyboardV2Plans.$inferSele
     plan_kind: 'v3',
     version: row.version,
     status: row.status,
-    stale: Boolean(document.source.scriptHash && current && document.source.scriptHash !== current),
+    stale: directorStale || Boolean(document.source.scriptHash && document.source.scriptHash !== current),
     document,
     issues: flattenPlanIssues(document),
     review_checklist: getV2ReviewChecklist(),
@@ -388,6 +400,53 @@ export function getPlanDocument(id: number): PlanDocumentView | null {
   return row && row.planKind === 'v3' ? planDocumentView(row) : null
 }
 
+export interface StoryboardPlanLineageIssue {
+  storyboardId: number
+  code: 'plan_missing' | 'plan_not_current' | 'plan_version_stale' | 'plan_stale'
+  message: string
+}
+
+/** Checks the current approved plan lineage for V3 storyboard rows before production use. */
+export function getStoryboardPlanLineageIssues(episodeId: number, storyboardIds?: number[]): StoryboardPlanLineageIssue[] {
+  const ids = storyboardIds?.map(Number).filter(id => Number.isSafeInteger(id) && id > 0)
+  const rows = db.select({
+    id: schema.storyboards.id,
+    planId: schema.storyboards.planId,
+    planKind: schema.storyboards.planKind,
+    planVersion: schema.storyboards.planVersion,
+  }).from(schema.storyboards)
+    .where(and(
+      eq(schema.storyboards.episodeId, episodeId),
+      isNull(schema.storyboards.deletedAt),
+      ...(ids?.length ? [inArray(schema.storyboards.id, ids)] : []),
+    ))
+    .all()
+    .filter(row => row.planKind === 'v3' || Number(row.planId) > 0)
+
+  const issues: StoryboardPlanLineageIssue[] = []
+  for (const row of rows) {
+    const planId = Number(row.planId)
+    const plan = Number.isSafeInteger(planId) && planId > 0 ? getPlanDocument(planId) : null
+    if (!plan) {
+      issues.push({ storyboardId: row.id, code: 'plan_missing', message: `第 ${row.id} 镜引用的 V3 计划不存在，请重新生成并落镜。` })
+    } else if (plan.episode_id !== episodeId || plan.status !== 'confirmed') {
+      issues.push({ storyboardId: row.id, code: 'plan_not_current', message: `第 ${row.id} 镜引用的 V3 计划不属于当前剧集或已不再是已批准版本，请重新落镜。` })
+    } else if (Number(row.planVersion) !== plan.version) {
+      issues.push({ storyboardId: row.id, code: 'plan_version_stale', message: `第 ${row.id} 镜引用旧 V3 计划版本，请从当前计划重新落镜。` })
+    } else if (plan.stale) {
+      issues.push({ storyboardId: row.id, code: 'plan_stale', message: `第 ${row.id} 镜所依赖的剧本或 D1 导演计划已变化，请重新生成并批准计划后再落镜。` })
+    }
+  }
+  return issues
+}
+
+export function getStoryboardPlanLineageError(episodeId: number, action: string, storyboardIds?: number[]): string | null {
+  const issues = getStoryboardPlanLineageIssues(episodeId, storyboardIds)
+  return issues.length
+    ? `V3 分镜计划已过期，不能${action}：${issues.map(issue => issue.message).join('；')}`
+    : null
+}
+
 export function getLatestPlanDocument(episodeId: number): PlanDocumentView | null {
   const row = db.select().from(schema.storyboardV2Plans)
     .where(and(eq(schema.storyboardV2Plans.episodeId, episodeId), eq(schema.storyboardV2Plans.planKind, 'v3')))
@@ -399,11 +458,11 @@ export function getLatestPlanDocument(episodeId: number): PlanDocumentView | nul
 export function confirmPlanDocument(id: number): PlanDocumentView {
   const row = db.select().from(schema.storyboardV2Plans).where(eq(schema.storyboardV2Plans.id, id)).get()
   if (!row || row.planKind !== 'v3') throw new Error('五层计划不存在')
-  const document = parseDocument(row)
-  const current = currentScriptHash(row.episodeId)
-  if (document.source.scriptHash && current && document.source.scriptHash !== current) {
-    throw new Error('计划基于旧剧本，剧本已变更，请重新生成计划')
+  const view = planDocumentView(row)
+  if (view.stale) {
+    throw new Error('计划基于旧剧本或旧 D1 导演计划，请重新生成后再确认')
   }
+  const document = view.document
   if (!document.gates.combined.passed) {
     const first = flattenPlanIssues(document).find(issue => issue.severity === 'error')
     throw new Error(first ? `计划门禁未通过：${first.ruleId} ${first.message}` : '计划门禁未通过，不能确认')

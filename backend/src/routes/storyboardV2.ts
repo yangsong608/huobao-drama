@@ -26,6 +26,7 @@ import {
   approveDirectorPlan,
   applyDirectorPlanPatch,
   createDirectorPlan,
+  deriveD1SceneBeatIds,
   getDirectorPlan,
   getLatestDirectorPlan,
   listDirectorPlans,
@@ -273,6 +274,19 @@ app.post('/director-sketches/:id/reject', async (c) => {
     return success(c, rejectDirectorSketch(id, String((body as any)?.note ?? '')))
   } catch (error) {
     return badRequest(c, error instanceof Error ? error.message : '拒绝导演草图失败')
+  }
+})
+
+app.post('/director-plans/:id/derive-scene-beats', async (c) => {
+  const id = parseId(c.req.param('id'))
+  if (!id) return badRequest(c, '导演计划编号无效')
+  const body = await c.req.json().catch(() => ({}))
+  try {
+    return success(c, deriveD1SceneBeatIds(id, {
+      createdBy: String((body as any)?.created_by ?? (body as any)?.createdBy ?? 'local-operator'),
+    }))
+  } catch (error) {
+    return badRequest(c, error instanceof Error ? error.message : '补全场次 Beat 失败')
   }
 })
 

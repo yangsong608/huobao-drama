@@ -9,6 +9,7 @@ export const NO_DIALOGUE_NEGATIVE_ZH = '不生成任何对话，对白以及旁�
 export const NO_DIALOGUE_NEGATIVE_EN = 'do not generate any dialogue, spoken lines, or off-screen narration'
 
 const NEGATIVE_LINE_RE = /^\s*(?:负面约束|Negative constraints|ネガティブ制約|네거티브 제약)\s*[：:]\s*(.*)$/i
+const NEGATIVE_ANY_RE = /(?:^|\n)\s*(?:负面约束|Negative constraints|ネガティブ制約|네거티브 제약)\s*[：:]/i
 const SOUND_LINE_RE = /^\s*(?:声音|Sound|音频|Audio|音響|사운드)\s*[：:]/i
 const QUOTE_RE = /[「“"]([^」”"]+)[」”"]/g
 const SPEECH_VERB_RE = /(?:说|道|喊|叫|问|答|骂|念|唱|嘟囔|低语|开口|旁白|画外音)\s*[：:]?\s*[「“"]|(?:says|asks|answers|shouts|whispers|narrator)\s*[:,]?\s*["“]/i
@@ -58,7 +59,7 @@ export function ensureNoDialogueNegativeConstraint(prompt: string): string {
   return lines.join('\n')
 }
 
-const NARRATION_QUOTE_RE = /(?:旁白|画外音|解说词?|内心独白|心声|narrator|voice[\s-]?over|off-screen\s+(?:voice|narration))\s*(?:（[^）]*）|\([^)]*\))?\s*[：:]\s*[「“"][^」”"]+[」”"]/gi
+const NARRATION_QUOTE_RE = /(?:(?:旁白|画外音|内心OS|内心独白|心声|解说词?|narrator|voice[\s-]?over|off-screen\s+(?:voice|narration))\s*(?:（[^）]*）|\([^)]*\))?|（(?:内心OS|内心独白|心声)[^）]*）)\s*[：:]\s*[「“"][^」”"]+[」”"]/gi
 
 /** 正文（去负面约束/声音分区）是否含旁白引号 */
 export function promptHasNarration(prompt: string): boolean {
@@ -74,6 +75,18 @@ export function promptHasDialogue(prompt: string): boolean {
 
 const SILENT_CLAUSE_ZH = '不生成任何对话，对白以及旁白'
 const SILENT_CLAUSE_EN = 'do not generate any dialogue, spoken lines, or off-screen narration'
+
+/** 模型偶尔只写三区；这里补最低限度的负面约束，再由 ensureNegativeConsistency 补静音/旁白规则。 */
+export function ensureNegativeSection(prompt: string, language?: string | null): string {
+  const text = String(prompt || '')
+  if (!text.trim() || NEGATIVE_ANY_RE.test(text)) return text
+  const english = /^en/i.test(String(language || ''))
+  const header = english ? 'Negative constraints' : '负面约束'
+  const body = english
+    ? 'only on-screen characters; no face/outfit changes; no extra people; no subtitles'
+    : '只出现画内人物；不换脸/换装/加人；不生成字幕'
+  return `${text.replace(/\s+$/, '')}\n${header}：${body}`
+}
 
 /**
  * 负面约束双向一致：

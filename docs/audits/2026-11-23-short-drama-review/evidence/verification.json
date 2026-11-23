@@ -1,0 +1,43 @@
+{
+  "date": "2026-11-23",
+  "timezone": "Asia/Shanghai",
+  "node": "22.16.0",
+  "checks": [
+    {
+      "name": "backend-contracts",
+      "tests": 83,
+      "pass": 83,
+      "fail": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "frontend-contracts",
+      "tests": 58,
+      "pass": 58,
+      "fail": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "backend-e2e",
+      "tests": 19,
+      "pass": 19,
+      "fail": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "backend-typecheck",
+      "exit_code": 0,
+      "output_empty": true
+    }
+  ],
+  "reproductions": {
+    "exit_code": 0,
+    "meaning": "Current defects reproduced; not fixed"
+  },
+  "seamless_fallback_events": 2,
+  "business_source_modified": false,
+  "production_data_modified": false,
+  "real_model_calls": false,
+  "ui_build": "Existing frontend/.output/public; not rebuilt",
+  "fixture_media": "Synthetic color video and sine tone; declared film 12s vs actual file 4s, excluded from sync acceptance"
+}

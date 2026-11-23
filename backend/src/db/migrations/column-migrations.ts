@@ -73,6 +73,10 @@ export function applyV2ColumnExtensions(sqlite: Database.Database): void {
   addColumnsIfMissing(sqlite, 'storyboard_lines', tableColumns(sqlite, 'storyboard_lines'), {
     voice_start_ms: 'INTEGER', voice_duration_ms: 'INTEGER',
   })
+  // 生成后验收的音频听审快照：旧报告为空，前端按“未记录”展示。
+  addColumnsIfMissing(sqlite, 'acceptance_reports', tableColumns(sqlite, 'acceptance_reports'), {
+    audio_json: 'TEXT',
+  })
 }
 
 /**

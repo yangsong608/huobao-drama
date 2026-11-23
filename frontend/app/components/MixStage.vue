@@ -1925,6 +1925,12 @@ defineExpose({ seekTo, pause, play: togglePlay })
   .mx-transport-group.is-master { padding-left: 0; border-left: none; }
 }
 /* 900 容器档：两栏 + 右侧抽屉，必须重置 960 档的 230px 检查器行 */
+@media (max-width: 744px) {
+  .mx-monitor { flex-wrap: wrap; }
+  .mx-monitor-stage { width: 100%; }
+  .mx-monitor-stage :deep(.sub-stage) { max-height: 160px; }
+  .mx-monitor-info { flex: 1 1 100%; }
+}
 @media (max-width: 1180px) {
   @container mx-stage (max-width: 900px) {
     .mx-body {

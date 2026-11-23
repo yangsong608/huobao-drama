@@ -1,0 +1,54 @@
+{
+  "date": "2026-11-23",
+  "build": "frontend/.output/public (fresh Nuxt generate)",
+  "data": "isolated seed-video-audit-fixture.ts, not production",
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 900,
+      "documentScrollWidth": 1440,
+      "rows": 2,
+      "entryExitVisible": true,
+      "screenshot": "continuity-1440.png"
+    },
+    {
+      "width": 390,
+      "height": 900,
+      "documentScrollWidth": 390,
+      "rows": 2,
+      "entryExitVisible": true,
+      "screenshot": "continuity-390.png"
+    }
+  ],
+  "responseShapes": {
+    "array": {
+      "rows": 2,
+      "source": "real isolated API"
+    },
+    "shots": {
+      "rows": 2,
+      "source": "Playwright response-copy interception"
+    },
+    "states": {
+      "rows": 2,
+      "source": "Playwright response-copy interception"
+    },
+    "empty": {
+      "rows": 0,
+      "explicitProblem": true
+    },
+    "invalid": {
+      "rows": 0,
+      "explicitProblem": true
+    }
+  },
+  "rowFields": 17,
+  "interceptionRemoved": true,
+  "knownConsoleIssue": "/api/v1/remote/status returns 404 under server guard (O01)",
+  "notVerified": [
+    "all application states",
+    "real media continuity/semantics",
+    "screen reader",
+    "Docker/desktop build"
+  ]
+}

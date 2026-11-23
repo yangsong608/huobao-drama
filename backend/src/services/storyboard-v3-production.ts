@@ -8,6 +8,13 @@ import { getApprovedDirectorPlan } from './director-plan.js'
 import { interruptStoryboardAuditForEpisode } from './storyboard-audit-jobs.js'
 import { flattenPlanIssues } from './storyboard-plan-document.js'
 import { logTaskError, logTaskSuccess } from '../utils/task-logger.js'
+import { normalizeSegmentKey, parseScriptSegments } from './script-segments.js'
+import { buildEpisodeSegmentShotMap } from './storyboard-segment-map.js'
+import {
+  finalizeScopedSegmentSplit,
+  rollbackScopedSegmentSplit,
+  type SegmentStageScope,
+} from './storyboard-segment-split.js'
 
 export interface V3ProductionResult {
   jobId: number
@@ -15,6 +22,39 @@ export interface V3ProductionResult {
   planVersion: number
   storyboards: number
   deleted: number
+}
+
+function segmentSceneIds(episodeId: number, segmentKey: string, script: string): number[] {
+  const segments = parseScriptSegments(script)
+  const target = segments.find(segment => normalizeSegmentKey(segment.key) === segmentKey)
+  if (!target) throw new Error(`剧本中不存在 ${segmentKey} 段`)
+  const rows = db.select({
+    sceneId: schema.episodeScenes.sceneId,
+    location: schema.scenes.location,
+    time: schema.scenes.time,
+  })
+    .from(schema.episodeScenes)
+    .innerJoin(schema.scenes, eq(schema.scenes.id, schema.episodeScenes.sceneId))
+    .where(eq(schema.episodeScenes.episodeId, episodeId))
+    .all()
+  const location = String(target.location || '').trim()
+  const time = String(target.time || '').trim()
+  let matched = rows.filter(row =>
+    (!location || String(row.location || '').trim() === location)
+    && (!time || String(row.time || '').trim() === time),
+  )
+  if (!matched.length && location) {
+    matched = rows.filter(row => String(row.location || '').trim() === location)
+  }
+  if (!matched.length) {
+    matched = rows.filter(row => {
+      const place = String(row.location || '').trim()
+      return Boolean(place) && (target.header.includes(place) || target.body.includes(place))
+    })
+  }
+  const ids = [...new Set(matched.map(row => Number(row.sceneId)).filter(Number.isFinite))]
+  if (!ids.length) throw new Error(`${segmentKey} 段没有匹配到项目场景，无法按 D1 落镜`)
+  return ids
 }
 
 function speechSegmentsForShot(document: any, shot: any) {
@@ -36,6 +76,7 @@ export async function createV3ProductionJob(input: {
   dramaId: number
   message?: string
   replace?: boolean
+  segmentKey?: string
 }): Promise<V3ProductionResult> {
   const episodeId = Number(input.episodeId)
   const dramaId = Number(input.dramaId)
@@ -46,6 +87,9 @@ export async function createV3ProductionJob(input: {
     throw new Error('V3 分镜前必须先预览并批准 D1 镜头导演预演')
   }
 
+  const fullScript = String(episode.scriptContent || episode.content || '').trim()
+  const segmentKey = input.segmentKey ? normalizeSegmentKey(input.segmentKey) : ''
+  const scopeSceneIds = segmentKey ? segmentSceneIds(episodeId, segmentKey, fullScript) : []
   const view = await createPlanDocumentForEpisode({ episodeId })
   if (!view.document.gates.combined.passed) {
     const first = flattenPlanIssues(view.document).find(issue => issue.severity === 'error')
@@ -56,7 +100,44 @@ export async function createV3ProductionJob(input: {
   await interruptStoryboardAuditForEpisode(episodeId, '重新拆分，检验作废')
   const ts = now()
   const doc = confirmed.document
-  const shots = doc.layers.shotPlan.shots
+  const scopedShotIds = new Set(scopeSceneIds)
+  const shots = scopedShotIds.size
+    ? doc.layers.shotPlan.shots.filter(shot => shot.sceneId != null && scopedShotIds.has(shot.sceneId))
+    : doc.layers.shotPlan.shots
+  if (!shots.length) throw new Error(`${segmentKey || '目标段'} 没有匹配到 V3 镜头，无法落镜`)
+  const liveRows = db.select({
+    id: schema.storyboards.id,
+    sceneId: schema.storyboards.sceneId,
+    number: schema.storyboards.storyboardNumber,
+    status: schema.storyboards.status,
+  })
+    .from(schema.storyboards)
+    .where(and(eq(schema.storyboards.episodeId, episodeId), isNull(schema.storyboards.deletedAt)))
+    .all()
+    .filter(row => String(row.status || '') !== 'staging')
+  const oldRows = scopedShotIds.size
+    ? liveRows.filter(row => row.sceneId != null && scopedShotIds.has(row.sceneId))
+    : []
+  const maxNumber = liveRows.reduce((max, row) => Math.max(max, Number(row.number) || 0), 0)
+  let previousStoryboardNumber = 0
+  if (segmentKey) {
+    const map = buildEpisodeSegmentShotMap(episodeId, fullScript)
+    const targetIndex = map.segments.findIndex(segment => normalizeSegmentKey(segment.key) === segmentKey)
+    const orderByKey = new Map(map.segments.map((segment, index) => [normalizeSegmentKey(segment.key), index]))
+    const preceding = map.shots
+      .filter(shot => shot.segment_key && (orderByKey.get(normalizeSegmentKey(shot.segment_key)) ?? targetIndex) < targetIndex)
+      .sort((left, right) => left.storyboard_number - right.storyboard_number)
+    previousStoryboardNumber = preceding[preceding.length - 1]?.storyboard_number || 0
+  }
+  const scope: SegmentStageScope | null = segmentKey
+    ? {
+        segmentKey,
+        shotNumberBase: maxNumber + 1000,
+        oldStoryboardIds: oldRows.map(row => row.id),
+        oldStoryboardNumbers: oldRows.map(row => row.number),
+        previousStoryboardNumber,
+      }
+    : null
   const editorialById = new Map(doc.layers.editorialPlan!.shots.map(shot => [shot.shotId, shot]))
   const characters = db.select({ id: schema.characters.id, name: schema.characters.name })
     .from(schema.characters)
@@ -75,12 +156,21 @@ export async function createV3ProductionJob(input: {
     stage: 'sound',
     chainKey: 'v3-five-layer',
     chainVersion: '1',
-    parametersJson: JSON.stringify({ planner: 'v3', planId: confirmed.id, planVersion: confirmed.version, replace: input.replace !== false }),
+    parametersJson: JSON.stringify({
+      planner: 'v3',
+      planId: confirmed.id,
+      planVersion: confirmed.version,
+      replace: input.replace !== false,
+      ...(segmentKey ? { segmentKey, scopeSceneIds } : {}),
+    }),
     snapshotJson: null,
     currentStepKey: 'v3-apply',
     runStartedAt: ts,
-    message: String(input.message || '').trim() || 'V3 五层计划拆分本集分镜',
-    stateJson: JSON.stringify({ chunks: [{ index: 0, label: 'V3 整集', script: '', status: 'pending', shots: 0 }] }),
+    message: String(input.message || '').trim() || (segmentKey ? `V3 单段拆分 ${segmentKey}` : 'V3 五层计划拆分本集分镜'),
+    stateJson: JSON.stringify({
+      chunks: [{ index: 0, label: segmentKey ? `V3 ${segmentKey}` : 'V3 整集', script: '', status: 'pending', shots: 0 }],
+      ...(scope ? { scope } : {}),
+    }),
     totalShots: shots.length,
     soundStatus: 'none',
     createdAt: ts,
@@ -88,7 +178,13 @@ export async function createV3ProductionJob(input: {
   }).returning().get()
 
   try {
-    const applied = applyPlanDocument(confirmed.id, { replace: input.replace !== false })
+    const applied = applyPlanDocument(confirmed.id, scope
+      ? {
+          replace: false,
+          scopeSceneIds,
+          numberBase: scope.shotNumberBase,
+        }
+      : { replace: input.replace !== false })
     const rows: Array<typeof schema.storyboardSkeletons.$inferInsert> = shots.map((shot, index) => {
       const editorial = editorialById.get(shot.shotId)
       const characterIds = [...new Set([
@@ -102,7 +198,7 @@ export async function createV3ProductionJob(input: {
         episodeId,
         dramaId,
         chunkIndex: 0,
-        storyboardNumber: index + 1,
+        storyboardNumber: scope ? scope.shotNumberBase + index : index + 1,
         sceneId: shot.sceneId,
         title: shot.shotId,
         location: shot.sceneLabel,
@@ -133,6 +229,7 @@ export async function createV3ProductionJob(input: {
       }
     })
     if (rows.length) db.insert(schema.storyboardSkeletons).values(rows).run()
+    if (scope) finalizeScopedSegmentSplit(episodeId, job.id, scope)
     db.update(schema.storyboardPipelineJobs).set({
       status: 'done',
       stage: 'sound',
@@ -142,7 +239,10 @@ export async function createV3ProductionJob(input: {
       soundStatus: 'none',
       finishedAt: ts,
       updatedAt: ts,
-      stateJson: JSON.stringify({ chunks: [{ index: 0, label: 'V3 整集', script: '', status: 'done', shots: shots.length }] }),
+      stateJson: JSON.stringify({
+        chunks: [{ index: 0, label: segmentKey ? `V3 ${segmentKey}` : 'V3 整集', script: '', status: 'done', shots: shots.length }],
+        ...(scope ? { scope, segmentCommitted: true } : {}),
+      }),
     }).where(eq(schema.storyboardPipelineJobs.id, job.id)).run()
     logTaskSuccess('StoryboardV3', 'apply', {
       jobId: job.id,
@@ -160,6 +260,9 @@ export async function createV3ProductionJob(input: {
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
+    if (scope) {
+      try { rollbackScopedSegmentSplit(episodeId, job.id) } catch {}
+    }
     db.update(schema.storyboardPipelineJobs).set({
       status: 'failed',
       errorMsg: message,

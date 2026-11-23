@@ -169,7 +169,9 @@ export async function preflightVideoProject(
     }
   }
 
-  const minFreeBytes = Math.max(0, Number(options.minFreeBytes) || 2 * 1024 * 1024 * 1024)
+  const minFreeBytes = Number.isFinite(Number(options.minFreeBytes))
+    ? Math.max(0, Number(options.minFreeBytes))
+    : 2 * 1024 * 1024 * 1024
   try {
     const stats = await fsp.statfs(DATA_ROOT)
     const free = Number(stats.bavail) * Number(stats.bsize)

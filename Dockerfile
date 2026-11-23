@@ -9,6 +9,9 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN node -e "const fs=require('fs');const l=JSON.parse(fs.readFileSync('package-lock.json'));for(const p of Object.values(l.packages||{}))delete p.resolved;fs.writeFileSync('package-lock.json',JSON.stringify(l,null,2))" \
   && npm ci --no-audit --no-fund --registry=https://registry.npmjs.org
 COPY frontend/ ./
+# 导演预演直接复用后端纯合同解析器（单一实现）；前端构建阶段按相对导入路径补齐该文件
+COPY backend/src/services/director-coverage-contract.ts /build/backend/src/services/director-coverage-contract.ts
+COPY backend/src/services/director-plan-continuity.ts /build/backend/src/services/director-plan-continuity.ts
 RUN npm run generate
 
 # ===== 后端构建：安装依赖（含原生模块编译） =====
@@ -47,6 +50,7 @@ COPY --from=backend-build /build/backend/node_modules ./backend/node_modules
 COPY --from=backend-build /build/backend/package.json ./backend/package.json
 COPY --from=backend-build /build/backend/tsconfig.json ./backend/tsconfig.json
 # workspace 模板（skills/prompts），entrypoint copy-once 到数据卷后可在线编辑
+COPY shared/novel-studio ./shared/novel-studio
 COPY backend/workspace ./workspace-template
 COPY --from=frontend-build /build/frontend/.output/public ./frontend-dist
 COPY docker/entrypoint.sh ./entrypoint.sh

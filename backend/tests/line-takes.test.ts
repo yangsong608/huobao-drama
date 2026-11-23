@@ -137,6 +137,28 @@ test('生成 Take 写入快照与指纹，并默认激活', async () => {
   assert.equal(reloadLine(line.id).audioUrl, 'static/tts/fake-2.wav')
 })
 
+test('生成期间分镜 lineage 过期时不把 Take 标记为 ready 或激活', async () => {
+  const staleDuringGeneration = addLine(20, '生成期间剧本可能变化。')
+  await assert.rejects(
+    () => generateTake({ lineId: staleDuringGeneration.id, reuse: false }, {
+      config: mainConfig,
+      synthesize: async () => {
+        db.update(schema.storyboards)
+          .set({ planKind: 'v3', planId: null })
+          .where(eq(schema.storyboards.id, storyboard.id))
+          .run()
+        return { url: 'static/tts/must-not-activate.wav', durationMs: 900, format: 'wav', hash: 'stale' }
+      },
+    }),
+    /V3 分镜计划已过期，不能保存台词 Take/,
+  )
+  const failed = listLineTakes(staleDuringGeneration.id)
+  assert.equal(failed.length, 1)
+  assert.equal(failed[0].status, 'failed')
+  assert.equal(reloadLine(staleDuringGeneration.id).activeTakeId, null)
+  db.update(schema.storyboards).set({ planKind: null, planId: null }).where(eq(schema.storyboards.id, storyboard.id)).run()
+})
+
 test('激活切换同步台词音频，删除当前 Take 回退上一条，删完回 pending', async () => {
   const takes = listLineTakes(line.id)
   const first = takes.find(item => item.takeNo === 1)!

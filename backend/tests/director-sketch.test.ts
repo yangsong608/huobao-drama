@@ -86,6 +86,24 @@ test('草图提示词包含镜头字段并明确非成片', async () => {
   assert.deepEqual(resolveDirectorSketchReferenceImages(plan, shot, 'openai', 'dall-e-3'), [])
 })
 
+test('同一镜头重新生成时只暴露最新一张，旧图标记 superseded', async () => {
+  const { plan } = await setup()
+  const first = await createDirectorSketches(plan.id, { directorShotIds: ['D0-SH01'] }, {
+    enqueueImage: (async () => 2001) as any,
+  })
+  const firstId = first.sketches[0].id
+  const second = await createDirectorSketches(plan.id, { directorShotIds: ['D0-SH01'] }, {
+    enqueueImage: (async () => 2002) as any,
+  })
+  const current = listDirectorSketches(plan.id).filter(sketch => sketch.director_shot_id === 'D0-SH01')
+  assert.equal(current.length, 1)
+  assert.equal(current[0].id, second.sketches[0].id)
+  const old = db.select().from(schema.directorSketches)
+    .where(eq(schema.directorSketches.id, firstId))
+    .get()
+  assert.equal(old?.status, 'superseded')
+})
+
 test('创建草图记录任务、加载并审批/拒绝', async () => {
   const { plan } = await setup()
   const calls: any[] = []

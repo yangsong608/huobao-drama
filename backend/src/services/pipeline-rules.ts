@@ -55,7 +55,8 @@ export const DEFAULT_PIPELINE_RULES: Record<PipelineRuleKey, string> = {
 - 台词/旁白时长以真实 TTS 音频为准；拆分阶段按正常语速估算，装不下就拆到相邻分镜，不能靠加快语速硬塞
 - 旁白、回忆、心里活动统一写成「旁白（画外音）：内容」，不要写成角色开口说；画面中该角色不张口`,
   video_prompts: `请为分镜 #{{shotNumber}}(ID:{{storyboardId}})生成视频提示词(video_prompt)。视频模型:{{videoModel}},请根据该模型的特性和时长限制生成。
-先调用 read_storyboard_context 获取该分镜的连续画面描述、氛围、时长、continuity（承接上一镜的尾动作/视线/站位）和 sound_effect，再生成 video_prompt。
+先调用 read_storyboard_context 获取该分镜的连续画面描述、氛围、时长、continuity（承接上一镜的尾动作/视线/站位）、screen_left/screen_right/axis_side/foreground_shoulder 和 sound_effect，再生成 video_prompt。
+画面调度必须逐字沿用分镜已有的 screen_left/screen_right/axis_side/foreground_shoulder/background_landmarks；不得按剧本、人物顺序或常识重新判断/交换左右，也不得把地标换边。与 description 冲突时以分镜合同字段为准。
 固定四区，顺序不可变：
 1. 第一行信息头：列出本镜出场人物与场景，用 @角色名/@场景名 引用；没有角色写「出场人物：无」，没有场景写「场景：未指定」
 2. 「画面调度：画面左：…；画面右：…；过…肩；窗/门/桌在…；动作起点：…；动作终点：…」；没有过肩写「无过肩」，空镜动作端点写「无」
@@ -63,8 +64,9 @@ export const DEFAULT_PIPELINE_RULES: Record<PipelineRuleKey, string> = {
 4. 「负面约束：只出现画内人物；不换脸/换装/加人；不生成字幕；{{projectNegatives}}」
 声音由第四步统一设计；不要逐镜重复完整 BGM/环境声风格。
 
-台词/旁白规则：
-- 台词只写「@角色名说：「台词」」，旁白只写「旁白（画外音）：「台词」」；从 description 逐字复制（含全部标点和语气词），只允许在原文标点或语义停顿处拆到相邻时间帧
+台词/内心OS/旁白规则：
+- 先区分 description 的三种语音类型：开口台词「@角色名说：「台词」」、角色内心OS「@角色（内心OS，嘴唇闭合）：「台词」」、无人称旁白「旁白（画外音）：「台词」」；必须保持原类型和原角色，内心OS不得改写成旁白，旁白不得改写成角色开口。
+- 台词/内心OS/旁白都从 description 逐字复制（含全部标点和语气词），只允许在原文标点或语义停顿处拆到相邻时间帧，拼起来必须与原文一致
 - 按真实台词音频时长分配到时间帧，不要靠加快语速硬塞
 - 不要写「音频：」要求行或音色/混音指令（声音由生成参数控制）
 - 不要念出时间码、镜号或画面描述

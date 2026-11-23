@@ -461,6 +461,11 @@ select.input { appearance: auto; cursor: pointer; padding-right: 14px; }
   border-bottom: 1px solid var(--border);
 }
 .dialog-title { font-size: 17px; font-weight: 700; }
+@media (max-width: 744px) {
+  .v2-preview-dialog .dialog-head { flex-wrap: wrap; align-items: flex-start; }
+  .v2-preview-dialog .dialog-head > div:first-child { flex: 1 1 100%; min-width: 0; }
+  .v2-preview-dialog .dialog-head .v2-preview-kind-tabs { flex-wrap: wrap; }
+}
 .dialog-body { padding: var(--sp-6); overflow-y: auto; }
 .dialog-foot {
   display: flex;

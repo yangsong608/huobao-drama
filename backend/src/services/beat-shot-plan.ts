@@ -87,7 +87,7 @@ export type ShotFunction =
 
 export interface ShotPlanCamera {
   shotSize: 'wide' | 'medium' | 'medium_close' | 'close_up'
-  angle: 'eye_level' | 'high_angle' | 'over_shoulder'
+  angle: 'eye_level' | 'high_angle' | 'low_angle' | 'over_shoulder'
   movement: 'static' | 'follow' | 'push_in'
 }
 
@@ -121,6 +121,11 @@ export interface ShotPlanShot {
   /** D1 关键导演镜头映射；Q4 计划接线后写入 */
   directorShotIds?: string[]
   coverageReason?: string
+  coverageStepBeatIds?: string[]
+  coverageStepSourceRefs?: Array<Record<string, unknown> | string>
+  coverageStepPairId?: string
+  coverageStepCutReason?: string
+  axisCrossingReason?: string
   performanceCast?: string[]
   vfxCueIds?: string[]
 }
@@ -375,6 +380,9 @@ export function buildBeatSheet(input: BeatShotPlanInput): BeatSheet {
 }
 
 function detailTargetOf(beat: BeatSheetBeat): string | null {
+  if (!beat.subjects.length && !beat.participants.length && /观众|人群|众人|全场/.test(beat.text)) {
+    return '观众反应'
+  }
   if (beat.kind !== 'action' || !KEY_DETAIL_RE.test(beat.text)) return null
   // “目光从针管移到腰间”是视线反应，不是第二次道具插入；连续插入会把关键动作用碎。
   if (GAZE_RE.test(beat.text) && !HANDLING_RE.test(beat.text)) return null
@@ -614,7 +622,10 @@ function partitionSceneBeats(
   }
 
   for (const beat of beats) {
-    const detail = beat.kind === 'action' ? detailTargetOf(beat) : null
+    // 场景第一条群像/观众描写是建立镜内容，不能抽成中段插入，否则会把
+    // 场景开场拆成一个短插入和一个“中段短建立镜”。
+    const isOpeningCrowd = !groups.length && !segment.length && /观众|人群|众人|全场/.test(beat.text)
+    const detail = beat.kind === 'action' && !isOpeningCrowd ? detailTargetOf(beat) : null
     if (detail && insertCount < maxInserts) {
       flush()
       groups.push({ beats: [beat], insertTarget: detail })
@@ -763,6 +774,7 @@ export function buildShotPlan(sheet: BeatSheet, options: ShotPlanOptions = {}): 
           ? subject
           : shot.subject
       if (functionValue === 'insert' && index === 0) shot.flags.push('detail_opening')
+      if (index === 0) shot.flags.push('scene_opening')
       if (listenerInference.inferred && listener) shot.flags.push('listener_inferred')
       if (group.beats.some(beat => beat.os && presentCast.includes(beat.speaker))) {
         shot.flags.push('os_on_speaker')
@@ -894,6 +906,7 @@ export function validateShotPlan(
     const sceneKey = sceneKeyOf(shot.sceneId, shot.sceneLabel)
     const cast = sceneCast.get(sceneKey) || []
     const ordinary = shot.function !== 'insert' && shot.function !== 'establishing'
+      && !shot.flags.includes('scene_opening')
     const duration = shot.durationIntent
     const dialogueCount = shot.beatIds
       .map(beatId => beatById.get(beatId))
@@ -901,7 +914,7 @@ export function validateShotPlan(
 
     if (ordinary && duration <= 6) {
       add('P1-G3', 'structural_invariant', 'error', [shot.shotId],
-        '普通叙事/对话/动作镜不得超过 6 秒', `${shot.shotId} = ${duration}s`,
+        '普通叙事/对话/动作镜必须超过 6 秒；6 秒及以下只允许独立建立/插入', `${shot.shotId} = ${duration}s`,
         '回到 P1 合并相邻内容；不得用空停留凑时长')
     }
     if (duration <= 6) {

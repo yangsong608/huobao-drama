@@ -191,9 +191,15 @@ app.post('/', async (c) => {
             slices = Array.isArray(parsed) ? parsed : []
           } catch { /* 旧分镜无切片 */ }
           if (slices.length > 1) {
-            return badRequest(c, `该镜由 ${slices.length} 个 V3 生成切片组成，当前单任务接口尚未接入多段切片；请先按切片生成并合并`)
+            // 多切片镜由 generateVideo 在服务层接入链式执行（首段生成 → 末帧续段 → seamless 合并），
+            // 这里只记录入口日志，时长/首帧/续段 prompt 全部在服务层按切片状态接管。
+            logTaskProgress('TaskAPI', 'v3-slice-chain', {
+              storyboardId: sb.id,
+              sliceCount: slices.length,
+              timelineSeconds: sb.duration,
+            })
           }
-          if (slices.length === 1) {
+          if (slices.length >= 1) {
             const generationSeconds = Number(slices[0]?.generationSeconds)
             if (Number.isFinite(generationSeconds) && generationSeconds > 0) {
               // 插入镜在时间线上只有 2-3 秒，但模型最小生成时长可能更长；按切片生成时长提交。
