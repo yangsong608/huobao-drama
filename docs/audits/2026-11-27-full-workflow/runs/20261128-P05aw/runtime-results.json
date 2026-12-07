@@ -1,0 +1,11 @@
+{
+  "workId": 2,
+  "status": "signed",
+  "revision": 17,
+  "taskId": 9,
+  "failedReviewTaskId": 8,
+  "candidateEventId": 7,
+  "photoAttempts": 2,
+  "reviewAttempts": 3,
+  "selectedFrame": null
+}

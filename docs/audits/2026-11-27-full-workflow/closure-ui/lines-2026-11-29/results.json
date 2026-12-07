@@ -1,0 +1,15 @@
+{
+  "controlledData": true,
+  "realAudioReview": false,
+  "errors": [],
+  "sameTextDifferentSpeakersPreserved": true,
+  "reorderPersisted": true,
+  "lockUnlockAndEditPersisted": true,
+  "nonTargetLinesUnchanged": true,
+  "lineIds": [
+    9,
+    10,
+    11,
+    12
+  ]
+}

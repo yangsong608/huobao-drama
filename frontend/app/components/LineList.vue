@@ -372,8 +372,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .line-list {
   position: relative;
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 var(--line-row-h, 104px);
+  min-height: var(--line-row-h, 104px);
   overflow-y: auto;
   padding-right: 2px;
 }
@@ -466,6 +466,9 @@ onBeforeUnmount(() => {
 .line-mini:disabled { opacity: .45; cursor: default; }
 .line-mini.is-danger { color: var(--action-danger, #d9534f); }
 .line-mini.is-danger:hover { color: var(--action-danger, #d9534f); opacity: .8; }
+@media (hover: none) and (pointer: coarse) {
+  .line-mini, .line-voice-select { min-width: 44px; min-height: 44px; }
+}
 .line-error { margin-left: auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d9534f; font-size: 11px; }
 .line-empty { color: var(--text-3); font-size: 12px; text-align: center; padding: 24px 0; }
 .line-speakers { display: flex; flex-wrap: wrap; gap: 5px; padding-bottom: 6px; }

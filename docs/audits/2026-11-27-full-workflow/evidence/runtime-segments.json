@@ -1,0 +1,164 @@
+{
+  "capturedAt": "2026-11-26T21:31:29.663Z",
+  "endpoint": "/episodes/3/script-segments",
+  "status": 200,
+  "body": {
+    "code": 200,
+    "data": {
+      "episode_id": 3,
+      "script_version": 8,
+      "script_chars": 377,
+      "segment_count": 2,
+      "shot_count": 8,
+      "has_scene_headers": true,
+      "pipeline_job_id": 11,
+      "pipeline_status": "done",
+      "segments": [
+        {
+          "key": "S01",
+          "header": "## S01 | 外景 · 碎石坡 | 黄昏",
+          "scene_type": "外景",
+          "location": "碎石坡",
+          "time": "黄昏",
+          "chars": 207,
+          "text": "## S01 | 外景 · 碎石坡 | 黄昏\n\n△ 碎石坡上，左侧一块断水泥板斜插在坡面，右后方立着一根白色标记桩。\n\n△ 裂背兽从坡顶迈步，向坡脚走来，碎石在兽爪下滚动。\n\n△ 陆昭站在水泥板后，举起步枪，枪口朝向坡顶。\n\n陆昭（压低声音，短促）：别出来。\n\n△ 郑铎站在标记桩旁，目光越过陆昭，盯住坡顶的裂背兽。\n\n郑铎（沉声）：我看着。\n\n△ 陆昭扣下扳机，子弹击中兽爪前的碎石，碎石迸溅。\n\n△ 裂背兽前爪踩上被打松的碎石，向坡侧滑倒。\n\n△ 陆昭放低枪口，看向标记桩。",
+          "body": "△ 碎石坡上，左侧一块断水泥板斜插在坡面，右后方立着一根白色标记桩。\n\n△ 裂背兽从坡顶迈步，向坡脚走来，碎石在兽爪下滚动。\n\n△ 陆昭站在水泥板后，举起步枪，枪口朝向坡顶。\n\n陆昭（压低声音，短促）：别出来。\n\n△ 郑铎站在标记桩旁，目光越过陆昭，盯住坡顶的裂背兽。\n\n郑铎（沉声）：我看着。\n\n△ 陆昭扣下扳机，子弹击中兽爪前的碎石，碎石迸溅。\n\n△ 裂背兽前爪踩上被打松的碎石，向坡侧滑倒。\n\n△ 陆昭放低枪口，看向标记桩。",
+          "shot_count": 4,
+          "total_duration": 16,
+          "stale": false,
+          "shots": [
+            {
+              "storyboard_id": 95,
+              "storyboard_number": 1,
+              "title": "陆昭：碎石坡上，左侧一块断水泥板斜插在坡面",
+              "description": "碎石坡上，左侧一块断水泥板斜插在坡面，右后方立着一根白色标记桩。 裂背兽从坡顶迈步，向坡脚走来，碎石在兽爪下滚动。 陆昭站在水泥板后，举起步枪，枪口朝向坡顶。 【D1-CAMERA-V1】景别=wide；角度=low_angle；运镜=static；覆盖依据=建立本集空间地理与三方位置关系：断水泥板在左、白色标记桩在右后、兽在坡顶、陆昭在水泥板后、郑铎在标记桩旁；同时把「枪口朝坡顶」的对峙状态一次交付。；coverage 1: 全景/大远景，平视略低机位，坡面斜线构图；陆昭与水泥板在画面左，郑铎与标记桩在画面右后，裂背兽在坡顶上方。",
+              "scene_id": 4,
+              "duration": 6,
+              "status": "pending",
+              "validation_status": "validated",
+              "source_excerpt": "碎石坡上，左侧一块断水泥板斜插在坡面，右后方立着一根白色标记桩。 / 裂背兽从坡顶迈步，向坡脚走来，碎石在兽爪下滚动。 / 陆昭站在水泥板后，举起步枪，枪口朝向坡顶。",
+              "source_missing": false,
+              "segment_key": "S01",
+              "segment_inferred": false
+            },
+            {
+              "storyboard_id": 96,
+              "storyboard_number": 2,
+              "title": "陆昭：陆昭（压低声音，短促）：别出来。",
+              "description": "陆昭：「别出来。」 郑铎站在标记桩旁，目光越过陆昭，盯住坡顶的裂背兽。 郑铎：「我看着。」 【D1-CAMERA-V1】景别=medium；角度=over_shoulder；运镜=static；覆盖依据=用一条双人关系镜承载两句台词，保持陆昭左、郑铎右的屏幕关系。；coverage 1: 中景双人/过肩关系镜，机位在两人连线同侧（轴线一侧），陆昭前景左、郑铎后景右；口令段不切。",
+              "scene_id": 4,
+              "duration": 4,
+              "status": "pending",
+              "validation_status": "validated",
+              "source_excerpt": "陆昭（压低声音，短促）：别出来。 / 郑铎站在标记桩旁，目光越过陆昭，盯住坡顶的裂背兽。 / 郑铎（沉声）：我看着。",
+              "source_missing": false,
+              "segment_key": "S01",
+              "segment_inferred": false
+            },
+            {
+              "storyboard_id": 97,
+              "storyboard_number": 3,
+              "title": "陆昭：陆昭扣下扳机，子弹击中兽爪前的碎石，",
+              "description": "陆昭扣下扳机，子弹击中兽爪前的碎石，碎石迸溅。 裂背兽前爪踩上被打松的碎石，向坡侧滑倒。 【D1-CAMERA-V1】景别=wide；角度=eye_level；运镜=follow；覆盖依据=交付动作：陆昭开枪击中兽爪前的碎石；裂背兽踩滑，向坡侧倒下；让观众看清击中的是兽爪前的碎石。；coverage 1: 动作跟随中景（陆昭持枪与枪口指向）+ 关键冲击点（碎石迸溅）+ 兽失足倒向坡侧的侧向全景；冲击点可用极短插入强调碎石而非兽身。",
+              "scene_id": 4,
+              "duration": 4,
+              "status": "pending",
+              "validation_status": "validated",
+              "source_excerpt": "陆昭扣下扳机，子弹击中兽爪前的碎石，碎石迸溅。 / 裂背兽前爪踩上被打松的碎石，向坡侧滑倒。",
+              "source_missing": false,
+              "segment_key": "S01",
+              "segment_inferred": false
+            },
+            {
+              "storyboard_id": 98,
+              "storyboard_number": 4,
+              "title": "陆昭：陆昭放低枪口，看向标记桩。",
+              "description": "陆昭放低枪口，看向标记桩。 【D1-CAMERA-V1】景别=medium_close；角度=eye_level；运镜=static；覆盖依据=陆昭放低枪口，看向标记桩。；coverage 1: 陆昭近景（放低枪口的动作+视线转向），背景可见白色标记桩方向；机位仍在轴线同侧。",
+              "scene_id": 4,
+              "duration": 2,
+              "status": "pending",
+              "validation_status": "validated",
+              "source_excerpt": "陆昭放低枪口，看向标记桩。",
+              "source_missing": false,
+              "segment_key": "S01",
+              "segment_inferred": false
+            }
+          ]
+        },
+        {
+          "key": "S02",
+          "header": "## S02 | 外景 · 沟沿 | 夜",
+          "scene_type": "外景",
+          "location": "沟沿",
+          "time": "夜",
+          "chars": 170,
+          "text": "## S02 | 外景 · 沟沿 | 夜\n\n△ 沟沿上，郑铎仍站在白色标记桩旁。\n\n△ 焦小满站在沟沿右侧，右手提着油灯。\n\n△ 陆昭站在沟沿左侧，脚边放着半枚兽核。\n\n△ 缓冲带巡逻车在远处停下。\n\n焦小满（提灯，声音不高）：灯在这里。\n\n陆昭（看向油灯）：我看见了。\n\n△ 陆昭腕上系统亮起一个人物卡界面，显示体力充足。\n\n△ 陆昭把半枚兽核装进弹袋。\n\n△ 焦小满放稳油灯。\n\n△ 三人望向远处的巡逻车。",
+          "body": "△ 沟沿上，郑铎仍站在白色标记桩旁。\n\n△ 焦小满站在沟沿右侧，右手提着油灯。\n\n△ 陆昭站在沟沿左侧，脚边放着半枚兽核。\n\n△ 缓冲带巡逻车在远处停下。\n\n焦小满（提灯，声音不高）：灯在这里。\n\n陆昭（看向油灯）：我看见了。\n\n△ 陆昭腕上系统亮起一个人物卡界面，显示体力充足。\n\n△ 陆昭把半枚兽核装进弹袋。\n\n△ 焦小满放稳油灯。\n\n△ 三人望向远处的巡逻车。",
+          "shot_count": 4,
+          "total_duration": 19,
+          "stale": false,
+          "shots": [
+            {
+              "storyboard_id": 91,
+              "storyboard_number": 5,
+              "title": "焦小满：沟沿上，郑铎仍站在白色标记桩旁。",
+              "description": "沟沿上，郑铎仍站在白色标记桩旁。 焦小满站在沟沿右侧，右手提着油灯。 陆昭站在沟沿左侧，脚边放着半枚兽核。 缓冲带巡逻车在远处停下。 焦小满：「灯在这里。」 陆昭：「我看见了。」 【D1-CAMERA-V1】景别=wide；角度=eye_level；运镜=static；覆盖依据=夜间重建空间与三人站位：郑铎仍在标记桩旁，焦小满在沟沿右侧右手提灯，陆昭在沟沿左侧脚边半枚兽核；远处巡逻车停下。；coverage 1: 夜间全景/大远景，平视；沟沿横向构图，油灯为画面内光源，远处巡逻车在画面纵深。",
+              "scene_id": 5,
+              "duration": 10,
+              "status": "pending",
+              "validation_status": "validated",
+              "source_excerpt": "沟沿上，郑铎仍站在白色标记桩旁。 / 焦小满站在沟沿右侧，右手提着油灯。 / 陆昭站在沟沿左侧，脚边放着半枚兽核。 / 缓冲带巡逻车在远处停下。 / 焦小满（提灯，声音不高）：灯在这里。 / 陆昭（看向油灯）：我看见了。",
+              "source_missing": false,
+              "segment_key": "S02",
+              "segment_inferred": false
+            },
+            {
+              "storyboard_id": 92,
+              "storyboard_number": 6,
+              "title": "腕上系统（人物卡界面）：陆昭腕上系统亮起一个人物卡界面，显示",
+              "description": "陆昭腕上系统亮起一个人物卡界面，显示体力充足。 【D1-CAMERA-V1】景别=close_up；角度=high_angle；运镜=static；覆盖依据=腕上系统亮起人物卡界面，显示体力充足；陆昭把半枚兽核装进弹袋。；coverage 1: 手部/腕部特写插入（系统界面）+ 兽核与弹袋的手部插入；插入不承担对话主体。",
+              "scene_id": 5,
+              "duration": 3,
+              "status": "pending",
+              "validation_status": "validated",
+              "source_excerpt": "陆昭腕上系统亮起一个人物卡界面，显示体力充足。",
+              "source_missing": false,
+              "segment_key": "S02",
+              "segment_inferred": false
+            },
+            {
+              "storyboard_id": 93,
+              "storyboard_number": 7,
+              "title": "陆昭：陆昭把半枚兽核装进弹袋。",
+              "description": "陆昭把半枚兽核装进弹袋。",
+              "scene_id": 5,
+              "duration": 2,
+              "status": "pending",
+              "validation_status": "validated",
+              "source_excerpt": "陆昭把半枚兽核装进弹袋。",
+              "source_missing": false,
+              "segment_key": "S02",
+              "segment_inferred": false
+            },
+            {
+              "storyboard_id": 94,
+              "storyboard_number": 8,
+              "title": "焦小满：焦小满放稳油灯。",
+              "description": "焦小满放稳油灯。 三人望向远处的巡逻车。 【D1-CAMERA-V1】景别=wide；角度=eye_level；运镜=static；覆盖依据=焦小满放稳油灯，三人望向巡逻车；画面停在「望向」的动作上。；coverage 1: 三人群像中景/全景，机位在三人背后侧或侧前方，使三人视线同向指向画面纵深处的巡逻车；油灯在画面右侧地面。",
+              "scene_id": 5,
+              "duration": 4,
+              "status": "pending",
+              "validation_status": "validated",
+              "source_excerpt": "焦小满放稳油灯。 / 三人望向远处的巡逻车。",
+              "source_missing": false,
+              "segment_key": "S02",
+              "segment_inferred": false
+            }
+          ]
+        }
+      ],
+      "unassigned_shots": []
+    },
+    "message": "success"
+  }
+}

@@ -13,11 +13,13 @@ export interface AiTaskRunInput {
   dramaId?: number | null
   provider?: string | null
   model?: string | null
+  configId?: number | null
   prompt?: string | null
   params?: Record<string, unknown>
 }
 
 export interface AiTaskRunPatch {
+  configId?: number | null
   stage?: string
   status?: 'processing' | 'completed' | 'failed'
   params?: Record<string, unknown>
@@ -27,7 +29,48 @@ export interface AiTaskRunPatch {
   model?: string | null
 }
 
-export function startAiTaskRun(input: AiTaskRunInput): number | null {
+export class AiTaskRegistrationError extends Error {
+  constructor(cause: unknown) {
+    super('AI任务登记失败，未启动执行', { cause })
+  }
+}
+
+/**
+ * Persist model inputs and outputs as readable evidence. Agent results are not
+ * guaranteed to be JSON-serializable, so circular references and BigInt values
+ * are converted without preventing the business task from finishing.
+ */
+export function serializeAiTaskEvidence(value: unknown): string {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'string') return value
+  const seen = new WeakSet<object>()
+  try {
+    return JSON.stringify(value, (_key, item) => {
+      if (typeof item === 'bigint') return item.toString()
+      if (item && typeof item === 'object') {
+        if (seen.has(item)) return '[Circular]'
+        seen.add(item)
+      }
+      return item
+    }, 2)
+  } catch {
+    return String(value)
+  }
+}
+
+function readTaskParams(id: number): Record<string, unknown> {
+  const row = db.select({ params: schema.sysTask.params }).from(schema.sysTask)
+    .where(eq(schema.sysTask.id, id)).get()
+  if (!row?.params) return {}
+  try {
+    const parsed = JSON.parse(row.params)
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+export function startAiTaskRun(input: AiTaskRunInput): number {
   try {
     const ts = now()
     const res = db.insert(schema.sysTask).values({
@@ -37,6 +80,7 @@ export function startAiTaskRun(input: AiTaskRunInput): number | null {
       dramaId: input.dramaId ?? null,
       provider: input.provider ?? null,
       model: input.model ?? null,
+      configId: input.configId ?? null,
       prompt: input.prompt ?? null,
       params: JSON.stringify(input.params ?? {}),
       status: 'processing',
@@ -45,8 +89,7 @@ export function startAiTaskRun(input: AiTaskRunInput): number | null {
     }).run()
     return Number(res.lastInsertRowid)
   } catch (error: any) {
-    console.warn('[ai-task-run] 创建任务记录失败：', error?.message || error)
-    return null
+    throw new AiTaskRegistrationError(error)
   }
 }
 
@@ -62,6 +105,7 @@ export function patchAiTaskRun(id: number | null | undefined, patch: AiTaskRunPa
       ...(patch.resultUrl !== undefined ? { resultUrl: patch.resultUrl } : {}),
       ...(patch.provider !== undefined ? { provider: patch.provider } : {}),
       ...(patch.model !== undefined ? { model: patch.model } : {}),
+      ...(patch.configId !== undefined ? { configId: patch.configId } : {}),
       ...(patch.status && patch.status !== 'processing' ? { completedAt: ts } : {}),
       updatedAt: ts,
     }).where(eq(schema.sysTask.id, id)).run()
@@ -74,6 +118,22 @@ export function finishAiTaskRun(id: number | null | undefined, params?: Record<s
   patchAiTaskRun(id, { status: 'completed', ...(params ? { params } : {}) })
 }
 
+export function finishAiTaskRunWithEvidence(
+  id: number | null | undefined,
+  evidence: { input?: unknown; output?: unknown; metadata?: Record<string, unknown> },
+) {
+  if (!id) return
+  patchAiTaskRun(id, {
+    status: 'completed',
+    params: {
+      ...readTaskParams(id),
+      ...(evidence.input !== undefined ? { inputEvidence: serializeAiTaskEvidence(evidence.input) } : {}),
+      ...(evidence.output !== undefined ? { outputEvidence: serializeAiTaskEvidence(evidence.output) } : {}),
+      ...(evidence.metadata ? { evidenceMetadata: evidence.metadata } : {}),
+    },
+  })
+}
+
 export function failAiTaskRun(
   id: number | null | undefined,
   message: string,
@@ -83,5 +143,23 @@ export function failAiTaskRun(
     status: 'failed',
     errorMsg: String(message || '任务失败').slice(0, 500),
     ...(params ? { params } : {}),
+  })
+}
+
+export function failAiTaskRunWithEvidence(
+  id: number | null | undefined,
+  message: string,
+  evidence: { input?: unknown; output?: unknown; metadata?: Record<string, unknown> },
+) {
+  if (!id) return
+  patchAiTaskRun(id, {
+    status: 'failed',
+    errorMsg: String(message || '任务失败').slice(0, 500),
+    params: {
+      ...readTaskParams(id),
+      ...(evidence.input !== undefined ? { inputEvidence: serializeAiTaskEvidence(evidence.input) } : {}),
+      ...(evidence.output !== undefined ? { outputEvidence: serializeAiTaskEvidence(evidence.output) } : {}),
+      ...(evidence.metadata ? { evidenceMetadata: evidence.metadata } : {}),
+    },
   })
 }

@@ -116,20 +116,29 @@ for (const task of completed) {
 }
 
 // ---------- 3. 设计契约：数据库 ----------
-const dbPath = join(root, 'data/huobao.sqlite3')
-if (exists('data/huobao.sqlite3')) {
-  try {
-    const out = execFileSync('npx', ['tsx', 'scripts/verify-schema.ts', dbPath], {
-      cwd: backend,
-      encoding: 'utf8',
-      timeout: 60_000,
-    })
-    ok.push(`数据库契约：${out.trim().split('\n').pop()}`)
-  } catch (err) {
-    problems.push(`数据库契约不符合设计：${(err.stdout || err.message).toString().trim().split('\n').slice(-2).join(' / ')}`)
+// 显式 SQLITE_PATH 优先（便于隔离校验），否则沿用仓库根 data/huobao.sqlite3。
+const configuredDb = process.env.SQLITE_PATH?.trim()
+const dbPath = configuredDb ? resolve(configuredDb) : join(root, 'data/huobao.sqlite3')
+const dbLabel = configuredDb ? `SQLITE_PATH=${dbPath}` : 'data/huobao.sqlite3'
+if (existsSync(dbPath)) {
+  // 通过 process.execPath + 本地 tsx CLI 执行，避免 Windows 下 npx 是 shell 脚本导致 ENOENT。
+  const tsxCli = join(backend, 'node_modules/tsx/dist/cli.mjs')
+  if (!existsSync(tsxCli)) {
+    problems.push(`数据库契约无法校验：未找到本地 tsx（${tsxCli}），请先在 backend 安装依赖`)
+  } else {
+    try {
+      const out = execFileSync(process.execPath, [tsxCli, 'scripts/verify-schema.ts', dbPath], {
+        cwd: backend,
+        encoding: 'utf8',
+        timeout: 60_000,
+      })
+      ok.push(`数据库契约：${out.trim().split('\n').pop()}`)
+    } catch (err) {
+      problems.push(`数据库契约不符合设计：${(err.stdout || err.message).toString().trim().split('\n').slice(-2).join(' / ')}`)
+    }
   }
 } else {
-  warnings.push('未找到 data/huobao.sqlite3，跳过数据库契约校验')
+  warnings.push(`未找到数据库（${dbLabel}），跳过数据库契约校验`)
 }
 
 // ---------- 4. 设计契约：路由与开关 ----------
@@ -271,15 +280,17 @@ if (completed.has('M2-6')) {
 }
 if (completed.has('M3-2')) {
   const automation = read('backend/src/services/automation.ts')
-  must(/'voices'/.test(automation), 'M3-2：自动化含 voices 阶段')
-  must(/'dub'/.test(automation), 'M3-2：自动化含 dub 阶段')
-  const stageWeights = [...automation.matchAll(/^\s+(rewrite|extract|voices|asset_images|storyboards|video_prompts|storyboard_audit|videos|dub):\s*(\d+)/gm)]
+  const flowDefinition = read('backend/src/services/production-flow-definition.ts')
+  must(/from '\.\/production-flow-definition\.js'/.test(automation), 'M3-2：自动化消费唯一流程定义')
+  must(/'voices'/.test(flowDefinition), 'M3-2：流程定义含 voices 阶段')
+  must(/'dub'/.test(flowDefinition), 'M3-2：流程定义含 dub 阶段')
+  const stageWeights = [...flowDefinition.matchAll(/^\s*\{ id: '(rewrite|extract|voices|asset_images|storyboard_plan|sound_plan|plan_pair|storyboards|video_prompts|videos|dub)', weight: (\d+), gate:/gm)]
   const weights = stageWeights.reduce((sum, m) => sum + Number(m[2]), 0)
-  must(stageWeights.length === 9 && weights === 100, `M3-2：九阶段权重合计 100（当前 ${weights}，阶段 ${stageWeights.length}）`)
+  must(stageWeights.length === 11 && weights === 100, `M3-2：V3 十一阶段权重合计 100（当前 ${weights}，阶段 ${stageWeights.length}）`)
 } else {
-  const automation = read('backend/src/services/automation.ts')
-  must(!automation.includes("'voices'"), 'M3 前 automation 不出现 voices 阶段')
-  must(!automation.includes("'dub'"), 'M3 前 automation 不出现 dub 阶段')
+  const flowDefinition = read('backend/src/services/production-flow-definition.ts')
+  must(!flowDefinition.includes("'voices'"), 'M3 前流程定义不出现 voices 阶段')
+  must(!flowDefinition.includes("'dub'"), 'M3 前流程定义不出现 dub 阶段')
 }
 
 if (completed.has('M3-1')) {

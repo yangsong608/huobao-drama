@@ -21,9 +21,17 @@ export function normalizeShotPlanSceneSides(
       && shot.screenLeft
       && shot.screenRight,
     )
-    if (!candidates.length) continue
-    // 场首缺省可借用已映射镜；之后跟随最近明确的人物对/轴线段。
-    let context = candidates.find(shot => mappedShotIds.has(shot.shotId)) || candidates[0]
+    // 整场都没有显式左右位时，不能留空让首帧模型自由发挥：两人及以上的场景
+    // 按画内人物顺序建立一条确定轴线（先入画者左、后入画者右）。
+    const fallbackCast = [...new Set(shots
+      .filter(shot => shot.function !== 'insert')
+      .flatMap(shot => shot.castOnScreen)
+      .filter(Boolean))].slice(0, 2)
+    const fallback = fallbackCast.length >= 2
+      ? { screenLeft: fallbackCast[0], screenRight: fallbackCast[1], axisSide: 'A' as string | null }
+      : null
+    let context = candidates.find(shot => mappedShotIds.has(shot.shotId)) || candidates[0] || fallback
+    if (!context) continue
     for (const shot of shots) {
       if (shot.function === 'insert') continue
       if (shot.screenLeft && shot.screenRight) {
@@ -33,6 +41,7 @@ export function normalizeShotPlanSceneSides(
           changed += 1
         }
         context = shot
+        continue
       }
       const axis = context.axisSide || 'A'
       if ((shot.screenLeft && shot.screenLeft !== context.screenLeft)

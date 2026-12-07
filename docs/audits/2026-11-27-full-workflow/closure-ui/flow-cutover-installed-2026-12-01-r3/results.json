@@ -1,0 +1,123 @@
+{
+  "source": "installed-main-window-r3-final",
+  "installed": true,
+  "externalProviders": false,
+  "stageOrder": [
+    "rewrite",
+    "extract",
+    "voices",
+    "asset_images",
+    "storyboard_plan",
+    "sound_plan",
+    "plan_pair",
+    "storyboards",
+    "video_prompts",
+    "videos",
+    "dub"
+  ],
+  "roles": 14,
+  "roleChips": 15,
+  "roleRecords": [
+    {
+      "id": "producer",
+      "name": "制片",
+      "records": 4
+    },
+    {
+      "id": "writer",
+      "name": "编剧",
+      "records": 2
+    },
+    {
+      "id": "director",
+      "name": "导演",
+      "records": 3
+    },
+    {
+      "id": "storyboard",
+      "name": "分镜导演",
+      "records": 0
+    },
+    {
+      "id": "photography",
+      "name": "摄影（摄像）",
+      "records": 0
+    },
+    {
+      "id": "stage_management",
+      "name": "场务",
+      "records": 8
+    },
+    {
+      "id": "script_supervisor",
+      "name": "场记",
+      "records": 2
+    },
+    {
+      "id": "art",
+      "name": "美术",
+      "records": 0
+    },
+    {
+      "id": "action",
+      "name": "武术指导",
+      "records": 0
+    },
+    {
+      "id": "effects",
+      "name": "特效",
+      "records": 0
+    },
+    {
+      "id": "voice",
+      "name": "配音",
+      "records": 0
+    },
+    {
+      "id": "sound",
+      "name": "声音导演",
+      "records": 0
+    },
+    {
+      "id": "editing",
+      "name": "剪辑",
+      "records": 0
+    },
+    {
+      "id": "quality_control",
+      "name": "质检",
+      "records": 0
+    }
+  ],
+  "records": 19,
+  "screenshots": [
+    "flow-desktop-1366.png",
+    "flow-tablet-768.png",
+    "flow-mobile-390.png",
+    "flow-mobile-roles-390.png"
+  ],
+  "viewports": {
+    "desktop": {
+      "innerWidth": 1366,
+      "clientWidth": 1366,
+      "scrollWidth": 1366,
+      "overflow": false
+    },
+    "tablet": {
+      "innerWidth": 768,
+      "clientWidth": 768,
+      "scrollWidth": 768,
+      "overflow": false
+    },
+    "mobile": {
+      "innerWidth": 390,
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false
+    }
+  },
+  "errors": [],
+  "runtimeBase": "http://127.0.0.1:60974",
+  "projectId": 1,
+  "episodeId": 6
+}

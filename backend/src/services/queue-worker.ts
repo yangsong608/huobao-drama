@@ -2,7 +2,7 @@
  * 队列 worker（V2 · M5-2）
  *
  * 每 2 秒领一条任务，按 queue.maxConcurrent 限流；任务执行期间每 3 秒心跳。
- * 目前接管两类：automation（整集流水线）与 dub（整集配音）。
+ * 目前只接管 automation（整集流水线）；旧 dub 队列任务明确退役。
  * 队列关闭时 worker 空转，不改变 V1 行为。
  */
 import { eq } from 'drizzle-orm'
@@ -10,9 +10,7 @@ import { db, schema } from '../db/index.js'
 import { getQueueConcurrency, isQueueEnabled } from './app-settings.js'
 import { claimNextJob, completeJob, failJob, heartbeat, markOrphanedJobs, updateJobProgress } from './job-queue.js'
 import { isAutomationRunning, startAutomation } from './automation.js'
-import { getDubbingState, startDubbing } from './dubbing.js'
 import { logTaskError, logTaskProgress, logTaskSuccess } from '../utils/task-logger.js'
-import { emitChange } from './sync-events.js'
 
 const POLL_MS = 3000
 const JOB_TIMEOUT_MS = 3 * 60 * 60 * 1000
@@ -84,25 +82,7 @@ async function runJob(job: typeof schema.pipelineJobs.$inferSelect): Promise<voi
     }
 
     if (job.kind === 'dub') {
-      if (!job.episodeId) throw new Error('任务缺少 episode_id')
-      startDubbing(job.episodeId, {
-        subtitleMode: payload.subtitleMode,
-        originalAudio: payload.originalAudio,
-        bgmUrl: payload.bgmUrl,
-        force: Boolean(payload.force),
-      })
-      emitChange({ method: 'POST', path: `/api/v1/episodes/${job.episodeId}/dub`, source: 'queue' })
-      await waitUntil(
-        () => ['done', 'failed', 'stopped', 'idle'].includes(getDubbingState(job.episodeId!).status),
-        job.id,
-        startedAt,
-        () => getDubbingState(job.episodeId!).progress,
-      )
-      const state = getDubbingState(job.episodeId!)
-      if (state.status === 'failed') throw new Error(state.error || '配音失败')
-      completeJob(job.id)
-      logTaskSuccess('Queue', 'dub', { jobId: job.id, episodeId: job.episodeId })
-      return
+      throw new Error('旧整集配音任务已退役，请重新发起流程自动化或使用台词候选动作')
     }
 
     throw new Error(`未知任务类型：${job.kind}`)

@@ -1,0 +1,1609 @@
+{
+  "isolated": true,
+  "realProvider": false,
+  "operations": [
+    {
+      "action": "stale-revision-rejected",
+      "status": 400,
+      "revision": 1,
+      "draftPreserved": true
+    },
+    {
+      "kind": "characters",
+      "command": "reuse",
+      "status": 200,
+      "resolution": {
+        "command": "reuse",
+        "assetId": 1,
+        "note": "正常UI验收：characters reuse，确认实体依据",
+        "at": "2026-11-29T14:15:29.768Z"
+      }
+    },
+    {
+      "kind": "characters",
+      "command": "create",
+      "status": 200,
+      "resolution": {
+        "command": "create",
+        "assetId": 2,
+        "note": "正常UI验收：characters create，确认实体依据",
+        "at": "2026-11-29T14:15:29.922Z"
+      }
+    },
+    {
+      "kind": "characters",
+      "command": "dismiss",
+      "status": 200,
+      "resolution": {
+        "command": "dismiss",
+        "assetId": null,
+        "note": "正常UI验收：characters dismiss，确认实体依据",
+        "at": "2026-11-29T14:15:30.045Z"
+      }
+    },
+    {
+      "kind": "scenes",
+      "command": "reuse",
+      "status": 200,
+      "resolution": {
+        "command": "reuse",
+        "assetId": 1,
+        "note": "正常UI验收：scenes reuse，确认实体依据",
+        "at": "2026-11-29T14:15:30.221Z"
+      }
+    },
+    {
+      "kind": "scenes",
+      "command": "create",
+      "status": 200,
+      "resolution": {
+        "command": "create",
+        "assetId": 2,
+        "note": "正常UI验收：scenes create，确认实体依据",
+        "at": "2026-11-29T14:15:30.328Z"
+      }
+    },
+    {
+      "kind": "scenes",
+      "command": "dismiss",
+      "status": 200,
+      "resolution": {
+        "command": "dismiss",
+        "assetId": null,
+        "note": "正常UI验收：scenes dismiss，确认实体依据",
+        "at": "2026-11-29T14:15:30.498Z"
+      }
+    },
+    {
+      "kind": "props",
+      "command": "reuse",
+      "status": 200,
+      "resolution": {
+        "command": "reuse",
+        "assetId": 1,
+        "note": "正常UI验收：props reuse，确认实体依据",
+        "at": "2026-11-29T14:15:30.673Z"
+      }
+    },
+    {
+      "kind": "props",
+      "command": "create",
+      "status": 200,
+      "resolution": {
+        "command": "create",
+        "assetId": 5,
+        "note": "正常UI验收：props create，确认实体依据",
+        "at": "2026-11-29T14:15:30.829Z"
+      }
+    },
+    {
+      "kind": "props",
+      "command": "dismiss",
+      "status": 200,
+      "resolution": {
+        "command": "dismiss",
+        "assetId": null,
+        "note": "正常UI验收：props dismiss，确认实体依据",
+        "at": "2026-11-29T14:15:30.981Z"
+      }
+    },
+    {
+      "kind": "animals",
+      "command": "reuse",
+      "status": 200,
+      "resolution": {
+        "command": "reuse",
+        "assetId": 2,
+        "note": "正常UI验收：animals reuse，确认实体依据",
+        "at": "2026-11-29T14:15:31.154Z"
+      }
+    },
+    {
+      "kind": "animals",
+      "command": "create",
+      "status": 200,
+      "resolution": {
+        "command": "create",
+        "assetId": 6,
+        "note": "正常UI验收：animals create，确认实体依据",
+        "at": "2026-11-29T14:15:31.267Z"
+      }
+    },
+    {
+      "kind": "animals",
+      "command": "dismiss",
+      "status": 200,
+      "resolution": {
+        "command": "dismiss",
+        "assetId": null,
+        "note": "正常UI验收：animals dismiss，确认实体依据",
+        "at": "2026-11-29T14:15:31.378Z"
+      }
+    },
+    {
+      "kind": "items",
+      "command": "reuse",
+      "status": 200,
+      "resolution": {
+        "command": "reuse",
+        "assetId": 3,
+        "note": "正常UI验收：items reuse，确认实体依据",
+        "at": "2026-11-29T14:15:31.546Z"
+      }
+    },
+    {
+      "kind": "items",
+      "command": "create",
+      "status": 200,
+      "resolution": {
+        "command": "create",
+        "assetId": 7,
+        "note": "正常UI验收：items create，确认实体依据",
+        "at": "2026-11-29T14:15:31.663Z"
+      }
+    },
+    {
+      "kind": "items",
+      "command": "dismiss",
+      "status": 200,
+      "resolution": {
+        "command": "dismiss",
+        "assetId": null,
+        "note": "正常UI验收：items dismiss，确认实体依据",
+        "at": "2026-11-29T14:15:31.777Z"
+      }
+    },
+    {
+      "kind": "systems",
+      "command": "reuse",
+      "status": 200,
+      "resolution": {
+        "command": "reuse",
+        "assetId": 4,
+        "note": "正常UI验收：systems reuse，确认实体依据",
+        "at": "2026-11-29T14:15:31.921Z"
+      }
+    },
+    {
+      "kind": "systems",
+      "command": "create",
+      "status": 200,
+      "resolution": {
+        "command": "create",
+        "assetId": 8,
+        "note": "正常UI验收：systems create，确认实体依据",
+        "at": "2026-11-29T14:15:32.028Z"
+      }
+    },
+    {
+      "kind": "systems",
+      "command": "dismiss",
+      "status": 200,
+      "resolution": {
+        "command": "dismiss",
+        "assetId": null,
+        "note": "正常UI验收：systems dismiss，确认实体依据",
+        "at": "2026-11-29T14:15:32.190Z"
+      }
+    },
+    {
+      "action": "reload-and-cross-episode-isolation",
+      "persisted": true,
+      "otherEpisodeUnchanged": true
+    }
+  ],
+  "screenshots": [
+    {
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "overflow": false
+    }
+  ],
+  "errors": [],
+  "before": [
+    {
+      "key": "asset.resolution.1.03545efff700a67700308d8ba8a4ed1cf79b15eec5029926a08be1f75f44001d",
+      "kind": "characters",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-characters",
+        "type": "",
+        "description": "验收-reuse"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.364Z",
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-characters",
+          "description": "人工保留描述",
+          "time": "",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.3ec447feeed2921ae24854c71e65a7cd37ab13c3f1f5ff4f07b30bc62e1abbb6",
+      "kind": "characters",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-characters",
+        "type": "",
+        "description": "验收-create"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.365Z",
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-characters",
+          "description": "人工保留描述",
+          "time": "",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.7a568df81ba8c6a916f2fabe9f5faa1415f6bd3f9277216919e2327bf3764480",
+      "kind": "characters",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-characters",
+        "type": "",
+        "description": "验收-dismiss"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.366Z",
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-characters",
+          "description": "人工保留描述",
+          "time": "",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.de07728bf5e874ad66cea976523ec9d390e8f3e6035445ad55cd412ad0e9b770",
+      "kind": "scenes",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "location": "验收-scenes",
+        "time": "夜",
+        "prompt": "待确认实体",
+        "description": "验收-reuse"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.369Z",
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-scenes",
+          "description": "人工保留描述",
+          "time": "夜",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.ada542ded77ebcfa76c1b51fa00fdb7b86e08bb245032c24d601af26ae52e4a2",
+      "kind": "scenes",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "location": "验收-scenes",
+        "time": "夜",
+        "prompt": "待确认实体",
+        "description": "验收-create"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.370Z",
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-scenes",
+          "description": "人工保留描述",
+          "time": "夜",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.c257c41fc307249fdec03b2e02e260e6aa827e6064bcacd595e61326291f549f",
+      "kind": "scenes",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "location": "验收-scenes",
+        "time": "夜",
+        "prompt": "待确认实体",
+        "description": "验收-dismiss"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.370Z",
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-scenes",
+          "description": "人工保留描述",
+          "time": "夜",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.4dc70cdf91dd5d64f1b0e765f3f36bba43319172d65cbb9414feeba5c232dcfc",
+      "kind": "props",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-props",
+        "type": "道具",
+        "description": "验收-reuse"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.372Z",
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-props",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "道具"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.a52a9fa5a522ccc625fdd47692e91bd69e0f0cb0641c19295ceaababe655cf6c",
+      "kind": "props",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-props",
+        "type": "道具",
+        "description": "验收-create"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.373Z",
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-props",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "道具"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.00031749b47824ffdb136f8e6bc8574db47be8c134552cd402f721d8e8789d90",
+      "kind": "props",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-props",
+        "type": "道具",
+        "description": "验收-dismiss"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.374Z",
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-props",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "道具"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.62fb5b576f29c1e8c638866e890aec8797d704ef21a54529c8dbeb5589eefaf2",
+      "kind": "animals",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-animals",
+        "type": "动物/猫",
+        "description": "验收-reuse"
+      },
+      "candidates": [
+        2
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.376Z",
+      "candidateDetails": [
+        {
+          "id": 2,
+          "name": "验收-animals",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "动物/猫"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.af370251914a2fd581b1c83cfd0d2b1dc9d363ce2d7f538c366b534c9e31303f",
+      "kind": "animals",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-animals",
+        "type": "动物/猫",
+        "description": "验收-create"
+      },
+      "candidates": [
+        2
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.376Z",
+      "candidateDetails": [
+        {
+          "id": 2,
+          "name": "验收-animals",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "动物/猫"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.d5e38671d9de9b412c8ac34a3351e7113d2346b1c7bfec9c4b4b285190e74110",
+      "kind": "animals",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-animals",
+        "type": "动物/猫",
+        "description": "验收-dismiss"
+      },
+      "candidates": [
+        2
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.377Z",
+      "candidateDetails": [
+        {
+          "id": 2,
+          "name": "验收-animals",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "动物/猫"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.c0aff540ac8d6203105fee11a9dea094af7a84110d8fded25d61349de0300b87",
+      "kind": "items",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-items",
+        "type": "物品/信件",
+        "description": "验收-reuse"
+      },
+      "candidates": [
+        3
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.379Z",
+      "candidateDetails": [
+        {
+          "id": 3,
+          "name": "验收-items",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "物品/信件"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.b7de52774c91ab4b0c48720c60370aa496ba08c2f11723a72e4ab16f458edb9a",
+      "kind": "items",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-items",
+        "type": "物品/信件",
+        "description": "验收-create"
+      },
+      "candidates": [
+        3
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.379Z",
+      "candidateDetails": [
+        {
+          "id": 3,
+          "name": "验收-items",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "物品/信件"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.0544e2873472efb4295f5ef3e852cba21dbe89d8385494e87a4b891f0348013d",
+      "kind": "items",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-items",
+        "type": "物品/信件",
+        "description": "验收-dismiss"
+      },
+      "candidates": [
+        3
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.380Z",
+      "candidateDetails": [
+        {
+          "id": 3,
+          "name": "验收-items",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "物品/信件"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.433bc4bc6075477e0cfae255ad9f2924f67c152808f0f4c8a19faebf4fabc3c4",
+      "kind": "systems",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-systems",
+        "type": "系统/声音",
+        "description": "验收-reuse"
+      },
+      "candidates": [
+        4
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.382Z",
+      "candidateDetails": [
+        {
+          "id": 4,
+          "name": "验收-systems",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "系统/声音"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.dbb15013ae9d9022bcc53ff013a33d7f4d5aeb0198cfdbbae5ed2346a7a515ed",
+      "kind": "systems",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-systems",
+        "type": "系统/声音",
+        "description": "验收-create"
+      },
+      "candidates": [
+        4
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.382Z",
+      "candidateDetails": [
+        {
+          "id": 4,
+          "name": "验收-systems",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "系统/声音"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.2a07e29ba8bbbbc69c34cd0536edf3e1c36caf3022b43bed3dd892ba293f860d",
+      "kind": "systems",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-systems",
+        "type": "系统/声音",
+        "description": "验收-dismiss"
+      },
+      "candidates": [
+        4
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.383Z",
+      "candidateDetails": [
+        {
+          "id": 4,
+          "name": "验收-systems",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "系统/声音"
+        }
+      ]
+    }
+  ],
+  "otherBefore": [
+    {
+      "key": "asset.resolution.3.9a9c117caba05cb35552e73c8075910059c701ffb7b45db2defbb821168790f8",
+      "kind": "characters",
+      "dramaId": 1,
+      "episodeId": 3,
+      "incoming": {
+        "name": "验收-characters",
+        "type": "",
+        "description": "待确认实体"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.367Z",
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-characters",
+          "description": "人工保留描述",
+          "time": "",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.3.efef6738ca4d061532176f1e8ed784723b820f3dd29b1d6a422d1fd6e38a2110",
+      "kind": "scenes",
+      "dramaId": 1,
+      "episodeId": 3,
+      "incoming": {
+        "location": "验收-scenes",
+        "time": "夜",
+        "prompt": "待确认实体"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.371Z",
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-scenes",
+          "description": "人工保留描述",
+          "time": "夜",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.3.2c2bb41106d4e16ed5a4bcbe3b6925c024b9fc475f81dd62a258e588a538d135",
+      "kind": "props",
+      "dramaId": 1,
+      "episodeId": 3,
+      "incoming": {
+        "name": "验收-props",
+        "type": "道具",
+        "description": "待确认实体"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.375Z",
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-props",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "道具"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.3.b80cae0d4bcf422c65e431db87a7f297ff281f309017947331ab8cfd559de6d6",
+      "kind": "animals",
+      "dramaId": 1,
+      "episodeId": 3,
+      "incoming": {
+        "name": "验收-animals",
+        "type": "动物/猫",
+        "description": "待确认实体"
+      },
+      "candidates": [
+        2
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.378Z",
+      "candidateDetails": [
+        {
+          "id": 2,
+          "name": "验收-animals",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "动物/猫"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.3.b4774fca38600bb2a594932ed0c008c1df485300f4aaceebde59078a7a4284bf",
+      "kind": "items",
+      "dramaId": 1,
+      "episodeId": 3,
+      "incoming": {
+        "name": "验收-items",
+        "type": "物品/信件",
+        "description": "待确认实体"
+      },
+      "candidates": [
+        3
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.381Z",
+      "candidateDetails": [
+        {
+          "id": 3,
+          "name": "验收-items",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "物品/信件"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.3.ecc2666ec550478e3cf8147df731f0b8bee6816e5795b6bf7154c163f4360a5f",
+      "kind": "systems",
+      "dramaId": 1,
+      "episodeId": 3,
+      "incoming": {
+        "name": "验收-systems",
+        "type": "系统/声音",
+        "description": "待确认实体"
+      },
+      "candidates": [
+        4
+      ],
+      "status": "pending",
+      "revision": 1,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.384Z",
+      "candidateDetails": [
+        {
+          "id": 4,
+          "name": "验收-systems",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "系统/声音"
+        }
+      ]
+    }
+  ],
+  "after": [
+    {
+      "key": "asset.resolution.1.03545efff700a67700308d8ba8a4ed1cf79b15eec5029926a08be1f75f44001d",
+      "kind": "characters",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-characters",
+        "type": "",
+        "description": "验收-reuse"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "resolved",
+      "revision": 3,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.364Z",
+      "resolution": {
+        "command": "reuse",
+        "assetId": 1,
+        "note": "正常UI验收：characters reuse，确认实体依据",
+        "at": "2026-11-29T14:15:29.768Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-characters",
+          "description": "人工保留描述",
+          "time": "",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.3ec447feeed2921ae24854c71e65a7cd37ab13c3f1f5ff4f07b30bc62e1abbb6",
+      "kind": "characters",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-characters",
+        "type": "",
+        "description": "验收-create"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.365Z",
+      "resolution": {
+        "command": "create",
+        "assetId": 2,
+        "note": "正常UI验收：characters create，确认实体依据",
+        "at": "2026-11-29T14:15:29.922Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-characters",
+          "description": "人工保留描述",
+          "time": "",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.7a568df81ba8c6a916f2fabe9f5faa1415f6bd3f9277216919e2327bf3764480",
+      "kind": "characters",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-characters",
+        "type": "",
+        "description": "验收-dismiss"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.366Z",
+      "resolution": {
+        "command": "dismiss",
+        "assetId": null,
+        "note": "正常UI验收：characters dismiss，确认实体依据",
+        "at": "2026-11-29T14:15:30.045Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-characters",
+          "description": "人工保留描述",
+          "time": "",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.de07728bf5e874ad66cea976523ec9d390e8f3e6035445ad55cd412ad0e9b770",
+      "kind": "scenes",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "location": "验收-scenes",
+        "time": "夜",
+        "prompt": "待确认实体",
+        "description": "验收-reuse"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.369Z",
+      "resolution": {
+        "command": "reuse",
+        "assetId": 1,
+        "note": "正常UI验收：scenes reuse，确认实体依据",
+        "at": "2026-11-29T14:15:30.221Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-scenes",
+          "description": "人工保留描述",
+          "time": "夜",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.ada542ded77ebcfa76c1b51fa00fdb7b86e08bb245032c24d601af26ae52e4a2",
+      "kind": "scenes",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "location": "验收-scenes",
+        "time": "夜",
+        "prompt": "待确认实体",
+        "description": "验收-create"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.370Z",
+      "resolution": {
+        "command": "create",
+        "assetId": 2,
+        "note": "正常UI验收：scenes create，确认实体依据",
+        "at": "2026-11-29T14:15:30.328Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-scenes",
+          "description": "人工保留描述",
+          "time": "夜",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.c257c41fc307249fdec03b2e02e260e6aa827e6064bcacd595e61326291f549f",
+      "kind": "scenes",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "location": "验收-scenes",
+        "time": "夜",
+        "prompt": "待确认实体",
+        "description": "验收-dismiss"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.370Z",
+      "resolution": {
+        "command": "dismiss",
+        "assetId": null,
+        "note": "正常UI验收：scenes dismiss，确认实体依据",
+        "at": "2026-11-29T14:15:30.498Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-scenes",
+          "description": "人工保留描述",
+          "time": "夜",
+          "type": ""
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.4dc70cdf91dd5d64f1b0e765f3f36bba43319172d65cbb9414feeba5c232dcfc",
+      "kind": "props",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-props",
+        "type": "道具",
+        "description": "验收-reuse"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.372Z",
+      "resolution": {
+        "command": "reuse",
+        "assetId": 1,
+        "note": "正常UI验收：props reuse，确认实体依据",
+        "at": "2026-11-29T14:15:30.673Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-props",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "道具"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.a52a9fa5a522ccc625fdd47692e91bd69e0f0cb0641c19295ceaababe655cf6c",
+      "kind": "props",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-props",
+        "type": "道具",
+        "description": "验收-create"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.373Z",
+      "resolution": {
+        "command": "create",
+        "assetId": 5,
+        "note": "正常UI验收：props create，确认实体依据",
+        "at": "2026-11-29T14:15:30.829Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-props",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "道具"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.00031749b47824ffdb136f8e6bc8574db47be8c134552cd402f721d8e8789d90",
+      "kind": "props",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-props",
+        "type": "道具",
+        "description": "验收-dismiss"
+      },
+      "candidates": [
+        1
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.374Z",
+      "resolution": {
+        "command": "dismiss",
+        "assetId": null,
+        "note": "正常UI验收：props dismiss，确认实体依据",
+        "at": "2026-11-29T14:15:30.981Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 1,
+          "name": "验收-props",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "道具"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.62fb5b576f29c1e8c638866e890aec8797d704ef21a54529c8dbeb5589eefaf2",
+      "kind": "animals",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-animals",
+        "type": "动物/猫",
+        "description": "验收-reuse"
+      },
+      "candidates": [
+        2
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.376Z",
+      "resolution": {
+        "command": "reuse",
+        "assetId": 2,
+        "note": "正常UI验收：animals reuse，确认实体依据",
+        "at": "2026-11-29T14:15:31.154Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 2,
+          "name": "验收-animals",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "动物/猫"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.af370251914a2fd581b1c83cfd0d2b1dc9d363ce2d7f538c366b534c9e31303f",
+      "kind": "animals",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-animals",
+        "type": "动物/猫",
+        "description": "验收-create"
+      },
+      "candidates": [
+        2
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.376Z",
+      "resolution": {
+        "command": "create",
+        "assetId": 6,
+        "note": "正常UI验收：animals create，确认实体依据",
+        "at": "2026-11-29T14:15:31.267Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 2,
+          "name": "验收-animals",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "动物/猫"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.d5e38671d9de9b412c8ac34a3351e7113d2346b1c7bfec9c4b4b285190e74110",
+      "kind": "animals",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-animals",
+        "type": "动物/猫",
+        "description": "验收-dismiss"
+      },
+      "candidates": [
+        2
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.377Z",
+      "resolution": {
+        "command": "dismiss",
+        "assetId": null,
+        "note": "正常UI验收：animals dismiss，确认实体依据",
+        "at": "2026-11-29T14:15:31.378Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 2,
+          "name": "验收-animals",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "动物/猫"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.c0aff540ac8d6203105fee11a9dea094af7a84110d8fded25d61349de0300b87",
+      "kind": "items",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-items",
+        "type": "物品/信件",
+        "description": "验收-reuse"
+      },
+      "candidates": [
+        3
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.379Z",
+      "resolution": {
+        "command": "reuse",
+        "assetId": 3,
+        "note": "正常UI验收：items reuse，确认实体依据",
+        "at": "2026-11-29T14:15:31.546Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 3,
+          "name": "验收-items",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "物品/信件"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.b7de52774c91ab4b0c48720c60370aa496ba08c2f11723a72e4ab16f458edb9a",
+      "kind": "items",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-items",
+        "type": "物品/信件",
+        "description": "验收-create"
+      },
+      "candidates": [
+        3
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.379Z",
+      "resolution": {
+        "command": "create",
+        "assetId": 7,
+        "note": "正常UI验收：items create，确认实体依据",
+        "at": "2026-11-29T14:15:31.663Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 3,
+          "name": "验收-items",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "物品/信件"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.0544e2873472efb4295f5ef3e852cba21dbe89d8385494e87a4b891f0348013d",
+      "kind": "items",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-items",
+        "type": "物品/信件",
+        "description": "验收-dismiss"
+      },
+      "candidates": [
+        3
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.380Z",
+      "resolution": {
+        "command": "dismiss",
+        "assetId": null,
+        "note": "正常UI验收：items dismiss，确认实体依据",
+        "at": "2026-11-29T14:15:31.777Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 3,
+          "name": "验收-items",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "物品/信件"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.433bc4bc6075477e0cfae255ad9f2924f67c152808f0f4c8a19faebf4fabc3c4",
+      "kind": "systems",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-systems",
+        "type": "系统/声音",
+        "description": "验收-reuse"
+      },
+      "candidates": [
+        4
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.382Z",
+      "resolution": {
+        "command": "reuse",
+        "assetId": 4,
+        "note": "正常UI验收：systems reuse，确认实体依据",
+        "at": "2026-11-29T14:15:31.921Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 4,
+          "name": "验收-systems",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "系统/声音"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.dbb15013ae9d9022bcc53ff013a33d7f4d5aeb0198cfdbbae5ed2346a7a515ed",
+      "kind": "systems",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-systems",
+        "type": "系统/声音",
+        "description": "验收-create"
+      },
+      "candidates": [
+        4
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.382Z",
+      "resolution": {
+        "command": "create",
+        "assetId": 8,
+        "note": "正常UI验收：systems create，确认实体依据",
+        "at": "2026-11-29T14:15:32.028Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 4,
+          "name": "验收-systems",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "系统/声音"
+        }
+      ]
+    },
+    {
+      "key": "asset.resolution.1.2a07e29ba8bbbbc69c34cd0536edf3e1c36caf3022b43bed3dd892ba293f860d",
+      "kind": "systems",
+      "dramaId": 1,
+      "episodeId": 1,
+      "incoming": {
+        "name": "验收-systems",
+        "type": "系统/声音",
+        "description": "验收-dismiss"
+      },
+      "candidates": [
+        4
+      ],
+      "status": "resolved",
+      "revision": 2,
+      "previousResolution": null,
+      "createdAt": "2026-11-29T14:14:27.383Z",
+      "resolution": {
+        "command": "dismiss",
+        "assetId": null,
+        "note": "正常UI验收：systems dismiss，确认实体依据",
+        "at": "2026-11-29T14:15:32.190Z"
+      },
+      "candidateDetails": [
+        {
+          "id": 4,
+          "name": "验收-systems",
+          "description": "人工保留描述",
+          "time": "",
+          "type": "系统/声音"
+        }
+      ]
+    }
+  ],
+  "protectedAssets": [
+    {
+      "kind": "characters",
+      "asset": {
+        "id": 1,
+        "drama_id": 1,
+        "name": "验收-characters",
+        "role": null,
+        "description": "人工保留描述",
+        "appearance": null,
+        "styling": null,
+        "final_prompt": null,
+        "personality": null,
+        "image_url": null,
+        "voice_audio_url": null,
+        "voice_audio_name": null,
+        "model_3d_url": null,
+        "model_3d_path": null,
+        "model_3d_status": null,
+        "model_3d_meta": null,
+        "reference_images": null,
+        "seed_value": null,
+        "sort_order": null,
+        "local_path": null,
+        "created_at": "2026-11-29T14:14:27.360Z",
+        "updated_at": "2026-11-29T14:14:27.360Z",
+        "deleted_at": null,
+        "voice_prompt": null,
+        "voice_status": null
+      }
+    },
+    {
+      "kind": "scenes",
+      "asset": {
+        "id": 1,
+        "drama_id": 1,
+        "episode_id": null,
+        "location": "验收-scenes",
+        "time": "夜",
+        "prompt": "人工保留描述",
+        "lighting": null,
+        "final_prompt": null,
+        "storyboard_count": 1,
+        "image_url": null,
+        "reference_images": null,
+        "status": "pending",
+        "local_path": null,
+        "created_at": "2026-11-29T14:14:27.360Z",
+        "updated_at": "2026-11-29T14:14:27.360Z",
+        "deleted_at": null
+      }
+    },
+    {
+      "kind": "props",
+      "asset": {
+        "id": 1,
+        "drama_id": 1,
+        "name": "验收-props",
+        "type": "道具",
+        "description": "人工保留描述",
+        "prompt": null,
+        "final_prompt": null,
+        "image_url": null,
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-29T14:14:27.360Z",
+        "updated_at": "2026-11-29T14:14:27.360Z",
+        "deleted_at": null
+      }
+    },
+    {
+      "kind": "animals",
+      "asset": {
+        "id": 2,
+        "drama_id": 1,
+        "name": "验收-animals",
+        "type": "动物/猫",
+        "description": "人工保留描述",
+        "prompt": null,
+        "final_prompt": null,
+        "image_url": null,
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-29T14:14:27.360Z",
+        "updated_at": "2026-11-29T14:14:27.360Z",
+        "deleted_at": null
+      }
+    },
+    {
+      "kind": "items",
+      "asset": {
+        "id": 3,
+        "drama_id": 1,
+        "name": "验收-items",
+        "type": "物品/信件",
+        "description": "人工保留描述",
+        "prompt": null,
+        "final_prompt": null,
+        "image_url": null,
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-29T14:14:27.360Z",
+        "updated_at": "2026-11-29T14:14:27.360Z",
+        "deleted_at": null
+      }
+    },
+    {
+      "kind": "systems",
+      "asset": {
+        "id": 4,
+        "drama_id": 1,
+        "name": "验收-systems",
+        "type": "系统/声音",
+        "description": "人工保留描述",
+        "prompt": null,
+        "final_prompt": null,
+        "image_url": null,
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-29T14:14:27.360Z",
+        "updated_at": "2026-11-29T14:14:27.360Z",
+        "deleted_at": null
+      }
+    }
+  ]
+}

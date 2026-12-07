@@ -10,11 +10,12 @@ import { toSnakeCase } from '../utils/transform.js'
 import { generateImage } from '../services/generation.js'
 import { getDramaStylePrompt } from '../services/style-preset.js'
 import { getDramaBackground, withDramaBackground } from '../services/drama-background.js'
-import { ensureCharacterFinalPrompt } from '../services/final-prompt.js'
+import { ensureCharacterFinalPrompt, promptGenerationError } from '../services/final-prompt.js'
 import { logTaskError, logTaskStart, logTaskSuccess } from '../utils/task-logger.js'
 import { parseReferenceImages, serializeReferenceImages, withAssetReferenceHint } from '../utils/asset-references.js'
 import { buildCharacterSheetFallbackPrompt, ensureCharacterSheetGuard } from '../services/character-sheet-prompt.js'
 import { ensureCharacterModel3d } from '../services/character-model3d-store.js'
+import { assertAssetAction, assertEpisodeAssetAction } from '../services/asset-workflow-gates.js'
 
 const app = new Hono()
 const CHARACTER_IMAGE_SIZE = '1920x1080'
@@ -28,6 +29,7 @@ app.post('/:id/voice', bodyLimit({ maxSize: AUDIO_MAX_BYTES + 64 * 1024,
   const condition = and(eq(schema.characters.id, id), isNull(schema.characters.deletedAt))
   const char = db.select({ id: schema.characters.id, dramaId: schema.characters.dramaId }).from(schema.characters).where(condition).get()
   if (!char) return notFound(c, '角色不存在')
+  await assertAssetAction('character', id, 'assets.voice')
   let uploadedPath: string | undefined
   try {
     const body = await c.req.parseBody()
@@ -52,6 +54,7 @@ app.post('/:id/voice', bodyLimit({ maxSize: AUDIO_MAX_BYTES + 64 * 1024,
 app.delete('/:id/voice', async c => {
   const id = Number(c.req.param('id'))
   if (!Number.isSafeInteger(id) || id <= 0) return badRequest(c, '角色编号无效')
+  await assertAssetAction('character', id, 'assets.voice')
   const updated = db.update(schema.characters)
     .set({ voiceAudioUrl: null, voiceAudioName: null, updatedAt: now() })
     .where(and(eq(schema.characters.id, id), isNull(schema.characters.deletedAt)))
@@ -65,6 +68,9 @@ app.post('/', async (c) => {
   const body = await c.req.json()
   if (!body.drama_id) return badRequest(c, 'drama_id 必填')
   if (!body.name?.trim()) return badRequest(c, '名称必填')
+  if (body.episode_id) {
+    await assertEpisodeAssetAction(Number(body.episode_id), 'assets.edit')
+  }
   const ts = now()
   const res = await db.insert(schema.characters).values({
     name: body.name.trim(),
@@ -95,6 +101,7 @@ function characterImagePrompt(char: typeof schema.characters.$inferSelect, style
 // PUT /characters/:id
 app.put('/:id', async (c) => {
   const id = Number(c.req.param('id'))
+  await assertAssetAction('character', id, 'assets.edit')
   const body = await c.req.json()
   const updates: Record<string, any> = { updatedAt: now() }
   for (const key of ['name', 'role', 'description', 'appearance', 'styling', 'imageUrl', 'localPath']) {
@@ -115,6 +122,7 @@ app.put('/:id', async (c) => {
 // DELETE /characters/:id
 app.delete('/:id', async (c) => {
   const id = Number(c.req.param('id'))
+  await assertAssetAction('character', id, 'assets.edit')
   await db.update(schema.characters).set({ deletedAt: now() }).where(eq(schema.characters.id, id))
   return success(c)
 })
@@ -129,6 +137,8 @@ app.post('/:id/generate-image', async (c) => {
 
   const [ep] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, Number(body.episode_id)))
   if (!ep) return badRequest(c, '剧集不存在')
+  await assertEpisodeAssetAction(ep.id, 'assets.generate_images')
+  await assertAssetAction('character', id, 'assets.generate_images')
 
   const stylePrompt = await getDramaStylePrompt(char.dramaId)
   const background = await getDramaBackground(char.dramaId)
@@ -159,6 +169,7 @@ app.post('/:id/generate-image', async (c) => {
 app.post('/:id/model-3d', async (c) => {
   const id = Number(c.req.param('id'))
   if (!Number.isSafeInteger(id) || id <= 0) return badRequest(c, '角色编号无效')
+  await assertAssetAction('character', id, 'assets.generate_images')
   const body = await c.req.json().catch(() => ({}))
   try {
     logTaskStart('CharacterModel3d', 'generate', { characterId: id, force: !!body?.force })
@@ -181,9 +192,16 @@ app.post('/:id/generate-prompt', async (c) => {
 
   const [ep] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, Number(body.episode_id)))
   if (!ep) return badRequest(c, '剧集不存在')
+  await assertEpisodeAssetAction(ep.id, 'assets.generate_images')
+  await assertAssetAction('character', id, 'assets.generate_images')
 
   logTaskStart('FinalPrompt', 'character-generate', { characterId: id, episodeId: ep.id, force: !!body.force })
-  const finalPrompt = await ensureCharacterFinalPrompt(char, ep.id, !!body.force, { model: body.text_model, configId: body.text_config_id ?? undefined })
+  let finalPrompt: string
+  try {
+    finalPrompt = await ensureCharacterFinalPrompt(char, ep.id, !!body.force, { model: body.text_model, configId: body.text_config_id ?? undefined, reportFailure: true })
+  } catch (error) {
+    return badRequest(c, promptGenerationError(error))
+  }
   if (!finalPrompt) {
     logTaskError('FinalPrompt', 'character-generate', { characterId: id, error: 'agent returned empty prompt' })
     return badRequest(c, '最终提示词生成失败，请重试')
@@ -199,12 +217,14 @@ app.post('/batch-generate-images', async (c) => {
   if (!body.episode_id) return badRequest(c, 'episode_id 必填')
   const [ep] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, Number(body.episode_id)))
   if (!ep) return badRequest(c, '剧集不存在')
+  await assertEpisodeAssetAction(ep.id, 'assets.generate_images')
   const results: number[] = []
   const stylePrompt = await getDramaStylePrompt(ep.dramaId)
   const background = await getDramaBackground(ep.dramaId)
   for (const cid of ids) {
     const [char] = await db.select().from(schema.characters).where(eq(schema.characters.id, cid))
     if (!char) continue
+    await assertAssetAction('character', cid, 'assets.generate_images')
     const finalPrompt = await ensureCharacterFinalPrompt(char, ep.id, false, { model: body.text_model, configId: body.text_config_id ?? undefined })
     const referenceImages = parseReferenceImages(char.referenceImages)
     const prompt = withDramaBackground(

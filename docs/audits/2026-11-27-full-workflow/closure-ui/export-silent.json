@@ -1,0 +1,44 @@
+{
+  "code": 200,
+  "data": {
+    "episodeId": 1,
+    "lines": {
+      "ok": true,
+      "message": "还没有台词",
+      "total": 0,
+      "ready": 0
+    },
+    "video": {
+      "ok": true,
+      "message": "合片约 2.0s，1 个镜头",
+      "durationMs": 2000,
+      "clips": 1
+    },
+    "mix": {
+      "ok": false,
+      "message": "没有可混音的音频",
+      "durationMs": 2000,
+      "trackCount": 0,
+      "planHash": "91136090969be2b19d7b6a4960908bcd"
+    },
+    "subtitles": {
+      "ok": false,
+      "message": "没有可生成字幕的台词",
+      "count": 0
+    },
+    "ffmpeg": {
+      "ok": true,
+      "message": "FFmpeg 可用"
+    },
+    "disk": {
+      "ok": true,
+      "message": "剩余 57.7GB，预计需要 3MB",
+      "freeBytes": 61924061184,
+      "requiredBytes": 2802800
+    },
+    "mixReady": false,
+    "videoReady": true,
+    "stemsReady": false
+  },
+  "message": "success"
+}

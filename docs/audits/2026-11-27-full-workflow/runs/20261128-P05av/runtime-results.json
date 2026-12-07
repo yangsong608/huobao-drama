@@ -1,0 +1,12 @@
+{
+  "workId": 2,
+  "status": "failed",
+  "revision": 15,
+  "taskId": 8,
+  "provider": "openai",
+  "model": "gpt-4o",
+  "configId": 1,
+  "photoAttempts": 2,
+  "taskCount": 8,
+  "eventCount": 10
+}

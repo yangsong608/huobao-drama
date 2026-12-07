@@ -1,0 +1,11 @@
+{
+  "workId": 2,
+  "status": "awaiting_visual_review",
+  "revision": 17,
+  "photoAttempts": 2,
+  "failedTaskId": 8,
+  "compositionEventId": 6,
+  "reviewEventId": 11,
+  "imageEventId": 12,
+  "selectedFrame": null
+}

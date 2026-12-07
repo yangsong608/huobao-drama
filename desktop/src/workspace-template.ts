@@ -181,6 +181,9 @@ export function migrateLegacyBuiltinFiles(
     if (!rule.sha256.includes(hash)) continue
     const next = fs.readFileSync(source)
     if (current.equals(next)) continue
+    const backup = path.join(workspaceDir, '.template-history', 'legacy-builtin', rule.path)
+    fs.mkdirSync(path.dirname(backup), { recursive: true })
+    if (!fs.existsSync(backup)) fs.writeFileSync(backup, current)
     fs.writeFileSync(target, next)
     changed.push(target)
   }
@@ -298,6 +301,8 @@ function walk(directory: string, changed: string[]): void {
     const before = fs.readFileSync(file, 'utf8')
     const after = rewriteLegacyAudioText(before)
     if (after === before) continue
+    const backup = `${file}.before-audio-migration`
+    if (!fs.existsSync(backup)) fs.writeFileSync(backup, before)
     fs.writeFileSync(file, after)
     changed.push(file)
   }

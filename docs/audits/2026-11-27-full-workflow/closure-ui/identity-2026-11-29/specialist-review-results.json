@@ -1,0 +1,55 @@
+{
+  "controlled": true,
+  "realProvider": false,
+  "requests": [
+    {
+      "url": "http://127.0.0.1:5696/api/v1/storyboards/1/specialists/1/ai-review",
+      "status": 200,
+      "body": {
+        "code": 200,
+        "data": {
+          "id": 1,
+          "storyboardId": 1,
+          "role": "action",
+          "inputHash": "d5ac6ac5ee99bf04e863b513a1a3ceba8f036dcfc2cc0130613c1b6495ceab4a",
+          "brief": "批准需求：明确指定抬手动作和光幕特效，不改变对白和镜头时长。\n批准人：受控需求批准人",
+          "status": "approved",
+          "revision": 3,
+          "producer": "ai:action_director:v3:task3",
+          "content": "受控AI附件：0-2秒光幕在柜台后方出现，2-4秒消退，保持遮挡及原对白。",
+          "reviewer": "ai:director_planner:v5:task4",
+          "reviewNote": "受控审核逐项核对原文、时序、遮挡和对白，附件保持输入约束。",
+          "createdAt": "2026-11-29T03:05:09.704Z",
+          "updatedAt": "2026-11-29T03:05:10.048Z"
+        },
+        "message": "success"
+      }
+    },
+    {
+      "url": "http://127.0.0.1:5696/api/v1/storyboards/1/specialists/2/ai-review",
+      "status": 200,
+      "body": {
+        "code": 200,
+        "data": {
+          "id": 2,
+          "storyboardId": 1,
+          "role": "effects",
+          "inputHash": "d5ac6ac5ee99bf04e863b513a1a3ceba8f036dcfc2cc0130613c1b6495ceab4a",
+          "brief": "批准需求：明确指定抬手动作和光幕特效，不改变对白和镜头时长。\n批准人：受控需求批准人",
+          "status": "approved",
+          "revision": 3,
+          "producer": "ai:effects_director:v4:task5",
+          "content": "受控AI附件：0-2秒光幕在柜台后方出现，2-4秒消退，保持遮挡及原对白。",
+          "reviewer": "ai:director_planner:v5:task6",
+          "reviewNote": "受控审核逐项核对原文、时序、遮挡和对白，附件保持输入约束。",
+          "createdAt": "2026-11-29T03:05:09.707Z",
+          "updatedAt": "2026-11-29T03:05:10.255Z"
+        },
+        "message": "success"
+      }
+    }
+  ],
+  "errors": [],
+  "text": "专业附件\n保留草稿并采用当前版本\n\n审核任务 #6 · completed · 受控审核逐项核对原文、时序、遮挡和对白，附件保持输入约束。\n\n审核任务 #4 · completed · 受控审核逐项核对原文、时序、遮挡和对白，附件保持输入约束。\n\n批准动作指导\n批准特效指导\n批准人\n需求及来源依据\n批准岗位需求\n武术指导已通过\n\n批准需求：明确指定抬手动作和光幕特效，不改变对白和镜头时长。\n批准人：受控需求批准人\n\n受控AI附件：0-2秒光幕在柜台后方出现，2-4秒消退，保持遮挡及原对白。\n\nai:action_director:v3:task3\n\nai:director_planner:v5:task4: 受控审核逐项核对原文、时序、遮挡和对白，附件保持输入约束。\n\n处理取消需求\n特效指导已通过\n\n批准需求：明确指定抬手动作和光幕特效，不改变对白和镜头时长。\n批准人：受控需求批准人\n\n受控AI附件：0-2秒光幕在柜台后方出现，2-4秒消退，保持遮挡及原对白。\n\nai:effects_director:v4:task5\n\nai:director_planner:v5:task6: 受控审核逐项核对原文、时序、遮挡和对白，附件保持输入约束。\n\n处理取消需求\n交付与返修历史",
+  "pass": true
+}

@@ -1,0 +1,12 @@
+{
+  "controlledPng": true,
+  "realProvider": false,
+  "errors": [],
+  "staleSelectionRejected": true,
+  "previewDidNotAdopt": true,
+  "explicitAdoption": true,
+  "reloadPersisted": true,
+  "manualPromptUnchanged": true,
+  "crossEpisodeRejected": true,
+  "selection": "static/closure-frame-ui.png"
+}

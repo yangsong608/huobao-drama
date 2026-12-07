@@ -60,6 +60,9 @@ export const coreDdl: string[] = [
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     drama_id INTEGER NOT NULL,
     name TEXT NOT NULL,
+    canonical_name TEXT,
+    identity_key TEXT,
+    asset_state TEXT,
     role TEXT,
     description TEXT,
     appearance TEXT,
@@ -87,6 +90,9 @@ export const coreDdl: string[] = [
     drama_id INTEGER NOT NULL,
     episode_id INTEGER,
     location TEXT NOT NULL,
+    canonical_name TEXT,
+    identity_key TEXT,
+    asset_state TEXT,
     time TEXT NOT NULL,
     prompt TEXT NOT NULL,
     lighting TEXT,
@@ -110,6 +116,7 @@ export const coreDdl: string[] = [
     location TEXT,
     time TEXT,
     shot_type TEXT,
+    shot_size TEXT,
     angle TEXT,
     movement TEXT,
     result TEXT,
@@ -125,6 +132,7 @@ export const coreDdl: string[] = [
     duration INTEGER DEFAULT 0,
     composed_image TEXT,
     first_frame_image TEXT,
+    first_frame_revision INTEGER NOT NULL DEFAULT 0,
     last_frame_image TEXT,
     reference_images TEXT,
     video_url TEXT,
@@ -132,6 +140,8 @@ export const coreDdl: string[] = [
     composed_video_url TEXT,
     status TEXT DEFAULT 'pending',
     tags TEXT,
+    segment_key TEXT,
+    staging_job_id INTEGER,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     deleted_at TEXT
@@ -194,6 +204,61 @@ export const coreDdl: string[] = [
     PRIMARY KEY (storyboard_id, prop_id)
   )`,
   `CREATE INDEX IF NOT EXISTS idx_storyboard_props_prop_id ON storyboard_props (prop_id)`,
+
+  // 资产包：同一主体（人物/场景/道具）的不同年龄、穿着、状态共用一个资产，
+  // 各自带一张图与属性标签；is_primary=1 的那张是主资产，其余是变体。
+  // 分镜引用时优先按 variant_id 取变体，找不到（或未指定）一律回退主资产，
+  // 因此资产包永远不改变既有引用行为，只在显式选中变体时生效。
+  `CREATE TABLE IF NOT EXISTS asset_variants (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    drama_id INTEGER NOT NULL,
+    asset_kind TEXT NOT NULL,
+    asset_id INTEGER NOT NULL,
+    label TEXT NOT NULL,
+    attributes_json TEXT,
+    image_url TEXT NOT NULL,
+    local_path TEXT,
+    is_primary INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    source_kind TEXT,
+    source_task_id INTEGER,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_asset_variants_asset ON asset_variants (asset_kind, asset_id, sort_order)`,
+  `CREATE INDEX IF NOT EXISTS idx_asset_variants_drama ON asset_variants (drama_id, asset_kind)`,
+
+  // 资产包：稳定身份容器（程铮），只服务资产页面；资产表结构不变，靠成员表关联。
+  // identity_key 与成员资产的 identityKey 一致；旧的按 identityKey 分组逻辑可平滑迁移。
+  `CREATE TABLE IF NOT EXISTS asset_packages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    drama_id INTEGER NOT NULL,
+    asset_kind TEXT NOT NULL,
+    name TEXT NOT NULL,
+    identity_key TEXT,
+    canonical_name TEXT,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_asset_packages_identity ON asset_packages (drama_id, asset_kind, identity_key) WHERE identity_key IS NOT NULL`,
+  `CREATE INDEX IF NOT EXISTS idx_asset_packages_drama ON asset_packages (drama_id, asset_kind)`,
+  `CREATE TABLE IF NOT EXISTS asset_package_members (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    package_id INTEGER NOT NULL,
+    asset_kind TEXT NOT NULL,
+    asset_id INTEGER NOT NULL,
+    is_primary INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_asset_package_member ON asset_package_members (package_id, asset_kind, asset_id)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_asset_package_primary ON asset_package_members (package_id) WHERE is_primary = 1 AND deleted_at IS NULL`,
+  `CREATE INDEX IF NOT EXISTS idx_asset_package_members_asset ON asset_package_members (asset_kind, asset_id)`,
 
   `CREATE TABLE IF NOT EXISTS scene_geographies (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

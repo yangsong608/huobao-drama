@@ -1,0 +1,54 @@
+TAP version 13
+# Subtest: 产品岗位完整且八种旧执行器与摄影场记各有唯一归属
+ok 1 - 产品岗位完整且八种旧执行器与摄影场记各有唯一归属
+  ---
+  duration_ms: 1.3803
+  type: 'test'
+  ...
+# Subtest: 独立互审不是派工循环；必需岗停用仅有明确人工接手才有效
+ok 2 - 独立互审不是派工循环；必需岗停用仅有明确人工接手才有效
+  ---
+  duration_ms: 0.6481
+  type: 'test'
+  ...
+# Subtest: 拒绝自审、不可用审核者、不可用依赖和派工依赖环
+ok 3 - 拒绝自审、不可用审核者、不可用依赖和派工依赖环
+  ---
+  duration_ms: 0.2596
+  type: 'test'
+  ...
+# Subtest: 完整提案拒绝重复、缺失和未知岗位
+ok 4 - 完整提案拒绝重复、缺失和未知岗位
+  ---
+  duration_ms: 0.2475
+  type: 'test'
+  ...
+# [2m00:25:49[0m [36m[Knowledge][0m loaded | agent=photography ids=["photography-opening"] version=b8e036a13b2a
+# Subtest: 冻结A、草稿B、发布并发冲突、回滚与发布表不可变；迁移重放
+ok 5 - 冻结A、草稿B、发布并发冲突、回滚与发布表不可变；迁移重放
+  ---
+  duration_ms: 89.6398
+  type: 'test'
+  ...
+# [2m00:25:49[0m [36m[Knowledge][0m loaded | agent=script_supervisor ids=["script-supervision"] version=fe2014a8f876
+# Subtest: 发布拒绝非法工具、自审、缺视觉及错语言；四语言全文冻结
+ok 6 - 发布拒绝非法工具、自审、缺视觉及错语言；四语言全文冻结
+  ---
+  duration_ms: 41.8883
+  type: 'test'
+  ...
+# Subtest: 默认包补缺可重放且不覆盖用户知识、Skill与分配
+ok 7 - 默认包补缺可重放且不覆盖用户知识、Skill与分配
+  ---
+  duration_ms: 130.0914
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3477.2727

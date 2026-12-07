@@ -5,6 +5,11 @@
  * 不读数据库、不调用模型；上下文与任务编排由 storyboard-audit 服务注入。
  */
 import { extractDrafts, type CastMember } from './dialogue-lines.js'
+import { findSlowMotionWords } from './camera-motion-lexicon.js'
+import { inspectDescriptionCompliance } from './description-compliance.js'
+import { findBannedWords, bannedWordList } from './banned-words.js'
+import { DIALOGUE_CHARS_PER_SECOND } from './dialogue-timing.js'
+import { findPerShotLighting } from './global-look.js'
 import {
   formatDialogueIntegrityIssue,
   inspectDialogueIntegrity,
@@ -16,7 +21,8 @@ export type AuditSource = 'rule' | 'semantic' | 'rule+semantic'
 export type AuditIssueStatus = 'open' | 'fixed' | 'manual' | 'stale' | 'rolled_back'
 export type TransitionSuggestion = 'empty' | 'scene' | 'text'
 
-export const CHARS_PER_SECOND = 4
+/** 语速口径统一取自 dialogue-timing（中文 4 字/秒），避免计划层与审计层多口径并存。 */
+export const CHARS_PER_SECOND = DIALOGUE_CHARS_PER_SECOND
 export const LINE_BREATH_SECONDS = 1
 export const LINE_REQUIRED_MAX_SECONDS = 6
 export const LINE_SHORT_ERROR_GAP_MS = 1000
@@ -38,6 +44,11 @@ export const AUDIT_RULE_CODES_BY_CHECK: Record<AuditCheck, readonly string[]> = 
     'shot_missing_description',
     'shot_missing_video_prompt',
     'shot_missing_camera_fields',
+    'shot_slow_motion_banned',
+    'description_abstract_emotion',
+    'description_ungrounded_reaction',
+    'dialogue_banned_word',
+    'shot_per_shot_lighting',
     'description_multiple_subshots',
     'prompt_missing_header',
     'prompt_blocking_missing',
@@ -97,10 +108,14 @@ export const AUDIT_SEMANTIC_CODE_BY_CHECK: Record<string, AuditCheck> = {
 export interface AuditShotInput {
   id: number
   storyboardNumber: number
+  planShotId?: string | null
   duration: number
   description: string | null
   videoPrompt: string | null
+  /** 镜头功能（master/ots/insert），不是景别。 */
   shotType: string | null
+  /** V3 景别独立列（wide/medium/medium_close/close_up）。 */
+  shotSize?: string | null
   angle: string | null
   movement: string | null
   continuity: string | null
@@ -196,16 +211,23 @@ export interface AuditIssueDraft {
   code: string
   storyboardId: number
   storyboardNumber: number
+  planShotId?: string | null
   lineId?: number | null
   relatedStoryboardIds?: number[]
   message: string
   evidence?: string
   suggestion?: string
-  repairable: boolean
-  repairAction?: string | null
+  expected?: string | null
+  observed?: string | null
+  responsibleRole?: string | null
+  timecode?: { startSeconds: number; endSeconds: number } | null
+  checkedCoverage?: string[]
+  uncheckedCoverage?: string[]
   suggestedTransition?: TransitionSuggestion | null
   status?: AuditIssueStatus
   windowIndex?: number | null
+  /** 系统自产、下游已能确定性处理，只需留痕，不该弹给用户当待办。 */
+  informational?: boolean
 }
 
 export interface AuditIssue extends AuditIssueDraft {
@@ -260,6 +282,22 @@ const HIGH_CONFIDENCE_ACTION_RE = /(镜头(?:推近|拉远|推进|拉出|摇|移
 
 function round1(value: number): number {
   return Math.round(value * 10) / 10
+}
+
+const CHECK_RESPONSIBLE_ROLE: Record<AuditCheck, string> = {
+  1: 'storyboard',
+  2: 'storyboard',
+  3: 'storyboard',
+  4: 'sound',
+  5: 'production',
+}
+
+const CHECK_COVERAGE_LABEL: Record<AuditCheck, string> = {
+  1: 'shot_description_and_video_prompt',
+  2: 'continuity_and_action_connection',
+  3: 'silent_picture_duration',
+  4: 'dialogue_duration',
+  5: 'asset_binding_and_files',
 }
 
 function isBlank(value: string | null | undefined): boolean {
@@ -403,6 +441,8 @@ export function parsePromptSections(videoPrompt: string | null | undefined): Par
 export function hasVideoPromptHeader(videoPrompt: string | null | undefined): boolean {
   const firstLine = (videoPrompt || '').trimStart().split(/\r?\n/, 1)[0]?.trim() || ''
   if (!firstLine || PROMPT_TIME_LINE_RE.test(firstLine)) return false
+  // 系统自产的正式稿用【信息头】分区首行，里面已经含机位/时长/轴线/画面内，等价于信息头
+  if (/^【信息头】/.test(firstLine)) return true
   return HEADER_START_RE.test(firstLine) && HEADER_SCENE_RE.test(firstLine)
 }
 
@@ -482,6 +522,16 @@ function pushIssue(
     status: issue.status ?? 'open',
     storyboardId: shot.id,
     storyboardNumber: shot.storyboardNumber,
+    planShotId: shot.planShotId ?? null,
+    expected: issue.expected ?? issue.suggestion ?? null,
+    observed: issue.observed ?? issue.evidence ?? issue.message,
+    responsibleRole: issue.responsibleRole ?? CHECK_RESPONSIBLE_ROLE[issue.check],
+    timecode: issue.timecode ?? {
+      startSeconds: 0,
+      endSeconds: Number(shot.duration) || 0,
+    },
+    checkedCoverage: issue.checkedCoverage ?? [CHECK_COVERAGE_LABEL[issue.check]],
+    uncheckedCoverage: issue.uncheckedCoverage ?? [],
   })
 }
 
@@ -500,7 +550,6 @@ function checkShotFields(
       message: '画面描述为空或只有占位词，无法判断动作、表情与旁白位置。',
       evidence: clip((shot.description || '').trim()),
       suggestion: '补写谁在做什么、肢体细节、表情、视线和结果。',
-      repairable: false,
     })
   } else if ((((shot.description || '').match(/【镜头\s*\d+】/g)) || []).length > 1) {
     pushIssue(issues, shot, {
@@ -510,12 +559,12 @@ function checkShotFields(
       message: '一个分镜里出现了多个【镜头N】子镜头；新规则要求一个分镜 = 一个机位/一个主体/一个连续动作。',
       evidence: clip(shot.description || ''),
       suggestion: '把每个【镜头N】拆成独立分镜，保留各自的机位、主体和连续动作；不要在一个分镜里切镜。',
-      repairable: false,
     })
   }
 
+  // 景别读 shot_size；shot_type 是镜头功能（master/ots），不是景别。
   const missingCamera = [
-    isBlank(shot.shotType) ? '景别' : '',
+    isBlank(shot.shotSize) ? '景别' : '',
     isBlank(shot.angle) ? '角度' : '',
     isBlank(shot.movement) ? '运镜' : '',
   ].filter(Boolean)
@@ -525,10 +574,75 @@ function checkShotFields(
       severity: 'warning',
       code: 'shot_missing_camera_fields',
       message: `分镜缺少${missingCamera.join('、')}描述。`,
-      evidence: `shot_type=${shot.shotType || ''}；angle=${shot.angle || ''}；movement=${shot.movement || ''}`,
+      evidence: `shot_size=${shot.shotSize || ''}；shot_type=${shot.shotType || ''}；angle=${shot.angle || ''}；movement=${shot.movement || ''}`,
       suggestion: '从画面描述和视频提示词中归纳景别、角度与运镜，不新增剧情。',
-      repairable: true,
-      repairAction: 'fill_camera_fields',
+    })
+  }
+
+  // 镜头运动克制原则：禁止「缓慢推近／缓慢拉远」等 AI 式机械运动。
+  // 归一化会把这类词收进 pull_back，字段表面看不出违规，这里按原文重新检出。
+  const slowHits = [
+    ...findSlowMotionWords(shot.movement).map(hit => ({ field: '运镜', ...hit })),
+    ...findSlowMotionWords(shot.description).map(hit => ({ field: '画面描述', ...hit })),
+    ...findSlowMotionWords(shot.videoPrompt).map(hit => ({ field: '视频提示词', ...hit })),
+  ]
+  if (slowHits.length) {
+    const words = [...new Set(slowHits.map(hit => hit.text))]
+    pushIssue(issues, shot, {
+      check: 1,
+      severity: 'error',
+      code: 'shot_slow_motion_banned',
+      message: `出现被禁用的机械缓速运镜「${words.join('」「')}」；全片只允许急推、快甩、跟拍、手持微晃、固定、切镜。`,
+      evidence: slowHits.map(hit => `${hit.field}：${hit.text}`).join('；'),
+      suggestion: '改成固定镜头、干脆切镜、手持跟拍或符合物理逻辑的运动；确有渐进揭示需要时改用急推/快甩并写明剧本依据。',
+    })
+  }
+
+  // 画面描述合规：禁抽象情绪词 + 禁无依据的强烈生理反应（表演克制原则）。
+  // 台词引号内容不参与判定；对白必须一字不改，情绪词写在台词里是剧本的事。
+  const complianceHits = inspectDescriptionCompliance(
+    [shot.description, shot.videoPrompt].filter(Boolean).join('\n'),
+    shot.description,
+  )
+  const abstractHits = complianceHits.filter(hit => hit.kind === 'abstract_emotion')
+  if (abstractHits.length) {
+    const words = [...new Set(abstractHits.map(hit => hit.word))]
+    pushIssue(issues, shot, {
+      check: 1,
+      severity: 'error',
+      code: 'description_abstract_emotion',
+      message: `画面描述使用了抽象情绪词「${words.join('」「')}」；必须改成可拍的具体动作、表情或镜头内容。`,
+      evidence: words.join('、'),
+      suggestion: '用「名词+动词」写谁做了什么动作、表情如何变化、镜头里有什么；情绪外化为动作、表情、视线、停顿和身体姿态，不写情绪词本身。',
+    })
+  }
+  const reactionHits = complianceHits.filter(hit => hit.kind === 'ungrounded_reaction')
+  if (reactionHits.length) {
+    const words = [...new Set(reactionHits.map(hit => hit.word))]
+    pushIssue(issues, shot, {
+      check: 1,
+      severity: 'error',
+      code: 'description_ungrounded_reaction',
+      message: `出现原文未写的强烈生理反应「${words.join('」「')}」；表演默认自然克制，不得擅自把情绪视觉化。`,
+      evidence: words.join('、'),
+      suggestion: '删掉这些表现，改成克制的眼神、眉眼、呼吸、停顿或身体姿态变化；只有剧本原文明确写出该表现时才允许保留。',
+    })
+  }
+
+  // 光影色调统一由全局光影色调控制，不在单个镜头内单独描述（最高优先级规则 13）。
+  const lightingHits = [
+    ...findPerShotLighting(shot.description).map(hit => ({ field: '画面描述', ...hit })),
+    ...findPerShotLighting(shot.videoPrompt).map(hit => ({ field: '视频提示词', ...hit })),
+  ]
+  if (lightingHits.length) {
+    const words = [...new Set(lightingHits.map(hit => hit.text))]
+    pushIssue(issues, shot, {
+      check: 1,
+      severity: 'warning',
+      code: 'shot_per_shot_lighting',
+      message: `本镜单独描述了光影色调「${words.join('」「')}」；光影应由全局光影色调统一控制。`,
+      evidence: lightingHits.map(hit => `${hit.field}：${hit.text}`).join('；'),
+      suggestion: '删掉本镜的色调、光线质感、光线方向与特殊光效描述，改为沿用【全局光影色调】；也不要写光线如何打在人物或物体上。',
     })
   }
 
@@ -539,13 +653,28 @@ function checkShotFields(
       code: 'shot_missing_video_prompt',
       message: '视频提示词为空，无法生成视频。',
       suggestion: '先补齐该镜的视频提示词再重新检验。',
-      repairable: false,
     })
   } else {
     checkVideoPrompt(shot, shot.videoPrompt || '', issues, cast, thresholds)
   }
 
   checkSpeakers(shot, shotLines, issues, cast)
+
+  // 违规词汇：检查本镜台词（对白/内心OS/旁白）是否出现网络不良敏感词。
+  // 台词必须一字不改，所以这里只标注不改写，由用户决定替换方案。
+  const lineTexts = shotLines.map(line => line.speakText || line.text || '').filter(Boolean)
+  const bannedHits = findBannedWords(lineTexts)
+  if (bannedHits.length) {
+    const words = bannedWordList(lineTexts)
+    pushIssue(issues, shot, {
+      check: 1,
+      severity: 'warning',
+      code: 'dialogue_banned_word',
+      message: `本镜台词出现违规词汇「${words.join('」「')}」，需替换后再生成。`,
+      evidence: bannedHits.map(hit => `第 ${hit.lineIndex + 1} 句：${clip(hit.line)}`).join('；'),
+      suggestion: '按平台审核口径替换该词（可用同义的口语表达），或在剧本层修改后重新拆分；台词由用户确认，系统不自动改写。',
+    })
+  }
 }
 
 function checkVideoPrompt(
@@ -563,8 +692,6 @@ function checkVideoPrompt(
       message: '视频提示词第一行不是「出场人物：…｜场景：…」信息头。',
       evidence: clip(prompt.split(/\r?\n/, 1)[0] || ''),
       suggestion: '把信息头补为第一行，角色和场景继续使用 @引用。',
-      repairable: true,
-      repairAction: 'normalize_video_prompt',
     })
   }
 
@@ -578,7 +705,6 @@ function checkVideoPrompt(
       message: '固定分区提示词缺少「画面调度」：没有写清屏幕左右、过肩和背景地标。',
       evidence: clip(prompt.split(/\r?\n/, 1)[0] || ''),
       suggestion: '在提示词分区里补「画面调度：画面左…、画面右…、过谁的肩、窗/门/桌在哪」。',
-      repairable: false,
     })
   }
   if (fixedFormat && (!sections.hasNegativeMarker || !sections.negative)) {
@@ -589,7 +715,6 @@ function checkVideoPrompt(
       message: '固定分区提示词缺少「负面约束」：画内人物、加人、字幕和项目时代物品没有约束。',
       evidence: clip(prompt.split(/\r?\n/, 1)[0] || ''),
       suggestion: '在提示词分区里补「负面约束：只出现画内人物；不换脸/换装/加人；不生成字幕；不出现与项目时代、地域和设定冲突的物品、服装、文字和标识」。',
-      repairable: false,
     })
   }
 
@@ -618,7 +743,8 @@ function checkVideoPrompt(
       }
     }
     const last = segments[segments.length - 1]
-    if (shot.duration > 0 && Math.abs(last.endSec - shot.duration) > 0.01) {
+    // 分镜时长在落镜时可能被取整（12.8→13），提示词仍按计划精确值写；0.5 秒内视为一致。
+    if (shot.duration > 0 && Math.abs(last.endSec - shot.duration) > 0.5) {
       timelineProblems.push(`最后一段结束 ${formatSeconds(last.endSec)} 秒与镜头时长 ${formatSeconds(shot.duration)} 秒不一致`)
     }
   }
@@ -630,8 +756,6 @@ function checkVideoPrompt(
       message: `视频提示词时间轴不连续或与镜头时长不一致：${timelineProblems.join('；')}`,
       evidence: clip(timelineProblems.join('；')),
       suggestion: '从 0 秒起连续分段，每段 1-6 秒，时间不重叠不留空，最后一段结束等于镜头时长。',
-      repairable: true,
-      repairAction: 'normalize_video_prompt',
     })
   }
 
@@ -649,7 +773,6 @@ function checkVideoPrompt(
         .map(segment => `${formatSeconds(segment.startSec)}-${formatSeconds(segment.endSec)} 秒（${formatSeconds(segment.endSec - segment.startSec)} 秒）`)
         .join('；')),
       suggestion: '把每段调到 1-6 秒；调整后保持时间轴连续，最后一段结束等于镜头时长。',
-      repairable: false,
     })
   }
 
@@ -662,8 +785,6 @@ function checkVideoPrompt(
       message: '视频提示词没有逐字保留画面描述中的台词/旁白：存在压缩、删字、改字或丢失标点。',
       evidence: clip(`${formatDialogueIntegrityIssue(dialogueIntegrity, '')}；原文：${dialogueIntegrity.expected}`),
       suggestion: '从 description 对应【镜头N】逐字复制台词和全部标点；3 秒分段只拆分、不压缩，长句在原文标点或语义停顿处拆到相邻段。',
-      repairable: true,
-      repairAction: 'normalize_video_prompt',
     })
   }
 
@@ -692,7 +813,6 @@ function checkVideoPrompt(
       message: '视频提示词某个时间段的台词/旁白超过该段容量（正常语速）。',
       evidence: clip(unique(overlongSegments).join('；')),
       suggestion: '在原文标点或语义停顿处把长句拆到相邻时间段/分镜，或延长该段时长；保留全部文字与标点；自动修复不改台词。',
-      repairable: false,
     })
   }
   if (actionInDialogue.length) {
@@ -703,8 +823,6 @@ function checkVideoPrompt(
       message: '台词或旁白里出现了运镜、景别、表情、心理或动作描述，可能被视频模型当成台词念出。',
       evidence: clip(unique(actionInDialogue).join('；')),
       suggestion: '把动作、表情和运镜移回画面描述，台词只保留角色实际说出的内容。',
-      repairable: true,
-      repairAction: 'normalize_video_prompt',
     })
   }
 }
@@ -740,7 +858,6 @@ function checkSpeakers(
         message: `说话人「${member.name}」在本集角色列表内，但没有绑定到该分镜，请确认是否为画外音或补充绑定。`,
         evidence: clip(line.text || ''),
         suggestion: '人工确认是否需要把该角色绑定到本分镜；系统不会自动改绑定。',
-        repairable: false,
       })
     } else {
       pushIssue(issues, shot, {
@@ -751,7 +868,6 @@ function checkSpeakers(
         message: `说话人「${line.speakerName || '未知'}」不在本集角色列表，请确认说话人或先创建角色。`,
         evidence: clip(line.text || ''),
         suggestion: '人工处理：绑定到本集角色、改为旁白或修正说话人。',
-        repairable: false,
       })
     }
   }
@@ -776,8 +892,6 @@ function checkContinuity(shots: AuditShotInput[], issues: AuditIssueDraft[], bri
         message: `相邻两镜时间从「${(previous.time || '').trim()}」直接硬切到「${(shot.time || '').trim()}」，成对判定会重点核对这里是否需要过渡。`,
         evidence: `上一镜：第 ${previous.storyboardNumber} 镜「${(previous.time || '').trim()}」；本镜：第 ${shot.storyboardNumber} 镜「${(shot.time || '').trim()}」；转场：cut`,
         suggestion: '等待成对判定结论；只有判定 broken 时才会按建议插入过渡分镜。',
-        repairable: false,
-        repairAction: null,
         suggestedTransition: null,
       })
     }
@@ -790,8 +904,6 @@ function checkContinuity(shots: AuditShotInput[], issues: AuditIssueDraft[], bri
       message: '第二镜及之后的分镜没有填写 continuity，无法确认与上一镜的尾动作、视线和站位是否承接。',
       evidence: `上一镜：${previous.storyboardNumber}；本镜：${shot.storyboardNumber}`,
       suggestion: '补写本镜如何承接上一镜的尾动作、视线方向、人物站位和道具位置。',
-      repairable: true,
-      repairAction: 'fix_continuity',
     })
     const previousScene = sceneKey(previous)
     const currentScene = sceneKey(shot)
@@ -807,8 +919,6 @@ function checkContinuity(shots: AuditShotInput[], issues: AuditIssueDraft[], bri
         message: '相邻两镜场景不同、使用硬切且没有 continuity，可能缺少跨场景承接。',
         evidence: `上一镜场景：${previous.sceneId ?? previous.location ?? '未指定'}；本镜场景：${shot.sceneId ?? shot.location ?? '未指定'}`,
         suggestion: '补充跨场景承接说明，或考虑在断点添加过渡镜头。',
-        repairable: true,
-        repairAction: 'fix_continuity',
       })
     }
   }
@@ -833,7 +943,6 @@ function checkSilentShots(
           code: 'silent_shot_long',
           message: `镜头时长 ${formatSeconds(shot.duration)} 秒且没有任何台词/旁白，有角色出镜但长时间无对话。`,
           suggestion: '补充台词或旁白，或者缩短、拆分该镜头；这属于创作决策，需要人工处理。',
-          repairable: false,
         })
       } else if (durationMs >= thresholds.silentCharacterWarnMs) {
         pushIssue(issues, shot, {
@@ -842,7 +951,6 @@ function checkSilentShots(
           code: 'silent_shot_long',
           message: `镜头时长 ${formatSeconds(shot.duration)} 秒且没有任何台词/旁白，有角色出镜但长时间无对话。`,
           suggestion: '确认这段无对话是否必要；如需保留，考虑缩短或拆分镜头。',
-          repairable: false,
         })
       }
     } else if (durationMs >= thresholds.emptyShotWarnMs) {
@@ -852,7 +960,6 @@ function checkSilentShots(
         code: 'empty_shot_long',
         message: `镜头时长 ${formatSeconds(shot.duration)} 秒且没有任何台词/旁白，属于长时间空镜。`,
         suggestion: '确认空镜时长是否必要；如需保留，考虑缩短或拆分镜头。',
-        repairable: false,
       })
     }
   }
@@ -898,7 +1005,6 @@ function checkLineDurations(
             message: `这一句有效时长 ${effectiveSeconds?.toFixed(1)} 秒，少于需要的 ${requiredSeconds.toFixed(1)} 秒（${chars} 个可发音字符），缺口 ${gapSeconds.toFixed(1)} 秒。`,
             evidence: textEvidence,
             suggestion: '延长镜头或压缩台词；自动修复不会拆句、不会改台词文本。',
-            repairable: false,
           })
         }
         if (effectiveMs - requiredMs >= LINE_OVERLONG_GAP_MS) {
@@ -911,7 +1017,6 @@ function checkLineDurations(
             message: `这一句有效时长 ${effectiveSeconds?.toFixed(1)} 秒，比需要的 ${requiredSeconds.toFixed(1)} 秒多 ${extraSeconds.toFixed(1)} 秒。`,
             evidence: textEvidence,
             suggestion: '压缩这一句的占时，或把长句拆分到相邻分镜。',
-            repairable: false,
           })
         }
       }
@@ -925,7 +1030,6 @@ function checkLineDurations(
           message: `单句需要约 ${requiredSeconds.toFixed(1)} 秒（${chars} 个可发音字符），超过 ${thresholds.lineRequiredMaxSeconds} 秒，建议拆分。`,
           evidence: textEvidence,
           suggestion: '拆分为多句或拆分到相邻分镜；首版不自动改台词行结构。',
-          repairable: false,
         })
       }
     }
@@ -941,8 +1045,6 @@ function checkLineDurations(
         message: `本镜台词/旁白共需 ${(totalRequiredMs / 1000).toFixed(1)} 秒（${totalChars} 字，含 1 秒气口），超过镜头时长 ${formatSeconds(shot.duration)} 秒。`,
         evidence: clip(lineSummary.join('；')),
         suggestion: '延长镜头时长、减少台词或拆分到相邻分镜。',
-        repairable: true,
-        repairAction: 'extend_duration',
       })
     }
   }
@@ -974,7 +1076,6 @@ function checkAssets(
         message: `${kind === 'character' ? '角色' : kind === 'scene' ? '场景' : '道具'}「${asset.name}」没有资产图。`,
         evidence: `id=${asset.id}`,
         suggestion: '去资产页生成或补充资产图；检验面板不会直接触发生成。',
-        repairable: false,
       })
       return
     }
@@ -993,7 +1094,6 @@ function checkAssets(
         message: `${kind === 'character' ? '角色' : kind === 'scene' ? '场景' : '道具'}「${asset.name}」的图片文件不存在。`,
         evidence: imageUrl,
         suggestion: '去资产页重新上传或生成；外链不探测文件。',
-        repairable: false,
       })
     }
   }
@@ -1005,7 +1105,6 @@ function checkAssets(
       code: 'scene_binding_missing',
       message: '该分镜没有绑定场景，场景参考图与场景一致性无法保证。',
       suggestion: '在分镜资产面板选择或创建场景。',
-      repairable: false,
     })
   } else {
     const scene = sceneById.get(shot.sceneId)
@@ -1017,7 +1116,6 @@ function checkAssets(
         message: '分镜绑定的场景不存在、已删除或不属于当前项目。',
         evidence: `scene_id=${shot.sceneId}`,
         suggestion: '重新选择当前项目内未删除的场景。',
-        repairable: false,
       })
     } else {
       if (!episodeScenes.has(scene.id)) {
@@ -1028,7 +1126,6 @@ function checkAssets(
           message: `场景「${scene.name}」存在，但尚未关联到本集。`,
           evidence: `scene_id=${scene.id}`,
           suggestion: '跨集使用是允许的；保存分镜时会自动关联。',
-          repairable: false,
         })
       }
       checkImage(scene, 'scene')
@@ -1045,7 +1142,6 @@ function checkAssets(
       message: `${duplicatedCharacters ? '角色' : ''}${duplicatedCharacters && duplicatedProps ? '和' : ''}${duplicatedProps ? '道具' : ''}绑定存在重复，请人工确认。`,
       evidence: duplicatedCharacters ? `character_ids=${shot.characterIds.join(',')}` : `prop_ids=${shot.propIds.join(',')}`,
       suggestion: '系统不会自动删除重复绑定行。',
-      repairable: false,
     })
   }
 
@@ -1060,7 +1156,6 @@ function checkAssets(
         message: '分镜绑定的角色不存在、已删除或不属于当前项目。',
         evidence: `character_id=${characterId}`,
         suggestion: '重新选择当前项目内未删除的角色。',
-        repairable: false,
       })
       continue
     }
@@ -1073,7 +1168,6 @@ function checkAssets(
         message: `角色「${character.name}」存在，但尚未关联到本集。`,
         evidence: `character_id=${character.id}`,
         suggestion: '跨集使用是允许的；保存分镜时会自动关联。',
-        repairable: false,
       })
     }
     checkImage(character, 'character')
@@ -1089,7 +1183,6 @@ function checkAssets(
         message: '分镜绑定的道具不存在、已删除或不属于当前项目。',
         evidence: `prop_id=${propId}`,
         suggestion: '重新选择当前项目内未删除的道具。',
-        repairable: false,
       })
       continue
     }
@@ -1101,7 +1194,6 @@ function checkAssets(
         message: `道具「${prop.name}」存在，但尚未关联到本集。`,
         evidence: `prop_id=${prop.id}`,
         suggestion: '跨集使用是允许的；保存分镜时会自动关联。',
-        repairable: false,
       })
     }
     checkImage(prop, 'prop')
@@ -1125,7 +1217,6 @@ function checkReferenceImages(shot: AuditShotInput, issues: AuditIssueDraft[]) {
       message: '分镜参考图字段不是合法 JSON 数组。',
       evidence: clip(raw, 200),
       suggestion: '修正 reference_images 为字符串数组；系统不会自动改字段。',
-      repairable: false,
     })
     return
   }
@@ -1137,7 +1228,6 @@ function checkReferenceImages(shot: AuditShotInput, issues: AuditIssueDraft[]) {
       message: '分镜参考图数组包含空元素或非字符串元素。',
       evidence: clip(raw, 200),
       suggestion: '修正 reference_images 为字符串数组；系统不会自动改字段。',
-      repairable: false,
     })
   }
 }
@@ -1184,11 +1274,15 @@ function checkMentions(
       severity: 'warning',
       code: 'reference_character_unbound',
       message: ambiguousNames.size
-        ? `@引用匹配到同名多角色（${[...ambiguousNames].join('、')}），请人工确认绑定。`
+        ? `@引用匹配到同名多角色（${[...ambiguousNames].join('、')}）。`
         : '@引用的角色在本项目中存在，但没有绑定到该分镜。',
       evidence,
-      suggestion: '人工确认后补充或调整分镜角色绑定；系统不会自动改绑定。',
-      repairable: false,
+      // 同名记录（同一角色的不同状态行）在生成时按参考图/定稿提示优先解析，
+      // 名字层面的引用不会歧义，不构成用户待办。
+      informational: true,
+      suggestion: ambiguousNames.size
+        ? '生成时按该角色已有形象解析，无需处理；如需指定，可在资产里合并同名记录。'
+        : '生成时按名字解析参考图，无需处理。',
     })
   }
 
@@ -1196,7 +1290,10 @@ function checkMentions(
     .filter(Boolean)
     .sort((left, right) => right.length - left.length)
   const unknownNames = new Set<string>()
-  for (const token of mentionTokens(text)) {
+  // Match catalog names before tokenization: asset names may contain brackets or punctuation.
+  let unmatchedText = text
+  for (const name of knownNames) unmatchedText = unmatchedText.split(`@${name}`).join(' ')
+  for (const token of mentionTokens(unmatchedText)) {
     const cleaned = cleanMentionToken(token)
     if (!cleaned) continue
     if (knownNames.some((name) => cleaned === name || cleaned.startsWith(name))) continue
@@ -1207,10 +1304,9 @@ function checkMentions(
       check: 5,
       severity: 'warning',
       code: 'reference_character_unknown',
-      message: '@引用的名称在本项目角色、场景和道具清单中都找不到。',
+      message: `@引用的名称在本项目角色、场景和道具清单中都找不到：${[...unknownNames].map(name => `@${name}`).join('、')}。`,
       evidence: [...unknownNames].join('、'),
       suggestion: '检查 @引用名称是否与资产清单完全一致；系统不会自动改引用。',
-      repairable: false,
     })
   }
 }
@@ -1279,8 +1375,6 @@ function mergeRuleDuplicate(target: AuditIssueDraft, incoming: AuditIssueDraft) 
   target.evidence = mergeEvidence(target.evidence, incoming.evidence)
   target.suggestion = target.suggestion || incoming.suggestion
   target.suggestedTransition = target.suggestedTransition ?? incoming.suggestedTransition
-  target.repairable = target.repairable || incoming.repairable
-  target.repairAction = target.repairAction || incoming.repairAction
   target.windowIndex = target.windowIndex ?? incoming.windowIndex
   if (target.status !== 'manual' && incoming.status === 'manual') target.status = 'manual'
   if (target.source !== 'rule+semantic' && incoming.source === 'rule+semantic') target.source = 'rule+semantic'
@@ -1409,7 +1503,6 @@ export function validateAuditIssueDraft(issue: AuditIssueDraft): string[] {
       problems.push('suggestedTransition 值必须为 empty/scene/text')
     }
   }
-  if (issue.check === 5 && issue.repairable) problems.push('检查 5 的问题不允许自动修复')
   return problems
 }
 

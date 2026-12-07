@@ -1,0 +1,23 @@
+{
+  "at": "2026-11-30T04:42:00.581Z",
+  "backup": "F:\\work\\huobao\\huobao-drama\\tmp\\crew-closure-final-preinstall-2026-11-30",
+  "installed": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\HuobaoDrama",
+  "originalBusinessDataPreserved": true,
+  "userWorkspacePreserved": true,
+  "migrated": {
+    "characters": {
+      "total": 4,
+      "associated": 4
+    },
+    "scenes": {
+      "total": 6,
+      "associated": 6
+    },
+    "props": {
+      "total": 15,
+      "associated": 15
+    }
+  },
+  "candidateHash": "dbe91445c21b23716aa415a4500dbde643bfc6a62d8aa0a73de7115a4c5c68e6",
+  "installerHash": "42cfcb200063e7617630f51c953c4531051da675bc672002ccb5880128ef153d"
+}

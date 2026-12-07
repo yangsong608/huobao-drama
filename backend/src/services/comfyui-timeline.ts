@@ -11,6 +11,7 @@ import type { AIConfig } from './adapters/types'
 import { compileH3Prompt } from './h3-prompt.js'
 import { stripLegacyAudioInstruction } from './video-prompt-sanitize.js'
 import type { VideoAudioMode } from './video-audio.js'
+import { createHash } from 'node:crypto'
 
 export interface ComfyTimelineFrameGrid {
   step: number
@@ -152,6 +153,8 @@ export interface ComfyTimelineStoryboardInput {
   title?: string | null
   duration?: number | null
   videoPrompt?: string | null
+  videoPromptRevision?: number | null
+  videoPromptHash?: string | null
   refs?: ComfyTimelineRefInput[]
 }
 
@@ -168,6 +171,22 @@ export interface ComfyTimelineSegmentPlan {
   frameCount: number
   durationSec: number
   prompt: string
+  promptEvidence: {
+    approvedPromptSnapshot: string | null
+    approvedPromptHash: string | null
+    approvedPromptRevision: number | null
+    requestPromptSnapshot: string | null
+    requestPromptHash: string | null
+    promptAdapter: {
+      kind: 'identity' | 'local_h3'
+      version: string
+      deterministic: boolean
+      translationEnabled?: boolean
+      inputHash: string
+      outputHash: string
+    } | null
+    promptSnapshot: string | null
+  }
   negativePrompt: string
   refs: ComfyTimelineRefPlan[]
 }
@@ -195,8 +214,15 @@ export interface BuildComfyTimelineOptions {
   mapping: ComfyTimelineMapping
   audioMode?: VideoAudioMode
   compilePrompt?: (text: string) => Promise<string> | string
+  promptAdapterVersion?: string
+  promptAdapterDeterministic?: boolean
+  promptAdapterTranslationEnabled?: boolean
   uploadPrefix?: string
   maxRefs?: number
+}
+
+function promptHash(prompt: string): string {
+  return createHash('sha256').update(prompt).digest('hex')
 }
 
 function rewritePictureRefs(prompt: string, nameToPicture: Map<string, number>): string {
@@ -257,7 +283,11 @@ export async function buildComfyTimelinePlan(
       if (name && !nameToPicture.has(name)) nameToPicture.set(name, index + 1)
     }
 
-    const sanitized = stripLegacyAudioInstruction(String(sb.videoPrompt || '').trim())
+    const approvedPrompt = String(sb.videoPrompt || '').trim()
+    const approvedPromptHash = sb.videoPromptHash || (approvedPrompt ? promptHash(approvedPrompt) : null)
+    const sanitized = sb.videoPromptHash
+      ? approvedPrompt
+      : stripLegacyAudioInstruction(approvedPrompt)
     const rewritten = rewritePictureRefs(sanitized, nameToPicture)
     let prompt: string
     try {
@@ -268,6 +298,24 @@ export async function buildComfyTimelinePlan(
     }
     const desired = Math.max(1, Math.round((Number(sb.duration) || 5) * mapping.fps))
     const frameCount = alignTimelineFrames(desired, mapping.frameGrid)
+    const promptEvidence: ComfyTimelineSegmentPlan['promptEvidence'] = {
+      approvedPromptSnapshot: approvedPrompt || null,
+      approvedPromptHash,
+      approvedPromptRevision: sb.videoPromptRevision ?? null,
+      requestPromptSnapshot: prompt,
+      requestPromptHash: promptHash(prompt),
+      promptAdapter: approvedPrompt ? {
+        kind: options.promptAdapterVersion ? 'local_h3' : 'identity',
+        version: options.promptAdapterVersion || 'identity-v1',
+        deterministic: options.promptAdapterDeterministic ?? true,
+        ...(options.promptAdapterTranslationEnabled != null
+          ? { translationEnabled: options.promptAdapterTranslationEnabled }
+          : {}),
+        inputHash: approvedPromptHash || promptHash(approvedPrompt),
+        outputHash: promptHash(prompt),
+      } : null,
+      promptSnapshot: prompt,
+    }
     segments.push({
       id: `s${i + 1}`,
       storyboardId: sb.id,
@@ -276,6 +324,7 @@ export async function buildComfyTimelinePlan(
       frameCount,
       durationSec: Math.round((frameCount / mapping.fps) * 100) / 100,
       prompt,
+      promptEvidence,
       negativePrompt: mapping.negativePrompt,
       refs,
     })

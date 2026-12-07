@@ -22,6 +22,7 @@ const batchRunning = ref(false)
 const statusSummary = ref<TakeStatus | null>(null)
 const generatingLineIds = ref<number[]>([])
 const activatingTakeId = ref<number | null>(null)
+const adoptingReady = ref(false)
 const removingTakeId = ref<number | null>(null)
 const loadedLineIds = new Set<number>()
 let pollTimer: ReturnType<typeof setTimeout> | null = null
@@ -224,6 +225,28 @@ export function useLineTakes(options: UseLineTakesOptions) {
     }
   }
 
+  async function adoptReady(): Promise<{
+    adopted: number
+    skipped: number
+    failed: number
+    errors: Array<{ lineId: number; message: string }>
+  } | null> {
+    const episodeId = options.episodeId()
+    if (!episodeId) return null
+    adoptingReady.value = true
+    try {
+      const result = await takeAPI.adoptReady(episodeId)
+      await Promise.all([loadStatus(), loadTakesAfterBatch()])
+      notify()
+      return result
+    } catch (error) {
+      toastError(error)
+      return null
+    } finally {
+      adoptingReady.value = false
+    }
+  }
+
   async function remove(takeId: number): Promise<boolean> {
     removingTakeId.value = takeId
     try {
@@ -347,6 +370,7 @@ export function useLineTakes(options: UseLineTakesOptions) {
     statusSummary,
     generatingLineIds,
     activatingTakeId,
+    adoptingReady,
     removingTakeId,
     batchProgress,
     takesFor,
@@ -358,6 +382,7 @@ export function useLineTakes(options: UseLineTakesOptions) {
     previewContext,
     generate,
     activate,
+    adoptReady,
     remove,
     startBatch,
     cancelBatch,

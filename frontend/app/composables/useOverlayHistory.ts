@@ -81,6 +81,13 @@ function currentToken(): number | null {
   return overlayTokenOf(window.history.state)
 }
 
+function clearStaleOverlayMarker() {
+  if (typeof window === 'undefined' || layers.length || currentToken() === null) return
+  const next = { ...window.history.state } as Record<string, unknown>
+  delete next[OVERLAY_STATE_KEY]
+  window.history.replaceState(next, '')
+}
+
 function syncRootClass() {
   if (typeof document === 'undefined') return
   const root = document.documentElement
@@ -161,6 +168,7 @@ export function isTopOverlay(onClose: () => void): boolean {
 }
 
 export function useOverlayHistory(onClose: () => void): { open: () => void; close: () => void } {
+  clearStaleOverlayMarker()
   ensurePointerRecorder()
   let layer: OverlayLayer | null = null
   let trigger: HTMLElement | null = null

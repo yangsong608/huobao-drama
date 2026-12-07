@@ -256,6 +256,11 @@ export async function getSceneContractMap(dramaId: number): Promise<Map<number, 
   return new Map(rows.map(row => [row.sceneId, row]))
 }
 
+export function captureSceneContractMap(dramaId: number): Map<number, SceneContractView> {
+  const rows = db.select().from(schema.sceneContracts).where(eq(schema.sceneContracts.dramaId, dramaId)).all()
+  return new Map<number, SceneContractView>(rows.map(row => { const view = contractView(row); return [view.sceneId, view] as const }))
+}
+
 export function sceneContractSides(contract: SceneContractView | null | undefined): SceneContractSideValues | null {
   if (!contract) return null
   if (!contract.screenLeft && !contract.screenRight && !contract.axisSide && !contract.landmarkSide) return null

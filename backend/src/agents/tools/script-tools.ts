@@ -4,24 +4,35 @@
  */
 import { createTool } from '@mastra/core/tools'
 import { z } from 'zod'
-import { db, schema } from '../../db/index.js'
-import { eq } from 'drizzle-orm'
-import { getEpisodeId, getScriptSegmentKey } from '../context.js'
-import { validateFormattedScript } from '../../services/script-format.js'
+import { getScriptBaseVersion, getScriptSegmentKey } from '../context.js'
+import { scriptFormatIssues, validateFormattedScript } from '../../services/script-format.js'
 import { normalizeSegmentKey, parseScriptSegments, replaceScriptSegment } from '../../services/script-segments.js'
-import { saveScriptForEpisode } from '../../services/script-adaptation.js'
+import { saveScriptForEpisode, ScriptVersionConflict } from '../../services/script-adaptation.js'
+import { resolveAgentEpisodeScope } from '../episode-scope.js'
+
+function saveFailure(error: unknown) {
+  const value = error as any
+  if (error instanceof ScriptVersionConflict) {
+    return { error: error.message, error_code: error.code, status: error.status, ...error.data }
+  }
+  return {
+    error: error instanceof Error ? error.message : String(error),
+    ...(value?.code ? { error_code: value.code } : {}),
+    ...(value?.status ? { status: value.status } : {}),
+    ...(value?.data && typeof value.data === 'object' ? value.data : {}),
+  }
+}
 
 const readEpisodeScript = createTool({
   id: 'read_episode_script',
   description: 'Read the script content of the current episode.',
   inputSchema: z.object({}),
   execute: async (_input, context) => {
-    const episodeId = getEpisodeId(context?.requestContext)
-    if (!episodeId) return { error: 'Missing episodeId in request context' }
-    const [ep] = await db.select().from(schema.episodes)
-      .where(eq(schema.episodes.id, episodeId))
-    if (!ep) return { error: `Episode not found (id=${episodeId})` }
-    const content = ep.content || ep.scriptContent
+    const scope = resolveAgentEpisodeScope(context?.requestContext)
+    if ('error' in scope) return scope
+    const { episodeId, episode: ep } = scope
+    const frozen = context?.requestContext?.get('scriptInputSnapshot' as never) as { content: string; script: string } | undefined
+    const content = frozen ? frozen.content || frozen.script : ep.content || ep.scriptContent
     if (!content) return { error: `Episode has no content (id=${episodeId})` }
     return { content, word_count: content.length, episode_id: episodeId }
   },
@@ -34,12 +45,11 @@ const rewriteToScreenplay = createTool({
     instructions: z.string().optional().describe('Additional rewrite instructions'),
   }),
   execute: async ({ instructions }, context) => {
-    const episodeId = getEpisodeId(context?.requestContext)
-    if (!episodeId) return { error: 'Missing episodeId in request context' }
-    const [ep] = await db.select().from(schema.episodes)
-      .where(eq(schema.episodes.id, episodeId))
-    if (!ep) return { error: `Episode not found` }
-    const source = ep.content || ep.scriptContent
+    const scope = resolveAgentEpisodeScope(context?.requestContext)
+    if ('error' in scope) return scope
+    const { episode: ep } = scope
+    const frozen = context?.requestContext?.get('scriptInputSnapshot' as never) as { content: string; script: string } | undefined
+    const source = frozen ? frozen.content || frozen.script : ep.content || ep.scriptContent
     if (!source) return { error: `Episode has no content to rewrite` }
 
     return {
@@ -55,6 +65,7 @@ const rewriteToScreenplay = createTool({
 - 无人称叙述：旁白（画外音）：台词内容；画外人物开口：角色名（画外音）：台词内容
 - 每个场景 30-60 秒内容
 - 不要产生 1-3 秒的孤立短句、短 OS 或短动作；关键细节动作与相邻反应/对白合并，避免用短 OS 隔开两个细节插入
+- 原文明确事实优先于时长建议：逐字保留对白和标点，保持站/蹲姿态、左右站位、持物手及事件先后；不得为凑足时长增加动作或改变事实。原文未说明的性别、生死、动机、归属、来车目的保持未知。
 
 ${instructions || ''}
 
@@ -71,17 +82,27 @@ const saveScript = createTool({
     content: z.string().describe('The formatted screenplay content to save'),
   }),
   execute: async ({ content }, context) => {
-    const episodeId = getEpisodeId(context?.requestContext)
-    if (!episodeId) return { error: 'Missing episodeId in request context' }
+    const scope = resolveAgentEpisodeScope(context?.requestContext)
+    if ('error' in scope) return scope
+    const { episodeId } = scope
     if (getScriptSegmentKey(context?.requestContext)) {
       return { error: '当前是单段重写任务，不能调用 save_script 覆盖整集；请调用 save_script_segment 保存目标场次。' }
     }
     const formatErrors = validateFormattedScript(content)
     if (formatErrors.length) {
-      return { error: `拒绝保存：${formatErrors.join('；')}。请按系统提示词修正后重新调用 save_script。` }
+      return {
+        error: `拒绝保存：${formatErrors.join('；')}。请按系统提示词修正后重新调用 save_script。`,
+        error_code: 'SCRIPT_ADAPTATION_BLOCKED',
+        status: 422,
+        issues: scriptFormatIssues(formatErrors),
+      }
     }
     try {
-      const saved = saveScriptForEpisode({ episodeId, script: content, createdBy: 'script_rewriter' })
+      const saved = saveScriptForEpisode({
+        episodeId, script: content, createdBy: 'script_rewriter',
+        baseVersion: getScriptBaseVersion(context?.requestContext),
+        inputFingerprint: context?.requestContext?.get('scriptInputFingerprint' as never) as string | undefined,
+      })
       return {
         message: 'Script saved',
         word_count: content.length,
@@ -93,7 +114,7 @@ const saveScript = createTool({
         },
       }
     } catch (error) {
-      return { error: `拒绝保存：${error instanceof Error ? error.message : String(error)}。请先处理 D0 覆盖问题或回到导演预演修改。` }
+      return saveFailure(error)
     }
   },
 })
@@ -106,27 +127,30 @@ const saveScriptSegment = createTool({
     content: z.string().describe('重写后的完整场次（必须包含场景头）'),
   }),
   execute: async ({ segment_key, content }, context) => {
-    const episodeId = getEpisodeId(context?.requestContext)
-    if (!episodeId) return { error: 'Missing episodeId in request context' }
+    const scope = resolveAgentEpisodeScope(context?.requestContext)
+    if ('error' in scope) return scope
+    const { episodeId, episode } = scope
     const expectedKey = getScriptSegmentKey(context?.requestContext)
     if (!expectedKey) return { error: '当前不是单段重写任务，请使用 save_script' }
     const requestedKey = normalizeSegmentKey(segment_key || expectedKey)
     if (requestedKey !== expectedKey) {
       return { error: `目标场次不一致：本次任务锁定 ${expectedKey}，收到 ${requestedKey}` }
     }
-    const [episode] = await db.select().from(schema.episodes)
-      .where(eq(schema.episodes.id, episodeId))
-    if (!episode) return { error: `Episode not found (id=${episodeId})` }
     let replaced
     try {
-      replaced = replaceScriptSegment(episode.scriptContent || '', expectedKey, content)
+      const frozen = context?.requestContext?.get('scriptInputSnapshot' as never) as { script: string } | undefined
+      replaced = replaceScriptSegment(frozen?.script ?? episode.scriptContent ?? '', expectedKey, content)
     } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) }
+      return saveFailure(error)
     }
     const segments = parseScriptSegments(replaced.script)
     if (!segments.length) return { error: '替换后剧本无法解析，已取消保存' }
     try {
-      const saved = saveScriptForEpisode({ episodeId, script: replaced.script, createdBy: 'script_rewriter' })
+      const saved = saveScriptForEpisode({
+        episodeId, script: replaced.script, createdBy: 'script_rewriter',
+        baseVersion: getScriptBaseVersion(context?.requestContext),
+        inputFingerprint: context?.requestContext?.get('scriptInputFingerprint' as never) as string | undefined,
+      })
       return {
         message: `${expectedKey} 已保存，其他场次未改动`,
         segment_key: expectedKey,
@@ -141,7 +165,7 @@ const saveScriptSegment = createTool({
         },
       }
     } catch (error) {
-      return { error: `拒绝保存：${error instanceof Error ? error.message : String(error)}。请先处理 D0 覆盖问题或回到导演预演修改。` }
+      return saveFailure(error)
     }
   },
 })

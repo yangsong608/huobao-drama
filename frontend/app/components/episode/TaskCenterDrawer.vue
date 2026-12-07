@@ -1,7 +1,7 @@
 <!-- 任务中心抽屉（计划点7 自 episode.vue 迁出；仅模板与样式下沉，状态经 props 桥接） -->
 <template>
-      <div v-if="open" class="task-drawer-overlay" @click.self="$emit('update:open', false)">
-        <aside class="task-drawer" role="dialog" aria-modal="true" :aria-label="t('episode.tasks.centerTitle')">
+      <div v-if="open" class="task-drawer-overlay" @click.self="requestClose">
+        <aside ref="dialogRef" class="task-drawer" role="dialog" aria-modal="true" :aria-label="t('episode.tasks.centerTitle')" @keydown="onKeydown">
           <header class="task-drawer-head">
             <div>
               <div class="video-task-title">{{ t('episode.tasks.centerTitle') }}</div>
@@ -16,7 +16,7 @@
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                 {{ t('common.refresh') }}
               </button>
-              <button class="btn btn-ghost btn-icon" @click="$emit('update:open', false)"><X :size="14" /></button>
+              <button ref="closeRef" class="btn btn-ghost btn-icon" :aria-label="t('common.close')" @click="requestClose"><X :size="14" /></button>
             </div>
           </header>
           <div class="video-task-metrics task-drawer-metrics">
@@ -106,6 +106,7 @@
                   </div>
                   <div v-if="row.kind === 'video' && videoModerationHint(row.errorMsg)" class="video-task-error-hint">{{ videoModerationHint(row.errorMsg) }}</div>
                 </div>
+                <span v-if="row.ttsUnknown || row.kind === 'video' && row.statusClass !== 'done'" role="status">系统保留原任务及已取得的结果，提交结果未知时不会重复发送，其他任务继续执行。</span>
               </div>
               <span :class="['video-task-status', 'is-' + row.statusClass]">
                 <span :class="['dot', row.statusClass === 'done' && 'ok', row.statusClass === 'pending' && 'pending']" />
@@ -118,14 +119,17 @@
 </template>
 
 <script setup>
+import { nextTick, ref, watch } from 'vue'
 import { Trash2, X, ListTodo, Loader2 } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { mapError } from '~/composables/useToast'
 import { thumbOf, thumbFallback, posterOf } from '~/composables/useMedia'
+import { isTopOverlay, useOverlayHistory } from '~/composables/useOverlayHistory'
+import TtsSubmissionReconciliation from './TtsSubmissionReconciliation.vue'
+import VideoSubmissionReconciliation from './VideoSubmissionReconciliation.vue'
 
 const { t } = useI18n()
-
-defineProps({
+const props = defineProps({
   open: { type: Boolean, default: false },
   taskCenterRows: { type: Array, default: () => [] },
   taskCenterTabs: { type: Array, default: () => [] },
@@ -146,7 +150,54 @@ defineProps({
   openImageViewer: { type: Function, required: true },
 })
 
-defineEmits(['update:open', 'update:tab'])
+const emit = defineEmits(['update:open', 'update:tab'])
+const dialogRef = ref(null)
+const closeRef = ref(null)
+const overlay = useOverlayHistory(requestClose)
+
+watch(() => props.open, async (open) => {
+  if (!open) {
+    overlay.close()
+    return
+  }
+  overlay.open()
+  await nextTick()
+  focusInitialControl()
+})
+
+function requestClose() {
+  emit('update:open', false)
+}
+
+function focusInitialControl() {
+  closeRef.value?.focus({ preventScroll: true })
+}
+
+function focusableElements() {
+  if (!dialogRef.value) return []
+  return [...dialogRef.value.querySelectorAll(
+    'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), audio[controls], video[controls], [tabindex]:not([tabindex="-1"])',
+  )].filter(element => element.getClientRects().length && element.getAttribute('aria-hidden') !== 'true')
+}
+
+function onKeydown(event) {
+  if (event.defaultPrevented || !isTopOverlay(requestClose)) return
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    requestClose()
+    return
+  }
+  if (event.key !== 'Tab') return
+  const focusable = focusableElements()
+  if (!focusable.length) return
+  event.preventDefault()
+  const current = focusable.indexOf(document.activeElement)
+  const next = current < 0
+    ? (event.shiftKey ? focusable.length - 1 : 0)
+    : (current + (event.shiftKey ? -1 : 1) + focusable.length) % focusable.length
+  focusable[next].focus()
+}
 </script>
 
 <style scoped>

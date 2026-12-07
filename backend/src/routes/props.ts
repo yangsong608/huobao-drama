@@ -6,9 +6,10 @@ import { toSnakeCase } from '../utils/transform.js'
 import { generateImage } from '../services/generation.js'
 import { getDramaStylePrompt } from '../services/style-preset.js'
 import { getDramaBackground, withDramaBackground } from '../services/drama-background.js'
-import { ensurePropFinalPrompt } from '../services/final-prompt.js'
+import { ensurePropFinalPrompt, promptGenerationError } from '../services/final-prompt.js'
 import { logTaskError, logTaskStart, logTaskSuccess } from '../utils/task-logger.js'
 import { parseReferenceImages, serializeReferenceImages, withAssetReferenceHint } from '../utils/asset-references.js'
+import { assertAssetAction, assertEpisodeAssetAction } from '../services/asset-workflow-gates.js'
 
 const app = new Hono()
 // 道具图：白底单品静物，方形画布
@@ -19,6 +20,9 @@ app.post('/', async (c) => {
   const body = await c.req.json()
   if (!body.drama_id) return badRequest(c, 'drama_id 必填')
   if (!body.name?.trim()) return badRequest(c, '名称必填')
+  if (body.episode_id) {
+    await assertEpisodeAssetAction(Number(body.episode_id), 'assets.edit')
+  }
   const ts = now()
   const res = await db.insert(schema.props).values({
     name: body.name.trim(),
@@ -43,6 +47,7 @@ app.post('/', async (c) => {
 // DELETE /props/:id — 软删除
 app.delete('/:id', async (c) => {
   const id = Number(c.req.param('id'))
+  await assertAssetAction('prop', id, 'assets.edit')
   await db.update(schema.props).set({ deletedAt: now(), updatedAt: now() }).where(eq(schema.props.id, id))
   return success(c)
 })
@@ -50,6 +55,7 @@ app.delete('/:id', async (c) => {
 // PUT /props/:id — 更新道具（物品外貌/类型/最终提示词）
 app.put('/:id', async (c) => {
   const id = Number(c.req.param('id'))
+  await assertAssetAction('prop', id, 'assets.edit')
   const body = await c.req.json()
   const updates: Record<string, any> = { updatedAt: now() }
   if (body.name !== undefined) updates.name = body.name
@@ -74,13 +80,13 @@ app.put('/:id', async (c) => {
 function propImagePrompt(prop: typeof schema.props.$inferSelect, stylePrompt = '') {
   return [
     stylePrompt || '',
-    `single product photo of ${prop.name}`,
+    `${prop.type?.startsWith('动物') ? 'full body creature reference of' : prop.type?.startsWith('系统') ? 'system avatar or interface design reference of' : 'single asset reference of'} ${prop.name}`,
     prop.description || '',
     'isolated on a pure white background',
-    'no other objects, no people, no scenery',
+    prop.type?.startsWith('系统') ? 'preserve specified interface symbols and avatar design, no unrelated elements' : 'no other objects, no people, no scenery',
     'soft even studio lighting',
     'high detail',
-    'no text, no watermark',
+    prop.type?.startsWith('系统') ? 'no watermark, only specified interface text' : 'no text, no watermark',
   ].filter(Boolean).join(', ')
 }
 
@@ -94,9 +100,16 @@ app.post('/:id/generate-prompt', async (c) => {
 
   const [ep] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, Number(body.episode_id)))
   if (!ep) return badRequest(c, '剧集不存在')
+  await assertEpisodeAssetAction(ep.id, 'assets.generate_images')
+  await assertAssetAction('prop', id, 'assets.generate_images')
 
   logTaskStart('FinalPrompt', 'prop-generate', { propId: id, episodeId: ep.id, force: !!body.force })
-  const finalPrompt = await ensurePropFinalPrompt(prop, ep.id, !!body.force, { model: body.text_model, configId: body.text_config_id ?? undefined })
+  let finalPrompt: string
+  try {
+    finalPrompt = await ensurePropFinalPrompt(prop, ep.id, !!body.force, { model: body.text_model, configId: body.text_config_id ?? undefined, reportFailure: true })
+  } catch (error) {
+    return badRequest(c, promptGenerationError(error))
+  }
   if (!finalPrompt) {
     logTaskError('FinalPrompt', 'prop-generate', { propId: id, error: 'agent returned empty prompt' })
     return badRequest(c, '最终提示词生成失败，请重试')
@@ -115,6 +128,8 @@ app.post('/:id/generate-image', async (c) => {
 
   const [ep] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, Number(body.episode_id)))
   if (!ep) return badRequest(c, '剧集不存在')
+  await assertEpisodeAssetAction(ep.id, 'assets.generate_images')
+  await assertAssetAction('prop', id, 'assets.generate_images')
 
   const stylePrompt = await getDramaStylePrompt(prop.dramaId)
   const background = await getDramaBackground(prop.dramaId)

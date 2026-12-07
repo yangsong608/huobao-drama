@@ -1,0 +1,354 @@
+ M backend/scripts/drift-check.mjs
+ M backend/scripts/seed-video-audit-fixture.ts
+ M backend/src/agents/context.ts
+ M backend/src/agents/index.ts
+ M backend/src/agents/tools/director-plan-tools.ts
+ M backend/src/agents/tools/extract-tools.ts
+ M backend/src/agents/tools/image-prompt-tools.ts
+ M backend/src/agents/tools/script-tools.ts
+ M backend/src/agents/tools/storyboard-tools.ts
+ M backend/src/db/ddl/core.ts
+ M backend/src/db/ddl/pipeline-tasks.ts
+ M backend/src/db/index.ts
+ M backend/src/db/migrations/column-migrations.ts
+ M backend/src/db/schema.ts
+ M backend/src/db/sqlite-schema.ts
+ M backend/src/routes/agent.ts
+ M backend/src/routes/edit.ts
+ M backend/src/routes/episodes.ts
+ M backend/src/routes/lines.ts
+ M backend/src/routes/props.ts
+ M backend/src/routes/storyboardFrameAssets.ts
+ M backend/src/routes/storyboards.ts
+ M backend/src/services/automation.ts
+ M backend/src/services/beat-shot-plan.ts
+ M backend/src/services/dialogue-integrity.ts
+ M backend/src/services/dialogue-lines.ts
+ M backend/src/services/director-coverage-contract.ts
+ M backend/src/services/director-legacy-migration.ts
+ M backend/src/services/director-plan-autofix.ts
+ M backend/src/services/director-plan-repair.ts
+ M backend/src/services/director-plan.ts
+ M backend/src/services/director-shot-map.ts
+ M backend/src/services/dubbing.ts
+ M backend/src/services/edit-export-service.ts
+ M backend/src/services/edit-render-plan.ts
+ M backend/src/services/editorial-plan.ts
+ M backend/src/services/export-service.ts
+ M backend/src/services/extraction.ts
+ M backend/src/services/final-prompt.ts
+ M backend/src/services/generation.ts
+ M backend/src/services/pipeline-prompts.ts
+ M backend/src/services/pipeline-rules.ts
+ M backend/src/services/pipeline-shot-ops.ts
+ M backend/src/services/pipeline-stages.ts
+ M backend/src/services/pipeline-views.ts
+ M backend/src/services/scene-canonical.ts
+ M backend/src/services/script-adaptation.ts
+ M backend/src/services/script-segments.ts
+ M backend/src/services/storyboard-acceptance.ts
+ M backend/src/services/storyboard-audit-insertion.ts
+ M backend/src/services/storyboard-contract.ts
+ M backend/src/services/storyboard-frame-assets.ts
+ M backend/src/services/storyboard-generation-gate.ts
+ M backend/src/services/storyboard-pipeline-locks.ts
+ M backend/src/services/storyboard-pipeline.ts
+ M backend/src/services/storyboard-plan-apply.ts
+ M backend/src/services/storyboard-plan-document.ts
+ M backend/src/services/storyboard-segment-map.ts
+ M backend/src/services/storyboard-segment-split.ts
+ M backend/src/services/storyboard-sound-design.ts
+ M backend/src/services/storyboard-v3-production.ts
+ M backend/src/services/storyboard-visual-preflight.ts
+ M backend/src/services/text-call.ts
+ M backend/src/services/video-audio-analysis.ts
+ M backend/src/services/video-batch.ts
+ M backend/src/services/video-prompts.ts
+ M backend/src/services/vision-call.ts
+ M backend/src/services/voice-profile.ts
+ M backend/src/services/voice-samples.ts
+ M backend/tests/asset-extract-dedup.test.ts
+ M backend/tests/automation.test.ts
+ M backend/tests/beat-shot-plan.test.ts
+ M backend/tests/dialogue-integrity.test.ts
+ M backend/tests/dialogue-lines.test.ts
+ M backend/tests/director-plan-apply.test.ts
+ M backend/tests/director-plan-repair.test.ts
+ M backend/tests/director-plan.test.ts
+ M backend/tests/director-shot-map.test.ts
+ M backend/tests/edit-export.test.ts
+ M backend/tests/edit-render-plan.test.ts
+ M backend/tests/edit-storage.test.ts
+ M backend/tests/facefusion.test.ts
+ M backend/tests/lines-routes.test.ts
+ M backend/tests/media-settings.test.ts
+ M backend/tests/pipeline-acceptance-e2e.test.ts
+ M backend/tests/pipeline-generation-mock-e2e.test.ts
+ M backend/tests/runtime-descriptor.test.ts
+ M backend/tests/script-adaptation.test.ts
+ M backend/tests/script-segments-routes.test.ts
+ M backend/tests/script-segments.test.ts
+ M backend/tests/storyboard-audit-repair.test.ts
+ M backend/tests/storyboard-bindings.test.ts
+ M backend/tests/storyboard-sound-design.test.ts
+ M backend/tests/storyboard-v3-segment.test.ts
+ M backend/tests/text-call.test.ts
+ M backend/tests/video-audio-analysis.test.ts
+ M backend/tests/video-batch.test.ts
+ M backend/tests/video-swap-facefusion-runner.test.ts
+ M backend/tests/voice-samples.test.ts
+ M docs/audits/2026-11-23-short-drama-execution-plan.md
+ M docs/audits/2026-11-23-short-drama-review.md
+ M "docs/design/2026-11-20-\345\267\250\345\236\213\346\226\207\344\273\266\351\207\215\346\236\204\350\256\241\345\210\222.md"
+ M frontend/app/app.vue
+ M frontend/app/components/BaseSelect.vue
+ M frontend/app/components/ConfirmDialog.vue
+ M frontend/app/components/DubbingStage.vue
+ M frontend/app/components/ExportStage.vue
+ M frontend/app/components/LineList.vue
+ M frontend/app/components/LocaleSwitcher.vue
+ M frontend/app/components/MixClipInspector.vue
+ M frontend/app/components/MixEpisodeSettings.vue
+ M frontend/app/components/MixStage.vue
+ M frontend/app/components/MixTrackHead.vue
+ M frontend/app/components/PromptSectionEditor.vue
+ M frontend/app/components/ScriptSegmentView.vue
+ M frontend/app/components/edit/EditConflictDialog.vue
+ M frontend/app/components/edit/EditExportDialog.vue
+ M frontend/app/components/edit/EditPreview.vue
+ M frontend/app/components/edit/EditRevisionsDrawer.vue
+ M frontend/app/components/edit/EditTimeline.vue
+ M frontend/app/components/edit/EditWorkbench.vue
+ M frontend/app/components/episode/AssetCreateDialog.vue
+ M frontend/app/components/episode/DirectorPreviewDialog.vue
+ M frontend/app/components/episode/TaskCenterDrawer.vue
+ M frontend/app/components/settings/RemoteSection.vue
+ M frontend/app/composables/useAgent.ts
+ M frontend/app/composables/useApi.ts
+ M frontend/app/composables/useDubbingSession.ts
+ M frontend/app/composables/useFrameAssets.js
+ M frontend/app/composables/useMixStage.ts
+ M frontend/app/composables/useOverlayHistory.ts
+ M frontend/app/composables/useRemotePairing.ts
+ M frontend/app/composables/useTaskCenter.js
+ M frontend/app/composables/useToast.ts
+ M frontend/app/composables/useVideoGeneration.js
+ M frontend/app/composables/useVoiceProfiles.ts
+ M frontend/app/locales/en.json
+ M frontend/app/locales/ja.json
+ M frontend/app/locales/ko.json
+ M frontend/app/locales/zh.json
+ M frontend/app/pages/index.vue
+ M frontend/app/pages/settings.vue
+ M frontend/app/views/drama/episode.vue
+ M frontend/tests/api-methods.test.mjs
+ M frontend/tests/audio-tracks-structure.test.mjs
+ M frontend/tests/director-action-chains.test.mjs
+ M frontend/tests/director-approval.test.mjs
+ M frontend/tests/director-continuity.test.mjs
+ M frontend/tests/director-stage-distinction.test.mjs
+ M frontend/tests/edit-export-ui.test.mjs
+ M frontend/tests/edit-structure.test.mjs
+ M frontend/tests/episode-video-frames-structure.test.mjs
+ M frontend/tests/mix-transport-structure.test.mjs
+ M frontend/tests/novel-compass-structure.test.mjs
+ M frontend/tests/novel-export-structure.test.mjs
+ M frontend/tests/novel-interaction-structure.test.mjs
+ M frontend/tests/novel-story-atlas-structure.test.mjs
+ M frontend/tests/novel-ui-structure.test.mjs
+ M frontend/tests/novel-visual-structure.test.mjs
+ M frontend/tests/novel-writer-structure.test.mjs
+ M frontend/tests/reference-assets-structure.test.mjs
+ M frontend/tests/remote-realtime-sync.test.mjs
+ M frontend/tests/remote-settings-tab.test.mjs
+ M frontend/tests/script-segments-structure.test.mjs
+ M frontend/tests/storyboard-pipeline-ui.test.mjs
+ M frontend/tests/tablet-browse.test.mjs
+ M frontend/tests/tablet-edit.test.mjs
+ M frontend/tests/tablet-mix.test.mjs
+ M local-h3/gateway/deploy/install-swap.sh
+ M local-h3/gateway/deploy/install.sh
+ M shared/novel-studio/dsh-plugin/lib/server/agent-service.js
+ M shared/novel-studio/dsh-plugin/lib/server/agent.js
+ M shared/novel-studio/dsh-plugin/lib/server/ai-api.js
+ M shared/novel-studio/dsh-plugin/lib/server/data-api.js
+ M shared/novel-studio/dsh-plugin/lib/server/data-schema.js
+ M shared/novel-studio/dsh-plugin/lib/server/engine.js
+ M shared/novel-studio/dsh-plugin/lib/server/release-info.js
+ M shared/novel-studio/dsh-plugin/lib/server/runtime.js
+ M shared/novel-studio/package.json
+ M shared/novel-studio/release-manifest.json
+ M tools/audio-engine/download_model.py
+ M tools/audio-engine/server.py
+ M tools/audio-engine/setup.sh
+ M tools/audio-engine/start.sh
+?? .playwright-mcp/page-2026-11-22T15-37-15-562Z.yml
+?? .playwright-mcp/page-2026-11-22T15-38-05-433Z.yml
+?? .playwright-mcp/page-2026-11-22T15-38-14-154Z.yml
+?? .playwright-mcp/page-2026-11-22T15-38-23-542Z.yml
+?? .playwright-mcp/page-2026-11-22T15-38-31-692Z.yml
+?? .playwright-mcp/page-2026-11-22T15-38-33-712Z.yml
+?? .playwright-mcp/page-2026-11-22T15-40-07-353Z.yml
+?? .playwright-mcp/page-2026-11-22T15-40-35-227Z.yml
+?? .playwright-mcp/page-2026-11-22T15-40-37-249Z.yml
+?? .playwright-mcp/page-2026-11-22T15-45-21-898Z.yml
+?? .playwright-mcp/page-2026-11-22T15-45-24-916Z.yml
+?? .playwright-mcp/page-2026-11-23T09-57-16-947Z.yml
+?? .playwright-mcp/page-2026-11-23T09-57-46-578Z.yml
+?? .playwright-mcp/page-2026-11-23T09-57-59-500Z.yml
+?? .playwright-mcp/page-2026-11-23T09-58-18-544Z.yml
+?? .playwright-mcp/page-2026-11-23T09-58-23-212Z.yml
+?? .playwright-mcp/page-2026-11-23T09-58-28-935Z.yml
+?? .playwright-mcp/page-2026-11-23T09-58-35-841Z.yml
+?? .playwright-mcp/page-2026-11-23T09-58-36-478Z.yml
+?? .playwright-mcp/page-2026-11-23T09-58-44-389Z.yml
+?? .playwright-mcp/page-2026-11-23T09-58-44-956Z.yml
+?? .playwright-mcp/page-2026-11-23T09-58-51-191Z.yml
+?? .playwright-mcp/page-2026-11-23T09-59-22-594Z.yml
+?? .playwright-mcp/page-2026-11-23T10-34-49-791Z.yml
+?? .playwright-mcp/page-2026-11-23T11-06-55-483Z.yml
+?? .serena/.gitignore
+?? .serena/project.yml
+?? backend/src/services/action-shot-optimization.ts
+?? backend/src/services/director-continuity-snapshot.ts
+?? backend/src/services/director-scene-bindings.ts
+?? backend/src/services/extended-assets.ts
+?? backend/src/services/scene-key.ts
+?? backend/src/services/semantic-audit-policy.ts
+?? backend/src/services/storyboard-generation-prepare.ts
+?? backend/src/services/v3-video-prompt.ts
+?? backend/src/services/video-visual-facts.ts
+?? backend/tests/continuous-pipeline-downstream.test.ts
+?? backend/tests/continuous-pipeline.test.ts
+?? backend/tests/director-beat-description.test.ts
+?? backend/tests/extended-assets.test.ts
+?? backend/tests/generation-prepare.test.ts
+?? backend/tests/pipeline-full-short-drama-e2e.test.ts
+?? backend/tests/pipeline-hardening.test.ts
+?? backend/tests/scene-key.test.ts
+?? backend/tests/script-agent-save.test.ts
+?? backend/tests/segment-ownership-regression.test.ts
+?? backend/tests/t04-continuity-snapshot.test.ts
+?? backend/tests/t06-action-optimization.test.ts
+?? backend/tests/t14-semantic-audit-policy.test.ts
+?? backend/tests/v3-segment-lineage-regression.test.ts
+?? backend/tests/v3-video-prompt.test.ts
+?? backend/tests/video-visual-facts.test.ts
+?? "docs/audits/2026-11-23-T11-\347\234\237\345\256\236\350\247\206\345\220\254\345\244\215\347\233\230.md"
+?? "docs/audits/2026-11-23-T11-\347\234\237\345\256\236\350\247\206\345\220\254\346\211\247\350\241\214\345\214\205.md"
+?? "docs/audits/2026-11-23-T12-\346\224\266\345\260\276\345\217\260\350\264\246.md"
+?? docs/audits/2026-11-23-short-drama-review/evidence/s0/field-truth-table.md
+?? docs/audits/2026-11-23-short-drama-review/evidence/s0/fixture-manifest.json
+?? docs/audits/2026-11-23-short-drama-review/evidence/s0/sample-matrix.md
+?? docs/audits/2026-11-23-short-drama-review/evidence/t03-2-director-preview.png
+?? docs/audits/2026-11-23-short-drama-review/evidence/t03-2-live-dom.md
+?? docs/audits/2026-11-23-short-drama-review/evidence/t05-coverage-language-mirror.md
+?? docs/audits/2026-11-23-short-drama-review/evidence/t08-2-ui-matrix.md
+?? docs/audits/2026-11-23-short-drama-review/evidence/t08-2-ui-state-matrix.md
+?? docs/audits/2026-11-23-short-drama-review/evidence/t09-3-handoff-evidence.md
+?? docs/audits/2026-11-23-short-drama-review/evidence/t11/A-dialogue-sheet.png
+?? docs/audits/2026-11-23-short-drama-review/evidence/t11/C-fight-sheet.png
+?? docs/audits/2026-11-23-short-drama-review/evidence/t11/D-competition-sheet.png
+?? docs/audits/2026-11-23-short-drama-review/evidence/t11/G-cross-scene-sheet.png
+?? docs/audits/2026-11-23-short-drama-review/evidence/t11/t11-technical.json
+?? docs/audits/2026-11-23-short-drama-review/evidence/t13-novel-test-migration.md
+?? "docs/audits/2026-11-23-\350\257\255\344\271\211\345\256\241\350\256\241\347\274\272\345\217\243\345\206\263\347\255\226.md"
+?? docs/audits/2026-11-25-main-closeout.md
+?? docs/audits/2026-11-26-approved-scene-binding.md
+?? docs/audits/2026-11-26-continuous-downstream.md
+?? docs/audits/2026-11-26-continuous-pipeline.md
+?? docs/audits/2026-11-26-pipeline-hardening.md
+?? docs/audits/2026-11-27-beat-mapping-repair.md
+?? docs/audits/2026-11-27-full-workflow/README.md
+?? docs/audits/2026-11-27-full-workflow/capture-runtime.mjs
+?? docs/audits/2026-11-27-full-workflow/evidence/00-project-start.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/01-existing-project.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/02-existing-source.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/03-script-and-stale-status.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/04-existing-d0-approved.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/05-existing-d1-approved.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/06-create-project-input.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/07-create-project-result.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/08-project-after-refresh.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/09-import-input.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/10-import-preview-two-chapters.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/11-import-created.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/12-imported-source-output.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/13-d0-circular-prerequisite.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/14-d0-task-center-empty.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/15-d0-real-output-unapproved.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/16-d0-repair-retry-state.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/17-d0-repair-output-truncated.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/18-d0-factual-repair-v4.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/19-script-real-output-s01.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/20-script-real-output-s02.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/21-script-corrected-s02.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/22-own-rewrite-version-conflict.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/23-assets-extracted-real.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/24-d1-draft-mapping-warnings.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/25-d1-approved-mapping-fixed.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/26-s01-missing-scene-reproduced.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/27-assets-animal-items-system.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/28-p1-g3-duration-gate.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/29-s01-retry-after-insert-return-fix.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/30-s01-split-second-gate-result.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/31-s01-camera-boundary-result.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/32-s01-unified-source-mapping-result.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/33-s01-source-priority-result.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/34-s01-p2-cut-reason-result.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/35-s01-p4-result.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/36-s01-five-storyboards-completed.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/37-s02-four-shots-s01-preserved.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/38-real-scenes-extended-assets-image-generation.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/39-assets-generation-progress.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/40-first-shot-real-visual-preflight-start.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/41-recovered-page-interaction-blocked.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/42-s01-real-rebuild.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/43-s02-system-reference.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/44-all-assets-generated.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/45-first-shot-preflight-pass.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/46-first-video-submitted.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/47-dialogue-preparation.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/48-first-video-playback.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/49-first-video-acceptance-failed.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/50-lines-order-after-fix.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/51-voice-failure-visible.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/52-first-frame-control.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/53-first-frame-task-submitted.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/54-first-frame-bound.jpg
+?? docs/audits/2026-11-27-full-workflow/evidence/runtime-acceptance95.json
+?? docs/audits/2026-11-27-full-workflow/evidence/runtime-assets.json
+?? docs/audits/2026-11-27-full-workflow/evidence/runtime-lines.json
+?? docs/audits/2026-11-27-full-workflow/evidence/runtime-pipeline.json
+?? docs/audits/2026-11-27-full-workflow/evidence/runtime-plan.json
+?? docs/audits/2026-11-27-full-workflow/evidence/runtime-preflight78.json
+?? docs/audits/2026-11-27-full-workflow/evidence/runtime-preflight95.json
+?? docs/audits/2026-11-27-full-workflow/evidence/runtime-segments.json
+?? docs/audits/2026-11-27-full-workflow/evidence/runtime-storyboards.json
+?? docs/audits/2026-11-27-full-workflow/evidence/runtime-voiceAuditions1.json
+?? docs/audits/2026-11-27-full-workflow/runs/20261127-2309-P00/prepare-baseline.mjs
+?? docs/audits/2026-11-27-full-workflow/runs/20261127-2309-P00/qoder-task.md
+?? docs/audits/2026-11-27-full-workflow/runs/20261127-2309-P00/tests/git-status-before.txt
+?? docs/audits/2026-11-27-generation-readiness.md
+?? docs/audits/2026-11-27-segment-completion-refresh.md
+?? docs/design/2026-11-26-extended-assets.md
+?? docs/design/2026-11-27-crew-implementation-handoff.md
+?? docs/design/2026-11-27-professional-ai-crew.md
+?? docs/design/2026-11-27-short-drama-ai-runbook.md
+?? docs/design/2026-11-27-short-drama-architecture-roadmap.md
+?? docs/design/2026-11-27-short-drama-repair-implementation-validation-plan.md
+?? frontend/app/components/ScriptConflictDialog.vue
+?? frontend/app/composables/useScriptVersionConflict.js
+?? frontend/app/composables/useShotOptimization.js
+?? frontend/app/utils/director-plan-display.js
+?? frontend/tests/novel-host-contract.mjs
+?? frontend/tests/production-edit-export-keyboard.test.mjs
+?? frontend/tests/production-navigation-regression.test.mjs
+?? frontend/tests/segment-split-completion.test.mjs
+?? frontend/tests/ui-accessibility-structure.test.mjs
+?? shared/novel-studio/dsh-plugin/lib/server/chapter-contract.js
+?? shared/novel-studio/dsh-plugin/lib/server/memory-context.js
+?? shared/novel-studio/dsh-plugin/lib/server/novel-characters.js
+?? shared/novel-studio/dsh-plugin/lib/server/style-packs.json
+?? shared/novel-studio/dsh-plugin/lib/server/style.js
+?? shared/novel-studio/dsh-plugin/lib/server/world-reset.js

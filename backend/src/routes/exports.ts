@@ -24,8 +24,15 @@ import {
 } from '../services/export-service.js'
 import { MixSourceError } from '../services/mix-source.js'
 import { buildDeliveryLineage } from '../services/delivery-lineage.js'
+import {
+  assertWorkflowActionReady,
+  isWorkflowActionBlockedError,
+} from '../services/episode-workflow-state.js'
+import { workflowGate } from '../utils/workflow-gate.js'
 
 const app = new Hono()
+
+app.onError((error, c) => handleError(c, error, '导出操作失败'))
 
 function parseId(raw: string | undefined): number | null {
   const id = Number(raw)
@@ -51,6 +58,9 @@ function exportView(record: ExportRecord) {
 }
 
 function handleError(c: Context, error: unknown, fallback: string) {
+  if (isWorkflowActionBlockedError(error)) {
+    return c.json({ code: error.code, message: error.message }, 409)
+  }
   if (error instanceof MixSourceError) {
     return c.json({ code: error.code, message: error.message }, error.status as any)
   }
@@ -60,6 +70,12 @@ function handleError(c: Context, error: unknown, fallback: string) {
     return c.json({ code: error.status, message: error.message }, error.status as any)
   }
   return serverError(c, error instanceof Error ? error.message : fallback)
+}
+
+async function assertExportAction(id: number) {
+  const record = getExport(id)
+  if (!record || record.deletedAt) throw new ExportError('导出记录不存在', 404)
+  await assertWorkflowActionReady(record.episodeId, 'storyboard.export')
 }
 
 app.get('/episodes/:id/export-checks', async (c) => {
@@ -93,6 +109,8 @@ app.get('/episodes/:id/exports', (c) => {
 app.post('/episodes/:id/exports', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   if (!episodeId) return badRequest(c, '集编号无效')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.export')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   try {
     const result = await startEpisodeExport(episodeId, {
@@ -137,6 +155,7 @@ app.post('/exports/:id/retry', async (c) => {
   const id = parseId(c.req.param('id'))
   if (!id) return badRequest(c, '导出编号无效')
   try {
+    await assertExportAction(id)
     return success(c, await retryExport(id))
   } catch (error) {
     return handleError(c, error, '重试导出失败')
@@ -149,6 +168,7 @@ app.post('/exports/:id/current', async (c) => {
   const body = await c.req.json().catch(() => ({}))
   const episodeId = parseId(String(body.episode_id ?? body.episodeId ?? ''))
   try {
+    await assertExportAction(id)
     return success(c, await setCurrentExport(id, { episodeId: episodeId || undefined }))
   } catch (error) {
     return handleError(c, error, '设为当前成片失败')
@@ -159,6 +179,7 @@ app.delete('/exports/:id', async (c) => {
   const id = parseId(c.req.param('id'))
   if (!id) return badRequest(c, '导出编号无效')
   try {
+    await assertExportAction(id)
     return success(c, await deleteExport(id))
   } catch (error) {
     return handleError(c, error, '删除导出失败')

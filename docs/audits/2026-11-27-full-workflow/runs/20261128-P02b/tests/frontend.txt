@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: 设置页 Agent 配置提供知识库子页，按 Agent 分配/编辑，不做全员共读
+ok 1 - 设置页 Agent 配置提供知识库子页，按 Agent 分配/编辑，不做全员共读
+  ---
+  duration_ms: 1.1585
+  type: 'test'
+  ...
+# Subtest: 四语言补齐知识库设置文案
+ok 2 - 四语言补齐知识库设置文案
+  ---
+  duration_ms: 0.2574
+  type: 'test'
+  ...
+# Subtest: 关键 Agent 取消最后一个必读知识库前二次确认
+ok 3 - 关键 Agent 取消最后一个必读知识库前二次确认
+  ---
+  duration_ms: 0.149
+  type: 'test'
+  ...
+# Subtest: 知识库支持新建与删除，弹窗参与返回层
+ok 4 - 知识库支持新建与删除，弹窗参与返回层
+  ---
+  duration_ms: 0.2128
+  type: 'test'
+  ...
+# Subtest: 四语言补齐知识库新建/删除文案
+ok 5 - 四语言补齐知识库新建/删除文案
+  ---
+  duration_ms: 0.271
+  type: 'test'
+  ...
+# Subtest: 代理返回 200 但缺少必需保存调用时不提示成功
+ok 6 - 代理返回 200 但缺少必需保存调用时不提示成功
+  ---
+  duration_ms: 1.0933
+  type: 'test'
+  ...
+# Subtest: 整集剧本自动保存成功时不再误报未写入
+ok 7 - 整集剧本自动保存成功时不再误报未写入
+  ---
+  duration_ms: 0.8127
+  type: 'test'
+  ...
+# Subtest: 重新拆分走链式流水线接口：创建/续拆/进度轮询，替换与编号由后端负责
+ok 8 - 重新拆分走链式流水线接口：创建/续拆/进度轮询，替换与编号由后端负责
+  ---
+  duration_ms: 0.7508
+  type: 'test'
+  ...
+# Subtest: 四语言包含未保存错误提示
+ok 9 - 四语言包含未保存错误提示
+  ---
+  duration_ms: 11.4893
+  type: 'test'
+  ...
+# Subtest: 拆分方式选择器旁提示切换后需重新拆分才生效
+ok 10 - 拆分方式选择器旁提示切换后需重新拆分才生效
+  ---
+  duration_ms: 9.5264
+  type: 'test'
+  ...
+# Subtest: 拆分保存后覆盖不足要提示实际段数与下限
+ok 11 - 拆分保存后覆盖不足要提示实际段数与下限
+  ---
+  duration_ms: 9.5613
+  type: 'test'
+  ...
+# Subtest: 行数预算：episode.vue ≤ 9,438（冻结天花板）
+ok 12 - 行数预算：episode.vue ≤ 9,438（冻结天花板）
+  ---
+  duration_ms: 3.5738
+  type: 'test'
+  ...
+# Subtest: 行数预算：settings.vue ≤ 3,000（计划值）
+ok 13 - 行数预算：settings.vue ≤ 3,000（计划值）
+  ---
+  duration_ms: 0.6012
+  type: 'test'
+  ...
+# Subtest: compileScript 守卫：episode.vue 与 settings.vue 零未解析绑定、零编译错误
+ok 14 - compileScript 守卫：episode.vue 与 settings.vue 零未解析绑定、零编译错误
+  ---
+  duration_ms: 511.6985
+  type: 'test'
+  ...
+# Subtest: compileScript 守卫：components/episode/*.vue 零未解析绑定、零编译错误
+ok 15 - compileScript 守卫：components/episode/*.vue 零未解析绑定、零编译错误
+  ---
+  duration_ms: 156.1604
+  type: 'test'
+  ...
+# Subtest: compileScript 守卫：components/settings/*.vue 零未解析绑定、零编译错误
+ok 16 - compileScript 守卫：components/settings/*.vue 零未解析绑定、零编译错误
+  ---
+  duration_ms: 132.3563
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1065.1019

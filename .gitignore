@@ -8,6 +8,7 @@ frontend/dist
 build/
 .output/
 .nuxt/
+.nuxt-*/
 .nitro/
 .cache/
 coverage/
@@ -104,3 +105,33 @@ Thumbs.db
 
 # External reference repositories (cloned for read-only analysis; not tracked)
 reference/
+
+# Local agent / tool runtime state
+.codex-flow-runtime/
+.playwright-mcp/
+.serena/
+.workbuddy/
+
+# Local root agent workspace (runtime index, not source)
+/workspace/
+
+# Scratch probes and temporary contract fixtures (local diagnostics only)
+backend/.tmp-*
+backend/.inspect-*
+backend/.run-*
+backend/.probe-*
+backend/.patch-*
+backend/.repair-*
+backend/.sync-*
+backend/.dry-*
+backend/.seed-*
+backend/.videos-*.json
+backend/tmp-*
+
+# Local backups (may contain machine-specific credentials)
+desktop/backups/
+
+# Electron packaging artifacts
+desktop/app.asar
+desktop/app.asar.*
+desktop/tmp-asar/

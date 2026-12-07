@@ -1,0 +1,30 @@
+{
+  "changed": [
+    "edit-actions.test.ts",
+    "edit-audio-peaks.test.ts",
+    "edit-audio-state.test.ts",
+    "edit-bootstrap.test.ts",
+    "edit-draft-route.test.ts",
+    "edit-export.test.ts",
+    "edit-film-plan.test.ts",
+    "edit-frames.test.ts",
+    "edit-legacy-plan.test.ts",
+    "edit-media-library.test.ts",
+    "edit-project-state.test.ts",
+    "edit-project.test.ts",
+    "edit-revision-route.test.ts",
+    "edit-route.test.ts",
+    "export-projection.test.ts",
+    "export-source-film.test.ts",
+    "film-hub.test.ts",
+    "film-routes.test.ts",
+    "mix-source-routes.test.ts",
+    "mix-source.test.ts",
+    "storyboard-duplicate.test.ts"
+  ],
+  "deferred": [
+    "novel-studio-routes.test.ts",
+    "soundscape-routes.test.ts",
+    "video-recovery.test.ts"
+  ]
+}

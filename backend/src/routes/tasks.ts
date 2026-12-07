@@ -1,9 +1,11 @@
 import { Hono } from 'hono'
+import { reconcileTtsSubmission } from '../services/tts-reconciliation.js'
+import { reconcileVideoSubmission } from '../services/video-reconciliation.js'
 import { and, desc, eq, isNull } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
 import { success, created, badRequest } from '../utils/response.js'
 import { slimTaskParams } from '../utils/transform.js'
-import { generateImage, generateVideo, recoverVideoTask } from '../services/generation.js'
+import { generateImage, generateVideo, recoverVideoTask, cancelVideoTask } from '../services/generation.js'
 import { safeTaskError } from '../services/video-download.js'
 import { getActiveConfig, getConfigById } from '../services/ai.js'
 import { isH3TranslationEnabled } from '../services/app-settings.js'
@@ -15,7 +17,7 @@ import {
   withVisualBackground,
 } from '../services/drama-background.js'
 import { resolveStoryboardVoiceReferences } from '../services/character-voice-references.js'
-import { durationSupportError, resolutionSupportError } from '../services/model-capabilities.js'
+import { durationSupportError, resolutionSupportError, videoMaxDuration } from '../services/model-capabilities.js'
 import { isLocalShimConfig } from '../services/adapters/minimax-video.js'
 import { normalizeVideoAudioMode } from '../services/video-audio.js'
 import { compileLocalH3Prompt, shouldSilenceLocalH3Audio, stripH3AudioLine, translateH3Text } from '../services/h3-prompt.js'
@@ -23,8 +25,37 @@ import { evaluateStoryboardGenerationGate } from '../services/storyboard-generat
 import { stripLegacyAudioInstruction } from '../services/video-prompt-sanitize.js'
 import { removeSoundSection } from '../services/storyboard-sound.js'
 import { logTaskError, logTaskPayload, logTaskProgress, logTaskStart, logTaskSuccess, logTaskWarn } from '../utils/task-logger.js'
+import { prepareOpeningFrame } from '../services/storyboard-opening-frame.js'
+import { assertVideoPromptFinal } from '../services/production-contracts.js'
+import { buildStoryboardReferenceGuide, demoteFirstFrameToReference, sanitizeStoryboardReferenceUrls } from '../services/video-reference-guide.js'
+import { adoptContinuityFirstFrame } from '../services/continuity-first-frame.js'
+import { resolvePreviousShotTailReference } from '../services/previous-shot-reference.js'
+import {
+  applyExplicitTailFramesToRequest,
+  resolveExplicitTailFrames,
+} from '../services/video-auto-frame.js'
+import {
+  assertWorkflowActionReady,
+  isWorkflowActionBlockedError,
+} from '../services/episode-workflow-state.js'
 
 const app = new Hono()
+app.post('/:id/cancel', async c => {
+  try { const body = await c.req.json(); return success(c, cancelVideoTask(Number(c.req.param('id')), body.expectedUpdatedAt, body.note)) }
+  catch (error) { return badRequest(c, error instanceof Error ? error.message : String(error)) }
+})
+app.post('/:id/video-reconciliation', async c => {
+  try { return success(c, reconcileVideoSubmission(Number(c.req.param('id')), await c.req.json())) }
+  catch (error) { return badRequest(c, error instanceof Error ? error.message : String(error)) }
+})
+
+app.post('/:id/tts-reconciliation', async c => {
+  try {
+    const body = await c.req.json()
+    const task = reconcileTtsSubmission(Number(c.req.param('id')), body.expected_updated_at, body.note)
+    return success(c, { id: task.id, stage: task.stage, updated_at: task.updatedAt })
+  } catch (error) { return badRequest(c, error instanceof Error ? error.message : String(error)) }
+})
 
 app.post('/:id/recover', async c => {
   try {
@@ -43,6 +74,14 @@ app.get('/:id/diagnostics', async c => {
 })
 
 type TaskType = 'image' | 'video'
+
+function requestPromptRevision(body: any): number {
+  return Number(body?.prompt_revision ?? body?.promptRevision)
+}
+
+function requestPromptHash(body: any): string {
+  return String(body?.prompt_hash ?? body?.promptHash ?? '').trim()
+}
 
 const WAN_MEDIA_TYPES = new Set([
   'first_frame',
@@ -160,8 +199,41 @@ app.post('/', async (c) => {
   }
 
   const videoBody = type === 'video' ? normalizeVideoRequest(body) : null
+  const usesApprovedStoryboardPrompt = type === 'video'
+    && Boolean(body.storyboard_id)
+    && Number.isSafeInteger(requestPromptRevision(body))
+    && Boolean(requestPromptHash(body))
 
   try {
+    if (body.storyboard_id) {
+      const storyboardId = Number(body.storyboard_id)
+      const storyboard = db.select({ episodeId: schema.storyboards.episodeId })
+        .from(schema.storyboards)
+        .where(eq(schema.storyboards.id, storyboardId))
+        .get()
+      if (!storyboard) return badRequest(c, '分镜不存在')
+      if (type === 'image') {
+        if (body.opening_frame_fingerprint) {
+          const prepared = await prepareOpeningFrame(storyboardId)
+          if (prepared.input_fingerprint !== body.opening_frame_fingerprint) {
+            return c.json({ code: 409, error_code: 'OPENING_INPUT_CHANGED', message: '首帧合同或素材已变化，请刷新后重新生成' }, 409)
+          }
+          if (Number(body.episode_id) !== prepared.episode_id || Number(body.drama_id) !== prepared.drama_id || body.frame_type !== 'composed') {
+            return badRequest(c, '首帧请求的项目、集或画面类型不匹配')
+          }
+          body.prompt = prepared.prompt
+          body.reference_images = prepared.reference_images
+        }
+        if (body.opening_frame_fingerprint || body.frame_type !== 'last_frame') {
+          return c.json({ code: 409, error_code: 'OPENING_CREW_REQUIRED', message: '首帧生成请使用剧组工单，由摄影构图、图片生成和独立审核后采用' }, 409)
+        }
+      }
+      // 子任务创建只校验输入合同是否就绪：本动作正在执行时它必须能继续创建自己的任务。
+      await assertWorkflowActionReady(
+        storyboard.episodeId,
+        type === 'video' ? 'storyboard.videos' : 'storyboard.first_frames',
+      )
+    }
     if (type === 'video' && body.storyboard_id) {
       const [latest] = await db.select().from(schema.sysTask).where(and(
         eq(schema.sysTask.type, 'video'), eq(schema.sysTask.storyboardId, Number(body.storyboard_id))
@@ -176,15 +248,115 @@ app.post('/', async (c) => {
     let configId: number | undefined = body.config_id
     let episodeResolution: string | undefined
     let storyboardDramaId: number | undefined
+    let resolvedPromptRevision: number | undefined
+    let resolvedPromptHash: string | undefined
     if (body.storyboard_id) {
       const [sb] = await db.select().from(schema.storyboards).where(eq(schema.storyboards.id, Number(body.storyboard_id)))
       if (sb) {
         if (type === 'video') {
+          // 门禁先判：被拒的请求不留下任何落库副作用（包括自动补首帧）。
           const gate = await evaluateStoryboardGenerationGate(sb.episodeId, sb.id)
           if (!gate.allowed) {
             const reason = gate.blockers.map(issue => issue.message).join('；') || '存在未修复的审计错误'
             return badRequest(c, `生成门禁未通过：${reason}`)
           }
+          // 延续镜补首帧：同场同机位同主体的镜头被切开时，自动接上一镜末帧，
+          // 用户不用再手动「抽末帧 → 设为首帧」。上一镜没出片就跳过，不挡生成。
+          // 参考图已经占满 9 位时不加：多出来的图会被上游拒单，宁可这次不带首帧。
+          try {
+            const referenceFull = !sb.firstFrameImage && (videoBody!.reference_image_urls || []).length >= 9
+            const adopted = referenceFull
+              ? { status: 'skipped' as const, reason: '参考图已占满 9 位，本次不追加首帧', storyboardId: sb.id }
+              : await adoptContinuityFirstFrame(sb.id)
+            if (adopted.status === 'adopted') {
+              const [refreshed] = await db.select().from(schema.storyboards).where(eq(schema.storyboards.id, sb.id))
+              if (refreshed) {
+                sb.firstFrameImage = refreshed.firstFrameImage
+                sb.firstFrameRevision = refreshed.firstFrameRevision
+              }
+            } else if (adopted.status === 'failed') {
+              logTaskWarn('TaskAPI', 'continuity-first-frame', { storyboardId: sb.id, reason: adopted.reason })
+            }
+          } catch (error) {
+            logTaskWarn('TaskAPI', 'continuity-first-frame-threw', {
+              storyboardId: sb.id,
+              reason: error instanceof Error ? error.message : String(error),
+            })
+          }
+          // 分镜视频一律以当前审定稿为准：客户端多带的旧提示词直接忽略，
+          // 修订号/哈希对不上也由服务端收敛到当前稿，不让用户为了内部契约去刷新重试。
+          const finalPrompt = assertVideoPromptFinal(sb.id, requestPromptRevision(body), requestPromptHash(body))
+          if (String(videoBody!.prompt || '').trim()) {
+            logTaskWarn('TaskAPI', 'ignored-request-prompt', { storyboardId: sb.id })
+            videoBody!.prompt = ''
+          }
+          resolvedPromptRevision = finalPrompt.revision
+          resolvedPromptHash = finalPrompt.promptHash
+          // 首帧图不再走 first_frame 通道：H3 收到首帧后会忽略其余参考图，
+          // 角色/场景/道具图全部失效。统一挪到参考图第 1 位，由提示词点名“第 1 张是开场画面”。
+          const demoted = demoteFirstFrameToReference({
+            firstFrame: sb.firstFrameImage,
+            lastFrame: videoBody!.last_frame_url,
+            references: videoBody!.reference_image_urls || [],
+          })
+          if (demoted.moved) {
+            videoBody!.first_frame_url = undefined
+            videoBody!.reference_image_urls = demoted.references
+            logTaskProgress('TaskAPI', 'first-frame-as-reference', {
+              storyboardId: sb.id,
+              referenceCount: demoted.references.length,
+            })
+          }
+          const explicitTails = await resolveExplicitTailFrames(sb.episodeId, finalPrompt.prompt)
+          const tailApplied = applyExplicitTailFramesToRequest({
+            prompt: finalPrompt.prompt,
+            reference_image_urls: videoBody!.reference_image_urls || [],
+          }, explicitTails, { referenceLimit: 10 })
+          videoBody!.prompt = String(tailApplied.request.prompt || finalPrompt.prompt)
+          videoBody!.reference_image_urls = Array.isArray(tailApplied.request.reference_image_urls)
+            ? tailApplied.request.reference_image_urls
+            : videoBody!.reference_image_urls
+          // 参考图卫生的唯一入口：画外人物图不送、主体不同时不带上一镜末帧。
+          try {
+            const filtered = await sanitizeStoryboardReferenceUrls(sb.id, videoBody!.reference_image_urls || [])
+            if (filtered.removed.length) {
+              videoBody!.reference_image_urls = filtered.urls
+              logTaskProgress('TaskAPI', 'reference-hygiene', {
+                storyboardId: sb.id,
+                removed: filtered.removed.map(item => item.name),
+              })
+            }
+          } catch (error) {
+            logTaskWarn('TaskAPI', 'reference-hygiene-threw', {
+              storyboardId: sb.id,
+              reason: error instanceof Error ? error.message : String(error),
+            })
+          }
+          // 编号必须与最终 reference_image_urls 顺序一致，因此放在末帧注入之后。
+          // 同场切镜：把上一镜末帧作为普通参考图带上（不占首帧），承接空间与光位。
+          try {
+            const previousRef = await resolvePreviousShotTailReference(sb.id, videoBody!.reference_image_urls || [], 9)
+            if (previousRef.status === 'attached' && previousRef.url) {
+              videoBody!.reference_image_urls = [...(videoBody!.reference_image_urls || []), previousRef.url]
+              logTaskProgress('TaskAPI', 'previous-shot-reference', {
+                storyboardId: sb.id,
+                previousStoryboardId: previousRef.previousStoryboardId,
+                name: previousRef.name,
+              })
+            } else if (previousRef.status === 'failed') {
+              logTaskWarn('TaskAPI', 'previous-shot-reference', { storyboardId: sb.id, reason: previousRef.reason })
+            }
+          } catch (error) {
+            logTaskWarn('TaskAPI', 'previous-shot-reference-threw', {
+              storyboardId: sb.id,
+              reason: error instanceof Error ? error.message : String(error),
+            })
+          }
+          const referenceGuide = await buildStoryboardReferenceGuide(sb.id, videoBody!.reference_image_urls || [])
+          if (referenceGuide) (videoBody as any).reference_guide_prompt = referenceGuide
+          ;(videoBody as any).prompt_revision = finalPrompt.revision
+          ;(videoBody as any).prompt_hash = finalPrompt.promptHash
+          if (videoBody!.duration == null && sb.duration != null && sb.duration > 0) videoBody!.duration = sb.duration
           let slices: any[] = []
           try {
             const parsed = JSON.parse(sb.generationSlicesJson || '[]')
@@ -227,11 +399,37 @@ app.post('/', async (c) => {
         ? (await getConfigById(configId)) ?? await getActiveConfig('video')
         : await getActiveConfig('video')
       localVideoShim = isLocalShimConfig(effectiveConfig)
+      // 本地 H3 最小生成 4 秒：2–3 秒的短镜不能把 2.8 秒原样传给模型（会被直接拒绝，
+      // 批量出片整批卡在单镜上）。提到下限后由 generation.ts 的【时长说明】
+      // 约束「动作只占前 N 秒，其后保持静止」，画面仍是分镜要的那 2.8 秒。
+      if (localVideoShim && videoBody!.duration != null && Number(videoBody!.duration) > 0) {
+        videoBody!.duration = Math.max(Number(videoBody!.duration), 4)
+      }
       const validationError = validateVideoRequest(videoBody, effectiveConfig?.provider, { localShim: localVideoShim })
       if (validationError) return badRequest(c, validationError)
       // 模型级分辨率：mini/fast 最高 720p、H3-Highspeed 仅 768P 等，创建任务前直接拒绝；
       // 本地 minimax shim 额外支持 480p 自有画布
       const requestedResolution = episodeResolution || videoBody.resolution
+      // 生成时长必须收敛到模型能力信封。计划切片可能按更宽的档位算出 8.3s，
+      // 而本地 H3 在 720p 上限 8s；超出时在这里确定性收敛并留证，
+      // 不能让请求走到厂商层才失败（那会把整条视频链卡在单镜上）。
+      const durationCap = videoMaxDuration(
+        effectiveConfig?.provider,
+        String(videoBody.model || effectiveConfig?.model || ''),
+        requestedResolution,
+        { localShim: localVideoShim },
+      )
+      const requestedDuration = Number(videoBody.duration)
+      if (Number.isFinite(requestedDuration) && requestedDuration > durationCap) {
+        videoBody.duration = durationCap
+        ;(videoBody as any).duration_clamped_from = requestedDuration
+        logTaskProgress('TaskAPI', 'v3-duration-clamp', {
+          storyboardId: body.storyboard_id,
+          requestedSeconds: requestedDuration,
+          cappedSeconds: durationCap,
+          resolution: requestedResolution,
+        })
+      }
       const resolutionError = resolutionSupportError(
         effectiveConfig?.provider,
         String(videoBody.model || effectiveConfig?.model || ''),
@@ -280,7 +478,7 @@ app.post('/', async (c) => {
     let visualBackgroundPrompt = ''
     let stylePromptText = ''
     const h3TranslationEnabled = localVideoShim ? isH3TranslationEnabled() : true
-    if (type === 'video' && String(videoPrompt || '').trim()) {
+    if (type === 'video' && !usesApprovedStoryboardPrompt && String(videoPrompt || '').trim()) {
       const [stylePrompt, visualBackground] = await Promise.all([
         getDramaStylePrompt(promptDramaId),
         getDramaVisualBackground(promptDramaId),
@@ -327,7 +525,7 @@ app.post('/', async (c) => {
 
     // 旧模板生成的「音频：人声清晰靠前……旁白/心声为画外音」会诱导云端模型生成人声/旁白，
     // 模板已移除；存量分镜在提交前统一清掉，云端与本地 H3 同一口径
-    if (type === 'video' && String(videoPrompt || '').trim()) {
+    if (type === 'video' && !usesApprovedStoryboardPrompt && String(videoPrompt || '').trim()) {
       const rawPrompt = String(videoPrompt)
       videoPrompt = stripLegacyAudioInstruction(rawPrompt)
       if (videoPrompt !== rawPrompt) {
@@ -339,7 +537,7 @@ app.post('/', async (c) => {
     }
 
     // 生成时是否把环境声/群众声设计写进模型提示词；关闭后仍保留后期声音计划。
-    if (type === 'video' && videoBody?.include_sound_design === false && String(videoPrompt || '').trim()) {
+    if (type === 'video' && !usesApprovedStoryboardPrompt && videoBody?.include_sound_design === false && String(videoPrompt || '').trim()) {
       const rawPrompt = String(videoPrompt)
       videoPrompt = removeSoundSection(rawPrompt)
       if (videoPrompt !== rawPrompt) {
@@ -351,7 +549,7 @@ app.post('/', async (c) => {
     }
 
     // 本地 H3 把中文正文当字幕烧进画面：提交前统一转英文结构，对白只留口型动作
-    if (type === 'video' && localVideoShim && String(videoPrompt || '').trim()) {
+    if (type === 'video' && !usesApprovedStoryboardPrompt && localVideoShim && String(videoPrompt || '').trim()) {
       const audioMode = normalizeVideoAudioMode(videoBody!.audio_mode, videoBody!.generate_audio)
       const rawPrompt = String(videoPrompt)
       videoPrompt = await compileLocalH3Prompt(rawPrompt, audioMode, { translationEnabled: h3TranslationEnabled })
@@ -392,7 +590,7 @@ app.post('/', async (c) => {
 
     // 分镜图等直连图片任务同样带项目背景（资产生图走各自路由，已在路由内注入）
     let imagePrompt = body.prompt
-    if (type === 'image' && String(imagePrompt || '').trim()) {
+    if (type === 'image' && !body.opening_frame_fingerprint && String(imagePrompt || '').trim()) {
       imagePrompt = withDramaBackground(String(imagePrompt), await getDramaBackground(promptDramaId))
     }
 
@@ -414,12 +612,19 @@ app.post('/', async (c) => {
         storyboardId: body.storyboard_id,
         dramaId: body.drama_id ?? storyboardDramaId,
         prompt: videoPrompt,
+        promptRevision: type === 'video' && body.storyboard_id
+          ? (resolvedPromptRevision ?? requestPromptRevision(body))
+          : undefined,
+        promptHash: type === 'video' && body.storyboard_id
+          ? (resolvedPromptHash ?? requestPromptHash(body))
+          : undefined,
         model: videoBody!.model,
         referenceMode: 'reference',
         imageUrl: videoBody!.image_url,
         firstFrameUrl: videoBody!.first_frame_url,
         lastFrameUrl: videoBody!.last_frame_url,
         referenceImageUrls: videoBody!.reference_image_urls,
+        referenceGuidePrompt: (videoBody as any).reference_guide_prompt,
         referenceVideoUrls: videoBody!.reference_video_urls,
         referenceAudioUrls: videoBody!.reference_audio_urls,
         referenceFileUrl: videoBody!.file_url,
@@ -441,6 +646,13 @@ app.post('/', async (c) => {
     logTaskSuccess('TaskAPI', 'generate', { taskId: id, type, provider: record?.provider })
     return created(c, record)
   } catch (err: any) {
+    if (isWorkflowActionBlockedError(err)) {
+      return c.json({
+        code: 409,
+        error_code: err.code,
+        message: err.message,
+      }, 409)
+    }
     logTaskError('TaskAPI', 'generate', { type, error: err.message })
     return badRequest(c, err.message)
   }
@@ -474,6 +686,7 @@ app.delete('/:id', async (c) => {
   const id = Number(c.req.param('id'))
   const [task] = await db.select().from(schema.sysTask).where(eq(schema.sysTask.id, id))
   if (task?.status === 'processing') return badRequest(c, '任务运行中，暂不能删除')
+  if (task?.stage === 'tts.submission_unknown' || task?.errorCode === 'submission_unknown') return badRequest(c, '提交尚未核对，不能删除阻断依据')
   await db.delete(schema.sysTask).where(eq(schema.sysTask.id, id))
   return success(c)
 })

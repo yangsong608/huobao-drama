@@ -22,23 +22,12 @@ import {
   type MixSourceWarning,
 } from './mix-source.js'
 import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
+import { readDeliveryManifest } from './delivery-manifest.js'
+import { ensureEpisodeBuses } from './mix-buses.js'
 
 export const MIX_BUS_KEYS = ['dialogue', 'original', 'sfx', 'bgm', 'master'] as const
 export type MixBusKey = typeof MIX_BUS_KEYS[number]
 
-const BUS_PRESETS: Record<MixBusKey, {
-  name: string
-  volume: number
-  ducking: boolean
-  lufsTarget: number | null
-  limiterCeiling: number | null
-}> = {
-  dialogue: { name: '对白', volume: 1, ducking: false, lufsTarget: -16, limiterCeiling: null },
-  original: { name: '原声', volume: 0.85, ducking: true, lufsTarget: null, limiterCeiling: null },
-  sfx: { name: '音效', volume: 1, ducking: false, lufsTarget: null, limiterCeiling: null },
-  bgm: { name: '配乐', volume: 0.18, ducking: true, lufsTarget: null, limiterCeiling: null },
-  master: { name: '主输出', volume: 1, ducking: false, lufsTarget: -16, limiterCeiling: -1.5 },
-}
 
 const ROLE_BUS: Record<string, MixBusKey> = {
   dialogue: 'dialogue',
@@ -72,8 +61,8 @@ export const MIX_ASSET_ROLES = [
 ] as const
 
 export class MixPlanError extends Error {
-  readonly status: 400 | 404
-  constructor(message: string, status: 400 | 404 = 400) {
+  readonly status: 400 | 404 | 409
+  constructor(message: string, status: 400 | 404 | 409 = 400) {
     super(message)
     this.status = status
   }
@@ -152,6 +141,56 @@ export interface MixPlan {
   source?: MixPlanSource
 }
 
+/** Preview may remain incomplete; formal delivery must account for every required line. */
+export async function evaluateRequiredDialogue(plan: MixPlan) {
+  const excluded = mixExcludedLineIds(plan.episodeId)
+  const lines = db.select().from(schema.storyboardLines)
+    .where(eq(schema.storyboardLines.episodeId, plan.episodeId)).all()
+    .filter(line => !line.deletedAt && !excluded.has(line.id) && String(line.speakText || line.text || '').trim())
+  const audible = new Set(plan.tracks.filter(track => !track.effectiveMuted && track.volume > 0
+    && !plan.buses.find(bus => bus.key === track.busId)?.effectiveMuted
+    && (plan.buses.find(bus => bus.key === track.busId)?.volume ?? 1) > 0)
+    .flatMap(track => track.clips.filter(clip => !clip.muted && clip.usable && clip.audioUrl
+      && clip.endMs > clip.startMs).map(clip => clip.lineId)))
+  const nativeLines = new Set<number>()
+  const sourceDialogue = plan.source && plan.source.kind !== 'concat'
+    ? readDeliveryManifest(plan.episodeId, plan.source.filmId) : []
+  const episode = requireEpisode(plan.episodeId)
+  const originalAudible = plan.tracks.some(track => track.role === 'original' && track.virtual
+    && !track.effectiveMuted && track.volume > 0
+    && !plan.buses.find(bus => bus.key === track.busId)?.effectiveMuted
+    && (plan.buses.find(bus => bus.key === track.busId)?.volume ?? 1) > 0
+    && track.clips.some(clip => clip.usable && !clip.muted && clip.audioUrl === plan.source?.url))
+  if (episode.videoAudioMode === 'native' && plan.source?.kind === 'concat' && originalAudible) {
+    const { getAcceptanceState, videoFingerprint } = await import('./storyboard-acceptance.js')
+    for (const storyboardId of new Set(lines.map(line => line.storyboardId))) {
+      if (!storyboardId) continue
+      const { report, stale } = await getAcceptanceState(storyboardId)
+      const shot = db.select().from(schema.storyboards).where(eq(schema.storyboards.id, storyboardId)).get()
+      if (!report || stale || report.verdict === 'fail' || report.video_url !== shot?.videoUrl) continue
+      const stored = db.select().from(schema.acceptanceReports).where(eq(schema.acceptanceReports.id, report.id)).get()
+      if (!stored?.videoFingerprint || stored.videoFingerprint !== videoFingerprint(report.video_url)) continue
+      for (const line of lines.filter(line => line.storyboardId === storyboardId)) {
+         if (report.audio?.cues.some(cue => cue.lineId === line.id && cue.text === line.text
+           && cue.speaker === `${line.speakerName || '角色'}${line.speakerType === 'narration' || line.speakerType === 'inner' ? '（旁白）' : ''}`
+           && (line.plannedStartMs == null || cue.startMs === line.plannedStartMs) && (line.plannedEndMs == null || cue.endMs === line.plannedEndMs)
+          && cue.status === 'accepted' && cue.reviewedAt && cue.reviewedBy
+          && cue.speakerStatus === 'ok' && cue.contentStatus === 'ok'
+          && cue.timingStatus === 'ok' && cue.overlapStatus === 'ok')) nativeLines.add(line.id)
+      }
+    }
+  }
+  const master = plan.buses.find(bus => bus.key === 'master')
+  const embeddedLines = new Set(originalAudible ? sourceDialogue.filter(cue => lines.some(line => !line.audioStale && line.id === cue.lineId
+    && line.text === cue.text)).map(cue => cue.lineId) : [])
+  const missing = lines.filter(line => line.stale || master?.effectiveMuted || master?.volume === 0
+    || (!nativeLines.has(line.id) && !embeddedLines.has(line.id) && (line.audioStale || !audible.has(line.id))))
+  return { ok: missing.length === 0, total: lines.length, ready: lines.length - missing.length,
+    nativeLineIds: [...nativeLines],
+    embeddedDialogue: sourceDialogue.filter(cue => embeddedLines.has(cue.lineId)),
+    missing: missing.map(line => ({ lineId: line.id, lineNo: line.lineNo, text: line.text })) }
+}
+
 type BusRow = typeof schema.audioBuses.$inferSelect
 type TrackRow = typeof schema.episodeAudioTracks.$inferSelect
 type ClipRow = typeof schema.episodeAudioClips.$inferSelect
@@ -170,39 +209,7 @@ function busKeyOf(raw: unknown): MixBusKey | null {
 /** 缺失则补齐 5 条默认总线；幂等，返回按固定顺序排列的总线 */
 export function ensureDefaultBuses(episodeId: number): BusRow[] {
   requireEpisode(episodeId)
-  const existing = db.select().from(schema.audioBuses)
-    .where(eq(schema.audioBuses.episodeId, episodeId))
-    .all()
-  const byKey = new Map<MixBusKey, BusRow>()
-  for (const row of existing) {
-    const key = busKeyOf(row.key)
-    if (key) byKey.set(key, row)
-  }
-  let changed = false
-  for (const key of MIX_BUS_KEYS) {
-    if (byKey.has(key)) continue
-    const preset = BUS_PRESETS[key]
-    const created = db.insert(schema.audioBuses).values({
-      episodeId,
-      key,
-      name: preset.name,
-      volume: preset.volume,
-      muted: false,
-      solo: false,
-      ducking: preset.ducking,
-      duckRatio: 6,
-      duckAttackMs: 20,
-      duckReleaseMs: 250,
-      lufsTarget: preset.lufsTarget,
-      limiterCeiling: preset.limiterCeiling,
-      createdAt: now(),
-      updatedAt: now(),
-    }).returning().get()
-    byKey.set(key, created)
-    changed = true
-  }
-  void changed
-  return MIX_BUS_KEYS.map((key) => byKey.get(key)!)
+  return ensureEpisodeBuses(episodeId)
 }
 
 function resolveTrackRole(track: TrackRow): string {
@@ -362,8 +369,11 @@ function buildVirtualDialogueTracks(
   }
 
   const clipsBySpeaker = new Map<string, MixClip[]>()
+  const staleAudioIds = new Set(db.select().from(schema.storyboardLines)
+    .where(eq(schema.storyboardLines.episodeId, episodeId)).all().filter(line => line.audioStale).map(line => line.id))
   for (const cue of timeline.cues) {
     if (excludedLineIds.has(cue.lineId)) continue
+    if (staleAudioIds.has(cue.lineId)) continue
     const take = activeByLine.get(cue.lineId)
     const rawUrl = take?.audioUrl || cue.audioUrl
     const source = clipSource(rawUrl)
@@ -1274,6 +1284,12 @@ export function listMixRevisions(episodeId: number): MixRevision[] {
 export async function createMixRevision(episodeId: number, note?: string): Promise<MixRevision> {
   const episode = requireEpisode(episodeId)
   const plan = await compileMixPlan(episodeId, episode.dramaId)
+  const editState = await import('./edit-service.js')
+    .then(module => module.getEpisodeEditState(episodeId))
+    .catch(() => null)
+  const editRevisionId = Number(editState?.current_revision?.id || 0) || null
+  const editSyncHash = editState?.hashes?.edit_sync_hash ?? null
+  const dialogueSyncHash = editState?.hashes?.dialogue_sync_hash ?? null
   const revisions = db.select().from(schema.mixRevisions)
     .where(eq(schema.mixRevisions.episodeId, episodeId))
     .all()
@@ -1289,6 +1305,10 @@ export async function createMixRevision(episodeId: number, note?: string): Promi
       planHash: hashMixPlan(plan),
       note: note ? String(note).slice(0, 500) : null,
       isCurrent: true,
+      editRevisionId,
+      editSyncHash,
+      dialogueSyncHash,
+      sourceKind: 'current',
       sourceFilmId: plan.source?.filmId ?? null,
       createdAt: now(),
     }).returning().get()

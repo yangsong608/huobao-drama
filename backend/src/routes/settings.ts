@@ -2,6 +2,7 @@
  * 应用设置路由 — 全局配置的读写入口（AI 内容语言 / 引导漫游 / 配音默认值）
  */
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import {
   getContentLanguage,
   setContentLanguage,
@@ -27,8 +28,28 @@ import { getFfmpegStatus } from '../utils/ffmpeg.js'
 import { MediaPathValidationError } from '../utils/media-paths.js'
 import { readDshBridgeDescriptor } from '../services/dsh-bridge.js'
 import { success, badRequest } from '../utils/response.js'
+import { exportSettingsSnapshot, previewSettingsRestore, restoreSettingsSnapshot } from '../services/settings-snapshot.js'
+import { refreshSkillWorkspaces } from '../agents/skills.js'
 
 const app = new Hono()
+app.use('/snapshot/*', bodyLimit({ maxSize: 5 * 1024 * 1024 }))
+
+app.get('/snapshot', c => {
+  try { return success(c, exportSettingsSnapshot()) }
+  catch (error) { return badRequest(c, error instanceof Error ? error.message : '导出失败') }
+})
+app.post('/snapshot/preview', async c => {
+  try { return success(c, previewSettingsRestore(await c.req.json())) }
+  catch (error) { return badRequest(c, error instanceof Error ? error.message : '备份无效') }
+})
+app.post('/snapshot/restore', async c => {
+  try {
+    const body = await c.req.json()
+    const result = restoreSettingsSnapshot(body.snapshot, body.expectedState, body.snapshotHash)
+    await refreshSkillWorkspaces()
+    return success(c, result)
+  } catch (error) { return badRequest(c, error instanceof Error ? error.message : '恢复失败') }
+})
 
 // GET /dsh-bridge — DSH 文本桥状态（不回传桥接令牌）
 app.get('/dsh-bridge', async (c) => {
@@ -123,7 +144,7 @@ app.put('/dubbing', async (c) => {
   return success(c, { defaults: await setDubbingDefaults(body) })
 })
 
-// GET /storyboard-audit — 分镜动作检验策略（检查开关/阈值/语义窗口/自动修复）
+// GET /storyboard-audit — 分镜质检提示策略（检查开关/阈值/语义窗口）
 app.get('/storyboard-audit', async (c) => {
   return success(c, { policy: getStoryboardAuditPolicy() })
 })

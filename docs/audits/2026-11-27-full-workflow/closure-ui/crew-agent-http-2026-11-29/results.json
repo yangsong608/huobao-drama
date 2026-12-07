@@ -1,0 +1,530 @@
+{
+  "realAgentExecution": true,
+  "localControlledModel": true,
+  "contentQualityAccepted": false,
+  "productionDeliveryAccepted": false,
+  "requests": 45,
+  "registrationRefusals": 15,
+  "episodeUnchanged": true,
+  "matrix": [
+    {
+      "type": "producer",
+      "scenario": "in-flight-A",
+      "version": 1,
+      "taskId": 1,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "A"
+    },
+    {
+      "type": "producer",
+      "scenario": "fresh-B",
+      "version": 2,
+      "taskId": 2,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "B"
+    },
+    {
+      "type": "producer",
+      "scenario": "project-A",
+      "version": 1,
+      "taskId": 3,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "A"
+    },
+    {
+      "type": "sound_designer",
+      "scenario": "in-flight-A",
+      "version": 3,
+      "taskId": 4,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readCrewMix",
+        "readStoryboardPipelineContext",
+        "saveCrewMix",
+        "saveSoundPlan"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "sound_designer",
+      "scenario": "fresh-B",
+      "version": 4,
+      "taskId": 5,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readCrewMix",
+        "readStoryboardPipelineContext",
+        "saveCrewMix",
+        "saveSoundPlan"
+      ],
+      "marker": "B"
+    },
+    {
+      "type": "sound_designer",
+      "scenario": "project-A",
+      "version": 3,
+      "taskId": 6,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readCrewMix",
+        "readStoryboardPipelineContext",
+        "saveCrewMix",
+        "saveSoundPlan"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "editor",
+      "scenario": "in-flight-A",
+      "version": 5,
+      "taskId": 7,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "A"
+    },
+    {
+      "type": "editor",
+      "scenario": "fresh-B",
+      "version": 6,
+      "taskId": 8,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "B"
+    },
+    {
+      "type": "editor",
+      "scenario": "project-A",
+      "version": 5,
+      "taskId": 9,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "A"
+    },
+    {
+      "type": "action_director",
+      "scenario": "in-flight-A",
+      "version": 7,
+      "taskId": 10,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "A"
+    },
+    {
+      "type": "action_director",
+      "scenario": "fresh-B",
+      "version": 8,
+      "taskId": 11,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "B"
+    },
+    {
+      "type": "action_director",
+      "scenario": "project-A",
+      "version": 7,
+      "taskId": 12,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "A"
+    },
+    {
+      "type": "effects_director",
+      "scenario": "in-flight-A",
+      "version": 9,
+      "taskId": 13,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "A"
+    },
+    {
+      "type": "effects_director",
+      "scenario": "fresh-B",
+      "version": 10,
+      "taskId": 14,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "B"
+    },
+    {
+      "type": "effects_director",
+      "scenario": "project-A",
+      "version": 9,
+      "taskId": 15,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "A"
+    },
+    {
+      "type": "photography",
+      "scenario": "in-flight-A",
+      "version": 11,
+      "taskId": 16,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "A"
+    },
+    {
+      "type": "photography",
+      "scenario": "fresh-B",
+      "version": 12,
+      "taskId": 17,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "B"
+    },
+    {
+      "type": "photography",
+      "scenario": "project-A",
+      "version": 11,
+      "taskId": 18,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "A"
+    },
+    {
+      "type": "script_supervisor",
+      "scenario": "in-flight-A",
+      "version": 13,
+      "taskId": 19,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "A"
+    },
+    {
+      "type": "script_supervisor",
+      "scenario": "fresh-B",
+      "version": 14,
+      "taskId": 20,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "B"
+    },
+    {
+      "type": "script_supervisor",
+      "scenario": "project-A",
+      "version": 13,
+      "taskId": 21,
+      "model": "gpt-4o",
+      "toolNames": [],
+      "marker": "A"
+    },
+    {
+      "type": "script_rewriter",
+      "scenario": "in-flight-A",
+      "version": 15,
+      "taskId": 22,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readEpisodeScript",
+        "rewriteToScreenplay",
+        "saveScript",
+        "saveScriptSegment"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "script_rewriter",
+      "scenario": "fresh-B",
+      "version": 16,
+      "taskId": 23,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readEpisodeScript",
+        "rewriteToScreenplay",
+        "saveScript",
+        "saveScriptSegment"
+      ],
+      "marker": "B"
+    },
+    {
+      "type": "script_rewriter",
+      "scenario": "project-A",
+      "version": 15,
+      "taskId": 24,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readEpisodeScript",
+        "rewriteToScreenplay",
+        "saveScript",
+        "saveScriptSegment"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "director_planner",
+      "scenario": "in-flight-A",
+      "version": 17,
+      "taskId": 25,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readDirectorSource",
+        "saveDirectorPlan"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "director_planner",
+      "scenario": "fresh-B",
+      "version": 18,
+      "taskId": 26,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readDirectorSource",
+        "saveDirectorPlan"
+      ],
+      "marker": "B"
+    },
+    {
+      "type": "director_planner",
+      "scenario": "project-A",
+      "version": 17,
+      "taskId": 27,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readDirectorSource",
+        "saveDirectorPlan"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "extractor",
+      "scenario": "in-flight-A",
+      "version": 19,
+      "taskId": 28,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readExistingCharacters",
+        "readExistingProps",
+        "readExistingScenes",
+        "readScriptForExtraction",
+        "saveDedupCharacters",
+        "saveDedupProps",
+        "saveDedupScenes"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "extractor",
+      "scenario": "fresh-B",
+      "version": 20,
+      "taskId": 29,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readExistingCharacters",
+        "readExistingProps",
+        "readExistingScenes",
+        "readScriptForExtraction",
+        "saveDedupCharacters",
+        "saveDedupProps",
+        "saveDedupScenes"
+      ],
+      "marker": "B"
+    },
+    {
+      "type": "extractor",
+      "scenario": "project-A",
+      "version": 19,
+      "taskId": 30,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readExistingCharacters",
+        "readExistingProps",
+        "readExistingScenes",
+        "readScriptForExtraction",
+        "saveDedupCharacters",
+        "saveDedupProps",
+        "saveDedupScenes"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "storyboard_director",
+      "scenario": "in-flight-A",
+      "version": 21,
+      "taskId": 31,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readStoryboardPipelineContext"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "storyboard_director",
+      "scenario": "fresh-B",
+      "version": 22,
+      "taskId": 32,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readStoryboardPipelineContext"
+      ],
+      "marker": "B"
+    },
+    {
+      "type": "storyboard_director",
+      "scenario": "project-A",
+      "version": 21,
+      "taskId": 33,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readStoryboardPipelineContext"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "storyboard_breaker",
+      "scenario": "in-flight-A",
+      "version": 23,
+      "taskId": 34,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readStoryboardContext"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "storyboard_breaker",
+      "scenario": "fresh-B",
+      "version": 24,
+      "taskId": 35,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readStoryboardContext"
+      ],
+      "marker": "B"
+    },
+    {
+      "type": "storyboard_breaker",
+      "scenario": "project-A",
+      "version": 23,
+      "taskId": 36,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readStoryboardContext"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "prompt_generator",
+      "scenario": "in-flight-A",
+      "version": 25,
+      "taskId": 37,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readCharacters",
+        "readProps",
+        "readScenes",
+        "saveCharacterFinalPrompt",
+        "savePropFinalPrompt",
+        "saveSceneFinalPrompt"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "prompt_generator",
+      "scenario": "fresh-B",
+      "version": 26,
+      "taskId": 38,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readCharacters",
+        "readProps",
+        "readScenes",
+        "saveCharacterFinalPrompt",
+        "savePropFinalPrompt",
+        "saveSceneFinalPrompt"
+      ],
+      "marker": "B"
+    },
+    {
+      "type": "prompt_generator",
+      "scenario": "project-A",
+      "version": 25,
+      "taskId": 39,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readCharacters",
+        "readProps",
+        "readScenes",
+        "saveCharacterFinalPrompt",
+        "savePropFinalPrompt",
+        "saveSceneFinalPrompt"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "voice_designer",
+      "scenario": "in-flight-A",
+      "version": 27,
+      "taskId": 40,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readCharactersForVoice",
+        "saveVoiceProfiles"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "voice_designer",
+      "scenario": "fresh-B",
+      "version": 28,
+      "taskId": 41,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readCharactersForVoice",
+        "saveVoiceProfiles"
+      ],
+      "marker": "B"
+    },
+    {
+      "type": "voice_designer",
+      "scenario": "project-A",
+      "version": 27,
+      "taskId": 42,
+      "model": "gpt-4o",
+      "toolNames": [
+        "readCharactersForVoice",
+        "saveVoiceProfiles"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "storyboard_auditor",
+      "scenario": "in-flight-A",
+      "version": 29,
+      "taskId": 43,
+      "model": "gpt-4o",
+      "toolNames": [
+        "reportContinuityVerdict",
+        "reportStoryboardIssues"
+      ],
+      "marker": "A"
+    },
+    {
+      "type": "storyboard_auditor",
+      "scenario": "fresh-B",
+      "version": 30,
+      "taskId": 44,
+      "model": "gpt-4o",
+      "toolNames": [
+        "reportContinuityVerdict",
+        "reportStoryboardIssues"
+      ],
+      "marker": "B"
+    },
+    {
+      "type": "storyboard_auditor",
+      "scenario": "project-A",
+      "version": 29,
+      "taskId": 45,
+      "model": "gpt-4o",
+      "toolNames": [
+        "reportContinuityVerdict",
+        "reportStoryboardIssues"
+      ],
+      "marker": "A"
+    }
+  ]
+}

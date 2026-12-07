@@ -23,6 +23,7 @@ import { analyzeLinePerformance } from '../services/line-performance.js'
 import type { ContextMode } from '../services/line-context.js'
 import {
   activateTake,
+  adoptReadyTakesForEpisode,
   deleteTake,
   generateTake,
   listLineTakes,
@@ -37,6 +38,7 @@ import {
   startTakeBatch,
   type TakeBatchFilter,
 } from '../services/take-batch.js'
+import { workflowGate } from '../utils/workflow-gate.js'
 
 const takes = new Hono()
 
@@ -144,6 +146,14 @@ takes.get('/lines/:id/takes', (c) => {
 takes.post('/lines/:id/takes', async (c) => {
   const lineId = parseId(c.req.param('id'))
   if (!lineId) return badRequest(c, '台词编号无效')
+  let line: LineRow
+  try {
+    line = loadLine(lineId)
+  } catch (error: any) {
+    return takeError(c, error, '台词不存在')
+  }
+  const workflowBlocked = await workflowGate(c, line.episodeId, 'storyboard.sound_generate')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   const voice = body?.voice_id ?? body?.voiceId
   const overrides = mapOverrides(body)
@@ -158,7 +168,7 @@ takes.post('/lines/:id/takes', async (c) => {
       force: Boolean(body?.force),
       reuse,
       varySeed: !fixedSeed && !reuse,
-      activate: body?.activate === undefined ? true : Boolean(body.activate),
+      activate: false,
     })
     return success(c, {
       take: takeResponse(result.take),
@@ -201,9 +211,13 @@ takes.post('/lines/:id/context/preview', async (c) => {
   }
 })
 
-takes.post('/takes/:id/activate', (c) => {
+takes.post('/takes/:id/activate', async (c) => {
   const takeId = parseId(c.req.param('id'))
   if (!takeId) return badRequest(c, 'Take 编号无效')
+  const takeRow = db.select().from(schema.lineTakes).where(eq(schema.lineTakes.id, takeId)).get()
+  if (!takeRow) return notFound(c, 'Take 不存在')
+  const workflowBlocked = await workflowGate(c, takeRow.episodeId, 'storyboard.dub')
+  if (workflowBlocked) return workflowBlocked
   try {
     const take = activateTake(takeId)
     return success(c, {
@@ -215,9 +229,30 @@ takes.post('/takes/:id/activate', (c) => {
   }
 })
 
-takes.delete('/takes/:id', (c) => {
+takes.post('/episodes/:id/takes/adopt-ready', async (c) => {
+  const episodeId = parseId(c.req.param('id'))
+  if (!episodeId) return badRequest(c, '集编号无效')
+  if (!loadEpisode(episodeId)) return notFound(c, '集不存在')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.dub')
+  if (workflowBlocked) return workflowBlocked
+  try {
+    const result = adoptReadyTakesForEpisode(episodeId)
+    if (result.failed) {
+      return badRequest(c, result.errors.map(item => `台词 #${item.lineId}: ${item.message}`).join('；') || '采用录音失败')
+    }
+    return success(c, result)
+  } catch (error: any) {
+    return takeError(c, error, '采用录音失败')
+  }
+})
+
+takes.delete('/takes/:id', async (c) => {
   const takeId = parseId(c.req.param('id'))
   if (!takeId) return badRequest(c, 'Take 编号无效')
+  const takeRow = db.select().from(schema.lineTakes).where(eq(schema.lineTakes.id, takeId)).get()
+  if (!takeRow) return notFound(c, 'Take 不存在')
+  const workflowBlocked = await workflowGate(c, takeRow.episodeId, 'storyboard.dub')
+  if (workflowBlocked) return workflowBlocked
   try {
     return success(c, deleteTake(takeId))
   } catch (error: any) {
@@ -229,6 +264,8 @@ takes.post('/episodes/:id/takes/batch', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   if (!episodeId) return badRequest(c, '集编号无效')
   if (!loadEpisode(episodeId)) return notFound(c, '集不存在')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.sound_generate')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   const rawIds = body?.line_ids ?? body?.lineIds
   const filter = body?.filter as TakeBatchFilter | undefined

@@ -9,7 +9,7 @@
  * - 字幕三模式：burn（ASS 重编码烧录）/ soft（mov_text 软字幕流）/ none；
  * - 不支持项绝不出现在报告中以外的位置：渲染前先产出完整警告清单。
  */
-import { execFile, execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import fsp from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -103,6 +103,16 @@ export function buildRenderReport(plan: EditPlanV1): { warnings: EditRenderWarni
   }
   if (plan.clips.some((clip) => (Number(clip.speed) || 1) < 0.25 || (Number(clip.speed) || 1) > 4)) {
     warnings.push({ code: 'SPEED_CLAMPED', message: '变速超出 0.25–4×，将夹取到支持范围' })
+  }
+  const shortfallMs = plan.clips
+    .filter(clip => clip.kind === 'video' && Number(clip.source.durationMs) > 0)
+    .map(clip => Math.max(0, Number(clip.sourceOutMs) - Number(clip.source.durationMs)))
+  const padded = shortfallMs.filter(value => value > 1)
+  if (padded.length) {
+    warnings.push({
+      code: 'SOURCE_TAIL_PADDED',
+      message: `${padded.length} 个片段超出源素材实际时长，最大缺额 ${Math.round(Math.max(...padded))}ms；导出时将定格末帧并补静音，原始素材不变`,
+    })
   }
   return { warnings }
 }
@@ -204,15 +214,21 @@ function audioArgs(preset?: EditExportPresetOverride | null): string[] {
   return ['-c:a', 'aac', '-b:a', `${bitrate}k`, '-ar', '48000', '-ac', '2']
 }
 
-function run(args: string[]): Promise<void> {
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new Error('导出已取消')
+}
+
+function run(args: string[], signal?: AbortSignal): Promise<void> {
+  throwIfAborted(signal)
   const bin = resolveFfmpegSuite().ffmpeg.path || 'ffmpeg'
   return new Promise((resolve, reject) => {
     execFile(
       bin,
       ['-hide_banner', '-loglevel', 'error', ...args],
-      { windowsHide: true, maxBuffer: 16 * 1024 * 1024 },
+      { windowsHide: true, maxBuffer: 16 * 1024 * 1024, signal },
       (error) => {
-        if (error) reject(new Error(`渲染失败：${error.message}`))
+        if (signal?.aborted) reject(new Error('导出已取消'))
+        else if (error) reject(new Error(`渲染失败：${error.message}`))
         else resolve()
       },
     )
@@ -335,21 +351,27 @@ async function renderSegment(
   clip: EditClip,
   file: string,
   preset: EditExportPresetOverride | null,
+  signal?: AbortSignal,
 ): Promise<void> {
   const { fps } = plan.project
   const speed = clampSpeed(clip)
   const sourceSec = ((clip.sourceOutMs - clip.sourceInMs) / 1000).toFixed(3)
   const outputSec = ((clip.sourceOutMs - clip.sourceInMs) / speed / 1000).toFixed(3)
+  const videoTail = [...videoFilter(clip, plan),
+    `tpad=stop_mode=clone:stop_duration=${outputSec}`,
+    `trim=duration=${outputSec}`,
+    'setpts=PTS-STARTPTS',
+  ].join(',')
   if (clip.kind === 'image') {
     // 图片片段：循环为视频帧，配 anullsrc 静音轨，时长按变速换算
     await run([
       '-y', '-loop', '1', '-t', outputSec, '-i', resolveSourceUrl(clip.source.url),
       '-f', 'lavfi', '-t', outputSec, '-i', 'anullsrc=r=48000:cl=stereo',
       '-map', '0:v:0', '-map', '1:a:0',
-      '-vf', videoFilter(clip, plan).join(','), '-af', 'aresample=48000',
+      '-vf', videoTail, '-af', 'aresample=48000',
       '-r', String(fps), ...videoArgs(preset), ...audioArgs(preset),
       '-shortest', file,
-    ])
+    ], signal)
     return
   }
   if (!clip.source.hasAudio) {
@@ -358,22 +380,22 @@ async function renderSegment(
       '-y', '-ss', (clip.sourceInMs / 1000).toFixed(3), '-t', sourceSec, '-i', resolveSourceUrl(clip.source.url),
       '-f', 'lavfi', '-t', outputSec, '-i', 'anullsrc=r=48000:cl=stereo',
       '-map', '0:v:0', '-map', '1:a:0',
-      '-vf', videoFilter(clip, plan).join(','),
+      '-vf', videoTail,
       '-r', String(fps), ...videoArgs(preset), ...audioArgs(preset),
       '-shortest', file,
-    ])
+    ], signal)
     return
   }
   await run([
     '-y', '-ss', (clip.sourceInMs / 1000).toFixed(3), '-t', sourceSec, '-i', resolveSourceUrl(clip.source.url),
-    '-vf', videoFilter(clip, plan).join(','),
-    '-af', audioFilter(clip).join(','),
+    '-vf', videoTail,
+    '-af', [...audioFilter(clip), `apad=whole_dur=${outputSec}`, `atrim=0:${outputSec}`, 'asetpts=PTS-STARTPTS'].join(','),
     '-r', String(fps), ...videoArgs(preset), ...audioArgs(preset),
     file,
-  ])
+  ], signal)
 }
 
-async function renderGap(plan: EditPlanV1, gapMs: number, file: string, preset: EditExportPresetOverride | null): Promise<void> {
+async function renderGap(plan: EditPlanV1, gapMs: number, file: string, preset: EditExportPresetOverride | null, signal?: AbortSignal): Promise<void> {
   const { width, height, fps } = plan.project
   const sec = (gapMs / 1000).toFixed(3)
   await run([
@@ -382,7 +404,7 @@ async function renderGap(plan: EditPlanV1, gapMs: number, file: string, preset: 
     '-f', 'lavfi', '-t', sec, '-i', 'anullsrc=r=48000:cl=stereo',
     '-r', String(fps), ...videoArgs(preset), ...audioArgs(preset),
     file,
-  ])
+  ], signal)
 }
 
 /**
@@ -395,10 +417,11 @@ async function renderTransitionChain(
   chain: { files: string[]; transitions: EditTransition[] },
   file: string,
   preset: EditExportPresetOverride | null,
+  signal?: AbortSignal,
 ): Promise<void> {
   const { fps } = plan.project
   // xfade 以视频时间线为准；容器时长含 AAC 尾部填充，不能用于计算 offset
-  const durations = await Promise.all(chain.files.map((item) => probeVideoDurationMs(item)))
+  const durations = await Promise.all(chain.files.map((item) => probeVideoDurationMs(item, signal)))
   const filters: string[] = []
   let videoIn = '[0:v]'
   let audioIn = '[0:a]'
@@ -431,7 +454,7 @@ async function renderTransitionChain(
     '-map', videoIn, '-map', audioIn,
     '-r', String(fps), ...videoArgs(preset), ...audioArgs(preset),
     '-shortest', '-movflags', '+faststart', file,
-  ])
+  ], signal)
 }
 
 function concatLine(file: string): string {
@@ -477,6 +500,7 @@ async function renderOverlayComposite(
   baseFile: string,
   file: string,
   preset: EditExportPresetOverride | null,
+  signal?: AbortSignal,
 ): Promise<void> {
   const overlays = plan.overlays.filter(
     (overlay) => (overlay.kind === 'video' || overlay.kind === 'image') && overlay.source?.url,
@@ -509,7 +533,7 @@ async function renderOverlayComposite(
     '-map', outputLabel, '-map', '0:a?',
     ...videoArgs(preset),
     '-c:a', 'copy', '-movflags', '+faststart', file,
-  ])
+  ], signal)
 }
 
 export async function renderEditVideo(input: {
@@ -520,7 +544,9 @@ export async function renderEditVideo(input: {
   srtPath?: string
   preset?: EditExportPresetOverride | null
   onProgress?: (pct: number) => void
+  signal?: AbortSignal
 }): Promise<{ durationMs: number; warnings: EditRenderWarning[] }> {
+  throwIfAborted(input.signal)
   const preset = input.preset ?? null
   // 预设尺寸覆盖工程尺寸；布局只依赖时间（fps/时长），不受尺寸影响
   const plan = resolveExportPlan(input.plan, preset)
@@ -541,10 +567,10 @@ export async function renderEditVideo(input: {
       let gapFile: string | null = null
       if (gapMs > 0) {
         gapFile = path.join(workDir, `gap-${index}.mp4`)
-        await renderGap(plan, gapMs, gapFile, preset)
+        await renderGap(plan, gapMs, gapFile, preset, input.signal)
       }
       const segFile = path.join(workDir, `seg-${index}.mp4`)
-      await renderSegment(plan, clip, segFile, preset)
+      await renderSegment(plan, clip, segFile, preset, input.signal)
       rendered.push({ clip, gapFile, file: segFile })
       prevEndMs = layoutClip.timelineEndMs
       index += 1
@@ -591,13 +617,14 @@ export async function renderEditVideo(input: {
       }
       const chainFile = path.join(workDir, `chain-${chainIndex}.mp4`)
       chainIndex += 1
-      await renderTransitionChain(plan, sequence, chainFile, preset)
+      await renderTransitionChain(plan, sequence, chainFile, preset, input.signal)
       listLines.push(concatLine(chainFile))
     }
     const listFile = path.join(workDir, 'list.txt')
     await fsp.writeFile(listFile, listLines.join('\n'), 'utf8')
     const concatFile = path.join(workDir, 'concat.mp4')
-    await run(['-y', '-f', 'concat', '-safe', '0', '-i', listFile, '-c', 'copy', concatFile])
+    // -copyts：避免 concat -c copy 时 AAC priming/edit list 把视频整体后移 ~21ms（Windows 实测）。
+    await run(['-y', '-copyts', '-f', 'concat', '-safe', '0', '-i', listFile, '-c', 'copy', concatFile], input.signal)
     input.onProgress?.(85)
 
     // 3) 叠加轨：视频/图片画中画 concat 后一次合成遍；文字叠加走独立 ASS（任何字幕模式都烧录）
@@ -607,17 +634,23 @@ export async function renderEditVideo(input: {
     let stageFile = concatFile
     if (mediaOverlays.length) {
       stageFile = path.join(workDir, 'overlaid.mp4')
-      await renderOverlayComposite(plan, concatFile, stageFile, preset)
+      await renderOverlayComposite(plan, concatFile, stageFile, preset, input.signal)
     }
     const overlayAssContent = buildOverlayAss(plan)
     const overlayAssPath = overlayAssContent ? path.join(workDir, 'overlay.ass') : null
     if (overlayAssPath) await fsp.writeFile(overlayAssPath, overlayAssContent, 'utf8')
     input.onProgress?.(90)
 
-    const escapeAssPath = (value: string) => value.replace(/\\/g, '/').replace(/:/g, '\\:')
+    // Windows 盘符冒号必须转义，整体再包单引号，否则 ass 滤镜会把 `C:` 拆成 filename/original_size。
+    const escapeAssPath = (value: string) => value
+      .replace(/\\/g, '/')
+      .replace(/:/g, '\\:')
+      .replace(/'/g, "\\'")
+      .replace(/\[/g, '\\[')
+      .replace(/\]/g, '\\]')
     const assFilters = [
-      overlayAssPath ? `ass=${escapeAssPath(overlayAssPath)}` : '',
-      input.subtitleMode === 'burn' && input.assPath ? `ass=${escapeAssPath(input.assPath)}` : '',
+      overlayAssPath ? `ass='${escapeAssPath(overlayAssPath)}'` : '',
+      input.subtitleMode === 'burn' && input.assPath ? `ass='${escapeAssPath(input.assPath)}'` : '',
     ].filter(Boolean)
     // 工程级片头/片尾音频淡入淡出：启用时先落 premaster，最后一遍视频流拷贝 + 音频重编码加 afade
     const masterFadeInMs = Math.max(0, Math.round(plan.project.audioFadeInMs) || 0)
@@ -626,24 +659,28 @@ export async function renderEditVideo(input: {
     const premasterFile = path.join(workDir, 'premaster.mp4')
     const finalTarget = wantsMasterFade ? premasterFile : input.outputPath
     // 字幕阶段：烧录（叠加 ASS 同一遍重编码）重编码；soft 挂 mov_text 流；none 直接拷贝。三分支统一 +faststart
+    // 空字幕文件（0 字节）不能被 ffmpeg 当作字幕输入，否则整次导出失败；此时按无字幕处理。
+    const softSrtUsable = input.subtitleMode === 'soft' && input.srtPath
+      ? await fsp.stat(input.srtPath).then(stat => stat.size > 0).catch(() => false)
+      : false
     if (assFilters.length) {
       await run([
         '-y', '-i', stageFile,
         '-vf', assFilters.join(','),
         ...videoArgs(preset),
         '-c:a', 'copy', '-movflags', '+faststart', finalTarget,
-      ])
-    } else if (input.subtitleMode === 'soft' && input.srtPath) {
+      ], input.signal)
+    } else if (softSrtUsable) {
       await run([
-        '-y', '-i', stageFile, '-i', input.srtPath,
+        '-y', '-i', stageFile, '-i', input.srtPath as string,
         '-c', 'copy', '-c:s', 'mov_text',
         '-metadata:s:s:0', 'language=chi', '-movflags', '+faststart', finalTarget,
-      ])
+      ], input.signal)
     } else {
-      await run(['-y', '-i', stageFile, '-c', 'copy', '-movflags', '+faststart', finalTarget])
+      await run(['-y', '-i', stageFile, '-c', 'copy', '-movflags', '+faststart', finalTarget], input.signal)
     }
     if (wantsMasterFade) {
-      const premasterDurationMs = await probeVideoDurationMs(premasterFile)
+      const premasterDurationMs = await probeVideoDurationMs(premasterFile, input.signal)
       const fadeFilters: string[] = []
       if (masterFadeInMs > 0) {
         fadeFilters.push(`afade=t=in:st=0:d=${(masterFadeInMs / 1000).toFixed(3)}`)
@@ -657,22 +694,33 @@ export async function renderEditVideo(input: {
         '-y', '-i', premasterFile,
         '-c:v', 'copy', '-c:s', 'copy', '-af', fadeFilters.join(','),
         ...audioArgs(preset), '-movflags', '+faststart', input.outputPath,
-      ])
+      ], input.signal)
     }
     input.onProgress?.(95)
     // 时长以视频流为准：容器时长含 AAC 尾部填充，短输出会虚高并触发「偏差超过 1 帧」误判
-    const durationMs = await probeVideoDurationMs(input.outputPath)
+    const durationMs = await probeVideoDurationMs(input.outputPath, input.signal)
+    throwIfAborted(input.signal)
     return { durationMs, warnings }
   } finally {
     await fsp.rm(workDir, { recursive: true, force: true })
   }
 }
 
-async function probeVideoDurationMs(file: string): Promise<number> {
+async function probeVideoDurationMs(file: string, signal?: AbortSignal): Promise<number> {
+  throwIfAborted(signal)
   const bin = resolveFfmpegSuite().ffprobe.path || 'ffprobe'
-  const out = execFileSync(bin, [
-    '-v', 'error', '-select_streams', 'v:0',
-    '-show_entries', 'stream=duration', '-of', 'csv=p=0', file,
-  ]).toString()
+  const out = await new Promise<string>((resolve, reject) => {
+    execFile(
+      bin,
+      ['-v', 'error', '-select_streams', 'v:0',
+        '-show_entries', 'stream=duration', '-of', 'csv=p=0', file],
+      { windowsHide: true, maxBuffer: 1024 * 1024, signal },
+      (error, stdout) => {
+        if (signal?.aborted) reject(new Error('导出已取消'))
+        else if (error) reject(error)
+        else resolve(stdout)
+      },
+    )
+  })
   return Math.round(Number(out.trim()) * 1000)
 }

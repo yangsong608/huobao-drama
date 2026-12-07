@@ -3,13 +3,14 @@ import {promisify} from 'node:util'
 import {localOrigin} from './drama-api.js'
 import {fail} from './store.js'
 const execute=promisify(execFile)
-const fields=['role','scope','prompt','system','sessionId','title','json']
+const fields=['role','scope','prompt','system','sessionId','title','json','selection']
 const pick=body=>Object.fromEntries(fields.filter(key=>Object.hasOwn(body,key)).map(key=>[key,body[key]]))
 
 /** AI capability only: this adapter never receives a novel store or business API. */
 export function createAgentService({agent}) {
  return async ({method,path,body={},req})=>{
   if(method==='GET'&&path==='/api/agent-bridge/health')return {body:{service:'novel-studio-dsh-agent',...agent.status()}}
+  if(method==='GET'&&path==='/api/agent-bridge/models')return {body:await agent.models()}
   if(method!=='POST'||path!=='/api/agent-bridge/run')return
   if(!/^[a-zA-Z0-9_-]{12,80}$/.test(body.instance_id||''))fail(422,'Agent 调用必须提供独立实例标识')
   if(typeof body.prompt!=='string'||!body.prompt.trim()||body.prompt.length>800000)fail(422,'Agent 提示内容无效')
@@ -38,6 +39,22 @@ export function createRemoteAgentBridge({instanceId,fetchImpl=fetch,discover=cre
  return {
   available:()=>!closed,
   status:()=>({available:!closed,runtime:'dsh-agent-remote',connected,active:active.size}),
+  async models(){
+   if(closed)fail(503,'DSH Agent 连接已关闭')
+   const origin=localOrigin(await discover())
+   const response=await fetchImpl(origin+'/yinghui/api/agent-bridge/models',{signal:AbortSignal.timeout(15000),redirect:'error'})
+   const body=await response.json();if(!response.ok)fail(response.status,'DSH 模型目录加载失败')
+   if(!Array.isArray(body.models))fail(502,'DSH 模型目录返回无效')
+   return body
+  },
+  async validateSelection(selection){
+   if(!selection||typeof selection!=='object'||Array.isArray(selection)||Object.keys(selection).some(key=>!['provider','model','reasoningEffort'].includes(key))||!['provider','model'].every(key=>typeof selection[key]==='string'&&selection[key].trim())||(selection.reasoningEffort!==undefined&&(typeof selection.reasoningEffort!=='string'||!selection.reasoningEffort.trim())))fail(422,'DSH 模型选型无效')
+   const catalog=await this.models()
+   if(closed)fail(503,'DSH Agent 连接已关闭')
+   if(catalog.errors?.some(error=>error.provider===selection.provider))fail(503,'所选 DSH 模型目录暂时不可用，请稍后重试')
+   if(!catalog.models.some(model=>model.provider===selection.provider&&model.id===selection.model))fail(422,'所选 DSH 模型不在当前可用目录中，请重新选择模型')
+   return {provider:selection.provider,model:selection.model,...(selection.reasoningEffort===undefined?{}:{reasoningEffort:selection.reasoningEffort})}
+  },
   async run(input){
    if(closed)fail(503,'DSH Agent 连接已关闭')
    const controller=new AbortController(),cancel=()=>controller.abort(input.signal?.reason)

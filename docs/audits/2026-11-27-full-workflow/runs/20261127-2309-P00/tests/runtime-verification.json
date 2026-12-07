@@ -1,0 +1,113 @@
+{
+  "verifiedAt": "2026-11-27T15:24:39.487Z",
+  "api": [
+    {
+      "endpoint": "health",
+      "status": 200,
+      "durationMs": 34,
+      "payloadSha256": "312aeaaf9338588cdbf84b48ab5df5ace4a9edf6263f5ae26b5a48f99b178486"
+    },
+    {
+      "endpoint": "episodes/3",
+      "status": 200,
+      "durationMs": 5,
+      "payloadSha256": "ddd22367908e65ade2e538778d9b7e9267c0d3290189398ecef71d75cb214728"
+    },
+    {
+      "endpoint": "episodes/3/storyboards",
+      "status": 200,
+      "durationMs": 16,
+      "payloadSha256": "9c1cdcb094a3cde21d49e44189cc47a4cae307d7351aba12df831469bcda486a"
+    },
+    {
+      "endpoint": "storyboards/95/contract",
+      "status": 200,
+      "durationMs": 3,
+      "payloadSha256": "b68c90b8a8d82197e8b0b0006ab9fbd444847463c4802343e167297dc383574c"
+    },
+    {
+      "endpoint": "storyboards/95/preflight",
+      "status": 200,
+      "durationMs": 23,
+      "payloadSha256": "182bef70eb9490c741a61af474dc5095f862ad9f0ccb7b2b8fb33fddc5efa153"
+    },
+    {
+      "endpoint": "storyboards/95/acceptance",
+      "status": 200,
+      "durationMs": 4,
+      "payloadSha256": "9e8a77fd1a59da2e00232d08a7bed60b3956d89c890bb7c9c4ae2916dac0d3fb"
+    }
+  ],
+  "dataEquality": [
+    {
+      "table": "dramas",
+      "rows": 2,
+      "equal": true
+    },
+    {
+      "table": "episodes",
+      "rows": 3,
+      "equal": true
+    },
+    {
+      "table": "storyboards",
+      "rows": 63,
+      "equal": true
+    },
+    {
+      "table": "characters",
+      "rows": 6,
+      "equal": true
+    },
+    {
+      "table": "scenes",
+      "rows": 5,
+      "equal": true
+    },
+    {
+      "table": "props",
+      "rows": 21,
+      "equal": true
+    },
+    {
+      "table": "assets",
+      "rows": 1,
+      "equal": true
+    },
+    {
+      "table": "sys_task",
+      "rows": 62,
+      "equal": true
+    }
+  ],
+  "media": [
+    {
+      "taskId": 57,
+      "path": "static/projects/2/videos/task-57.mp4",
+      "bytes": 3671685,
+      "sha256": "7db417fa5bf3508350c85f6e0c5ca2b746ce6c2fc715f4c181477863b0334507",
+      "httpEqual": true
+    },
+    {
+      "taskId": 61,
+      "path": "static/projects/2/images/247f2672-350f-4234-b4c0-359d04f9b616.png",
+      "bytes": 3751728,
+      "sha256": "441e8c73b653e71357426a143e82ea3ad4843965a2989e57fbe100ff3fbeb05f",
+      "httpEqual": true
+    },
+    {
+      "taskId": 62,
+      "path": "static/projects/2/images/a0152bf7-0aa7-44fa-a726-3b94b8ca4959.png",
+      "bytes": 3603557,
+      "sha256": "98a60a1b8dbfa2c41db7384f9c9057a976be5cf74b9b16a8b376a5d98c141156",
+      "httpEqual": true
+    }
+  ],
+  "sourceWorkspaceUnchanged": true,
+  "runtime": {
+    "pid": 2728,
+    "apiBaseUrl": "http://127.0.0.1:5688",
+    "dataDir": "C:/Users/Administrator/.codex/qoder-runs/repair-20261127-2309-P00"
+  },
+  "frontendIndexSha256": "0b823686d64b90e9dea379d9179c8e200c82533d2692c214870bbaae68dd882b"
+}

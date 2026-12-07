@@ -21,6 +21,9 @@ export interface HuobaoDesktopBridge {
   checkUpdate: () => Promise<UpdateState>
   downloadUpdate: () => Promise<UpdateState>
   applyUpdate: () => Promise<void>
+  listRecovery: () => Promise<Array<{ id: string; version: string; createdAt: string; reason: string; mediaPolicy: string; applicationIncluded?: boolean }>>
+  createRecovery: () => Promise<unknown>
+  restoreRecovery: (id: string, launchPrevious?: boolean) => Promise<{ restored: boolean; rescueId: string; restartRequired: boolean }>
   onUpdateProgress: (cb: (percent: number) => void) => () => void
 }
 

@@ -36,7 +36,6 @@ import {
 } from './transition-plan.js'
 import { renderTransitionTextVideo, transitionTextDimensions } from './transition-text-render.js'
 import { renderFadeTransitionVideo } from './transition-fade-render.js'
-import { hasActiveStoryboardAudit } from './storyboard-audit-jobs.js'
 import { generateVideo, type GenerateVideoParams } from './generation.js'
 import { isLocalShim, isLocalShimConfig } from './adapters/minimax-video.js'
 import { assertComfyFirstLastFrameWorkflow, parseComfyWorkflow } from './adapters/comfyui.js'
@@ -1141,10 +1140,6 @@ export async function createCustomTransition(
     && (!videoFileExists(from.videoUrl) || !videoFileExists(to.videoUrl))) {
     throw new Error('相邻镜头视频缺失，无法生成转场片段')
   }
-  if (await hasActiveStoryboardAudit(params.episodeId)) {
-    throw new Error('分镜动作检验进行中，暂不能新建或重新生成过渡镜头')
-  }
-
   const dramaId = context.episode.dramaId
   let scene: SceneRow | null = null
   if (kind === 'scene') {
@@ -1381,10 +1376,6 @@ export async function prepareTransitions(
 ): Promise<PrepareTransitionsResult> {
   const context = await loadEpisodeContext(params.episodeId, params.storyboardIds)
   if (context.boundaries.length === 0) throw new Error('至少需要两个已生成视频的镜头才能创建 AI 过渡片段')
-  if (await hasActiveStoryboardAudit(params.episodeId)) {
-    throw new Error('分镜动作检验进行中，暂不能创建或重新生成过渡镜头')
-  }
-
   const config = await resolveVideoConfig(params.configId, context.episode.videoConfigId)
   if (!config) throw new Error('未配置视频模型，请先到「设置」页添加并启用 AI 服务')
   const model = params.model || config.model
@@ -1560,10 +1551,6 @@ export async function retryTransition(
   const [row] = await db.select().from(schema.videoTransitions).where(eq(schema.videoTransitions.id, id))
   if (!row) throw new Error('过渡片段不存在')
   if (row.status === 'processing') throw new Error('过渡片段正在运行中，请等待结果')
-  if (await hasActiveStoryboardAudit(row.episodeId)) {
-    throw new Error('分镜动作检验进行中，暂不能重新生成过渡镜头')
-  }
-
   const [episode] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, row.episodeId))
   if (!episode) throw new Error('剧集不存在')
   const context = await loadEpisodeContext(row.episodeId)

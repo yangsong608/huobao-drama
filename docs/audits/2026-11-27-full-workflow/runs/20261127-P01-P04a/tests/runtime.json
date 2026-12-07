@@ -1,0 +1,34 @@
+{
+  "checks": [
+    {
+      "cwd": "backend",
+      "args": [
+        "--import",
+        "tsx",
+        "--test",
+        "tests/storyboard-opening-frame.test.ts",
+        "tests/storyboard-contract.test.ts"
+      ],
+      "exitCode": 0
+    },
+    {
+      "cwd": "frontend",
+      "args": [
+        "--test",
+        "tests/refactor-budget-guard.test.mjs"
+      ],
+      "exitCode": 0
+    }
+  ],
+  "opening": {
+    "status": 200,
+    "shotId": 95,
+    "episodeId": 3,
+    "dramaId": 2,
+    "fingerprint": "20407db7c2a959e391984cf66f23ca1cbe4b041201ca75bda611aeff50bcb0a2",
+    "referenceCount": 5,
+    "prompt": "Create one coherent cinematic opening frame at t=0. Depict only the saved starting state; do not advance the action or create a sequence.\nScene: 碎石坡.\nVisual style: high-quality 3D CG animation still, modern game-engine cinematic render, Unreal Engine and Pixar grade quality, semi-realistic stylized characters with refined facial features, clean sculpted anatomy, detailed skin shader with subtle subsurface scattering, PBR materials with crisp detailed textures, volumetric cinematic lighting with soft rim light, rich depth of field, polished film color grading, detailed environment art, sharp focus, consistent character design across shots, avoid flat lighting, avoid plastic waxy skin, avoid low-poly blurry look, avoid 2D flat cel shading, avoid anime line art.\nShot size: master.\nCamera angle: low_angle.\nVisible cast: 陆昭、郑铎.\nScreen left: 陆昭.\nScreen right: 郑铎.\nPreserve axis side: A.\nStarting blocking: 碎石坡上，左侧一块断水泥板斜插在坡面，右后方立着一根白色标记桩。.\nStarting state: 碎石坡上，左侧一块断水泥板斜插在坡面，右后方立着一根白色标记桩.\nStarting gaze: 裂背兽.\nConstraints: 只出现指定画内人物和已引用资产中的生物、物品与系统；不新增其他人物或生物；不换脸/换装；不生成字幕；不出现与项目时代、地域和设定冲突的物品、服装、文字和标识；不生成任何对话，对白以及旁白\nReference 1: scene 碎石坡; preserve identity and appearance, not a separate panel.\nReference 2: character 陆昭; preserve identity and appearance, not a separate panel.\nReference 3: character 郑铎; preserve identity and appearance, not a separate panel.\nReference 4: prop 裂背兽; preserve identity and appearance, not a separate panel.\nReference 5: prop 步枪; preserve identity and appearance, not a separate panel.\nNo contact sheet, collage, product display, text, captions or watermark."
+  },
+  "staleStatus": 409,
+  "indexSha256": "c431af4f9bf6e19823ec67cec0837da1f706bc15dd993f49297d5213f8f2a6e0"
+}

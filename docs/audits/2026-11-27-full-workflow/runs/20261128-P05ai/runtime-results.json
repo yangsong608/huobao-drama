@@ -1,0 +1,201 @@
+{
+  "root": "C:/Users/Administrator/AppData/Local/Temp/huobao-p05ai-Bs4Zw2",
+  "status": "adopted",
+  "revision": 8,
+  "firstFrame": "static/projects/1/storyboards/frames/ep-1/crew-2-task-4-58bd30d541cf309883cc89ca3db9465e1af05f5705cb27e994b9ba7825585ac7.png",
+  "firstFrameRevision": 1,
+  "untouchedShotFirstFrame": null,
+  "events": [
+    {
+      "id": 2,
+      "kind": "composition_received",
+      "taskId": 3,
+      "payload": {
+        "composition": "受控摄影交付：钟表铺空镜，钟摆静止，禁止新增人物。",
+        "missing": [],
+        "verdict": "ready",
+        "producerProfileVersionId": 1,
+        "inputHash": "eec2d50d442e4f1decba15cab2884ed9ae6622e2be2e4e1ba1f4bbfe0c3c6063"
+      }
+    },
+    {
+      "id": 3,
+      "kind": "composition",
+      "taskId": 3,
+      "payload": {
+        "output": {
+          "composition": "受控摄影交付：钟表铺空镜，钟摆静止，禁止新增人物。",
+          "missing": [],
+          "verdict": "ready",
+          "producerProfileVersionId": 1,
+          "inputHash": "eec2d50d442e4f1decba15cab2884ed9ae6622e2be2e4e1ba1f4bbfe0c3c6063"
+        },
+        "disposition": "current"
+      }
+    },
+    {
+      "id": 4,
+      "kind": "image_candidate",
+      "taskId": 4,
+      "payload": {
+        "assetId": 2,
+        "mediaSha256": "58bd30d541cf309883cc89ca3db9465e1af05f5705cb27e994b9ba7825585ac7",
+        "url": "static/projects/1/storyboards/frames/ep-1/crew-2-task-4-58bd30d541cf309883cc89ca3db9465e1af05f5705cb27e994b9ba7825585ac7.png",
+        "inputHash": "eec2d50d442e4f1decba15cab2884ed9ae6622e2be2e4e1ba1f4bbfe0c3c6063",
+        "compositionEventId": 3,
+        "disposition": "current"
+      }
+    },
+    {
+      "id": 5,
+      "kind": "visual_review_received",
+      "taskId": 5,
+      "payload": {
+        "checks": [
+          {
+            "field": "identity",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture; not visual content acceptance"
+          },
+          {
+            "field": "visible_cast",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture; not visual content acceptance"
+          },
+          {
+            "field": "offscreen_cast",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture; not visual content acceptance"
+          },
+          {
+            "field": "geography",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture; not visual content acceptance"
+          },
+          {
+            "field": "axis",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture; not visual content acceptance"
+          },
+          {
+            "field": "starting_state",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture; not visual content acceptance"
+          },
+          {
+            "field": "props",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture; not visual content acceptance"
+          },
+          {
+            "field": "composition",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture; not visual content acceptance"
+          },
+          {
+            "field": "text_overlay",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture; not visual content acceptance"
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "kind": "visual_review",
+      "taskId": 5,
+      "payload": {
+        "report": {
+          "targetEventId": 4,
+          "mediaSha256": "58bd30d541cf309883cc89ca3db9465e1af05f5705cb27e994b9ba7825585ac7",
+          "reviewerTaskId": 5,
+          "producerProfileVersionId": 1,
+          "reviewerProfileVersionId": 2,
+          "inputHash": "eec2d50d442e4f1decba15cab2884ed9ae6622e2be2e4e1ba1f4bbfe0c3c6063",
+          "provider": "openai",
+          "model": "gpt-4o",
+          "compositionProven": true,
+          "verdict": "pass",
+          "checks": [
+            {
+              "field": "identity",
+              "verdict": "pass",
+              "evidence": "controlled protocol fixture; not visual content acceptance"
+            },
+            {
+              "field": "visible_cast",
+              "verdict": "pass",
+              "evidence": "controlled protocol fixture; not visual content acceptance"
+            },
+            {
+              "field": "offscreen_cast",
+              "verdict": "pass",
+              "evidence": "controlled protocol fixture; not visual content acceptance"
+            },
+            {
+              "field": "geography",
+              "verdict": "pass",
+              "evidence": "controlled protocol fixture; not visual content acceptance"
+            },
+            {
+              "field": "axis",
+              "verdict": "pass",
+              "evidence": "controlled protocol fixture; not visual content acceptance"
+            },
+            {
+              "field": "starting_state",
+              "verdict": "pass",
+              "evidence": "controlled protocol fixture; not visual content acceptance"
+            },
+            {
+              "field": "props",
+              "verdict": "pass",
+              "evidence": "controlled protocol fixture; not visual content acceptance"
+            },
+            {
+              "field": "composition",
+              "verdict": "pass",
+              "evidence": "controlled protocol fixture; not visual content acceptance"
+            },
+            {
+              "field": "text_overlay",
+              "verdict": "pass",
+              "evidence": "controlled protocol fixture; not visual content acceptance"
+            }
+          ]
+        },
+        "disposition": "current"
+      }
+    },
+    {
+      "id": 7,
+      "kind": "adoption",
+      "taskId": 5,
+      "payload": {
+        "targetEventId": 4,
+        "reviewEventId": 6,
+        "assetId": 2,
+        "mediaSha256": "58bd30d541cf309883cc89ca3db9465e1af05f5705cb27e994b9ba7825585ac7",
+        "previousUrl": null,
+        "previousFrameRevision": 0
+      }
+    }
+  ],
+  "calls": [
+    {
+      "kind": "photography",
+      "url": "https://example.invalid/v1/chat/completions",
+      "at": "2026-11-28T08:43:58.965Z"
+    },
+    {
+      "kind": "image",
+      "url": "https://example.invalid/v1/images/generations",
+      "at": "2026-11-28T08:44:26.817Z"
+    },
+    {
+      "kind": "vision",
+      "url": "https://example.invalid/v1/chat/completions",
+      "at": "2026-11-28T08:45:27.948Z"
+    }
+  ]
+}

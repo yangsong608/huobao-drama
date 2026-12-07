@@ -14,15 +14,31 @@ import { getAbsolutePath } from '../utils/storage.js'
 import { probeMedia } from './export-validation.js'
 import { extractVideoFrameAt } from './video-frames.js'
 import { callVisionJson, loadVisionImages } from './vision-call.js'
+import { readProjectProfile } from './crew-profiles.js'
+import { crewBindingModel } from './crew-model.js'
 import { analyzeVideoAudio, audioAcceptanceVerdict, formatAudioAnalysis, type SpeechWindow } from './video-audio-analysis.js'
 import { logTaskWarn } from '../utils/task-logger.js'
 import { getStoryboardPlanLineageIssues } from './storyboard-plan-document.js'
+import {
+  buildStoryboardContinuitySnapshot,
+  formatStoryboardContinuitySnapshot,
+} from './director-continuity-snapshot.js'
 import {
   buildAcceptanceAudioReview,
   applyAcceptanceAudioReview,
   type AcceptanceAudioReview,
   type AcceptanceAudioReviewPatch,
 } from './acceptance-audio-review.js'
+import {
+  acceptanceGateItem,
+  acceptanceGateLevel,
+  type AcceptanceGateItem as GateItem,
+} from './acceptance-gate-policy.js'
+import {
+  buildStoryboardVisualFactContract,
+  buildVisualFactAcceptance,
+  formatVisualFactContract,
+} from './video-visual-facts.js'
 
 type StoryboardRow = typeof schema.storyboards.$inferSelect
 
@@ -58,6 +74,9 @@ export interface AcceptanceReport {
 const CHECK_LABELS: Record<string, string> = {
   identity: '人物身份',
   set: '场景地理',
+  shot_size: '景别',
+  camera_motion: '运镜',
+  facing: '人物朝向',
   axis: '轴线与屏幕方向',
   action: '动作连续性',
   presence: '人物在场',
@@ -66,9 +85,10 @@ const CHECK_LABELS: Record<string, string> = {
   audio: '声音与台词',
   subtitle: '字幕烧入',
   text: '字幕烧入',
+  visual_facts: '锁定视觉事实',
 }
 
-const CHECK_ORDER = ['identity', 'set', 'axis', 'action', 'presence', 'prop', 'lip', 'audio', 'subtitle']
+const CHECK_ORDER = ['identity', 'set', 'shot_size', 'camera_motion', 'facing', 'axis', 'action', 'presence', 'prop', 'lip', 'audio', 'subtitle', 'visual_facts']
 const SAMPLE_RATIOS = [0.08, 0.25, 0.5, 0.75, 0.92]
 
 function parseJsonArray(value: string | null | undefined): any[] {
@@ -111,14 +131,32 @@ function formatContract(row: StoryboardRow, castNames: Record<number, string>, s
   const castOn = parseJsonArray(row.castOnScreen)
   const castOff = parseJsonArray(row.castOffScreen)
   const names = (ids: any[]) => ids.map(id => castNames[Number(id)] || `#${id}`).join('、') || '无'
+  // 景别/运镜是物理事实，取自分镜合同的独立字段（shotSize/movement），
+  // 不从 shot_type（那是镜型 master/ots/insert）或提示词散文推断。
+  const shotSizeLabel: Record<string, string> = {
+    wide: '全景/远景', medium: '中景', medium_close: '中近景', close_up: '特写',
+  }
+  const movementLabel: Record<string, string> = {
+    static: '固定机位', follow: '跟拍', push_in: '推近', pull_back: '后拉成全景',
+  }
   return [
     `- 镜头：第 ${row.storyboardNumber} 镜，时长 ${row.duration || 0} 秒`,
     `- 场景：${sceneName || row.location || '未指定'}；时间：${row.time || '未填'}`,
+    `- 景别：${shotSizeLabel[row.shotSize || ''] || row.shotSize || '未填'}；运镜：${movementLabel[row.movement || ''] || row.movement || '未填'}（运镜须在抽帧间可见：后拉应见主体占画高比例变小、视野变宽）`,
     `- 覆盖类型：${row.coverageType || '未填'}；轴线侧：${row.axisSide || '未填'}；机位侧：${row.cameraSide || '未填'}`,
     `- 屏幕左：${parseJsonArray(row.screenLeft).join('、') || '未填'}；屏幕右：${parseJsonArray(row.screenRight).join('、') || '未填'}；过肩：${row.foregroundShoulder || '未填'}`,
-    `- 画内人物：${names(castOn)}；画外人物：${names(castOff)}；画外人物不得入画`,
+    // 空镜必须区分「禁止入画的具名角色」与「允许的环境群众」。
+    // 旧文案一律写「画外人物不得入画」，而空镜的正面描述常常要求「来往行人脸上染红」，
+    // 验收 AI 看到行人就判违规——同一份稿子里要求与禁止互相打架，
+    // ep14 S01-01 因此连续 6 次判失败并重生成。
+    castOn.length
+      ? `- 画内人物：${names(castOn)}；画外人物：${names(castOff)}；画外人物不得入画`
+      : `- 本镜为空镜：具名角色（${names(castOff)}）一律不得入画；`
+        + '但合同正面描述要求的环境群众（远景行人、围观者、宾客等无名背景人物）属于画面内容，'
+        + '只要不靠近镜头、不占据前景、不成为主体，不算「人物在场」违规',
     `- 背景地标：${parseJsonArray(row.backgroundLandmarks).map((item: any) => `${item.name}:${item.side}`).join('、') || '未填'}`,
     `- 动作起点：${row.actionStart || '未填'}；动作终点：${row.actionEnd || '未填'}`,
+    `- 朝向依据：站位与动作起止共同决定人物朝向（画左的人应朝向画右、画右的人应朝向画左，除非动作起止另有写定）；视线目标：${row.gazeTarget || '未填'}；人物不得无故面朝镜头`,
     `- 负面约束：${row.negativeConstraints || '未填'}`,
   ].join('\n')
 }
@@ -149,6 +187,10 @@ async function buildContext(row: StoryboardRow) {
     .limit(1)
   const castNames: Record<number, string> = {}
   for (const character of castRows) castNames[character.id] = character.name
+  const continuity = formatStoryboardContinuitySnapshot(await buildStoryboardContinuitySnapshot(row.id))
+    || '- 连续性快照：未提供；不得声称入出状态稳定。'
+  const visualFactContract = await buildStoryboardVisualFactContract(row.id)
+  const visualFacts = formatVisualFactContract(visualFactContract)
   return {
     episode,
     scene,
@@ -156,24 +198,30 @@ async function buildContext(row: StoryboardRow) {
     props,
     previous,
     castNames,
-    contractText: formatContract(row, castNames, scene?.location || ''),
+    visualFactContract,
+    visualFacts,
+    contractText: [formatContract(row, castNames, scene?.location || ''), continuity, visualFacts].filter(Boolean).join('\n'),
   }
 }
 
 const SYSTEM_PROMPT = `你是短剧成片验收员。只根据随附的成片抽帧、参考图、台词时间表和合同做验收，不评价剧情创意，不要求补拍。
 只输出一个 JSON 对象，不要 Markdown 代码块、不要解释：
-{"verdict":"pass|warn|fail","summary":"一句话结论","checks":[{"key":"identity|set|axis|action|presence|prop|lip|audio|subtitle","verdict":"pass|warn|fail|skipped","detail":"证据"}],"issues":[{"code":"accept_identity|accept_set|accept_axis|accept_action|accept_presence|accept_prop|accept_lip|accept_audio|accept_subtitle","severity":"error|warning|info","message":"问题","suggestion":"修复动作","evidence":"对应帧/合同字段"}]}
+{"verdict":"pass|warn|fail","summary":"一句话结论","checks":[{"key":"identity|set|shot_size|camera_motion|facing|axis|action|presence|prop|lip|audio|subtitle|visual_facts","verdict":"pass|warn|fail|skipped","detail":"证据"}],"issues":[{"code":"accept_identity|accept_set|accept_shot_size|accept_camera_motion|accept_facing|accept_axis|accept_action|accept_presence|accept_prop|accept_lip|accept_audio|accept_subtitle|accept_visual_facts_unverified","severity":"error|warning|info","message":"问题","suggestion":"修复动作","evidence":"对应帧/合同字段"}]}
 
 判定规则：
 - 身份：画内人物是否与角色参考图一致；换脸/换装/加人= fail。
 - 场景：背景地标、窗/门/桌方位是否与合同和场景参考图一致；翻面/换景= fail。
+- 景别：从抽帧估计主体占画高比例，与合同景别比对。全景/远景人物明显占画高大半（近景）= fail；特写却拍成全身= fail；边界模糊= warn。合同写「双人同框」而画面只有单人近景= fail。
+- 运镜：对照首末抽帧判断机位是否发生了合同写定的运动。合同写「后拉成全景」但首末帧主体占比与视野几乎不变= fail；写「固定机位」却明显推近/跟拍= warn；抽帧不足以判断= skipped。若合同运镜为固定但画面有轻微手持晃动，不算违规。
+- 朝向：逐人判断身体与面部的朝向是否与合同站位和动作起止一致。合同写「画右远处」的人却面朝镜头或背对合同指定的方向= fail；两个人面对面却各自看向镜头= warn；合同未写朝向或抽帧看不清= skipped。特别注意：角色背对正在逼近的威胁源、却与其谈笑，属于站位与朝向同时错误= fail。
 - 轴线：人物左右、视线、过肩侧是否与合同一致；翻面= fail。
 - 动作连续性：相邻抽帧的姿态/手部/道具是否连续，最后一帧是否接得上合同「动作终点」和上一镜尾帧；跳变= warn，动作方向相反或人物瞬移= fail。
-- 在场：画内人物是否齐全；画外人物误入= fail。
+- 在场：画内人物是否齐全；画外人物误入= fail。空镜（合同写明「本镜为空镜」）只判具名角色是否入画：合同正面描述要求的环境群众（远景行人、围观者、宾客等无名背景人物）不算「人物在场」违规，只有当他们靠近镜头、占据前景或成为画面主体时才判 fail。
 - 道具变化：关键道具在相邻抽帧中是否凭空出现/消失、换手、换外观或位置跳变；明显不一致= fail，轻微= warn。
-- 说话人口型：按台词时间表检查对应时间点抽帧——正在说话的角色嘴应张开，听者嘴唇必须闭合；张冠李戴（听者动嘴/说话人闭口）= fail；旁白/心声不要求画内人物张嘴；无法看清嘴部= skipped。
+- 说话人口型：按台词时间表检查对应时间点抽帧。有画内对白时：说话人嘴齿应张合（上下唇分开、牙齿可见开合），其余人（含听者）嘴齿必须闭合；张冠李戴（听者动嘴/说话人闭口）= fail。画外音（旁白/内心OS）或无台词段：画面内所有人物嘴齿必须闭合、不得出现说话口型，有人动嘴= fail。无法看清嘴部= skipped。
 - 声音与台词：你听不到声音，只根据输入的音轨事实填写；音轨是否存在、台词窗口是否静音由系统检测，不得编造听感。
 - 字幕烧入：帧内是否出现提示词正文、英文说明、重复字幕条、乱码或与剧情无关的文字；出现明显烧入字幕= warn，大面积乱码遮挡画面= fail。场景招牌/道具文字不算。
+- 锁定视觉事实：仅当合同含「视觉事实合同（硬约束）」时返回 visual_facts；逐项从抽帧寻找可比分、天气、跨场的可见证据。比分必须看清记分牌与准确数值，天气不能以旁白/字幕代替，跨场必须同时见源空间、门口动作与目标空间；缺证据= fail，无法辨认= warn。不得因其他项目通过而漏检。
 - 最多 5 条 issues；每条都要给可执行修复。`
 
 function normalizeVerdict(value: unknown): 'pass' | 'warn' | 'fail' {
@@ -192,7 +240,7 @@ function normalizeSeverity(value: unknown): AcceptanceIssue['severity'] {
 function normalizeChecks(value: unknown): AcceptanceCheck[] {
   if (!Array.isArray(value)) return []
   const byKey = new Map<string, AcceptanceCheck>()
-  value.slice(0, 12).forEach((item: any, index: number) => {
+  value.slice(0, 14).forEach((item: any, index: number) => {
     const rawKey = String(item?.key || `check_${index + 1}`)
     const key = rawKey === 'text' ? 'subtitle' : rawKey
     const verdict = ['pass', 'warn', 'fail', 'skipped'].includes(String(item?.verdict)) ? String(item.verdict) as AcceptanceCheck['verdict'] : 'warn'
@@ -221,6 +269,8 @@ export async function runAcceptance(
   const [row] = await db.select().from(schema.storyboards)
     .where(and(eq(schema.storyboards.id, storyboardId), isNull(schema.storyboards.deletedAt)))
   if (!row) throw new Error('分镜不存在')
+  const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, row.episodeId)).get()
+  const reviewer = readProjectProfile('script_supervisor', episode?.dramaId)
   const videoUrl = String(row.videoUrl || '').trim()
   if (!videoUrl) throw new Error('该镜还没有视频，请先生成镜头视频')
 
@@ -345,23 +395,27 @@ export async function runAcceptance(
     verdict = 'fail'
   } else {
     try {
+      if (!reviewer?.content.modelBindings?.visionConfigId) throw new Error('场记岗位未绑定视觉审核服务，本次未执行视觉审核')
       const result = await callVisionJson<{
         verdict?: string
         summary?: string
         checks?: unknown
         issues?: unknown
       }>({
-        system: SYSTEM_PROMPT,
+        episodeId: row.episodeId,
+        dramaId: context.episode?.dramaId,
+        system: `${reviewer ? (await import('../agents/index.js')).composeCrewInstructions(reviewer.content) : ''}\n${SYSTEM_PROMPT}`,
         prompt: [
           `镜头合同：\n${context.contractText}`,
           `声音事实：${audioFact}；${dialogueFact}。`,
           `台词与口型时间表：\n${speechTimeline}`,
           `随附 ${visionEvidence.length} 张成片抽帧（按时间顺序，含台词时间点帧）和 ${referenceImages.length} 张参考图。`,
           '请重点检查：动作连续性、说话人口型、字幕烧入、道具变化。',
+          ...(context.visualFacts ? ['合同含锁定视觉事实，必须额外返回 visual_facts，并逐项给出可见证据。'] : []),
         ].join('\n\n'),
         images,
-        configId: opts.configId,
-        model: opts.model,
+        configId: reviewer.content.modelBindings.visionConfigId,
+        model: crewBindingModel(reviewer.content, 'vision'),
         maxTokens: 3800,
         temperature: 0.2,
       })
@@ -382,6 +436,11 @@ export async function runAcceptance(
       }]
     }
 
+    const visualFactAcceptance = buildVisualFactAcceptance(context.visualFactContract, checks)
+    checks = checks.filter(check => check.key !== 'visual_facts')
+    checks.push(...visualFactAcceptance.checks.map(check => ({ ...check, label: CHECK_LABELS.visual_facts })))
+    issues.push(...visualFactAcceptance.issues)
+
     const audioVerdict: AcceptanceCheck['verdict'] = audioAcceptanceVerdict(audioAnalysis, hasDialogue)
     const audioCheck = checks.find(check => check.key === 'audio')
     if (audioCheck) {
@@ -390,7 +449,15 @@ export async function runAcceptance(
     } else {
       checks.push({ key: 'audio', label: CHECK_LABELS.audio, verdict: audioVerdict, detail: audioFact })
     }
-    if (!hasAudio && hasDialogue) {
+    if (hasAudio && audioAnalysis.maxVolumeDb != null && audioAnalysis.maxVolumeDb >= -1) {
+      issues.push({
+        code: 'accept_audio_clipping',
+        severity: 'error',
+        message: `音轨峰值过高，存在削波风险：${audioAnalysis.maxVolumeDb.toFixed(1)} dB。`,
+        suggestion: '在混音/导出交付层限幅并复测真实峰值；不要用原始近削波产物直接验收。',
+        evidence: audioFact,
+      })
+    } else if (!hasAudio && hasDialogue) {
       issues.push({
         code: 'accept_audio',
         severity: 'error',
@@ -437,7 +504,11 @@ export async function runAcceptance(
         key,
         label: CHECK_LABELS[key],
         verdict: 'skipped',
-        detail: key === 'lip' && !hasLipDialogue ? '本镜没有画内说话人，不需要口型对照' : '视觉模型没有返回该项结论',
+        detail: key === 'lip'
+          ? (hasLipDialogue
+              ? '视觉模型没有返回该项结论'
+              : '视觉模型没有返回该项结论；本镜无画内对白，仍需确认画面人物嘴唇闭合')
+          : '视觉模型没有返回该项结论',
       })
     }
     checks = CHECK_ORDER
@@ -483,7 +554,15 @@ export async function runAcceptance(
 const acceptanceTimers = new Map<number, NodeJS.Timeout>()
 
 /** 视频落盘后自动跑一次抽帧/音频验收；再次落盘会重置计时，只验收最新视频。 */
-export function queueAcceptance(storyboardId: number, opts: { configId?: number; model?: string } = {}): void {
+export function queueAcceptance(
+  storyboardId: number,
+  opts: {
+    configId?: number
+    model?: string
+    /** 自动验收完成后的回调（如阶段 5.2 的不合格重生成编排）。只在自动生成路径传入。 */
+    onReport?: (report: AcceptanceReport) => void | Promise<void>
+  } = {},
+): void {
   if (process.env.DISABLE_AUTO_ACCEPTANCE === '1') return
   if (!storyboardId) return
   const existing = acceptanceTimers.get(storyboardId)
@@ -491,6 +570,7 @@ export function queueAcceptance(storyboardId: number, opts: { configId?: number;
   const timer = setTimeout(() => {
     acceptanceTimers.delete(storyboardId)
     void runAcceptance(storyboardId, opts)
+      .then(report => opts.onReport?.(report))
       .catch(error => {
         logTaskWarn('Acceptance', 'auto-run-failed', {
           storyboardId,
@@ -564,17 +644,14 @@ export async function reviewAcceptanceAudio(
   return { audio: review, cue }
 }
 
-export interface AcceptanceGateItem {
-  code: string
-  message: string
-  storyboard_number: number
-}
-
 /** 装配门禁：V3 必须有新鲜验收；legacy 缺失/过期报告保留兼容警告。 */
+export type { AcceptanceGateItem, AcceptanceGateLevel } from './acceptance-gate-policy.js'
+
 export async function evaluateEpisodeAcceptanceGate(
   episodeId: number,
   storyboardIds?: number[],
-): Promise<{ allowed: boolean; blockers: AcceptanceGateItem[]; warnings: AcceptanceGateItem[] }> {
+  options: { formal?: boolean } = {},
+): Promise<{ allowed: boolean; blockers: GateItem[]; warnings: GateItem[] }> {
   const rows = await db.select({
     id: schema.storyboards.id,
     number: schema.storyboards.storyboardNumber,
@@ -586,27 +663,23 @@ export async function evaluateEpisodeAcceptanceGate(
     .orderBy(schema.storyboards.storyboardNumber)
   const allow = storyboardIds?.length ? new Set(storyboardIds.map(Number)) : null
   const numberById = new Map(rows.map(row => [row.id, row.number]))
-  const blockers: AcceptanceGateItem[] = getStoryboardPlanLineageIssues(episodeId, storyboardIds).map(issue => ({
+  const blockers: GateItem[] = getStoryboardPlanLineageIssues(episodeId, storyboardIds).map(issue => ({
     code: issue.code,
     storyboard_number: numberById.get(issue.storyboardId) || 0,
     message: issue.message,
   }))
-  const warnings: AcceptanceGateItem[] = []
+  const warnings: GateItem[] = []
   for (const row of rows) {
     if (allow && !allow.has(row.id)) continue
     if (!row.videoUrl && !row.composedVideoUrl) continue
-    const { report, stale } = await getAcceptanceState(row.id)
-    if (!report) {
-      const item = { code: 'acceptance_missing', storyboard_number: row.number, message: `第 ${row.number} 镜还没有生成后验收。` }
-      ;(row.planId ? blockers : warnings).push(item)
-    } else if (stale) {
-      const item = { code: 'acceptance_stale', storyboard_number: row.number, message: `第 ${row.number} 镜的验收报告已过期（视频已重生成）。` }
-      ;(row.planId ? blockers : warnings).push(item)
-    } else if (report.verdict === 'fail') {
-      blockers.push({ code: 'acceptance_failed', storyboard_number: row.number, message: `第 ${row.number} 镜生成后验收未通过。` })
-    } else if (report.verdict === 'warn') {
-      warnings.push({ code: 'acceptance_warn', storyboard_number: row.number, message: `第 ${row.number} 镜生成后验收有警告。` })
-    }
+    const { report, stale: legacyStale } = await getAcceptanceState(row.id)
+    const stored = report && options.formal ? db.select().from(schema.acceptanceReports).where(eq(schema.acceptanceReports.id, report.id)).get() : null
+    const stale = legacyStale || Boolean(options.formal && report && (!stored?.videoFingerprint || stored.videoUrl !== (row.composedVideoUrl || row.videoUrl) || stored.videoFingerprint !== videoFingerprint(row.composedVideoUrl || row.videoUrl || '')))
+    const level = acceptanceGateLevel({ hasReport: Boolean(report), stale, verdict: report?.verdict }, Boolean(options.formal))
+    if (!level) continue
+    const item = acceptanceGateItem(row.number, report, stale)
+    if (level === 'blocker') blockers.push(item)
+    else warnings.push(item)
   }
   return { allowed: blockers.length === 0, blockers, warnings }
 }

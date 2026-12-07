@@ -27,10 +27,6 @@
               <button v-if="soundPlanBusy" type="button" class="btn btn-sm" @click="cancelSoundPlanGeneration">
                 {{ t('episode.soundPanel.cancelGenerate') }}
               </button>
-              <button type="button" class="btn btn-sm" :disabled="soundRerunBusy || splitRunning || !splitJob" :title="t('episode.soundPanel.rerunHint')" @click="rerunSoundDesign">
-                <Loader2 v-if="soundRerunBusy" :size="11" class="animate-spin" />
-                {{ t('episode.soundPanel.rerun') }}
-              </button>
               <button class="btn btn-ghost btn-icon" :aria-label="t('episode.soundPanel.close')" @click="$emit('update:open', false)"><X :size="14" /></button>
             </div>
           </header>
@@ -92,6 +88,17 @@
                         <span class="dim">{{ soundTimeSourceLabel(cue.time_source) }}</span>
                       </div>
                       <div v-if="cue.generation_error" class="sound-cue-error">{{ cue.generation_error }}</div>
+                      <details class="sound-cue-basis">
+                        <summary>{{ t('episode.soundPanel.retire') }}</summary>
+                        <label>{{ t('episode.soundPanel.retireReason') }}
+                          <textarea v-model="retireReasons[cue.id]" rows="2" maxlength="1000" />
+                        </label>
+                        <p>{{ t('episode.soundPanel.retireImpact') }}</p>
+                        <button type="button" class="btn btn-sm" :disabled="soundPlanBusy || retiring || !retireReasons[cue.id]?.trim()" @click="confirmRetire(cue)">
+                          <Archive :size="12" />{{ t('episode.soundPanel.retireConfirm') }}
+                        </button>
+                        <p v-if="retireErrors[cue.id]" class="sound-cue-error" role="alert">{{ retireErrors[cue.id] }}</p>
+                      </details>
                       <details v-if="cue.kind !== 'silence'" class="sound-cue-basis">
                         <summary>{{ t('episode.soundPanel.generationBasis') }}</summary>
                         <div class="sound-cue-source">{{ cue.source_summary }}</div>
@@ -120,18 +127,16 @@
 </template>
 
 <script setup>
-import { X, Loader2 } from 'lucide-vue-next'
+import { X, Loader2, Archive } from 'lucide-vue-next'
+import { reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-defineProps({
+const props = defineProps({
   open: { type: Boolean, default: false },
   soundPlanPanel: { type: Object, required: true },
   soundPlanBusy: { type: Boolean, default: false },
-  soundRerunBusy: { type: Boolean, default: false },
-  splitRunning: { type: Boolean, default: false },
-  splitJob: { type: Object, default: null },
   soundPlanMissingCues: { type: Array, default: () => [] },
   soundPlanUnits: { type: Array, default: () => [] },
   soundTracks: { type: Array, default: () => [] },
@@ -142,15 +147,30 @@ defineProps({
   soundPromptDrafts: { type: Object, default: () => ({}) },
   generateAllSoundCues: { type: Function, required: true },
   cancelSoundPlanGeneration: { type: Function, required: true },
-  rerunSoundDesign: { type: Function, required: true },
   generateSoundCue: { type: Function, required: true },
   toggleSoundCuePreview: { type: Function, required: true },
   downloadSoundCue: { type: Function, required: true },
   attachSoundCueToMix: { type: Function, required: true },
+  retireSoundCue: { type: Function, required: true },
   soundCueStatusLabel: { type: Function, required: true },
   formatSoundCueTime: { type: Function, required: true },
   soundTimeSourceLabel: { type: Function, required: true },
 })
+
+const retireReasons = reactive({})
+const retireErrors = reactive({})
+const retiring = ref(false)
+async function confirmRetire(cue) {
+  if (retiring.value) return
+  retiring.value = true
+  retireErrors[cue.id] = ''
+  try {
+    await props.retireSoundCue(cue, retireReasons[cue.id])
+    delete retireReasons[cue.id]
+  } catch (error) {
+    retireErrors[cue.id] = error?.message || String(error)
+  } finally { retiring.value = false }
+}
 
 defineEmits(['update:open'])
 </script>

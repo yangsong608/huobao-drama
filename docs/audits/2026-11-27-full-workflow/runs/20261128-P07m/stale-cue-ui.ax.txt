@@ -1,0 +1,339 @@
+Browser tab: 71, Title: "火宝短剧", URL: "http://127.0.0.1:5694/drama/1/episode/1".
+0 AXWebArea 火宝短剧, URL: 127.0.0.1:5694/drama/1/episode/1
+	1 container
+		2 button 返回项目
+			3 image
+			54 text 返回项目
+		4 heading 隔离工单验证, Value: 1
+			55 text 隔离工单验证
+		56 text 第 1 集 制作阶段 · 视频制作 1/2 0 角色 · 3 段落 文本
+		57 button 默认 · gpt-4o
+			58 text 默认 · gpt-4o
+			59 image
+		60 text 图片
+		61 button 默认 · gpt-image-2
+			62 text 默认 · gpt-image-2
+			63 image
+		64 text 分辨率
+		5 button 720p · 高清
+			65 text 720p · 高清
+			6 image
+		7 button 切换界面语言 中文
+			8 image
+			66 text 切换界面语言
+			67 text 中文
+		9 button 使用引导
+			10 image
+		11 button 交付版本
+			12 image
+			68 text 交付版本
+		13 button 刷新
+			14 image
+			69 text 刷新
+		15 button 任务
+			16 image
+			70 text 任务
+		17 container
+			18 image
+			71 text 剧本
+			19 button 原始内容
+				20 image
+				72 text 原始内容
+			21 button AI 剧本
+				22 image
+				73 text AI 剧本
+			74 text 制作 进行中
+			23 button 资产制作
+			25 button 视频制作
+			75 text 配音
+			27 button 台词准备
+				28 image
+				76 text 台词准备
+			29 button 音色分配
+				30 image
+				77 text 音色分配
+			31 button 生成
+				32 image
+				78 text 生成
+			33 button 预览与混音
+				34 image
+				79 text 预览与混音
+			35 button 导出
+				36 image
+				80 text 导出
+			81 text 导出
+			37 button 拼接导出
+				38 image
+				82 text 拼接导出
+		39 button 收起侧栏
+			40 image
+			83 text 收起侧栏
+		87 text 制作阶段 · 视频制作 3/5
+		41 button 剧本
+		42 button 资产制作
+		43 button 视频制作
+		44 button 配音
+		45 button 导出
+		85 text 剧本 资产制作 视频制作 配音 导出
+		46 button 刷新数据
+			47 image
+			86 text 刷新数据
+		88 container
+			89 tab group 视频生成模式
+				90 tab (selected, settable, boolean) 原生逐镜, Value: 1
+				91 tab (selectable, settable, boolean) ComfyUI 工作流, Value: 0
+			92 text 拆分方式
+			93 pop up button (collapsed, settable) 拆分方式 切换后需点「重新拆分」才生效, Help: 标准短剧段落, Secondary Actions: Expand
+				94 menu
+					95 (selected) 标准短剧段落
+					96 爆款钩子节拍·扩展版
+					97 H3 紧凑段
+			98 text 切换后需点「重新拆分」才生效 分镜流水线
+			99 pop up button (disabled, collapsed, settable) 分镜流水线, Help: 标准四段式, Secondary Actions: Expand
+				100 menu
+					101 (disabled) 标准四段式
+					102 (disabled) 严格四段式
+					103 (disabled) 轻量四段式
+			104 container 逐镜修补连续失败 2 次后自动跳过并继续下一镜；跳过的镜头保留问题，可在最终提示词下方查看。
+				105 checkbox (disabled, settable, integer) Description: 失败自动跳过, Value: 0
+				106 text 失败自动跳过
+			107 text 视频制作 3 段落 · 30s
+			108 text 16:9
+			109 text 对白驱动
+			110 button V2 计划预览, Help: 只生成计划，不生成 TTS、图片或视频。
+				111 image
+				112 text V2 计划预览
+			113 button D1 镜头预演, Help: 在拆分分镜前预览并批准 D1；未批准时会阻止拆分。
+				114 image
+				115 text D1 镜头预演
+			116 button (disabled) 分镜拆分, Help: 标准短剧段落
+				117 image
+				118 text 分镜拆分
+			119 button 批量补齐提示词
+				120 image
+				121 text 批量补齐提示词
+			122 button 步骤追踪, Help: 标准四段式
+				123 image
+				124 text 步骤追踪
+			125 button 声音计划, Help: 查看第四步自动生成的声音计划；逐镜校验全部通过后才会生成。
+				126 image
+				127 text 声音计划
+			128 button 选择
+			129 button 批量视频
+				130 image
+				131 text 批量视频
+			132 text 分镜拆分 · 预拆骨架 · 标准四段式 分块拆分中：第 0/0 段 · 已保存 1 个镜头 正在拆分分镜…已等待 107 秒，期间会自动刷新已生成的镜头
+			133 button 收起
+				134 image
+				135 text 收起
+			136 button 暂停（当前块完成后）
+			137 container
+				138 text 视频任务列表 按镜头顺序 · 3 个任务
+				139 button 0 生成中
+				140 button 0 完成
+				141 button 0 失败
+				142 button 覆盖板
+				143 button 新增镜头
+					144 image
+					145 text 新增镜头
+				146 button #S01 镜头 #01 空镜 编辑标签 待生成 · 5s 优化 生成 复制分镜 删除镜头
+					147 container
+						148 image
+						149 text #S01
+					150 text 镜头 #01
+					151 container
+						152 text 空镜
+						153 button 编辑标签
+					154 text 待生成
+					155 text ·
+					156 text 5s
+					157 button (disabled) Description: 优化, Help: 该分镜没有拆分计划，请先重新拆分
+						158 image
+					159 button 生成
+						160 image
+					161 button 复制分镜
+						162 image
+					163 button (opacity: 0) 删除镜头
+						164 image (opacity: 0)
+				165 button #S02 镜头 #02 空镜 编辑标签 待生成 · 5s 优化 生成 复制分镜 删除镜头
+					166 container
+						167 image
+						168 text #S02
+					169 text 镜头 #02
+					170 container
+						171 text 空镜
+						172 button 编辑标签
+					173 text 待生成
+					174 text ·
+					175 text 5s
+					176 button (disabled) Description: 优化, Help: 重跑第二步逐镜修补和第三步逐镜校验，只改这一镜
+						177 image
+					178 button 生成
+						179 image
+					180 button 复制分镜
+						181 image
+					182 button (opacity: 0) 删除镜头
+						183 image (opacity: 0)
+				184 button #S03 镜头 #03 空镜 编辑标签 待生成 · 5s 优化 生成 复制分镜 删除镜头
+					185 container
+						186 image
+						187 text #S03
+					188 text 镜头 #03
+					189 container
+						190 text 空镜
+						191 button 编辑标签
+					192 text 待生成
+					193 text ·
+					194 text 5s
+					195 button (disabled) Description: 优化, Help: 该分镜没有拆分计划，请先重新拆分
+						196 image
+					197 button 生成
+						198 image
+					199 button 复制分镜
+						200 image
+					201 button (opacity: 0) 删除镜头
+						202 image (opacity: 0)
+			203 container
+				204 container
+					205 text 衔接转场
+					206 button 衔接转场 决定成片合成方式；同场连续动作硬切，跨场景或时间跳跃用淡入淡出。
+						207 text 硬切（同一场景连续动作）
+						208 image
+					209 text 决定成片合成方式；同场连续动作硬切，跨场景或时间跳跃用淡入淡出。
+				210 container
+					211 text 画面描述  (直接描述一个连续镜头，不写【镜头1】等编号；台词写「角色名说：「台词」」，旁白写「旁白：内容」)
+					212 text entry area (settable) 画面描述 (直接描述一个连续镜头，不写【镜头1】等编号；台词写「角色名说：「台词」」，旁白写「旁白：内容」) AI 生成视频提示词时会读取这段描述；修改描述不会自动改写下方提示词。
+					213 text AI 生成视频提示词时会读取这段描述；修改描述不会自动改写下方提示词。
+				214 button (collapsed) ▸ 氛围与连续性（高级）, Secondary Actions: Expand
+					215 text ▸
+					216 text 氛围与连续性（高级）
+				217 text 参考素材 0/0 已绑定
+				218 text 角色/道具可多选，场景单选；可直接复用项目内其他剧集的素材
+				219 text 当前集还没有场景、角色或道具，先到「资产」提取素材后即可绑定。
+				220 text 视频提示词
+				221 button AI 生成
+				222 text 视频提示词 固定分区；停止输入约 0.7 秒或失焦自动保存，Ctrl/Cmd+Enter 立即保存；@/# 可插入资产。
+				223 container
+					224 text 1 出场人物 @
+					225 text entry area (settable)
+				226 container
+					227 text 2 场景 @
+					228 text entry area (settable)
+				229 container
+					230 text 3 画面调度 @
+					231 text entry area (settable)
+				232 container
+					233 text 4 时间帧分段
+					234 button 添加分段
+					235 text 0–6s 6s
+					236 button −, Help: 缩短 0.5 秒
+					237 button ＋, Help: 延长 0.5 秒
+					238 text entry area (settable)
+					239 text 总时长  6s
+					240 checkbox (settable, integer) Description: 锁定总时长, Value: 1
+					241 button 均分
+					242 button 按台词分配
+				243 container
+					244 text 5 负面约束 默认约束可删改
+					245 text entry area (settable) 只出现画内人物；不换脸/换装/加人；不生成字幕；不出现与项目时代、地域和设定冲突的物品、服装、文字和标识
+				246 button (collapsed) 查看渲染原文, Secondary Actions: Expand
+					247 text 查看渲染原文
+				248 text 用 @角色名引用形象，在对白处用 #角色名引用音色，例如：@林小雨抬头，#林小雨轻声说。音色建议每段 2–5 秒，总计不超过 15 秒。
+				249 text 最终提示词（提交给生成模型） 自动组装
+				250 button (disabled) 恢复自动生成
+				251 text 可直接修改，失焦即保存；只影响生成，不回写画面描述和分区。上方内容变化会自动刷新并覆盖本区域。
+				252 text entry area (settable)
+				253 button 按旁白重算时长, Help: 以你改写的旁白为准，按正常语速重算时长（最终以 TTS 音频为准）；超上限按标点拆到相邻镜，并同步描述与负面约束。
+			254 container
+				255 text 分镜 01
+				256 text 待生成
+				257 image
+				258 text 尚未生成视频
+				259 text 点击下方按钮为当前分镜生成视频
+				260 button 生成
+				261 text 绑定参考图 0
+				262 text 暂无绑定素材（在中间「参考素材」区点击绑定）
+				263 text 分镜资产 仅本集
+				264 text 当前镜只显示上一镜的尾帧，不显示其他分镜的尾帧
+				265 text 未设置首帧
+				266 container
+					267 text 首帧剧组工单
+					268 button 刷新工单状态
+						269 image
+					270 button 创建工单
+						271 image
+						272 text 创建工单
+					273 text 摄影构图与图片候选可运行；图片待场记独立审核后再采用。 #1 · 待画面审核 · v2 摄影 #1 / 场记 #2 未配置金额预算 尝试 1/1 同镜输入尝试 1/3 图片尝试 1/3 画面审核尝试 0/3 交付记录 1 返修尝试 0/2
+					274 button 自动制作与返修
+						275 image
+						276 text 自动制作与返修
+					277 text #1 · 图片候选 #1，待画面审核
+					278 button (collapsed) 工单详情 #1, Secondary Actions: Expand
+						279 text 工单详情 #1
+					280 text 摄影：gpt-4o · 能力检查通过 场记：gpt-4o · 能力检查通过
+					281 button 取消工单
+						282 image
+						283 text 取消工单
+					284 button 运行画面审核
+						285 image
+						286 text 运行画面审核
+				287 text 需要固定开场时，可把上一分镜尾帧设为本镜首帧
+				288 button 镜头1剧组候选
+				289 text 来源镜头 1 需工单审核后采用
+				290 button 删除资产
+				291 text 视觉预检与验收 L2 / L3
+				292 text 预检用现有场景/人物参考图和首帧对照合同；验收从成片抽帧并检测音轨，重点核对动作连续性、说话人口型、字幕烧入、道具变化和台词窗口是否静音。
+				293 button (disabled) 生成前预检, Help: 先补视频提示词再预检
+				294 button (disabled) 生成后验收, Help: 先生成镜头视频再验收
+				295 text 预览结论 未运行 验收结论 未运行 分镜时长 10s s（2-15）
+				296 text 总时长由提示词里的时间帧分段自动计算
+				297 container 开启后，原生/云端音频生成提示词会带上本镜的环境声、群众声与音效设计；仅环境声/静音模式仍由后期声音计划处理。
+					298 checkbox (settable, integer) Description: 声音设计写入提示词, Value: 1
+					299 text 声音设计写入提示词
+				300 text 开启后，原生/云端音频生成提示词会带上本镜的环境声、群众声与音效设计；仅环境声/静音模式仍由后期声音计划处理。
+				301 text 默认模型 · 720p · 10s
+				302 button 生成
+		303 container 声音设计（场景/剧情级）
+			304 container
+				305 text 声音设计（场景/剧情级） 第 2 版 · 后期混音 BGM
+				306 button (disabled) 生成全部缺失, Help: 未配置音频生成服务，请先在设置页添加 ComfyUI audio-gen
+				307 button (disabled) 重跑声音设计, Help: 只重跑第四步声音设计，不重新拆分和修补；会生成新版本并重写各镜声音行。
+				308 button 关闭
+					309 image
+			310 container
+				311 text 声音线索 #3 的来源镜头已失效，不能按旧编号自动关联；请重新设计声音或确认来源后迁移。
+				312 text manual-first
+				313 text #1–#1
+				314 text BGM
+				315 text —
+				316 text 环境声
+				317 text #1–#1 保留第一段室内底噪 未生成
+				318 button (disabled) 生成, Help: 未配置音频生成服务，请先在设置页添加 ComfyUI audio-gen
+				319 button (collapsed) 生成依据, Secondary Actions: Expand
+					320 text 生成依据
+				321 text 群众声
+				322 text —
+				323 text 画内音效
+				324 text —
+				325 text 静默
+				326 text —
+				327 text target
+				328 text #2–#2
+				329 text BGM
+				330 text —
+				331 text 环境声
+				332 text #2–#2 第二段室内底噪 未生成
+				333 button (disabled) 生成, Help: 未配置音频生成服务，请先在设置页添加 ComfyUI audio-gen
+				334 text 声音线索 #3 的来源镜头已失效，不能按旧编号自动关联；请重新设计声音或确认来源后迁移。
+				335 button (collapsed) 生成依据, Secondary Actions: Expand
+					336 text 生成依据
+				337 text 群众声
+				338 text —
+				339 text 画内音效
+				340 text —
+				341 text 静默
+				342 text —
+		52 container Notifications alt+T
+			53 content list
+
+The focused UI element is 125 button 声音计划, Help: 查看第四步自动生成的声音计划；逐镜校验全部通过后才会生成。

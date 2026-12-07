@@ -16,9 +16,9 @@ import {
   skipTransition,
 } from '../services/transition-service.js'
 import { toSnakeCase } from '../utils/transform.js'
-import { hasActiveStoryboardAudit } from '../services/storyboard-audit-jobs.js'
 import { evaluateEpisodeAcceptanceGate } from '../services/storyboard-acceptance.js'
 import { logTaskError, logTaskStart, logTaskSuccess } from '../utils/task-logger.js'
+import { workflowGateReady } from '../utils/workflow-gate.js'
 
 const app = new Hono()
 
@@ -33,6 +33,19 @@ function optionalModel(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined
 }
 
+function transitionEpisodeId(id: number): number | null {
+  return db.select({ episodeId: schema.videoTransitions.episodeId })
+    .from(schema.videoTransitions)
+    .where(eq(schema.videoTransitions.id, id))
+    .get()?.episodeId || null
+}
+
+async function transitionWorkflowGate(c: any, id: number) {
+  const episodeId = transitionEpisodeId(id)
+  if (!episodeId) return c.json({ code: 404, message: '过渡片段不存在' }, 404)
+  return workflowGateReady(c, episodeId, 'storyboard.videos')
+}
+
 async function readJsonBody(c: any): Promise<any> {
   try { return await c.req.json() } catch { return {} }
 }
@@ -42,6 +55,8 @@ app.post('/episodes/:id/merge', async (c) => {
   const episodeId = Number(c.req.param('id'))
   const [ep] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId))
   if (!ep) return badRequest(c, '剧集不存在')
+  const workflowBlocked = await workflowGateReady(c, episodeId, 'storyboard.videos')
+  if (workflowBlocked) return workflowBlocked
 
   let storyboardIds: number[] | undefined
   let title = ''
@@ -119,9 +134,11 @@ app.get('/episodes/:id/transitions', async (c) => {
 // POST /episodes/:id/transitions/prepare — 为缺失/过期断点创建生成任务（不等待完成）
 app.post('/episodes/:id/transitions/prepare', async (c) => {
   const episodeId = Number(c.req.param('id'))
-  if (Number.isInteger(episodeId) && episodeId > 0 && await hasActiveStoryboardAudit(episodeId)) {
-    return badRequest(c, '检验进行中，暂不能生成过渡镜头')
-  }
+  if (!Number.isInteger(episodeId) || episodeId <= 0) return badRequest(c, '剧集不存在')
+  const episode = db.select({ id: schema.episodes.id }).from(schema.episodes)
+    .where(and(eq(schema.episodes.id, episodeId), isNull(schema.episodes.deletedAt)))
+    .get()
+  if (!episode) return badRequest(c, '剧集不存在')
   let body: any = {}
   try { body = await c.req.json() } catch { body = {} }
 
@@ -182,6 +199,8 @@ app.post('/episodes/:id/transitions/prepare', async (c) => {
     return badRequest(c, error.message)
   }
 
+  const workflowBlocked = await workflowGateReady(c, episodeId, 'storyboard.videos')
+  if (workflowBlocked) return workflowBlocked
   try {
     const result = await prepareTransitions({
       episodeId,
@@ -218,9 +237,6 @@ app.post('/episodes/:id/transitions/prepare', async (c) => {
 app.post('/episodes/:id/transitions/custom', async (c) => {
   const episodeId = Number(c.req.param('id'))
   if (!Number.isInteger(episodeId) || episodeId <= 0) return badRequest(c, '剧集不存在')
-  if (await hasActiveStoryboardAudit(episodeId)) {
-    return badRequest(c, '检验进行中，暂不能生成过渡镜头')
-  }
   const body = await readJsonBody(c)
   const fromStoryboardId = Number(body?.from_storyboard_id)
   const toStoryboardId = Number(body?.to_storyboard_id)
@@ -242,6 +258,8 @@ app.post('/episodes/:id/transitions/custom', async (c) => {
     : Number(body.duration)
   if (duration !== undefined && !Number.isFinite(duration)) return badRequest(c, 'duration 无效')
 
+  const workflowBlocked = await workflowGateReady(c, episodeId, 'storyboard.videos')
+  if (workflowBlocked) return workflowBlocked
   try {
     const view = await createCustomTransition({
       episodeId,
@@ -266,6 +284,8 @@ app.post('/transitions/:id/retry', async (c) => {
   const id = Number(c.req.param('id'))
   if (!Number.isInteger(id) || id <= 0) return badRequest(c, '过渡片段不存在')
   const body = await readJsonBody(c)
+  const workflowBlocked = await transitionWorkflowGate(c, id)
+  if (workflowBlocked) return workflowBlocked
   let textConfigId: number | undefined
   try {
     textConfigId = optionalPositiveId(body?.text_config_id, 'text_config_id')
@@ -273,10 +293,6 @@ app.post('/transitions/:id/retry', async (c) => {
     return badRequest(c, error.message)
   }
   const prompt = typeof body?.prompt === 'string' && body.prompt.trim() ? body.prompt : undefined
-  const row = await getTransition(id)
-  if (row && await hasActiveStoryboardAudit(row.episodeId)) {
-    return badRequest(c, '检验进行中，暂不能生成过渡镜头')
-  }
   try {
     await retryTransition(id, {
       prompt,
@@ -295,6 +311,8 @@ app.post('/transitions/:id/analyze', async (c) => {
   const id = Number(c.req.param('id'))
   if (!Number.isInteger(id) || id <= 0) return badRequest(c, '过渡片段不存在')
   const body = await readJsonBody(c)
+  const workflowBlocked = await transitionWorkflowGate(c, id)
+  if (workflowBlocked) return workflowBlocked
   let textConfigId: number | undefined
   try {
     textConfigId = optionalPositiveId(body?.text_config_id, 'text_config_id')
@@ -323,6 +341,8 @@ app.put('/transitions/:id/prompt', async (c) => {
   if (!Number.isInteger(id) || id <= 0) return badRequest(c, '过渡片段不存在')
   const body = await readJsonBody(c)
   const prompt = typeof body?.prompt === 'string' ? body.prompt : ''
+  const workflowBlocked = await transitionWorkflowGate(c, id)
+  if (workflowBlocked) return workflowBlocked
   try {
     await saveTransitionPrompt(id, { prompt })
     const row = await getTransition(id)
@@ -348,6 +368,8 @@ app.put('/transitions/:id/reference-images', async (c) => {
     if (!Array.isArray(body.reference_image_urls)) return badRequest(c, '参考图列表格式不正确')
     options.referenceImageUrls = body.reference_image_urls
   }
+  const workflowBlocked = await transitionWorkflowGate(c, id)
+  if (workflowBlocked) return workflowBlocked
   try {
     await saveTransitionReferenceImages(id, options)
     const row = await getTransition(id)
@@ -367,6 +389,8 @@ app.put('/transitions/:id/reference-images', async (c) => {
 app.post('/transitions/:id/skip', async (c) => {
   const id = Number(c.req.param('id'))
   if (!Number.isInteger(id) || id <= 0) return badRequest(c, '过渡片段不存在')
+  const workflowBlocked = await transitionWorkflowGate(c, id)
+  if (workflowBlocked) return workflowBlocked
   try {
     await skipTransition(id)
     return success(c, { id, enabled: false })
@@ -379,6 +403,8 @@ app.post('/transitions/:id/skip', async (c) => {
 app.delete('/transitions/:id', async (c) => {
   const id = Number(c.req.param('id'))
   if (!Number.isInteger(id) || id <= 0) return badRequest(c, '过渡片段不存在')
+  const workflowBlocked = await transitionWorkflowGate(c, id)
+  if (workflowBlocked) return workflowBlocked
   try {
     await deleteTransition(id)
     return success(c, { id })
@@ -394,6 +420,9 @@ app.delete('/merges/:id', async (c) => {
   const [merge] = await db.select().from(schema.videoMerges)
     .where(and(eq(schema.videoMerges.id, id), isNull(schema.videoMerges.deletedAt)))
   if (!merge) return badRequest(c, '成片不存在')
+  if (!merge.episodeId) return badRequest(c, '成片未关联剧集')
+  const workflowBlocked = await workflowGateReady(c, merge.episodeId, 'storyboard.videos')
+  if (workflowBlocked) return workflowBlocked
   await db.update(schema.videoMerges).set({ deletedAt: now() }).where(eq(schema.videoMerges.id, id))
   return success(c, { id })
 })

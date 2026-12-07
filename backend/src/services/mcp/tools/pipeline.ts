@@ -1,68 +1,25 @@
-/** MCP pipeline 域工具：流水线链/批处理/分镜优化/声音计划。 */
+/** MCP pipeline 域工具：V3 计划落镜、批处理、分镜优化与声音制作。 */
 import type { ToolDef } from '../registry.js'
 import { bool, enumStr, int, intArray, obj, str } from '../registry.js'
 import { callApi } from '../internal-api.js'
 
 export const pipelineTools: ToolDef[] = [
   {
-    name: 'list_pipeline_chains',
-    description: '列出链式分镜流水线（全局/项目/集覆盖）。',
-    inputSchema: obj({
-      scope_type: str('作用域：global / drama / episode（可选）'),
-      scope_id: int('作用域 ID（可选）'),
-    }),
-    handler: ({ scope_type, scope_id }) => callApi('GET', '/api/v1/pipelines/chains', {
-      query: { scope_type, scope_id },
-    }),
-  },
-  {
-    name: 'get_pipeline_chain',
-    description: '读取一条链式分镜流水线的步骤、插件、参数与覆盖。',
-    inputSchema: obj({
-      key: str('流水线 key'),
-      scope_type: str('作用域：global / drama / episode（可选）'),
-      scope_id: int('作用域 ID（可选）'),
-    }, ['key']),
-    handler: ({ key, scope_type, scope_id }) => callApi(
-      'GET',
-      `/api/v1/pipelines/chains/${encodeURIComponent(String(key))}`,
-      { query: { scope_type, scope_id } },
-    ),
-  },
-  {
-    name: 'save_pipeline_overrides',
-    description: '保存链式流水线覆盖：parameters、step_toggles、knowledge_refs。',
-    inputSchema: obj({
-      key: str('流水线 key'),
-      scope_type: str('作用域：global / drama / episode（可选）'),
-      scope_id: int('作用域 ID（可选）'),
-      parameters: { type: 'object', description: '参数覆盖', additionalProperties: true },
-      step_toggles: { type: 'object', description: '步骤开关', additionalProperties: true },
-      knowledge_refs: { type: 'object', description: '步骤知识引用', additionalProperties: true },
-    }, ['key']),
-    handler: ({ key, scope_type, scope_id, parameters, step_toggles, knowledge_refs }) => callApi(
-      'PUT',
-      `/api/v1/pipelines/chains/${encodeURIComponent(String(key))}/overrides`,
-      { body: { scope_type, scope_id, parameters, step_toggles, knowledge_refs } },
-    ),
-  },
-  {
-    name: 'start_pipeline_run',
-    description: '启动链式分镜流水线运行；message 为创作要求，可指定模型、配置、chain_key 和参数覆盖。',
+    name: 'create_storyboard_pipeline_run',
+    description: '按已获批的 V3 分镜与声音计划对执行落镜。命令只消费 plan_id 指定的计划版本。',
     inputSchema: obj({
       episode_id: int('剧集 ID'),
       drama_id: int('项目 ID'),
-      message: str('创作要求/修改说明'),
-      model: str('文本模型（可选）'),
-      config_id: int('AI 配置 ID（可选）'),
-      chain_key: str('流水线 key（可选）'),
-      parameters: { type: 'object', description: '运行参数覆盖（可选）', additionalProperties: true },
-    }, ['episode_id', 'drama_id', 'message']),
+      plan_id: int('已合审 V3 分镜计划 ID'),
+      plan_version: int('计划版本（可选，服务端校验必须与计划当前版本一致）'),
+      message: str('落镜执行说明（可选）'),
+      segment_key: str('只落镜指定场次（可选）'),
+    }, ['episode_id', 'drama_id', 'plan_id']),
     handler: args => callApi('POST', '/api/v1/pipelines/runs', { body: args }),
   },
   {
-    name: 'get_pipeline_run',
-    description: '读取链式流水线运行详情；include_trace=true 时同时返回步骤追踪。',
+    name: 'get_storyboard_pipeline_run',
+    description: '读取 V3 落镜任务；include_trace=true 时同时返回任务追踪。',
     inputSchema: obj({
       run_id: int('运行 ID'),
       include_trace: bool('是否同时返回 trace（可选）'),
@@ -76,51 +33,10 @@ export const pipelineTools: ToolDef[] = [
     },
   },
   {
-    name: 'get_latest_pipeline_run',
-    description: '读取某集最近一次链式流水线运行。',
+    name: 'get_latest_storyboard_pipeline_run',
+    description: '读取某集最近一次 V3 落镜任务。',
     inputSchema: obj({ episode_id: int('剧集 ID') }, ['episode_id']),
     handler: ({ episode_id }) => callApi('GET', `/api/v1/pipelines/runs/latest/${Number(episode_id)}`),
-  },
-  {
-    name: 'control_pipeline_run',
-    description: '控制链式流水线运行：pause、resume、continue、auto_skip（auto_skip 需 attempts）。',
-    inputSchema: obj({
-      run_id: int('运行 ID'),
-      action: enumStr(['pause', 'resume', 'continue', 'auto_skip'], '控制动作'),
-      attempts: int('auto_skip 的尝试次数'),
-    }, ['run_id', 'action']),
-    handler: ({ run_id, action, attempts }) => {
-      const id = Number(run_id)
-      if (action === 'pause') return callApi('POST', `/api/v1/pipelines/runs/${id}/pause`, { body: {} })
-      if (action === 'resume') return callApi('POST', `/api/v1/pipelines/runs/${id}/resume`, { body: {} })
-      if (action === 'continue') return callApi('POST', `/api/v1/pipelines/runs/${id}/continue`, { body: {} })
-      if (action === 'auto_skip') {
-        const n = Number(attempts)
-        if (!Number.isSafeInteger(n) || n < 0) throw new Error('auto_skip 需要非负整数 attempts')
-        return callApi('POST', `/api/v1/pipelines/runs/${id}/auto-skip`, { body: { attempts: n } })
-      }
-      throw new Error('action 仅支持 pause / resume / continue / auto_skip')
-    },
-  },
-  {
-    name: 'skip_pipeline_shot',
-    description: '在链式流水线中跳过指定镜头，可附原因。',
-    inputSchema: obj({
-      run_id: int('运行 ID'),
-      shot_number: int('镜头序号'),
-      reason: str('跳过原因（可选）'),
-    }, ['run_id', 'shot_number']),
-    handler: ({ run_id, shot_number, reason }) => callApi(
-      'POST',
-      `/api/v1/pipelines/runs/${Number(run_id)}/skip-shot`,
-      { body: { shot_number: Number(shot_number), reason } },
-    ),
-  },
-  {
-    name: 'rerun_pipeline_sound',
-    description: '重跑链式流水线的声音计划阶段。',
-    inputSchema: obj({ run_id: int('运行 ID') }, ['run_id']),
-    handler: ({ run_id }) => callApi('POST', `/api/v1/pipelines/runs/${Number(run_id)}/rerun-sound`, { body: {} }),
   },
   {
     name: 'start_video_batch',
@@ -220,19 +136,6 @@ export const pipelineTools: ToolDef[] = [
       'POST',
       `/api/v1/storyboards/${Number(storyboard_id)}/acceptance`,
       { body: options || {} },
-    ),
-  },
-  {
-    name: 'recalc_storyboard_timing',
-    description: '分镜时间重算：action=preview 预览，action=apply 应用。',
-    inputSchema: obj({
-      storyboard_id: int('分镜 ID'),
-      action: enumStr(['preview', 'apply'], 'preview=预览，apply=应用'),
-    }, ['storyboard_id', 'action']),
-    handler: ({ storyboard_id, action }) => callApi(
-      'POST',
-      `/api/v1/storyboards/${Number(storyboard_id)}/recalc-timing/${action === 'apply' ? 'apply' : 'preview'}`,
-      { body: {} },
     ),
   },
   {

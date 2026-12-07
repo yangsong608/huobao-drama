@@ -1,0 +1,330 @@
+{
+  "source": "normal-source-ui",
+  "installed": false,
+  "externalProviders": false,
+  "apiBase": "http://127.0.0.1:5682",
+  "projectId": 20,
+  "episodeId": 59,
+  "assertions": [
+    {
+      "name": "authoritative order",
+      "ok": true,
+      "details": {
+        "nodes": 6,
+        "stages": 11,
+        "substages": 17
+      }
+    },
+    {
+      "name": "six-object menu",
+      "ok": true,
+      "details": null
+    },
+    {
+      "name": "eleven production stages match API",
+      "ok": true,
+      "details": {
+        "count": 11
+      }
+    }
+  ],
+  "nodeAudit": [
+    {
+      "id": "source",
+      "state": "current",
+      "currentRole": null,
+      "result": null,
+      "actions": [
+        {
+          "id": "source.save",
+          "enabled": true,
+          "reason": null,
+          "invalidates": [
+            "d0",
+            "script",
+            "assets",
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "source.restart",
+          "enabled": true,
+          "reason": null,
+          "invalidates": [
+            "d0",
+            "script",
+            "assets",
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "automation.start",
+          "enabled": true,
+          "reason": null,
+          "invalidates": []
+        }
+      ],
+      "invalidation": [
+        "d0",
+        "script",
+        "assets",
+        "d1",
+        "storyboard",
+        "plan",
+        "specialists",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "not_needed",
+        "mode": "none",
+        "action": null,
+        "reason": null,
+        "attempts": 0,
+        "limit": null,
+        "remaining": null,
+        "automatic": false
+      }
+    }
+  ],
+  "stageAudit": [
+    {
+      "id": "rewrite",
+      "state": "blocked",
+      "role": "writer",
+      "result": null,
+      "recovery": {
+        "status": "ready",
+        "mode": "automatic_rebuild",
+        "action": "d0.generate",
+        "reason": "可在当前阶段原地自动重建，不新建替代流程",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": true
+      }
+    },
+    {
+      "id": "extract",
+      "state": "blocked",
+      "role": "producer",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "assets.extract",
+        "reason": "请先发布当前剧本",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "voices",
+      "state": "blocked",
+      "role": "voice",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "assets.extract",
+        "reason": "请先发布当前剧本",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "asset_images",
+      "state": "blocked",
+      "role": "art",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "assets.extract",
+        "reason": "请先发布当前剧本",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "storyboard_plan",
+      "state": "blocked",
+      "role": "storyboard",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "d1.generate",
+        "reason": "需先发布当前剧本、批准最新 D0，并完成六类资产提取、音色分配和全部设定图",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "sound_plan",
+      "state": "blocked",
+      "role": "sound",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.plan",
+        "reason": "请先批准当前 D1",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "plan_pair",
+      "state": "blocked",
+      "role": "director",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.plan",
+        "reason": "请先批准当前 D1",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "storyboards",
+      "state": "blocked",
+      "role": "storyboard",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.plan",
+        "reason": "请先批准当前 D1",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "video_prompts",
+      "state": "blocked",
+      "role": "photography",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.plan",
+        "reason": "请先批准当前 D1",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "videos",
+      "state": "blocked",
+      "role": "photography",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.plan",
+        "reason": "请先批准当前 D1",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "dub",
+      "state": "blocked",
+      "role": "voice",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.plan",
+        "reason": "请先批准当前 D1",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    }
+  ],
+  "substageAudit": [],
+  "assets": {},
+  "screenshots": [],
+  "viewports": {},
+  "errors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "error": "AssertionError [ERR_ASSERTION]: d0 page actions: missing UI action d0.generate\n    at assertActionParity (file:///F:/work/huobao/huobao-drama/scripts/flow-cutover-ui-evidence.mjs:112:12)\n    at async file:///F:/work/huobao/huobao-drama/scripts/flow-cutover-ui-evidence.mjs:249:5"
+}

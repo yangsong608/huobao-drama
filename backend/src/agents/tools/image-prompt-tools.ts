@@ -11,12 +11,18 @@
 import { createTool } from '@mastra/core/tools'
 import { z } from 'zod'
 import { db, schema } from '../../db/index.js'
-import { eq } from 'drizzle-orm'
+import { eq, and, isNull } from 'drizzle-orm'
 import { now } from '../../utils/response.js'
 import { getDramaStylePrompt } from '../../services/style-preset.js'
 import { getDramaBackground } from '../../services/drama-background.js'
 import { getDramaId } from '../context.js'
 import { ensureCharacterSheetGuard } from '../../services/character-sheet-prompt.js'
+
+function activeProject(dramaId: number | null): dramaId is number {
+  if (!dramaId || !Number.isSafeInteger(dramaId) || dramaId <= 0) return false
+  const drama = db.select().from(schema.dramas).where(eq(schema.dramas.id, dramaId)).get()
+  return Boolean(drama && !drama.deletedAt)
+}
 
 // ─── 角色提示词 ───────────────────────────────────────
 
@@ -26,7 +32,7 @@ const readCharacters = createTool({
   inputSchema: z.object({}),
   execute: async (_input, context) => {
     const dramaId = getDramaId(context?.requestContext)
-    if (!dramaId) return { error: 'Missing dramaId in request context' }
+    if (!activeProject(dramaId)) return { error: '项目不存在或请求上下文非法' }
     const chars = (await db.select().from(schema.characters)
       .where(eq(schema.characters.dramaId, dramaId)))
       .filter(c => !c.deletedAt)
@@ -40,6 +46,7 @@ const readCharacters = createTool({
         description: c.description || '',
         appearance: c.appearance || '',
         styling: c.styling || '',
+        canonicalName: c.canonicalName || c.name, identityKey: c.identityKey, assetState: c.assetState,
         final_prompt: c.finalPrompt || '',
       })),
     }
@@ -55,17 +62,19 @@ const saveCharacterFinalPrompt = createTool({
   }),
   execute: async ({ character_id, prompt }, context) => {
     const dramaId = getDramaId(context?.requestContext)
-    if (!dramaId) return { error: 'Missing dramaId in request context' }
+    if (!activeProject(dramaId)) return { error: '项目不存在或请求上下文非法' }
     const [c] = await db.select().from(schema.characters)
       .where(eq(schema.characters.id, character_id))
-    if (!c) return { error: 'Character not found' }
+    if (!c || c.deletedAt || c.dramaId !== dramaId) return { error: '角色不存在或不属于当前项目' }
 
     const stylePrompt = await getDramaStylePrompt(dramaId)
     const guardedPrompt = ensureCharacterSheetGuard(prompt)
     const finalPrompt = stylePrompt ? `${stylePrompt}, ${guardedPrompt}` : guardedPrompt
-    await db.update(schema.characters)
+    const saved = await db.update(schema.characters)
       .set({ finalPrompt, updatedAt: now() })
-      .where(eq(schema.characters.id, character_id))
+      .where(and(eq(schema.characters.id, character_id), eq(schema.characters.dramaId, dramaId), isNull(schema.characters.deletedAt)))
+      .returning().get()
+    if (!saved) return { error: '角色状态已变化，未保存提示词' }
 
     return {
       character_id: c.id,
@@ -84,7 +93,7 @@ const readScenes = createTool({
   inputSchema: z.object({}),
   execute: async (_input, context) => {
     const dramaId = getDramaId(context?.requestContext)
-    if (!dramaId) return { error: 'Missing dramaId in request context' }
+    if (!activeProject(dramaId)) return { error: '项目不存在或请求上下文非法' }
     const scenes = (await db.select().from(schema.scenes)
       .where(eq(schema.scenes.dramaId, dramaId)))
       .filter(s => !s.deletedAt)
@@ -96,6 +105,7 @@ const readScenes = createTool({
         time: s.time || '',
         prompt: s.prompt || '',
         lighting: s.lighting || '',
+        canonicalName: s.canonicalName || s.location, identityKey: s.identityKey, assetState: s.assetState,
         final_prompt: s.finalPrompt || '',
       })),
     }
@@ -111,16 +121,18 @@ const saveSceneFinalPrompt = createTool({
   }),
   execute: async ({ scene_id, prompt }, context) => {
     const dramaId = getDramaId(context?.requestContext)
-    if (!dramaId) return { error: 'Missing dramaId in request context' }
+    if (!activeProject(dramaId)) return { error: '项目不存在或请求上下文非法' }
     const [s] = await db.select().from(schema.scenes)
       .where(eq(schema.scenes.id, scene_id))
-    if (!s) return { error: 'Scene not found' }
+    if (!s || s.deletedAt || s.dramaId !== dramaId) return { error: '场景不存在或不属于当前项目' }
 
     const stylePrompt = await getDramaStylePrompt(dramaId)
     const finalPrompt = stylePrompt ? `${stylePrompt}, ${prompt}` : prompt
-    await db.update(schema.scenes)
+    const saved = await db.update(schema.scenes)
       .set({ finalPrompt, updatedAt: now() })
-      .where(eq(schema.scenes.id, scene_id))
+      .where(and(eq(schema.scenes.id, scene_id), eq(schema.scenes.dramaId, dramaId), isNull(schema.scenes.deletedAt)))
+      .returning().get()
+    if (!saved) return { error: '场景状态已变化，未保存提示词' }
 
     return {
       scene_id: s.id,
@@ -135,11 +147,11 @@ const saveSceneFinalPrompt = createTool({
 
 const readProps = createTool({
   id: 'read_props',
-  description: '读取当前剧集项目中的所有道具信息，用于生成道具白底单品最终提示词。',
+  description: '读取项目道具、动物、物品、系统资产及类别，用于生成独立资产参考图提示词。动物保留完整生物形态，载具保留尺度结构，系统按设定绘制化身或界面。',
   inputSchema: z.object({}),
   execute: async (_input, context) => {
     const dramaId = getDramaId(context?.requestContext)
-    if (!dramaId) return { error: 'Missing dramaId in request context' }
+    if (!activeProject(dramaId)) return { error: '项目不存在或请求上下文非法' }
     const props = (await db.select().from(schema.props)
       .where(eq(schema.props.dramaId, dramaId)))
       .filter(p => !p.deletedAt)
@@ -150,6 +162,7 @@ const readProps = createTool({
         name: p.name,
         type: p.type || '',
         description: p.description || '',
+        canonicalName: p.canonicalName || p.name, identityKey: p.identityKey, assetState: p.assetState,
         final_prompt: p.finalPrompt || '',
       })),
     }
@@ -158,23 +171,25 @@ const readProps = createTool({
 
 const savePropFinalPrompt = createTool({
   id: 'save_prop_final_prompt',
-  description: '保存为道具创作的白底单品最终提示词。项目视觉风格会由工具自动拼接，prompt 参数中不要包含风格词。',
+  description: '保存道具、动物、物品或系统的独立参考图最终提示词，按资产 type 保留形态，不把生物、载具或系统当成小型日常静物。项目视觉风格自动拼接，prompt 不含风格词。',
   inputSchema: z.object({
     prop_id: z.number(),
-    prompt: z.string().describe('道具白底单品最终提示词（使用会话语言指令指定的目标语言，不含风格词）'),
+    prompt: z.string().describe('资产独立参考图提示词，按类别呈现完整生物、载具/器械或系统化身/界面（使用目标语言，不含风格词）'),
   }),
   execute: async ({ prop_id, prompt }, context) => {
     const dramaId = getDramaId(context?.requestContext)
-    if (!dramaId) return { error: 'Missing dramaId in request context' }
+    if (!activeProject(dramaId)) return { error: '项目不存在或请求上下文非法' }
     const [p] = await db.select().from(schema.props)
       .where(eq(schema.props.id, prop_id))
-    if (!p) return { error: 'Prop not found' }
+    if (!p || p.deletedAt || p.dramaId !== dramaId) return { error: '道具不存在或不属于当前项目' }
 
     const stylePrompt = await getDramaStylePrompt(dramaId)
     const finalPrompt = stylePrompt ? `${stylePrompt}, ${prompt}` : prompt
-    await db.update(schema.props)
+    const saved = await db.update(schema.props)
       .set({ finalPrompt, updatedAt: now() })
-      .where(eq(schema.props.id, prop_id))
+      .where(and(eq(schema.props.id, prop_id), eq(schema.props.dramaId, dramaId), isNull(schema.props.deletedAt)))
+      .returning().get()
+    if (!saved) return { error: '道具状态已变化，未保存提示词' }
 
     return {
       prop_id: p.id,

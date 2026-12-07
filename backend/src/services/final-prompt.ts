@@ -7,19 +7,29 @@
  * 缺失时运行 prompt_generator Agent 创作并保存；失败返回 ''，由调用方回退到本地拼接提示词
  */
 import { eq } from 'drizzle-orm'
+import { registeredAgentRun } from './registered-agent-run.js'
+import { AiTaskRegistrationError } from './ai-task-runs.js'
 import { db, schema } from '../db/index.js'
 import { mastra } from '../mastra/index.js'
 import { buildAgentRequestContext } from '../agents/context.js'
 import { logTaskError, logTaskProgress } from '../utils/task-logger.js'
+import { assetStateLabel } from './asset-state.js'
 
 type CharacterRow = typeof schema.characters.$inferSelect
 type SceneRow = typeof schema.scenes.$inferSelect
 type PropRow = typeof schema.props.$inferSelect
 
 /** 顶栏选择的文本模型/配置覆盖（不传则跟随 Agent 与文本配置默认） */
-export interface PromptAgentOptions { model?: string; configId?: number }
+export interface PromptAgentOptions { model?: string; configId?: number; reportFailure?: boolean }
 
-async function runPromptAgent(episodeId: number, dramaId: number, message: string, opts?: PromptAgentOptions) {
+export function promptGenerationError(error: unknown): string {
+  if (error instanceof Error && error.message.includes('尚未发布工作包')) {
+    return '美术/提示词岗位尚未发布工作包。请在设置 → AI剧组 → 提示词中保存工作包草稿、绑定文本模型并发布，然后重新生成。'
+  }
+  return '最终提示词生成失败，请检查提示词岗位的模型配置及任务记录后重试。'
+}
+
+async function runPromptAgent(episodeId: number, dramaId: number, message: string, opts?: PromptAgentOptions, assetTarget?: { kind: string; id: number }) {
   const agent = mastra.getAgent('prompt_generator')
   if (!agent) throw new Error('图片提示词 Agent 不可用')
   const requestContext = buildAgentRequestContext({
@@ -28,7 +38,17 @@ async function runPromptAgent(episodeId: number, dramaId: number, message: strin
     modelOverride: opts?.model || undefined,
     textConfigId: opts?.configId || undefined,
   })
-  await agent.generate([{ role: 'user', content: message }], { maxSteps: 12, requestContext })
+  const messages = [{ role: 'user' as const, content: message }]
+  await registeredAgentRun({ type: 'prompt_generator', stage: 'prompt.asset', requestContext, messages,
+    execute: () => agent.generate(messages, { maxSteps: 12, requestContext }) })
+  if (episodeId && assetTarget) {
+    const saved = assetTarget.kind === 'character'
+      ? db.select().from(schema.characters).where(eq(schema.characters.id, assetTarget.id)).get()
+      : assetTarget.kind === 'scene'
+        ? db.select().from(schema.scenes).where(eq(schema.scenes.id, assetTarget.id)).get()
+        : db.select().from(schema.props).where(eq(schema.props.id, assetTarget.id)).get()
+    if (!String(saved?.finalPrompt || '').trim()) throw new Error('美术岗位未保存当前资产最终提示词')
+  }
 }
 
 /** 确保角色拥有三视图最终提示词，返回最终提示词（失败返回 ''）；force 时忽略已有提示词强制重新生成 */
@@ -37,11 +57,13 @@ export async function ensureCharacterFinalPrompt(char: CharacterRow, episodeId: 
   try {
     logTaskProgress('FinalPrompt', 'character-generate', { characterId: char.id, episodeId })
     await runPromptAgent(episodeId, char.dramaId,
-      `为角色「${char.name}」(character_id=${char.id}) 生成三视图最终提示词，并调用 save_character_final_prompt 保存。`, opts)
+      `为角色「${char.canonicalName || char.name}」(character_id=${char.id}，本次状态：${assetStateLabel(char) || '源文未指定，不编造年龄'}) 生成三视图最终提示词，并调用 save_character_final_prompt 保存。只使用当前状态外观，保持同identityKey的身份特征，不混合其他年龄/造型状态。`, opts, { kind: 'character', id: char.id })
     const [fresh] = await db.select().from(schema.characters).where(eq(schema.characters.id, char.id))
     return fresh?.finalPrompt || ''
   } catch (err: any) {
+    if (err instanceof AiTaskRegistrationError) throw err
     logTaskError('FinalPrompt', 'character-generate', { characterId: char.id, error: err.message })
+    if (opts?.reportFailure) throw err
     return ''
   }
 }
@@ -52,11 +74,13 @@ export async function ensureSceneFinalPrompt(scene: SceneRow, episodeId: number,
   try {
     logTaskProgress('FinalPrompt', 'scene-generate', { sceneId: scene.id, episodeId })
     await runPromptAgent(episodeId, scene.dramaId,
-      `为场景「${scene.location}」(scene_id=${scene.id}) 生成固定视角（前景/中景/后景）最终提示词，并调用 save_scene_final_prompt 保存。注意：这是无人物空镜——场景图中不能出现任何的人（含背影、剪影、倒影、照片里的人），即使场景描述提到人物活动也必须剔除，只保留场景本身。`, opts)
+      `为场景「${scene.canonicalName || scene.location}」(scene_id=${scene.id}，状态：${assetStateLabel(scene)}) 生成固定视角（前景/中景/后景）最终提示词，并调用 save_scene_final_prompt 保存。保持同主体空间布局，只使用当前时段/环境。注意：这是无人物空镜——场景图中不能出现任何的人（含背影、剪影、倒影、照片里的人），即使场景描述提到人物活动也必须剔除，只保留场景本身。`, opts, { kind: 'scene', id: scene.id })
     const [fresh] = await db.select().from(schema.scenes).where(eq(schema.scenes.id, scene.id))
     return fresh?.finalPrompt || ''
   } catch (err: any) {
+    if (err instanceof AiTaskRegistrationError) throw err
     logTaskError('FinalPrompt', 'scene-generate', { sceneId: scene.id, error: err.message })
+    if (opts?.reportFailure) throw err
     return ''
   }
 }
@@ -67,11 +91,13 @@ export async function ensurePropFinalPrompt(prop: PropRow, episodeId: number, fo
   try {
     logTaskProgress('FinalPrompt', 'prop-generate', { propId: prop.id, episodeId })
     await runPromptAgent(episodeId, prop.dramaId,
-      `为道具「${prop.name}」(prop_id=${prop.id}) 生成白底单品最终提示词，并调用 save_prop_final_prompt 保存。`, opts)
+      `为资产「${prop.canonicalName || prop.name}」(prop_id=${prop.id}，类别：${prop.type || '道具'}，当前状态：${assetStateLabel(prop) || '未指定'}) 生成独立参考图最终提示词，并调用 save_prop_final_prompt 保存。保持同identityKey的主体特征，只使用当前装饰/使用年限/生长期/环境状态。动物必须呈现完整生物形态；物品保留大型载具/器械尺度结构；系统保留设定的卡通化身或界面，不得把动物或系统误写成日常静物。`, opts, { kind: 'prop', id: prop.id })
     const [fresh] = await db.select().from(schema.props).where(eq(schema.props.id, prop.id))
     return fresh?.finalPrompt || ''
   } catch (err: any) {
+    if (err instanceof AiTaskRegistrationError) throw err
     logTaskError('FinalPrompt', 'prop-generate', { propId: prop.id, error: err.message })
+    if (opts?.reportFailure) throw err
     return ''
   }
 }

@@ -4,6 +4,7 @@
  * 只回答“这句话是谁、对谁、什么情绪、什么道具、什么机位”，不做分镜。
  * 拆分器据此判断主体/目标/情绪/道具/机位是否发生变化，再决定节拍和分镜边界。
  */
+import { needsEmotionTurnSplit } from './shot-split-triggers.js'
 
 export interface BeatSemantics {
   subject: string
@@ -82,12 +83,15 @@ export function detectBeatSemantics(text: string, options: BeatSemanticsOptions 
   return { subject, target, emotion, prop, camera, vocalAction }
 }
 
-/** 这些字段差异才触发分镜硬边界；情绪/道具是动作弧内部状态。 */
+/** 这些字段差异才触发分镜硬边界；道具是动作弧内部状态。 */
 export function semanticBoundary(previous: BeatSemantics, next: BeatSemantics): string | null {
   if (previous.subject && next.subject && previous.subject !== next.subject) return 'subject'
   if (previous.subject && !next.subject) return 'subject_empty'
   if (!previous.subject && next.subject) return 'subject_set'
   if (previous.target && next.target && previous.target !== next.target) return 'target'
   if (previous.camera && next.camera && previous.camera !== next.camera) return 'camera'
+  // 情绪明显转折必须拆镜（表演强度与镜头拆分规则）；
+  // 同族情绪（愤怒→暴怒）不算转折，避免把一个情绪弧切成碎片。
+  if (needsEmotionTurnSplit(previous.emotion, next.emotion)) return 'emotion_turn'
   return null
 }

@@ -1,4 +1,4 @@
-import { validateFormattedScript } from './script-format.js'
+import { scriptFormatIssues, validateFormattedScript } from './script-format.js'
 
 const HEADER_RE = /^#{1,4}\s*S\s*\d+\b/i
 const CN_HEADER_RE = /^#{1,4}\s*第\s*\d+\s*场\b/i
@@ -29,6 +29,8 @@ export interface SegmentShot {
   source_missing: boolean
   segment_key: string | null
   segment_inferred: boolean
+  /** 归属证据：持久化字段 > 原文逐字命中 > 前后镜头补位。旧行可为空。 */
+  segment_source?: 'persisted' | 'excerpt' | 'inferred' | null
 }
 
 function normalizeLineEndings(script: string) {
@@ -155,7 +157,7 @@ export function buildSegmentRewriteBrief(script: string, key: string, extraInstr
     '- 目标段必须有目标、阻碍、转折、结果，至少一个信息增量；场尾要能接上下一段。',
     '- 保留原文核心事件、关键台词的信息与人物口吻；不新增关键人物、设定或道具。',
     '- 动作行必须以「△ 」开头；同一时刻多人并行动作写成「△ 同时：A……；B……；C……」，顺序动作另起一行。',
-    '- 对白必须写成「角色（状态/语气）：台词」；内心OS写成「角色（内心OS，嘴唇闭合）：台词」，画外人物开口用「角色（画外音）：台词」，无人称叙述用「旁白（画外音）：台词」；不得混进动作行。',
+    '- 对白必须写成「角色（状态/语气）：台词」；内心OS写成「角色（内心OS，嘴齿闭合）：台词」，画外人物开口用「角色（画外音）：台词」，无人称叙述用「旁白（画外音）：台词」；不得混进动作行。',
     '- 不写镜头编号、景别、角度、运镜、时间帧、画面调度和负面约束。',
     '- 只输出目标场次正文，不要分析、前言或文末总结。',
   )
@@ -179,7 +181,13 @@ export function replaceScriptSegment(script: string, key: string, nextContent: s
 
   const content = String(nextContent || '').trim()
   const formatErrors = validateFormattedScript(content)
-  if (formatErrors.length) throw new Error(`重写内容格式不合规：${formatErrors.join('；')}`)
+  if (formatErrors.length) {
+    throw Object.assign(new Error(`重写内容格式不合规：${formatErrors.join('；')}`), {
+      code: 'SCRIPT_ADAPTATION_BLOCKED',
+      status: 422,
+      data: { issues: scriptFormatIssues(formatErrors) },
+    })
+  }
   const nextSegments = parseScriptSegments(content)
   if (nextSegments.length !== 1) {
     throw new Error(`单段重写只能返回一个场次，当前返回了 ${nextSegments.length} 个场次`)
@@ -200,19 +208,12 @@ export function replaceScriptSegment(script: string, key: string, nextContent: s
 }
 
 function normalizeSearch(value: string) {
-  return String(value || '').replace(/\s+/g, '')
-}
-
-function findSegmentAt(ranges: Array<{ key: string; start: number; end: number }>, position: number): string | null {
-  for (const range of ranges) {
-    if (position >= range.start && position < range.end) return range.key
-  }
-  return null
+  return String(value || '').replace(/^\s*△\s*/gm, '').replace(/\s+\/\s+/g, '').replace(/\s+/g, '')
 }
 
 /**
- * 用分镜骨架的逐字原文摘录回挂场次。原文摘录可能因修补被拼接，
- * 因此先试整段，再逐步缩短前缀；找不到时按前后已命中的镜头补位，绝不按比例硬分。
+ * 用分镜骨架的逐字原文摘录回挂场次。只有全文在整段脚本中唯一出现才记为
+ * 精确归属；重复或截短前缀只能留给前后镜头补位推断，绝不据此删除旧镜头。
  */
 export function mapShotsToSegments(script: string, segments: ScriptSegment[], shots: SegmentShot[]): {
   byKey: Map<string, SegmentShot[]>
@@ -232,31 +233,26 @@ export function mapShotsToSegments(script: string, segments: ScriptSegment[], sh
     cursor = start + normalizedText.length
   }
 
-  let searchCursor = 0
   for (const shot of shots) {
     const excerpt = normalizeSearch(shot.source_excerpt)
+    // 持久化归属是身份事实，不能被文本推断覆盖。
+    if (shot.segment_key) {
+      shot.segment_inferred = false
+      shot.segment_source = shot.segment_source || 'persisted'
+      continue
+    }
     shot.segment_key = null
     shot.segment_inferred = false
+    shot.segment_source = null
     if (!excerpt) continue
-    const lengths = [...new Set([
-      excerpt.length,
-      Math.min(excerpt.length, 80),
-      Math.min(excerpt.length, 48),
-      Math.min(excerpt.length, 28),
-      Math.min(excerpt.length, 16),
-      Math.min(excerpt.length, 8),
-    ])].filter(length => length >= 4)
-    for (const length of lengths) {
-      const needle = excerpt.slice(0, length)
-      let position = normalizedScript.indexOf(needle, searchCursor)
-      if (position < 0) position = normalizedScript.indexOf(needle)
-      if (position < 0) continue
-      const key = findSegmentAt(ranges, position)
-      if (!key) continue
-      shot.segment_key = key
-      searchCursor = position + 1
-      break
-    }
+    // 只有全文逐字且全稿唯一出现，才能作为可迁移的精确归属。
+    const position = normalizedScript.indexOf(excerpt)
+    if (position < 0) continue
+    if (normalizedScript.indexOf(excerpt, position + 1) >= 0) continue
+    const range = ranges.find(item => item.start <= position && position + excerpt.length <= item.end)
+    if (!range) continue
+    shot.segment_key = range.key
+    shot.segment_source = 'excerpt'
   }
 
   for (let index = 0; index < shots.length; index += 1) {
@@ -274,10 +270,12 @@ export function mapShotsToSegments(script: string, segments: ScriptSegment[], sh
     if (previous?.segment_key && next?.segment_key && previous.segment_key !== next.segment_key) {
       shots[index].segment_key = previous.segment_key
       shots[index].segment_inferred = true
+      shots[index].segment_source = 'inferred'
       continue
     }
     shots[index].segment_key = key
     shots[index].segment_inferred = true
+    shots[index].segment_source = 'inferred'
   }
 
   const byKey = new Map<string, SegmentShot[]>()

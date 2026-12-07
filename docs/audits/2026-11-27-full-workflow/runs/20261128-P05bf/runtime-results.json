@@ -1,0 +1,11 @@
+{
+  "status": "rejected",
+  "revision": 15,
+  "control": {
+    "enabled": false,
+    "reason": "repair_limit",
+    "maxRepairRounds": 2
+  },
+  "providerCalls": 0,
+  "mode": "exhausted-fixture-not-continuous-two-round-run"
+}

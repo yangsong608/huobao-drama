@@ -1,0 +1,836 @@
+{
+  "controlled": true,
+  "operations": [
+    {
+      "command": "bind",
+      "status": 200,
+      "result": {
+        "code": 200,
+        "data": {
+          "archiveKey": "episode.recovery.1.2.e96e86c477268f0819f2a75a27eec62faba5f300d744fb20edf8d65ad504951f",
+          "state": {
+            "episodeId": 1,
+            "assets": {
+              "characters": [
+                {
+                  "id": 1,
+                  "name": "验收-characters"
+                },
+                {
+                  "id": 2,
+                  "name": "原角色"
+                },
+                {
+                  "id": 3,
+                  "name": "重绑角色"
+                }
+              ],
+              "scenes": [
+                {
+                  "id": 1,
+                  "name": "验收-scenes 夜"
+                }
+              ],
+              "props": [
+                {
+                  "id": 1,
+                  "name": "验收-props 道具"
+                },
+                {
+                  "id": 2,
+                  "name": "验收-animals 动物/猫"
+                },
+                {
+                  "id": 3,
+                  "name": "验收-items 物品/信件"
+                },
+                {
+                  "id": 4,
+                  "name": "验收-systems 系统/声音"
+                }
+              ]
+            },
+            "segments": [
+              {
+                "key": "S01",
+                "header": "## S01 | 内景 · 钟表铺 | 夜"
+              },
+              {
+                "key": "S02",
+                "header": "## S02 | 外景 · 街口 | 日"
+              }
+            ],
+            "rows": [
+              {
+                "id": 1,
+                "number": 1,
+                "title": null,
+                "segmentKey": null,
+                "inferred": "S01",
+                "source": "inferred",
+                "protectedPrompt": false,
+                "protectedLines": [],
+                "sceneId": null,
+                "characterIds": [],
+                "propIds": [],
+                "media": [
+                  {
+                    "kind": "firstFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "lastFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "video",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "composedVideo",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "subtitle",
+                    "state": "absent"
+                  }
+                ],
+                "historicalSource": null,
+                "token": "d15ca3c679cb1192cc2e1e72aaa26131417b5b183b3142aee06920726b7eee8f"
+              },
+              {
+                "id": 2,
+                "number": 99,
+                "title": "人工恢复验收镜头",
+                "segmentKey": "S01",
+                "inferred": "S01",
+                "source": "persisted",
+                "protectedPrompt": true,
+                "protectedLines": [
+                  1
+                ],
+                "sceneId": null,
+                "characterIds": [
+                  2
+                ],
+                "propIds": [],
+                "media": [
+                  {
+                    "kind": "firstFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "lastFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "video",
+                    "state": "missing"
+                  },
+                  {
+                    "kind": "composedVideo",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "subtitle",
+                    "state": "absent"
+                  }
+                ],
+                "historicalSource": null,
+                "token": "e25b035c0f9d8587153875339db37897d37c367e6a6fba7decad534f44f89e31"
+              }
+            ],
+            "archives": [
+              {
+                "key": "episode.recovery.1.2.e96e86c477268f0819f2a75a27eec62faba5f300d744fb20edf8d65ad504951f",
+                "storyboardId": 2,
+                "note": "确认来源为第一场，保留人工提示与对白。",
+                "at": "2026-11-29T03:07:46.047Z"
+              }
+            ],
+            "classification": {
+              "proven": [
+                2
+              ],
+              "ambiguous": [
+                1
+              ],
+              "missingSource": [],
+              "orphanLines": [],
+              "missingMedia": [
+                {
+                  "storyboardId": 2,
+                  "kind": "video"
+                }
+              ],
+              "unknownMedia": []
+            },
+            "token": "0051567acecb8df4c0365b4b91011cd49feff471d3c825297606ac269d906ea9",
+            "migratable": 0,
+            "ambiguous": 1
+          }
+        },
+        "message": "success"
+      }
+    },
+    {
+      "command": "rebind-asset",
+      "status": 200,
+      "result": {
+        "code": 200,
+        "data": {
+          "archiveKey": "episode.recovery.1.2.0c5af001126bece3792823ace058dca49f6becab6d77deacb3bf3d7023575cf6",
+          "state": {
+            "episodeId": 1,
+            "assets": {
+              "characters": [
+                {
+                  "id": 1,
+                  "name": "验收-characters"
+                },
+                {
+                  "id": 2,
+                  "name": "原角色"
+                },
+                {
+                  "id": 3,
+                  "name": "重绑角色"
+                }
+              ],
+              "scenes": [
+                {
+                  "id": 1,
+                  "name": "验收-scenes 夜"
+                }
+              ],
+              "props": [
+                {
+                  "id": 1,
+                  "name": "验收-props 道具"
+                },
+                {
+                  "id": 2,
+                  "name": "验收-animals 动物/猫"
+                },
+                {
+                  "id": 3,
+                  "name": "验收-items 物品/信件"
+                },
+                {
+                  "id": 4,
+                  "name": "验收-systems 系统/声音"
+                }
+              ]
+            },
+            "segments": [
+              {
+                "key": "S01",
+                "header": "## S01 | 内景 · 钟表铺 | 夜"
+              },
+              {
+                "key": "S02",
+                "header": "## S02 | 外景 · 街口 | 日"
+              }
+            ],
+            "rows": [
+              {
+                "id": 1,
+                "number": 1,
+                "title": null,
+                "segmentKey": null,
+                "inferred": "S01",
+                "source": "inferred",
+                "protectedPrompt": false,
+                "protectedLines": [],
+                "sceneId": null,
+                "characterIds": [],
+                "propIds": [],
+                "media": [
+                  {
+                    "kind": "firstFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "lastFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "video",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "composedVideo",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "subtitle",
+                    "state": "absent"
+                  }
+                ],
+                "historicalSource": null,
+                "token": "d15ca3c679cb1192cc2e1e72aaa26131417b5b183b3142aee06920726b7eee8f"
+              },
+              {
+                "id": 2,
+                "number": 99,
+                "title": "人工恢复验收镜头",
+                "segmentKey": "S01",
+                "inferred": "S01",
+                "source": "persisted",
+                "protectedPrompt": true,
+                "protectedLines": [
+                  1
+                ],
+                "sceneId": null,
+                "characterIds": [
+                  3
+                ],
+                "propIds": [],
+                "media": [
+                  {
+                    "kind": "firstFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "lastFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "video",
+                    "state": "missing"
+                  },
+                  {
+                    "kind": "composedVideo",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "subtitle",
+                    "state": "absent"
+                  }
+                ],
+                "historicalSource": null,
+                "token": "04531a99c1d18554e856b9df7c76e6c2e3ea2c20d99114136fa54f75769877aa"
+              }
+            ],
+            "archives": [
+              {
+                "key": "episode.recovery.1.2.e96e86c477268f0819f2a75a27eec62faba5f300d744fb20edf8d65ad504951f",
+                "storyboardId": 2,
+                "note": "确认来源为第一场，保留人工提示与对白。",
+                "at": "2026-11-29T03:07:46.047Z"
+              },
+              {
+                "key": "episode.recovery.1.2.0c5af001126bece3792823ace058dca49f6becab6d77deacb3bf3d7023575cf6",
+                "storyboardId": 2,
+                "note": "人工确认同名角色归属，重绑到指定角色。",
+                "at": "2026-11-29T03:07:46.146Z"
+              }
+            ],
+            "classification": {
+              "proven": [
+                2
+              ],
+              "ambiguous": [
+                1
+              ],
+              "missingSource": [],
+              "orphanLines": [],
+              "missingMedia": [
+                {
+                  "storyboardId": 2,
+                  "kind": "video"
+                }
+              ],
+              "unknownMedia": []
+            },
+            "token": "f590e411d3da3db3414e3b8469a721a2005024b735af275f6bce567bce897297",
+            "migratable": 0,
+            "ambiguous": 1
+          }
+        },
+        "message": "success"
+      }
+    },
+    {
+      "command": "release",
+      "status": 200,
+      "result": {
+        "code": 200,
+        "data": {
+          "archiveKey": "episode.recovery.1.2.5885a83b52368b841fe1cec2eb9517de64eb58eed7239a85d9807ff28a1234ac",
+          "state": {
+            "episodeId": 1,
+            "assets": {
+              "characters": [
+                {
+                  "id": 1,
+                  "name": "验收-characters"
+                },
+                {
+                  "id": 2,
+                  "name": "原角色"
+                },
+                {
+                  "id": 3,
+                  "name": "重绑角色"
+                }
+              ],
+              "scenes": [
+                {
+                  "id": 1,
+                  "name": "验收-scenes 夜"
+                }
+              ],
+              "props": [
+                {
+                  "id": 1,
+                  "name": "验收-props 道具"
+                },
+                {
+                  "id": 2,
+                  "name": "验收-animals 动物/猫"
+                },
+                {
+                  "id": 3,
+                  "name": "验收-items 物品/信件"
+                },
+                {
+                  "id": 4,
+                  "name": "验收-systems 系统/声音"
+                }
+              ]
+            },
+            "segments": [
+              {
+                "key": "S01",
+                "header": "## S01 | 内景 · 钟表铺 | 夜"
+              },
+              {
+                "key": "S02",
+                "header": "## S02 | 外景 · 街口 | 日"
+              }
+            ],
+            "rows": [
+              {
+                "id": 1,
+                "number": 1,
+                "title": null,
+                "segmentKey": null,
+                "inferred": "S01",
+                "source": "inferred",
+                "protectedPrompt": false,
+                "protectedLines": [],
+                "sceneId": null,
+                "characterIds": [],
+                "propIds": [],
+                "media": [
+                  {
+                    "kind": "firstFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "lastFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "video",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "composedVideo",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "subtitle",
+                    "state": "absent"
+                  }
+                ],
+                "historicalSource": null,
+                "token": "d15ca3c679cb1192cc2e1e72aaa26131417b5b183b3142aee06920726b7eee8f"
+              },
+              {
+                "id": 2,
+                "number": 99,
+                "title": "人工恢复验收镜头",
+                "segmentKey": "S01",
+                "inferred": "S01",
+                "source": "persisted",
+                "protectedPrompt": false,
+                "protectedLines": [],
+                "sceneId": null,
+                "characterIds": [
+                  3
+                ],
+                "propIds": [],
+                "media": [
+                  {
+                    "kind": "firstFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "lastFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "video",
+                    "state": "missing"
+                  },
+                  {
+                    "kind": "composedVideo",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "subtitle",
+                    "state": "absent"
+                  }
+                ],
+                "historicalSource": null,
+                "token": "ad7d52997433e27734e14cf6366e150135f2950dfe24fe501d65a43cccb9665c"
+              }
+            ],
+            "archives": [
+              {
+                "key": "episode.recovery.1.2.e96e86c477268f0819f2a75a27eec62faba5f300d744fb20edf8d65ad504951f",
+                "storyboardId": 2,
+                "note": "确认来源为第一场，保留人工提示与对白。",
+                "at": "2026-11-29T03:07:46.047Z"
+              },
+              {
+                "key": "episode.recovery.1.2.0c5af001126bece3792823ace058dca49f6becab6d77deacb3bf3d7023575cf6",
+                "storyboardId": 2,
+                "note": "人工确认同名角色归属，重绑到指定角色。",
+                "at": "2026-11-29T03:07:46.146Z"
+              },
+              {
+                "key": "episode.recovery.1.2.5885a83b52368b841fe1cec2eb9517de64eb58eed7239a85d9807ff28a1234ac",
+                "storyboardId": 2,
+                "note": "用户明确解除所选人工保护，保留可恢复归档。",
+                "at": "2026-11-29T03:07:46.341Z"
+              }
+            ],
+            "classification": {
+              "proven": [
+                2
+              ],
+              "ambiguous": [
+                1
+              ],
+              "missingSource": [],
+              "orphanLines": [],
+              "missingMedia": [
+                {
+                  "storyboardId": 2,
+                  "kind": "video"
+                }
+              ],
+              "unknownMedia": []
+            },
+            "token": "bafd6ad6142ba7e1c3bbd112eb20871f009af558afe7be58f31be23023a96004",
+            "migratable": 0,
+            "ambiguous": 1
+          }
+        },
+        "message": "success"
+      }
+    },
+    {
+      "command": "restore",
+      "status": 200,
+      "result": {
+        "code": 200,
+        "data": {
+          "state": {
+            "episodeId": 1,
+            "assets": {
+              "characters": [
+                {
+                  "id": 1,
+                  "name": "验收-characters"
+                },
+                {
+                  "id": 2,
+                  "name": "原角色"
+                },
+                {
+                  "id": 3,
+                  "name": "重绑角色"
+                }
+              ],
+              "scenes": [
+                {
+                  "id": 1,
+                  "name": "验收-scenes 夜"
+                }
+              ],
+              "props": [
+                {
+                  "id": 1,
+                  "name": "验收-props 道具"
+                },
+                {
+                  "id": 2,
+                  "name": "验收-animals 动物/猫"
+                },
+                {
+                  "id": 3,
+                  "name": "验收-items 物品/信件"
+                },
+                {
+                  "id": 4,
+                  "name": "验收-systems 系统/声音"
+                }
+              ]
+            },
+            "segments": [
+              {
+                "key": "S01",
+                "header": "## S01 | 内景 · 钟表铺 | 夜"
+              },
+              {
+                "key": "S02",
+                "header": "## S02 | 外景 · 街口 | 日"
+              }
+            ],
+            "rows": [
+              {
+                "id": 1,
+                "number": 1,
+                "title": null,
+                "segmentKey": null,
+                "inferred": "S01",
+                "source": "inferred",
+                "protectedPrompt": false,
+                "protectedLines": [],
+                "sceneId": null,
+                "characterIds": [],
+                "propIds": [],
+                "media": [
+                  {
+                    "kind": "firstFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "lastFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "video",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "composedVideo",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "subtitle",
+                    "state": "absent"
+                  }
+                ],
+                "historicalSource": null,
+                "token": "d15ca3c679cb1192cc2e1e72aaa26131417b5b183b3142aee06920726b7eee8f"
+              },
+              {
+                "id": 2,
+                "number": 99,
+                "title": "人工恢复验收镜头",
+                "segmentKey": "S01",
+                "inferred": "S01",
+                "source": "persisted",
+                "protectedPrompt": true,
+                "protectedLines": [
+                  1
+                ],
+                "sceneId": null,
+                "characterIds": [
+                  3
+                ],
+                "propIds": [],
+                "media": [
+                  {
+                    "kind": "firstFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "lastFrame",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "video",
+                    "state": "missing"
+                  },
+                  {
+                    "kind": "composedVideo",
+                    "state": "absent"
+                  },
+                  {
+                    "kind": "subtitle",
+                    "state": "absent"
+                  }
+                ],
+                "historicalSource": null,
+                "token": "6db16498d504b0fc2f12f38afac99ea35c725517a8ce8c0705b95f7c912a9aec"
+              }
+            ],
+            "archives": [
+              {
+                "key": "episode.recovery.1.2.e96e86c477268f0819f2a75a27eec62faba5f300d744fb20edf8d65ad504951f",
+                "storyboardId": 2,
+                "note": "确认来源为第一场，保留人工提示与对白。",
+                "at": "2026-11-29T03:07:46.047Z"
+              },
+              {
+                "key": "episode.recovery.1.2.0c5af001126bece3792823ace058dca49f6becab6d77deacb3bf3d7023575cf6",
+                "storyboardId": 2,
+                "note": "人工确认同名角色归属，重绑到指定角色。",
+                "at": "2026-11-29T03:07:46.146Z"
+              },
+              {
+                "key": "episode.recovery.1.2.5885a83b52368b841fe1cec2eb9517de64eb58eed7239a85d9807ff28a1234ac",
+                "storyboardId": 2,
+                "note": "用户明确解除所选人工保护，保留可恢复归档。",
+                "at": "2026-11-29T03:07:46.341Z"
+              }
+            ],
+            "classification": {
+              "proven": [
+                2
+              ],
+              "ambiguous": [
+                1
+              ],
+              "missingSource": [],
+              "orphanLines": [],
+              "missingMedia": [
+                {
+                  "storyboardId": 2,
+                  "kind": "video"
+                }
+              ],
+              "unknownMedia": []
+            },
+            "token": "26b037f68ef84f32211a55b3f751b844510a2def58a3b42be8bd4e7e7e7d579f",
+            "migratable": 0,
+            "ambiguous": 1
+          }
+        },
+        "message": "success"
+      }
+    }
+  ],
+  "errors": [],
+  "after": {
+    "shot": {
+      "id": 2,
+      "episode_id": 1,
+      "scene_id": null,
+      "storyboard_number": 99,
+      "title": "人工恢复验收镜头",
+      "location": null,
+      "time": null,
+      "shot_type": null,
+      "angle": null,
+      "movement": null,
+      "result": null,
+      "atmosphere": null,
+      "image_prompt": null,
+      "video_prompt": null,
+      "final_prompt_override": "受保护的人工提示",
+      "bgm_prompt": null,
+      "sound_effect": null,
+      "description": null,
+      "transition": "cut",
+      "continuity": null,
+      "duration": 0,
+      "composed_image": null,
+      "first_frame_image": null,
+      "first_frame_revision": 0,
+      "last_frame_image": null,
+      "reference_images": null,
+      "video_url": "static/missing-acceptance.mp4",
+      "subtitle_url": null,
+      "composed_video_url": null,
+      "status": "pending",
+      "tags": null,
+      "segment_key": "S01",
+      "staging_job_id": null,
+      "created_at": "2026-11-29T03:06:53.901Z",
+      "updated_at": "2026-11-29T03:07:46.490Z",
+      "deleted_at": null,
+      "source_hash": null,
+      "plan_id": null,
+      "plan_kind": null,
+      "plan_version": null,
+      "generation_profile_json": null,
+      "generation_slices_json": null,
+      "director_shot_ids_json": null,
+      "transition_kind": null,
+      "transition_text": null,
+      "transition_subtitle": null,
+      "coverage_type": null,
+      "axis_side": null,
+      "screen_left": null,
+      "screen_right": null,
+      "foreground_shoulder": null,
+      "cast_on_screen": null,
+      "cast_off_screen": null,
+      "blocking_start": null,
+      "blocking_end": null,
+      "action_start": null,
+      "action_end": null,
+      "gaze_target": null,
+      "camera_side": null,
+      "scene_geography_id": null,
+      "negative_constraints": null,
+      "background_landmarks": null,
+      "segment_plan": null,
+      "contract_version": 0,
+      "plan_unit_id": "controlled-recovery-unit",
+      "sound_cue": null,
+      "sound_unit_key": null
+    },
+    "line": {
+      "id": 1,
+      "storyboard_id": 2,
+      "episode_id": 1,
+      "drama_id": 1,
+      "line_no": 1,
+      "speaker_type": "dialogue",
+      "character_id": 3,
+      "voice_id": null,
+      "voice_locked": 1,
+      "speaker_name": null,
+      "text": "保持人工对白不变",
+      "speak_text": null,
+      "subtitle_text": null,
+      "emotion": null,
+      "direction": null,
+      "speed": 1,
+      "planned_start_ms": null,
+      "planned_end_ms": null,
+      "start_ms": null,
+      "end_ms": null,
+      "voice_start_ms": null,
+      "voice_duration_ms": null,
+      "audio_url": null,
+      "audio_duration_ms": null,
+      "audio_hash": null,
+      "status": "pending",
+      "overflow_ms": 0,
+      "stale": 0,
+      "source": "manual",
+      "locked": 1,
+      "needs_review": 0,
+      "error": null,
+      "anchor_type": "shot",
+      "sort_order": 0,
+      "origin_key": null,
+      "text_revision": 1,
+      "audio_stale": 0,
+      "active_take_id": null,
+      "deleted_at": null,
+      "created_at": "2026-11-29T03:06:53.901Z",
+      "updated_at": "2026-11-29T03:07:46.490Z"
+    }
+  },
+  "pass": true
+}

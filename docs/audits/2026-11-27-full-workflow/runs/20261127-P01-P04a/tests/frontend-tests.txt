@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: 行数预算：episode.vue ≤ 9,438（冻结天花板）
+ok 1 - 行数预算：episode.vue ≤ 9,438（冻结天花板）
+  ---
+  duration_ms: 2.9727
+  type: 'test'
+  ...
+# Subtest: 行数预算：settings.vue ≤ 3,000（计划值）
+ok 2 - 行数预算：settings.vue ≤ 3,000（计划值）
+  ---
+  duration_ms: 0.5633
+  type: 'test'
+  ...
+# Subtest: compileScript 守卫：episode.vue 与 settings.vue 零未解析绑定、零编译错误
+ok 3 - compileScript 守卫：episode.vue 与 settings.vue 零未解析绑定、零编译错误
+  ---
+  duration_ms: 520.8783
+  type: 'test'
+  ...
+# Subtest: compileScript 守卫：components/episode/*.vue 零未解析绑定、零编译错误
+ok 4 - compileScript 守卫：components/episode/*.vue 零未解析绑定、零编译错误
+  ---
+  duration_ms: 158.534
+  type: 'test'
+  ...
+# Subtest: compileScript 守卫：components/settings/*.vue 零未解析绑定、零编译错误
+ok 5 - compileScript 守卫：components/settings/*.vue 零未解析绑定、零编译错误
+  ---
+  duration_ms: 125.6721
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1056.3392

@@ -1,6 +1,10 @@
 /**
- * 分段声音设计兜底：LLM 只设计 BGM/音效时，也要保证每个场景有环境层；
- * 公开场所/人群场景再补一层不可辨识的群众声。只补缺口，不覆盖已有 cue。
+ * 分段声音设计兜底：LLM 只设计 BGM/音效时，也要保证每个场景有环境层。
+ *
+ * 只补环境/静默缺口，不覆盖已有 cue。**不补 crowd**：群众在场是业务事实，
+ * 只能来自剧本原文或分镜计划的在场主体（判定见 sound-plan-crowd.ts）。
+ * 旧实现用宽泛关键词扫场景文本（「摊开双手」命中「摊」）凭空补群众声，
+ * 与 summary 声明自相矛盾，已删除。
  */
 import type { ShotSoundCue } from './storyboard-sound.js'
 
@@ -22,11 +26,9 @@ export interface SoundDesignCue extends Omit<ShotSoundCue, 'intensity' | 'entry'
   exit?: string
 }
 
-const CROWD_SCENE_RE = /(庙会|街|市集|集市|广场|舞台|观众|人群|群众|众人|路人|围观|摊|店铺|商铺|后台|通道|杂技|演出|看客|宾客|学生|记者)/
 const STAGE_RE = /(舞台|杂技|演出|观众)/
 const STREET_RE = /(庙会|街|市集|集市|摊|广场)/
 const BACKSTAGE_RE = /(后台|通道|走廊)/
-
 function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''
 }
@@ -49,12 +51,14 @@ function sceneText(shots: SoundDesignShot[]): string {
   return [
     ...shots.map(shot => shot.location),
     ...shots.map(shot => shot.atmosphere),
-    ...shots.map(shot => shot.description),
+    ...shots.map(shot => text(shot.description).split(/【\s*D1-CAMERA[^】]*】/i)[0]),
   ].map(text).join(' ')
 }
 
-export function isCrowdScene(shots: SoundDesignShot[]): boolean {
-  return CROWD_SCENE_RE.test(sceneText(shots))
+export function isCrowdScene(_shots: SoundDesignShot[]): boolean {
+  // 群众在场只能由剧本/分镜的在场主体判定（sound-plan-crowd.ts）。
+  // 保留导出仅为兼容旧调用：这里一律返回 false，系统不再凭空补 crowd。
+  return false
 }
 
 function ambienceDescription(shots: SoundDesignShot[]): string {
@@ -62,28 +66,17 @@ function ambienceDescription(shots: SoundDesignShot[]): string {
   const textValue = sceneText(shots)
   const time = unique(shots.map(shot => text(shot.time))).join('、') || '当前时间'
   // 地点优先：街面提到「杂技团」不代表本场就是舞台，后台也不能按街面处理。
+  // 兜底环境声只描述空间声学，不断言群众在场——在场与否由 crowd 依据单独判定。
   if (BACKSTAGE_RE.test(locationText) || (!locationText && BACKSTAGE_RE.test(textValue))) {
-    return `${time}后台通道底噪：昏暗空间低频嗡鸣、远处人群闷响、脚步回声，无对白`
+    return `${time}后台通道底噪：昏暗空间低频嗡鸣、脚步回声，无对白`
   }
   if (STAGE_RE.test(locationText) || (!locationText && STAGE_RE.test(textValue))) {
-    return `${time}舞台前底噪：密集人群呼吸与衣料摩擦、远处掌声、火焰呼呼声，无对白`
+    return `${time}舞台前底噪：空旷场地的空气流动、远处火焰呼呼声，无对白`
   }
   if (STREET_RE.test(locationText) || (!locationText && STREET_RE.test(textValue))) {
-    return `${time}庙会街面底噪：远处锣鼓、摊位叫卖、行人脚步与低语、冬日风声，无对白`
+    return `${time}街面底噪：远处锣鼓余响、风声与碎石轻响，无对白`
   }
-  return `${time}${sceneLabel(shots)}环境底噪：空间混响、轻微风声、远处人声，无对白`
-}
-
-function crowdDescription(shots: SoundDesignShot[]): string {
-  const locationText = unique(shots.map(shot => text(shot.location))).join(' ')
-  const textValue = sceneText(shots)
-  if (BACKSTAGE_RE.test(locationText) || (!locationText && BACKSTAGE_RE.test(textValue))) {
-    return '后台人群低声议论与脚步，压低音量，不可辨识，无清晰台词'
-  }
-  if (STAGE_RE.test(locationText) || (!locationText && STAGE_RE.test(textValue))) {
-    return '观众席群众声：惊呼、掌声、衣料摩擦与低语，不可辨识，无清晰台词'
-  }
-  return '人群嘈杂、脚步、儿童笑闹与远处叫卖，不可辨识，无清晰台词'
+  return `${time}${sceneLabel(shots)}环境底噪：空间混响、轻微风声，无对白`
 }
 
 function rangeOf(shots: SoundDesignShot[]): { from: number; to: number } {
@@ -115,11 +108,16 @@ function unitFor(shots: SoundDesignShot[], cues: SoundDesignCue[]): { key: strin
   }
 }
 
-/** 同一场景的环境/群众层归入同一个声音单元，避免逐镜换单元、逐镜重启。 */
+/**
+ * 同一场景的声音归入同一个声音单元，避免逐镜换单元、逐镜重启。
+ * 跨场景的 BGM/音效按场景边界拆分，保证每个计划镜只属于一个单元，
+ * 同时保留原线索描述与曝光区间，不靠删线索消除冲突。
+ */
 export function normalizeSceneSoundUnits(
   shots: SoundDesignShot[],
   cues: SoundDesignCue[],
 ): void {
+  if (!shots.length || !cues.length) return
   const groups = new Map<string, SoundDesignShot[]>()
   for (const shot of shots) {
     const key = sceneKey(shot)
@@ -127,20 +125,58 @@ export function normalizeSceneSoundUnits(
     list.push(shot)
     groups.set(key, list)
   }
-  for (const groupShots of groups.values()) {
+
+  const canonicalByScene = new Map<string, { key: string; label: string }>()
+  for (const [key, groupShots] of groups) {
     const { from, to } = rangeOf(groupShots)
-    const sceneCues = cues.filter(cue =>
-      (cue.kind === 'ambience' || cue.kind === 'crowd')
-      && overlapsScene(cue, from, to))
-    if (!sceneCues.length) continue
-    const canonical = sceneCues.find(cue => cue.kind === 'ambience')?.unit_key
-      || sceneCues[0].unit_key
-    const label = sceneCues.find(cue => cue.unit_label)?.unit_label
-    for (const cue of sceneCues) {
-      cue.unit_key = canonical
-      if (label) cue.unit_label = label
+    const overlapping = cues.filter(cue => overlapsScene(cue, from, to))
+    const canonical = overlapping.find(cue => cue.kind === 'ambience')
+      || overlapping.find(cue => cue.kind === 'silence')
+      || overlapping.find(cue => cue.kind === 'crowd')
+      || overlapping[0]
+    if (!canonical) continue
+    canonicalByScene.set(key, {
+      key: canonical.unit_key,
+      label: canonical.unit_label || sceneLabel(groupShots) + '声音',
+    })
+  }
+
+  const shotScene = new Map(shots.map(shot => [shot.storyboardNumber, sceneKey(shot)]))
+  const canonicalByShot = new Map<number, { key: string; label: string }>()
+  for (const shot of shots) {
+    const key = shotScene.get(shot.storyboardNumber) || ''
+    canonicalByShot.set(shot.storyboardNumber, canonicalByScene.get(key) || {
+      key: cues.find(cue => covers(cue, shot.storyboardNumber))?.unit_key || `scene-${key || 'unknown'}`,
+      label: '',
+    })
+  }
+
+  const next: SoundDesignCue[] = []
+  for (const cue of cues) {
+    const runs: Array<{ from: number; to: number; unit: { key: string; label: string } }> = []
+    for (let number = cue.from_shot_number; number <= cue.to_shot_number; number += 1) {
+      const unit = canonicalByShot.get(number) || { key: cue.unit_key, label: cue.unit_label || '' }
+      const last = runs[runs.length - 1]
+      if (last && last.unit.key === unit.key && last.to + 1 === number) last.to = number
+      else runs.push({ from: number, to: number, unit })
+    }
+    if (runs.length <= 1) {
+      next.push({ ...cue, unit_key: runs[0]?.unit.key || cue.unit_key })
+      continue
+    }
+    for (const run of runs) {
+      next.push({
+        ...cue,
+        unit_key: run.unit.key,
+        unit_label: run.unit.label || cue.unit_label,
+        from_shot_number: run.from,
+        to_shot_number: run.to,
+        entry: run.from === cue.from_shot_number ? cue.entry : undefined,
+        exit: run.to === cue.to_shot_number ? cue.exit : undefined,
+      })
     }
   }
+  cues.splice(0, cues.length, ...next)
 }
 
 export function ensureSceneSoundLayers(
@@ -196,25 +232,8 @@ export function ensureSceneSoundLayers(
       }
     }
     flushGap()
-
-    if (!isCrowdScene(sorted)) continue
-    const crowdCovered = [...cues, ...added].some(cue =>
-      cue.kind === 'crowd' && overlapsScene(cue, from, to))
-    const anySilence = sorted.some(shot => silenceCovers(shot.storyboardNumber))
-    if (!crowdCovered && !anySilence) {
-      added.push({
-        kind: 'crowd',
-        unit_key: unit.key,
-        unit_label: unit.label,
-        delivery,
-        from_shot_number: from,
-        to_shot_number: to,
-        description: crowdDescription(sorted),
-        intensity: 'low',
-        entry: '场景建立后淡入',
-        exit: '场景结束时淡出',
-      })
-    }
+    // 不再兜底补 crowd：群众在场依据见 sound-plan-crowd.ts，AI 提交的 crowd
+    // 由落库函数按依据过滤，系统自己不得凭空造一条群众声。
   }
   return added
 }

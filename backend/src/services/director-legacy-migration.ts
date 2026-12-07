@@ -10,6 +10,7 @@ import { and, asc, eq, isNull } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
 import { buildBeatSheet, type BeatSheet, type BeatSheetBeat, type BeatSheetScene } from './beat-shot-plan.js'
 import { getCanonicalSceneGroups } from './scene-canonical.js'
+import { hasSlowMotionWord } from './camera-motion-lexicon.js'
 import { getSceneContractMap } from './scene-contract.js'
 import { captureDirectorPlanContext, type DirectorPlanContextVersions } from './director-plan-context.js'
 import {
@@ -19,6 +20,7 @@ import {
   type DirectorPlanStage,
   type DirectorPlanView,
 } from './director-plan.js'
+import { directorShotSizeOf, directorAngleOf, directorMovementOf } from './director-coverage-contract.js'
 
 type AnyRecord = Record<string, any>
 type StoryboardRow = typeof schema.storyboards.$inferSelect
@@ -190,9 +192,13 @@ function angleOf(board: StoryboardRow): 'eye_level' | 'high_angle' | 'over_shoul
   return 'eye_level'
 }
 
-function movementOf(board: StoryboardRow): 'static' | 'follow' | 'push_in' {
+function movementOf(board: StoryboardRow): 'static' | 'follow' | 'push_in' | 'pull_back' {
   const raw = `${board.movement || ''} ${board.description || ''}`.toLowerCase()
+  // 缓速机械运镜是明令禁止的：旧数据里若写着「缓慢拉远」，不能洗白成 pull_back，
+  // 否则违规从字段表面消失。退回固定镜头，由审核规则按原文报错提示修正。
+  if (hasSlowMotionWord(raw)) return 'static'
   if (/推|push/.test(raw)) return 'push_in'
+  if (/后拉|拉远|拉成全景|逐渐拉|pull.?back|dolly.?out|zoom.?out/.test(raw)) return 'pull_back'
   if (/跟|follow|移动/.test(raw)) return 'follow'
   return 'static'
 }
@@ -275,7 +281,8 @@ function addSyntheticKeyShots(
   }
 }
 
-function buildD0Plan(
+/** 按剧本 BeatSheet 建立 D0 结构；没有旧分镜时只产出场次/Beat 与合成关键镜（供 AI 未交付时兜底）。 */
+export function buildD0Plan(
   episode: { id: number; title: string },
   beatSheet: BeatSheet,
   boards: StoryboardRow[],
@@ -414,17 +421,44 @@ function buildD0Plan(
   }
 }
 
-function buildD1Plan(d0: DirectorPlanView): AnyRecord {
+/** 把已批准的 D0 结构化为 D1 关键镜头（保留场次、Beat 与 D0 镜头来源映射）。 */
+export function buildD1Plan(d0: DirectorPlanView): AnyRecord {
   const plan = (d0.document?.plan || {}) as AnyRecord
   const d0Shots = array(plan.keyShots)
   const d0Scenes = array(plan.scenes)
   const keyShots: AnyRecord[] = d0Shots.map((rawShot, index) => {
     const shot = (rawShot && typeof rawShot === 'object' ? rawShot : {}) as AnyRecord
     const sourceD0ShotId = text(shot.directorShotId || shot.shotId) || `D0-01-SH${index + 1}`
+    // D0 只写 coverage 文本（明令禁止写景别/机位结构化字段）。
+    // 兜底生成 D1 时必须用已修好的前缀解析器把文本确定性编译成结构化字段，
+    // 否则 D1 空壳、下游景别全丢。已有结构化值优先，不被文本覆盖。
+    const coverageObj = shot.coverage && typeof shot.coverage === 'object'
+      ? shot.coverage as AnyRecord
+      : null
+    const coverageText = coverageObj ? coverageObj.text || coverageObj.coverageText : shot.coverage
+    const parsedSize = directorShotSizeOf(coverageObj?.shotSize || coverageObj?.shot_size || coverageText)
+    const parsedAngle = directorAngleOf(coverageObj?.angle || coverageText)
+    const parsedMovement = directorMovementOf(coverageObj?.movement || coverageText)
+    const structure: AnyRecord = {
+      shotSize: coverageObj?.shotSize || coverageObj?.shot_size || parsedSize || null,
+      angle: coverageObj?.angle || parsedAngle || null,
+      movement: coverageObj?.movement || parsedMovement || null,
+    }
     const mapped: AnyRecord = {
       ...shot,
       directorShotId: `D1-${String(index + 1).padStart(2, '0')}-SH${index + 1}`,
       sourceD0ShotId,
+      coverage: coverageText ? {
+        ...(coverageObj || {}),
+        ...structure,
+        text: coverageText,
+      } : (shot.coverage || null),
+      // 兼容直接读顶层字段的下游。
+      ...(structure.shotSize ? { shotSize: structure.shotSize } : {}),
+      ...(structure.angle ? { angle: structure.angle } : {}),
+      camera: structure.shotSize || structure.angle || structure.movement
+        ? { ...structure }
+        : (shot.camera || null),
     }
     return mapped
   })
@@ -436,6 +470,14 @@ function buildD1Plan(d0: DirectorPlanView): AnyRecord {
   }
   return {
     ...plan,
+    derivations: array(plan.derivations).map((raw) => {
+      if (!raw || typeof raw !== 'object') return raw
+      const item = raw as AnyRecord
+      const target = item.target as AnyRecord | undefined
+      if (!target?.directorShotId) return item
+      const mapped = keyShots.find(shot => shot.sourceD0ShotId === target.directorShotId)
+      return mapped ? { ...item, target: { ...target, directorShotId: mapped.directorShotId } } : item
+    }),
     coverageLadder: {
       establishing: sceneCounts.get('wide') || 0,
       master: sceneCounts.get('medium') || 0,
@@ -509,7 +551,7 @@ export async function createLegacyDirectorDraft(
     mappedStoryboards = built.mappedStoryboards
   } else {
     const d0 = getApprovedDirectorPlan(episode.id, 'preproduction')
-    if (!d0) throw new Error('D1 迁移前必须先批准 D0；D0 只生成草案，不会自动批准')
+    if (!d0) throw new Error('导演拍摄方案迁移前必须先批准导演剧本方案；导演剧本方案只生成草案，不会自动批准')
     plan = buildD1Plan(d0)
     sourcePlanId = d0.id
     mappedStoryboards = array(plan.keyShots)

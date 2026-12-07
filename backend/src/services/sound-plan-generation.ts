@@ -38,10 +38,12 @@ import {
   cueContexts,
   loadLatestSoundPlan,
   resolveCueTiming,
+  soundCueScopeError,
   type SoundPlanCueAudioItem,
 } from './sound-plan-audio.js'
 import { previewTimeline } from './dubbing.js'
 import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
+import { unsupportedCrowdReason } from './sound-plan-crowd.js'
 
 export class SoundPlanError extends Error {
   readonly status: 400 | 404 | 409 | 503
@@ -394,6 +396,14 @@ export async function startSoundPlanGeneration(
     .where(and(eq(schema.soundCues.planId, plan.id), inArray(schema.soundCues.id, cueIds)))
     .all()
   if (cues.length !== cueIds.length) throw new SoundPlanError('部分声音线索不存在', 404)
+  const scopeShots = db.select().from(schema.storyboards)
+    .where(and(eq(schema.storyboards.episodeId, episodeId), isNull(schema.storyboards.deletedAt))).all()
+  for (const cue of cues) {
+    const error = soundCueScopeError(cue, scopeShots)
+    if (error) throw new SoundPlanError(error, 409)
+    const crowdError = unsupportedCrowdReason(cue)
+    if (crowdError) throw new SoundPlanError(crowdError, 409)
+  }
   const generatable = cues.filter(cue => cueCategory(cue.kind) != null)
   if (!generatable.length) throw new SoundPlanError('所选声音线索没有可生成的类别', 400)
 
@@ -497,6 +507,10 @@ async function executeSoundPlanGeneration(params: ExecuteParams): Promise<void> 
   const loaded = await loadLatestSoundPlan(episodeId, dramaId)
   if (!loaded.plan || loaded.plan.id !== request.planId) {
     throw new Error('声音计划已更新，请重新生成')
+  }
+  for (const cue of loaded.cues.filter(cue => request.cueIds.includes(cue.id))) {
+    const error = soundCueScopeError(cue, loaded.storyboards)
+    if (error) throw new SoundPlanError(error, 409)
   }
   const { contexts, warnings: contextWarnings } = cueContexts(loaded, request.cueIds)
   warnings.push(...contextWarnings)
@@ -775,6 +789,9 @@ export async function attachSoundCue(
   if (!cue) throw new SoundPlanError('声音线索不存在', 404)
   const plan = db.select().from(schema.soundPlans).where(eq(schema.soundPlans.id, cue.planId)).get()
   if (!plan || plan.episodeId !== episodeId) throw new SoundPlanError('声音线索不属于当前剧集', 404)
+  const latestPlan = db.select().from(schema.soundPlans).where(eq(schema.soundPlans.episodeId, episodeId))
+    .orderBy(desc(schema.soundPlans.id)).get()
+  if (latestPlan?.id !== plan.id) throw new SoundPlanError('声音计划已更新，请使用当前版本线索', 409)
   const category = cueCategory(cue.kind)
   if (!category) throw new SoundPlanError('静默线索不能加入音轨', 400)
   if (!cue.assetId) throw new SoundPlanError('该线索还没有生成素材', 400)
@@ -795,10 +812,15 @@ export async function attachSoundCue(
     .orderBy(schema.storyboards.storyboardNumber)
     .all()
   const timing = resolveCueTiming(cue, storyboards, timeline)
+  const scopeError = soundCueScopeError(cue, storyboards)
+  if (scopeError) throw new SoundPlanError(scopeError, 409)
+  const crowdError = unsupportedCrowdReason(cue)
+  if (crowdError) throw new SoundPlanError(crowdError, 409)
   if (timing.timeSource !== 'timeline') {
     throw new SoundPlanError('请先完成合片，再按实际时间加入音轨', 409)
   }
 
+  return db.transaction(() => {
   const tracks = db.select().from(schema.episodeAudioTracks)
     .where(eq(schema.episodeAudioTracks.episodeId, episodeId))
     .all()
@@ -812,22 +834,6 @@ export async function attachSoundCue(
   }
 
   const preset = TRACK_PRESETS[category]
-  if (!track) {
-    const buses = ensureDefaultBuses(episodeId)
-    track = createAudioTrack(episodeId, {
-      kind: preset.kind,
-      role: preset.role,
-      name: preset.name,
-      volume: preset.volume,
-      pan: 0,
-      busId: buses.find(bus => bus.key === preset.busKey)?.id ?? null,
-      ducking: true,
-      color: preset.color,
-      height: 72,
-      origin: 'sound-plan',
-    })
-  }
-
   const existing = db.select().from(schema.episodeAudioClips)
     .where(and(
       eq(schema.episodeAudioClips.episodeId, episodeId),
@@ -843,13 +849,9 @@ export async function attachSoundCue(
       clipId: existing.id,
       startMs: existing.startMs,
       endMs: existing.endMs,
-      trackName: existingTrack?.name || track.name,
+      trackName: existingTrack?.name || track?.name || preset.name,
     }
   }
-  if (existing) {
-    db.delete(schema.episodeAudioClips).where(eq(schema.episodeAudioClips.id, existing.id)).run()
-  }
-
   const assetDuration = Math.max(500, Number(asset.durationMs) || 500)
   const startMs = category === 'sfx' ? timing.startMs + 150 : timing.startMs
   const endMs = category === 'sfx'
@@ -860,9 +862,8 @@ export async function attachSoundCue(
   }
   const fadeInMs = startMs <= 0 ? 0 : (category === 'bgm' ? 800 : 300)
   const fadeOutMs = endMs >= timeline.totalDurationMs ? 0 : (category === 'bgm' ? 800 : 300)
-  const range = cue.fromShotNumber && cue.toShotNumber
-    ? `#${cue.fromShotNumber}–#${cue.toShotNumber}`
-    : `#${cue.fromShotId}–#${cue.toShotId}`
+  const byId = new Map(storyboards.map(shot => [shot.id, shot.storyboardNumber]))
+  const range = `#${cue.fromShotId == null ? '?' : byId.get(cue.fromShotId)}–#${cue.toShotId == null ? '?' : byId.get(cue.toShotId)}`
   const input: AudioClipInput = {
     startMs,
     endMs,
@@ -877,6 +878,24 @@ export async function attachSoundCue(
     assetId: asset.id,
     audioUrl: asset.url,
     soundCueId: cue.id,
+  }
+  if (!track) {
+    const buses = ensureDefaultBuses(episodeId)
+    track = createAudioTrack(episodeId, {
+      kind: preset.kind,
+      role: preset.role,
+      name: preset.name,
+      volume: preset.volume,
+      pan: 0,
+      busId: buses.find(bus => bus.key === preset.busKey)?.id ?? null,
+      ducking: true,
+      color: preset.color,
+      height: 72,
+      origin: 'sound-plan',
+    })
+  }
+  if (existing) {
+    db.delete(schema.episodeAudioClips).where(eq(schema.episodeAudioClips.id, existing.id)).run()
   }
   const clip = createAudioClip(episodeId, track.id, input)
   logTaskProgress('SoundPlan', 'attach', {
@@ -894,4 +913,5 @@ export async function attachSoundCue(
     endMs,
     trackName: track.name,
   }
+  })
 }

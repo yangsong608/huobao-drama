@@ -1,0 +1,108 @@
+切换界面语言
+中文
+尚未配置视频模型,AI 功能无法使用
+前往设置
+AI 服务
+配音
+小说
+通用
+手机接力
+风格预设
+流程规则
+分镜拆分
+分镜流水线
+Agent 配置
+任务队列
+存储位置
+MCP
+关于更新
+AI 服务配置
+
+先用推荐模板快速落配置，再按服务类型微调。工作台创建集时会锁定所选图片和视频能力。
+
+火宝快捷配置
+推荐
+
+输入 Huobao API Key，一次写入文本、图片、视频三条推荐配置。 前往火宝获取 Key
+
+国内
+国外
+写入火宝配置
+文本
+GEMINI
+gemini-3.8-flash默认
+gemini-3.1-pro-preview
+gemini-3-flash-preview
+文本
+OPENAI
+deepseek-v4-pro默认
+deepseek-v4-flash
+gpt-5.6-terra
+图片
+OPENAI
+gpt-image-2默认
+图片
+GEMINI
+gemini-3-pro-image默认
+gemini-3.1-flash-image
+视频
+ALIYUN
+wan3.0-video默认
+wan3.0-video-prime
+视频
+VOLCENGINE
+doubao-seedance-2-0-mini-260615默认
+doubao-seedance-2-0-fast-260128
+doubao-seedance-2-0-260128
+视频
+MINIMAX
+MiniMax-H3默认
+手动添加配置
+按服务类型手动新增一条 AI 配置；需要自定义模型或密钥时使用。
+文本
+图片
+视频
+语音
+声音生成
+视频换人
+文本
+剧本改写、角色场景提取、分镜拆解等 Agent 文本能力
+1 已启用
+新增
+isolated-text
+已配置
+gpt-4o
+https://example.invalid
+测试
+图片
+角色图、场景图与镜头图等静态图像生成
+1 已启用
+新增
+isolated-image
+已配置
+gpt-image-2
+https://example.invalid
+测试
+视频
+镜头视频直出生成，默认 Seedance 2.0
+新增
+
+暂无配置
+
+语音
+对白与旁白语音合成，本地部署的 Qwen3-TTS
+新增
+
+暂无配置
+
+声音生成
+环境声、音效、群众声与 BGM 的本地 ComfyUI 音频生成
+新增
+
+暂无配置
+
+视频换人
+单脸换脸、Recast 与 Relay 长视频角色替换的本地换人服务
+新增
+
+暂无配置

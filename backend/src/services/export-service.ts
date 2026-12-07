@@ -20,7 +20,7 @@ import {
 } from './project-storage.js'
 import type { EnsureMergedResult } from './dubbing.js'
 import { emitChange } from './sync-events.js'
-import { compileMixPlan, hashMixPlan, type MixPlan } from './mix-plan.js'
+import { compileMixPlan, evaluateRequiredDialogue, hashMixPlan, type MixPlan } from './mix-plan.js'
 import {
   EXPORT_PRESETS,
   buildExportFilename,
@@ -42,6 +42,8 @@ import { writeZip } from './export-zip.js'
 import { renderMixAudio } from './mix-render.js'
 import { getDubbingDefaults } from './app-settings.js'
 import { FilmError, projectFilmFromExport, setCurrentFilm } from './film-hub.js'
+import { deliveryStateFingerprint } from './delivery-state.js'
+import { evaluateEpisodeAcceptanceGate } from './storyboard-acceptance.js'
 import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
 import {
   MixSourceError,
@@ -93,6 +95,7 @@ export interface StartEpisodeExportInput {
 interface ExportJob {
   controller: AbortController
   token: number
+  completion?: Promise<void>
 }
 
 const runningJobs = new Map<number, ExportJob>()
@@ -167,6 +170,10 @@ interface SubtitleRenderSettings {
 }
 
 interface ExportParams {
+  deliveryStateFingerprint?: string
+  inputFingerprint?: string
+  outputFingerprint?: string
+  dialogueManifest?: Array<{ lineId: number; text: string; startMs: number; endMs: number }>
   subtitleMode?: ExportSubtitleMode
   setCurrent?: boolean
   subtitleFontSize?: number | null
@@ -202,17 +209,23 @@ function paramsJsonOf(
   plan: MixPlan,
   setCurrent = false,
   subtitle: SubtitleRenderSettings | null = null,
-  extra: { sourceFilmId?: number | null; title?: string | null; subtitleUrl?: string | null } = {},
+  extra: { sourceFilmId?: number | null; title?: string | null; subtitleUrl?: string | null; inputFingerprint?: string; outputFingerprint?: string; dialogueManifest?: ExportParams['dialogueManifest']; deliveryStateFingerprint?: string } = {},
 ): string {
   return JSON.stringify(canonicalize({
     preset: preset.key,
     subtitleMode,
     targetLufs: plan.master.lufs,
+    audioDelivery: !plan.tracks.some(track => !track.effectiveMuted && track.clips.some(clip => clip.usable && !clip.muted && clip.audioUrl))
+      ? 'silent' : 'mix',
     truePeak: plan.master.truePeak,
     ...(setCurrent ? { setCurrent: true } : {}),
     ...(extra.sourceFilmId ? { sourceFilmId: extra.sourceFilmId } : {}),
     ...(extra.title ? { title: extra.title } : {}),
     ...(extra.subtitleUrl ? { subtitleUrl: extra.subtitleUrl } : {}),
+    ...(extra.inputFingerprint ? { inputFingerprint: extra.inputFingerprint } : {}),
+    ...(extra.outputFingerprint ? { outputFingerprint: extra.outputFingerprint } : {}),
+    ...(extra.deliveryStateFingerprint ? { deliveryStateFingerprint: extra.deliveryStateFingerprint } : {}),
+    ...(extra.dialogueManifest ? { dialogueManifest: extra.dialogueManifest } : {}),
     ...(preset.kind === 'video' && (subtitleMode === 'soft' || subtitleMode === 'burn') && subtitle
       ? {
           subtitleFontSize: subtitle.fontSize,
@@ -230,6 +243,8 @@ function reuseParamsJson(paramsJson: string | null): string {
     const parsed = JSON.parse(paramsJson) as Record<string, unknown>
     delete parsed.setCurrent
     delete parsed.subtitleUrl
+    delete parsed.dialogueManifest
+    delete parsed.outputFingerprint
     return JSON.stringify(canonicalize(parsed))
   } catch {
     return paramsJson
@@ -262,7 +277,7 @@ function latestCompletedMerge(episodeId: number) {
   return db.select().from(schema.videoMerges)
     .where(eq(schema.videoMerges.episodeId, episodeId))
     .all()
-    .filter((row) => row.status === 'completed' && row.mergedUrl && !row.deletedAt && row.kind !== 'mix')
+    .filter((row) => row.status === 'completed' && row.mergedUrl && !row.deletedAt && row.kind !== 'mix' && row.kind !== 'edit')
     .sort((a, b) => (b.id || 0) - (a.id || 0))[0] || null
 }
 
@@ -295,7 +310,24 @@ function dialogueClipsOf(plan: MixPlan) {
 
 export function subtitleHashOf(plan: MixPlan): string | null {
   const clips = dialogueClipsOf(plan)
-  if (!clips.length) return null
+  if (!clips.length) {
+    // 文本配音模式：没有对白音频片段，但字幕仍按对白文本交付。
+    // 哈希只覆盖文本身份（句子、说话人、字幕文字），不冒充音频时间码。
+    const lines = db.select().from(schema.storyboardLines)
+      .where(and(
+        eq(schema.storyboardLines.episodeId, plan.episodeId),
+        isNull(schema.storyboardLines.deletedAt),
+      ))
+      .all()
+      .filter(line => String(line.subtitleText || line.speakText || line.text || '').trim())
+    if (!lines.length) return null
+    return sha256(lines.map(line => [
+      line.id,
+      line.lineNo,
+      line.speakerName || '',
+      line.subtitleText || line.text || '',
+    ]))
+  }
   const lineIds = clips.map((clip) => clip.lineId).filter((id): id is number => typeof id === 'number')
   const rows = lineIds.length
     ? db.select().from(schema.storyboardLines)
@@ -317,6 +349,80 @@ function usableClipCount(plan: MixPlan): number {
   return plan.tracks.reduce((total, track) => (
     total + track.clips.filter((clip) => clip.usable && !clip.muted && clip.audioUrl).length
   ), 0)
+}
+
+async function isSilentDelivery(plan: MixPlan): Promise<boolean> {
+  return usableClipCount(plan) === 0
+}
+
+async function assertRequiredDialogue(plan: MixPlan): Promise<void> {
+  const check = await evaluateRequiredDialogue(plan)
+  if (!check.ok) {
+    const key = `crew.automation.warning.${plan.episodeId}.export.dialogue`
+    const at = now()
+    const value = JSON.stringify({ stage: 'export', at, message: `导出继续；缺少第 ${check.missing.map(line => line.lineNo).join('、')} 句有效对白，未签声音质量通过`, missingLineIds: check.missing.map(line => line.lineId) })
+    db.insert(schema.appSettings).values({ key, value, updatedAt: at }).onConflictDoUpdate({ target: schema.appSettings.key, set: { value, updatedAt: at } }).run()
+  }
+}
+
+export function exportInputFingerprint(plan: MixPlan): string {
+  const urls = new Set([plan.source?.url, ...plan.tracks.flatMap(track => track.clips.map(clip => clip.audioUrl))])
+  const files = [...urls].filter((url): url is string => Boolean(url)).sort().map(url => {
+    try {
+      const stat = fs.statSync(getAbsolutePath(url))
+      return [url, stat.size, crypto.createHash('sha256').update(fs.readFileSync(getAbsolutePath(url))).digest('hex')]
+    } catch { return [url, null] }
+  })
+  const lines = db.select().from(schema.storyboardLines)
+    .where(eq(schema.storyboardLines.episodeId, plan.episodeId)).all()
+  return sha256({ plan, files, lines })
+}
+
+export async function assertExportInputs(record: ExportRecord, plan: MixPlan): Promise<void> {
+  if (record.kind === 'video') await assertDeliveryAcceptance(record.episodeId)
+  await assertRequiredDialogue(plan)
+  const params = JSON.parse(record.paramsJson || '{}') as ExportParams
+  if (params.deliveryStateFingerprint && params.deliveryStateFingerprint !== deliveryStateFingerprint(record.episodeId)) {
+    throw new ExportError('导出依赖已变化，请重新创建导出', 409)
+  }
+  if (params.inputFingerprint && params.inputFingerprint !== exportInputFingerprint(plan)) {
+    throw new ExportError('导出输入已变化，请重新创建导出；本次结果不能设为当前正式版', 409)
+  }
+}
+
+export async function assertDeliveryAcceptance(episodeId: number): Promise<void> {
+  const gate = await evaluateEpisodeAcceptanceGate(episodeId, undefined, { formal: true })
+  if (!gate.allowed) throw new ExportError(`正式交付审核未通过：${gate.blockers.map(item => item.message).join('；')}`, 409)
+}
+
+async function dialogueManifestOf(plan: MixPlan): Promise<NonNullable<ExportParams['dialogueManifest']>> {
+  const check = await evaluateRequiredDialogue(plan)
+  if (!check.ok) return []
+  const rows = db.select().from(schema.storyboardLines)
+    .where(eq(schema.storyboardLines.episodeId, plan.episodeId)).all()
+  const cues = dialogueClipsOf(plan).filter(clip => clip.lineId != null).map(clip => {
+    const line = rows.find(row => row.id === clip.lineId)!
+    return { lineId: line.id, text: line.text, startMs: clip.startMs, endMs: clip.endMs }
+  })
+  for (const cue of check.embeddedDialogue) {
+    if (!cues.some(item => item.lineId === cue.lineId)) cues.push(cue)
+  }
+  if (plan.source?.kind === 'concat') {
+    const { previewTimeline } = await import('./dubbing.js')
+    const { getAcceptanceState } = await import('./storyboard-acceptance.js')
+    const { episode } = requireEpisode(plan.episodeId)
+    const timeline = await previewTimeline(episode.id, episode.dramaId)
+    for (const shot of timeline.clips) {
+      const { report } = await getAcceptanceState(shot.storyboardId)
+      for (const cue of report?.audio?.cues || []) {
+        const line = rows.find(row => row.id === cue.lineId)
+        if (!line || !check.nativeLineIds.includes(line.id) || cues.some(item => item.lineId === line.id)
+          || cue.status !== 'accepted' || cue.text !== line.text || cue.endMs <= cue.startMs) continue
+        cues.push({ lineId: line.id, text: line.text, startMs: shot.startMs + cue.startMs, endMs: shot.startMs + cue.endMs })
+      }
+    }
+  }
+  return cues
 }
 
 function planTrackCount(plan: MixPlan): number {
@@ -410,8 +516,10 @@ export async function getExportChecks(episodeId: number): Promise<ExportChecks> 
   const diskOk = freeBytes == null || freeBytes >= requiredBytes
 
   const mixOk = plan.durationMs > 0 && clipCount > 0
-  const videoOk = plan.durationMs > 0 && storyboardCount > 0
-  const linesOk = lines.length === 0 || ready.length === lines.length
+  const acceptance = await evaluateEpisodeAcceptanceGate(episodeId, undefined, { formal: true })
+  const videoOk = plan.durationMs > 0 && storyboardCount > 0 && acceptance.allowed
+  const dialogue = await evaluateRequiredDialogue(plan)
+  const linesOk = dialogue.ok
   const subtitlesOk = dialogueCount > 0
   const toolsOk = ffmpegOk && diskOk
 
@@ -419,19 +527,19 @@ export async function getExportChecks(episodeId: number): Promise<ExportChecks> 
     episodeId,
     lines: {
       ok: linesOk,
-      message: lines.length === 0
+      message: dialogue.total === 0
         ? '还没有台词'
         : linesOk
-          ? `台词 ${ready.length}/${lines.length} 已生成`
-          : `台词仅 ${ready.length}/${lines.length} 已生成`,
-      total: lines.length,
-      ready: ready.length,
+          ? `台词 ${dialogue.ready}/${dialogue.total} 已就绪`
+          : `台词仅 ${dialogue.ready}/${dialogue.total} 已就绪，缺少第 ${dialogue.missing.map(line => line.lineNo).join('、')} 句`,
+      total: dialogue.total,
+      ready: dialogue.ready,
     },
     video: {
       ok: videoOk,
       message: videoOk
         ? `合片约 ${(timeline.totalDurationMs / 1000).toFixed(1)}s，${storyboardCount} 个镜头`
-        : '还没有可用的镜头视频',
+        : !acceptance.allowed ? acceptance.blockers.map(item => item.message).join('；') : '还没有可用的镜头视频',
       durationMs: timeline.totalDurationMs,
       clips: storyboardCount,
     },
@@ -459,9 +567,8 @@ export async function getExportChecks(episodeId: number): Promise<ExportChecks> 
       freeBytes,
       requiredBytes,
     },
-    // 台词/字幕检查项保持独立：字幕模式为 none 时不应因缺台词挡住视频导出
     mixReady: mixOk && toolsOk,
-    videoReady: videoOk && mixOk && toolsOk,
+    videoReady: videoOk && (mixOk || await isSilentDelivery(plan)) && toolsOk,
     stemsReady: mixOk && toolsOk,
   }
 }
@@ -732,8 +839,9 @@ async function runVideoPipeline(context: PipelineContext): Promise<PipelineResul
   setProgress(recordId, 18)
 
   let loudness = { lufs: null as number | null, truePeak: null as number | null, lra: null as number | null }
+  const silentVideo = await isSilentDelivery(plan)
   try {
-    await renderMixAudio(plan, {
+    if (!silentVideo) await renderMixAudio(plan, {
       outputPath: mixPath,
       format: 'wav',
       codec: 'pcm_s24le',
@@ -741,12 +849,12 @@ async function runVideoPipeline(context: PipelineContext): Promise<PipelineResul
       signal,
     })
     setProgress(recordId, 50)
-    loudness = await measureAndCorrect(mixPath, context)
+    if (!silentVideo) loudness = await measureAndCorrect(mixPath, context)
     setProgress(recordId, 65)
 
     await renderExportVideo({
       videoPath: merged.videoPath,
-      mixPath,
+      mixPath: silentVideo ? null : mixPath,
       durationMs: merged.durationMs,
       preset,
       subtitleMode,
@@ -766,6 +874,7 @@ async function runVideoPipeline(context: PipelineContext): Promise<PipelineResul
       requireSubtitleStream: subtitleMode === 'soft',
       targetLufs: plan.master.lufs,
       maxTruePeak: -1,
+      silentVideo,
     }, { signal })
     if (!validation.ok) throw new Error(validation.errors.join('；'))
     if (validation.loudness) {
@@ -898,6 +1007,7 @@ async function executeExport(recordId: number, signal: AbortSignal, token: numbe
     const plan = await compileMixPlan(episode.id, episode.dramaId, {
       sourceFilmId: source?.film.filmId ?? null,
     })
+    await assertExportInputs(row, plan)
     if (signal.aborted) throw new ExportCancelledError()
     setProgress(recordId, 5)
 
@@ -929,6 +1039,10 @@ async function executeExport(recordId: number, signal: AbortSignal, token: numbe
 
     const finalLineageError = getStoryboardPlanLineageError(episode.id, '登记导出产物')
     if (finalLineageError) throw new Error(finalLineageError)
+    const currentPlan = await compileMixPlan(episode.id, episode.dramaId, {
+      sourceFilmId: source?.film.filmId ?? null,
+    })
+    await assertExportInputs(row, currentPlan)
 
     const planHash = hashMixPlan(plan)
     const sourceVideoHash = sourceVideoHashOf(episode.id, episode)
@@ -937,6 +1051,10 @@ async function executeExport(recordId: number, signal: AbortSignal, token: numbe
       sourceFilmId: row.sourceMergeId,
       title: context.title,
       subtitleUrl: result.subtitleUrl ?? null,
+      inputFingerprint: params.inputFingerprint,
+      dialogueManifest: params.dialogueManifest,
+      deliveryStateFingerprint: params.deliveryStateFingerprint,
+      outputFingerprint: crypto.createHash('sha256').update(fs.readFileSync(getAbsolutePath(result.outputUrl))).digest('hex'),
     })
 
     db.update(schema.episodeExports)
@@ -980,7 +1098,11 @@ async function executeExport(recordId: number, signal: AbortSignal, token: numbe
     // 只有视频导出投影为成片；音频/分轨不进入成片中心
     if (row.kind === 'video') {
       try {
-        const filmId = projectFilmFromExport(recordId)
+        const filmId = projectFilmFromExport(recordId, undefined, {
+          // 这是后台对刚完成正式导出的内部登记，不是把历史记录提升为当前。
+          // 历史成片是否切换当前仍由 params.setCurrent 决定。
+          promoteExport: true,
+        })
         const film = db.select().from(schema.videoMerges)
           .where(eq(schema.videoMerges.id, filmId)).get()
         // 投影函数已按 params.setCurrent 处理；这里只记录失败不改变导出成功状态
@@ -1018,9 +1140,10 @@ function scheduleExport(recordId: number, input: {
   const controller = new AbortController()
   const token = (runTokens.get(recordId) || 0) + 1
   runTokens.set(recordId, token)
-  runningJobs.set(recordId, { controller, token })
+  const job: ExportJob = { controller, token }
+  runningJobs.set(recordId, job)
   activeExportByEpisode.set(input.episodeId, recordId)
-  void executeExport(recordId, controller.signal, token)
+  job.completion = executeExport(recordId, controller.signal, token)
 }
 
 export async function startEpisodeExport(
@@ -1052,6 +1175,7 @@ async function startEpisodeExportLocked(
     throw error
   }
   const kind = preset.kind
+  if (kind === 'video') await assertDeliveryAcceptance(episodeId)
   const requestedSourceId = Number(input.sourceFilmId ?? input.source_film_id ?? 0) || null
   const sourceResolved = kind === 'video' && requestedSourceId
     ? await resolveMixSource(episodeId, requestedSourceId)
@@ -1068,7 +1192,8 @@ async function startEpisodeExportLocked(
   const plan = await compileMixPlan(episodeId, episode.dramaId, {
     sourceFilmId: sourceResolved?.source.filmId ?? null,
   })
-  if (plan.durationMs <= 0 || usableClipCount(plan) <= 0) {
+  await assertRequiredDialogue(plan)
+  if (plan.durationMs <= 0 || (usableClipCount(plan) <= 0 && !(kind === 'video' && await isSilentDelivery(plan)))) {
     throw new ExportError('没有可导出的音频，请先生成台词或混音', 400)
   }
   if (kind === 'video' && (subtitleMode === 'soft' || subtitleMode === 'burn')
@@ -1083,10 +1208,13 @@ async function startEpisodeExportLocked(
     ? currentSubtitleSettings()
     : null
   // 导出记录的源成片：显式指定优先，否则回退最近一次合片；paramsJson 与落库必须同值，否则复用键失配
-  const exportSourceId = sourceResolved?.source.filmId ?? latestCompletedMerge(episodeId)?.id ?? null
+  const exportSourceId = plan.source?.filmId ?? null
   const paramsJson = paramsJsonOf(preset, subtitleMode, plan, setCurrent, subtitleSettings, {
     sourceFilmId: exportSourceId,
     title: input.title ?? null,
+    inputFingerprint: exportInputFingerprint(plan),
+    deliveryStateFingerprint: deliveryStateFingerprint(episodeId),
+    dialogueManifest: await dialogueManifestOf(plan),
   })
   const key = reuseKeyOf({
     kind, preset: preset.key, planHash, sourceVideoHash, subtitleHash, paramsJson,
@@ -1148,10 +1276,15 @@ export async function setCurrentExport(id: number, options: { episodeId?: number
   if (record.status !== 'completed' || !record.outputUrl) {
     throw new ExportError('导出尚未完成，不能设为当前成片', 409)
   }
+  const { episode } = requireEpisode(record.episodeId)
+  const plan = await compileMixPlan(episode.id, episode.dramaId, {
+    sourceFilmId: record.sourceMergeId,
+  })
+  await assertExportInputs(record, plan)
   let filmId = record.filmId
-  if (!filmId) filmId = projectFilmFromExport(record.id)
+  if (!filmId) filmId = projectFilmFromExport(record.id, undefined, { promoteExport: true })
   try {
-    setCurrentFilm(record.episodeId, filmId)
+    setCurrentFilm(record.episodeId, filmId, { promoteExport: true })
   } catch (error) {
     if (error instanceof FilmError) {
       throw new ExportError(error.message, error.status as 400 | 404 | 409 | 507)
@@ -1176,6 +1309,7 @@ export async function cancelExport(id: number): Promise<ExportRecord> {
     ))
     .run()
   job?.controller.abort()
+  await job?.completion
   const current = getExport(id)
   if (current) {
     const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, current.episodeId)).get()
@@ -1205,6 +1339,10 @@ export async function retryExport(id: number): Promise<ExportRecord> {
   const subtitleMode = preset.kind === 'video' && params.subtitleMode === 'copy'
     ? 'copy' as ExportSubtitleMode
     : normalizeSubtitleMode(params.subtitleMode, preset)
+
+  const { episode } = requireEpisode(record.episodeId)
+  const retryPlan = await compileMixPlan(episode.id, episode.dramaId, { sourceFilmId: record.sourceMergeId })
+  await assertExportInputs(record, retryPlan)
 
   db.update(schema.episodeExports)
     .set({
@@ -1277,10 +1415,12 @@ export async function deleteExport(id: number): Promise<ExportRecord> {
 }
 
 /** 测试/热重载：中止内存中的任务，避免旧控制器悬挂 */
-export function resetExportRuntime(): void {
-  for (const job of runningJobs.values()) {
+export async function resetExportRuntime(): Promise<void> {
+  const jobs = [...runningJobs.values()]
+  for (const job of jobs) {
     try { job.controller.abort() } catch { /* 已结束 */ }
   }
+  await Promise.all(jobs.map(job => job.completion))
   runningJobs.clear()
   activeExportByEpisode.clear()
   startingEpisodes.clear()

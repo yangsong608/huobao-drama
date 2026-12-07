@@ -1,0 +1,75 @@
+{
+  "capturedAt": "2026-11-26T21:31:29.735Z",
+  "endpoint": "/storyboards/95/preflight",
+  "status": 200,
+  "body": {
+    "code": 200,
+    "data": {
+      "report": {
+        "id": 5,
+        "storyboard_id": 95,
+        "verdict": "pass",
+        "checks": [
+          {
+            "key": "identity",
+            "label": "人物身份",
+            "verdict": "pass",
+            "detail": "画内人物明确为陆昭、郑铎，且均有对应角色参考图；提示词通过@陆昭、@郑铎引用，服装与外观可按参考执行。"
+          },
+          {
+            "key": "set",
+            "label": "场景地理",
+            "verdict": "pass",
+            "detail": "场景设定参考为黄昏碎石坡，画面可见左侧斜插断水泥板及右后方白色标记桩，与合同动作起点及提示词描述一致。"
+          },
+          {
+            "key": "axis",
+            "label": "轴线与屏幕方向",
+            "verdict": "skipped",
+            "detail": "合同声明轴线A及陆昭屏幕左、郑铎屏幕右，但未提供本镜已指定首帧，无法进行画面轴线对照。"
+          },
+          {
+            "key": "blocking",
+            "label": "站位与调度",
+            "verdict": "pass",
+            "detail": "陆昭位于左侧水泥板后举枪朝坡顶、郑铎全程位于右侧且可见；裂背兽自坡顶向坡脚移动，动作方向与人物枪口指向可执行。"
+          },
+          {
+            "key": "composition",
+            "label": "构图与景别",
+            "verdict": "pass",
+            "detail": "全景、固定仰拍可同时容纳左侧陆昭、右侧郑铎、坡顶下行的裂背兽及水泥板、标记桩等环境要素。"
+          }
+        ],
+        "issues": [],
+        "evidence": [
+          {
+            "label": "场景设定参考（非当前镜头画面，机位可变）：「碎石坡」",
+            "path": "static/projects/2/images/577afb97-01c1-4f30-a3b4-5f54b7b03ccb.png"
+          },
+          {
+            "label": "参考图：角色「陆昭」",
+            "path": "static/projects/2/images/dcd662e8-e234-44f3-a871-70758060abd9.png"
+          },
+          {
+            "label": "参考图：角色「郑铎」",
+            "path": "static/projects/2/images/bae689f7-4081-4364-bd46-a2e14275e4a7.png"
+          },
+          {
+            "label": "参考图：道具「裂背兽」",
+            "path": "static/projects/2/images/6c461254-21ce-439e-a490-093c7d3ad864.png"
+          },
+          {
+            "label": "参考图：道具「步枪」",
+            "path": "static/projects/2/images/b7cf308a-8315-491d-a3ac-d3aa82cb2b5b.png"
+          }
+        ],
+        "model": "gpt-5.6-terra",
+        "provider": "openai",
+        "created_at": "2026-11-26T21:03:03.526Z"
+      },
+      "stale": false
+    },
+    "message": "success"
+  }
+}

@@ -118,7 +118,7 @@ export function createVoice(input: VoiceInput): VoiceRow {
   return getVoice(getInsertId(res))!
 }
 
-export function updateVoice(id: number, patch: Partial<VoiceInput> & { status?: VoiceStatus }): VoiceRow | null {
+export function updateVoice(id: number, patch: Partial<VoiceInput> & { status?: VoiceStatus; error?: string | null }): VoiceRow | null {
   const existing = getVoice(id)
   if (!existing) return null
   db.update(schema.characterVoices)
@@ -138,6 +138,9 @@ export function updateVoice(id: number, patch: Partial<VoiceInput> & { status?: 
       ...('language' in patch ? { language: patch.language ?? null } : {}),
       ...('voicePromptSource' in patch ? { voicePromptSource: patch.voicePromptSource ?? null } : {}),
       ...('externalVoiceId' in patch ? { externalVoiceId: patch.externalVoiceId ?? null } : {}),
+      ...('provider' in patch ? { provider: patch.provider ?? null } : {}),
+      ...('model' in patch ? { model: patch.model ?? null } : {}),
+      ...('xVectorOnly' in patch ? { xVectorOnly: Boolean(patch.xVectorOnly) } : {}),
       ...('source' in patch && patch.source ? { source: patch.source } : {}),
       ...('status' in patch && patch.status ? { status: patch.status } : {}),
       ...('error' in patch ? { error: (patch as { error?: string | null }).error ?? null } : {}),
@@ -146,6 +149,16 @@ export function updateVoice(id: number, patch: Partial<VoiceInput> & { status?: 
     })
     .where(eq(schema.characterVoices.id, id))
     .run()
+  const affectsAudio = ['voicePrompt', 'designInstruct', 'refAudioUrl', 'refText', 'speed', 'emotion', 'language', 'externalVoiceId', 'seed', 'provider', 'model', 'xVectorOnly'].some(key => key in patch && (patch as any)[key] !== (existing as any)[key])
+  if (affectsAudio) {
+    const direct = eq(schema.storyboardLines.voiceId, id)
+    const drama = db.select().from(schema.dramas).where(eq(schema.dramas.id, existing.dramaId)).get()
+    const follows = existing.isActive && existing.characterId
+      ? and(eq(schema.storyboardLines.characterId, existing.characterId), or(eq(schema.storyboardLines.voiceLocked, false), isNull(schema.storyboardLines.voiceLocked)))
+      : drama?.narratorVoiceId === id ? and(isNull(schema.storyboardLines.characterId), or(eq(schema.storyboardLines.voiceLocked, false), isNull(schema.storyboardLines.voiceLocked))) : null
+    db.update(schema.storyboardLines).set({ audioStale: sql`case when ${schema.storyboardLines.audioUrl} is not null then 1 else 0 end`, updatedAt: now() })
+      .where(and(eq(schema.storyboardLines.dramaId, existing.dramaId), isNull(schema.storyboardLines.deletedAt), follows ? or(direct, follows) : direct)).run()
+  }
   return getVoice(id)
 }
 

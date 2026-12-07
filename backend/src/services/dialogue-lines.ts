@@ -1,3 +1,4 @@
+import { DIALOGUE_CHARS_PER_SECOND } from './dialogue-timing.js'
 /**
  * 台词抽取（V2 · 6.1）
  *
@@ -47,8 +48,8 @@ interface Span {
 
 const NARRATION_WORDS = /旁白|画外音|解说/
 const INNER_WORDS = /心声|内心|独白/
-const INNER_OS_CUE_RE = /内心\s*OS|内心独白|心声|嘴唇闭合/i
-const OS_OWNER_RE = /@?([\u4e00-\u9fa5A-Za-z0-9·\-]{1,16})\s*[（(][^）)]*(?:内心\s*OS|内心独白|心声|嘴唇闭合)[^）)]*[）)]\s*[：:]/i
+const INNER_OS_CUE_RE = /内心\s*OS|内心独白|心声|嘴唇闭合|嘴齿闭合/i
+const OS_OWNER_RE = /@?([\u4e00-\u9fa5A-Za-z0-9·\-]{1,16})\s*[（(][^）)]*(?:内心\s*OS|内心独白|心声|嘴唇闭合|嘴齿闭合)[^）)]*[）)]\s*[：:]/i
 
 /** 导演备注句：旁白捕获里剔除（画面切黑 / 画面不出现成品吉他…） */
 const DIRECTOR_NOTE_RE = /^(画面|镜头|切黑|黑场|淡出|淡入|定格|转场|空镜|特写|俯拍|仰拍|推镜|摇镜)/
@@ -70,7 +71,8 @@ export function splitSegments(videoPrompt: string, fallbackDurationMs = 0): Segm
   const soundStart = raw.search(/\n\s*(?:声音|Sound|音频|Audio|音響|사운드)\s*[：:]/i)
   const cuts = [negativeStart, soundStart].filter(index => index >= 0)
   const text = cuts.length ? raw.slice(0, Math.min(...cuts)) : raw
-  const re = /^(\d+)\s*[-–—]\s*(\d+)\s*秒\s*[：:]\s*/gm
+  // V3 时间轴使用小数秒（0-2.5秒），与整数时间码同样切段
+  const re = /^(\d+(?:\.\d+)?)\s*[-–—~～至]\s*(\d+(?:\.\d+)?)\s*(?:秒|s|초)\s*[：:]\s*/gmi
   const marks: { index: number; startMs: number; endMs: number; textStart: number }[] = []
   let m: RegExpExecArray | null
   while ((m = re.exec(text))) {
@@ -84,7 +86,7 @@ export function splitSegments(videoPrompt: string, fallbackDurationMs = 0): Segm
   if (!marks.length) {
     const trimmed = text.trim()
     if (!trimmed) return []
-    const estimated = fallbackDurationMs > 0 ? fallbackDurationMs : Math.max(3000, Math.round(([...trimmed].length / 4) * 1000))
+    const estimated = fallbackDurationMs > 0 ? fallbackDurationMs : Math.max(3000, Math.round(([...trimmed].length / DIALOGUE_CHARS_PER_SECOND) * 1000))
     return [{ startMs: 0, endMs: estimated, text: trimmed }]
   }
   return marks.map((mark, i) => ({

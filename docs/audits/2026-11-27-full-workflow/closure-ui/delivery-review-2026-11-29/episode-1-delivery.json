@@ -1,0 +1,24 @@
+{
+  "format": "huobao-delivery-handoff",
+  "version": 1,
+  "createdAt": "2026-11-29T12:35:48.831Z",
+  "episode": {
+    "id": 1,
+    "dramaId": 1,
+    "number": 1
+  },
+  "film": null,
+  "inputHash": "274376735db6870a5bcaa39b84b2bd086f6d8387b6815cc7be2a4c5f636e2c0e",
+  "review": null,
+  "dialogueManifest": [],
+  "blockers": [
+    "当前交付输入尚无有效的具名听看审核，请完成交付复核",
+    "Current film is missing or unreadable",
+    "Current film has no valid frozen delivery record"
+  ],
+  "evidenceStatus": {
+    "persistedDelivery": "incomplete",
+    "realProviderAcceptance": "not-certified-by-this-manifest",
+    "installation": "not-certified-by-this-manifest"
+  }
+}

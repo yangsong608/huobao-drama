@@ -1,0 +1,13 @@
+{
+  "isolated": true,
+  "downloadObserved": true,
+  "restored": {
+    "code": 200,
+    "data": {
+      "restored": true,
+      "state": "0e0c3aea3de2ba9385c79babd2738b1d38c419a998fdef165ecb87cb48f19ac1"
+    },
+    "message": "success"
+  },
+  "persistedLanguage": "ja"
+}

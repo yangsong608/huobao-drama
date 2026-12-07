@@ -45,6 +45,7 @@
         <p class="config-empty">{{ t('settings.storage.note') }}</p>
         <p v-if="!isDesktopMode" class="config-empty">{{ t('settings.storage.serverNote') }}</p>
       </section>
+      <SettingsSnapshot v-if="!isGuest" />
     </template>
     <template v-else>
       <div class="settings-head">
@@ -132,6 +133,7 @@ import { serverUpdateAPI } from '~/composables/useApi'
 import { toastError } from '~/composables/useToast'
 import { useDesktopBridge } from '~/composables/useDesktopBridge'
 import { useRemoteRole } from '~/composables/useRemoteGuest'
+import SettingsSnapshot from './SettingsSnapshot.vue'
 
 const props = defineProps({
   section: { type: String, default: 'storage' },
@@ -245,7 +247,7 @@ defineExpose({ refreshUpdateState })
 <style scoped>
 /* 随组件迁出的设置页 scoped 样式：页内通用类在本组件内复制一份（子组件不继承父页 scope） */
 .settings-head { margin-bottom: 20px; }
-.settings-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.settings-title { font-size: 22px; font-weight: 800; letter-spacing: 0; }
 .settings-desc { font-size: 13px; color: var(--text-2); margin-top: 6px; }
 .settings-scroll > .card + .card { margin-top: 14px; }
 .settings-scroll > * { max-width: 1080px; margin-left: auto; margin-right: auto; }
@@ -281,7 +283,7 @@ defineExpose({ refreshUpdateState })
   margin-top: 2px;
 }
 .update-bar {
-  width: 220px;
+  width: min(220px, 100%);
   height: 5px;
   border-radius: 3px;
   background: var(--overlay-track);

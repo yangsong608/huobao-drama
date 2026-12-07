@@ -15,7 +15,7 @@
       </div>
     </div>
 
-    <div ref="stageHost" class="director-shot-stage" :class="{ 'is-camera': viewMode === 'camera' }">
+    <div ref="stageHost" class="director-shot-stage" :class="{ 'is-camera': viewMode === 'camera', 'is-failed': Boolean(error) }">
       <canvas ref="canvasRef" class="director-shot-canvas" :aria-label="t('storyboardV2.preview.directorBoardTitle')"></canvas>
       <div class="director-shot-frame" :style="{ aspectRatio: normalizedAspect }"></div>
       <div v-if="selected" class="director-shot-hud">
@@ -1089,6 +1089,20 @@ onBeforeUnmount(dispose)
 .director-shot-stage:has(.director-shot-sketch-inset) .director-shot-schematic { right: 142px; }
 .director-shot-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; color: var(--text-2); font-size: 12px; text-align: center; background: rgba(15, 20, 28, 0.22); }
 .director-shot-empty.is-error { color: var(--error); }
+/* 三维初始化失败时不要留一块巨大的灰板：收成一条提示，把镜头信息按普通卡片排在下面 */
+.director-shot-stage.is-failed { display: grid; gap: 8px; height: auto; min-height: 0; padding: 12px; align-content: start; }
+.director-shot-stage.is-failed .director-shot-canvas,
+.director-shot-stage.is-failed .director-shot-frame,
+.director-shot-stage.is-failed .director-shot-schematic { display: none; }
+.director-shot-stage.is-failed .director-shot-empty.is-error { position: static; display: block; padding: 0; background: none; text-align: left; font-size: 11.5px; }
+.director-shot-stage.is-failed .director-shot-hud { position: static; max-width: none; border-color: var(--border); background: var(--surface-soft); color: var(--text-1); padding: 9px 11px; }
+.director-shot-stage.is-failed .director-shot-hud .tag { border-color: var(--border); background: var(--surface); color: var(--text-2); }
+.director-shot-stage.is-failed .director-shot-purpose,
+.director-shot-stage.is-failed .director-shot-blocking { color: var(--text-2); }
+.director-shot-stage.is-failed .director-shot-purpose-label { background: var(--surface); color: var(--text-2); }
+.director-shot-stage.is-failed .director-shot-chips { color: var(--text-3); }
+.director-shot-stage.is-failed .director-shot-chips span { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.director-shot-stage.is-failed .director-shot-sketch-inset { position: static; width: 100%; max-width: 200px; background: var(--surface); border-color: var(--border); }
 .director-shot-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 12px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-soft); }
 .director-shot-facts span { min-width: 0; overflow: hidden; color: var(--text-2); font-size: 10px; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
 .director-shot-facts span.is-wide { grid-column: span 2; }

@@ -1,0 +1,37 @@
+{
+  "photography": {
+    "head": {
+      "agentType": "photography",
+      "generation": 3,
+      "versionId": 1,
+      "updatedAt": "2026-11-27T16:15:46.812Z"
+    },
+    "versions": [
+      {
+        "id": 2,
+        "agentType": "photography",
+        "revision": 2,
+        "contentHash": "b4713d6358c92cc94faa9ef0371c6fdad13d973f8b4035d7e8274ddd2a96db4e",
+        "createdAt": "2026-11-27T16:15:46.457Z"
+      },
+      {
+        "id": 1,
+        "agentType": "photography",
+        "revision": 1,
+        "contentHash": "b4713d6358c92cc94faa9ef0371c6fdad13d973f8b4035d7e8274ddd2a96db4e",
+        "createdAt": "2026-11-27T16:15:06.567Z"
+      }
+    ]
+  },
+  "supervisor": {
+    "head": {
+      "agentType": "script_supervisor",
+      "generation": 1,
+      "versionId": 3,
+      "updatedAt": "2026-11-27T16:15:59.486Z"
+    }
+  },
+  "conflictStatus": 409,
+  "draftPreserved": true,
+  "fullLocaleContent": true
+}

@@ -1,0 +1,227 @@
+TAP version 13
+# [2m01:48:38[0m [33m[BreakdownMethod][0m 剧集引用的拆分方案不存在，回退为标准规范 | episodeId=16 key=not-exists
+# Subtest: 新库包含 breakdown_methods 表与 episodes.breakdown_method 列
+ok 1 - 新库包含 breakdown_methods 表与 episodes.breakdown_method 列
+  ---
+  duration_ms: 865.8304
+  type: 'test'
+  ...
+# Subtest: breakdown_methods.key 唯一且默认值符合契约
+ok 2 - breakdown_methods.key 唯一且默认值符合契约
+  ---
+  duration_ms: 871.9367
+  type: 'test'
+  ...
+# Subtest: 旧库补齐 episodes.breakdown_method 且保留历史行
+ok 3 - 旧库补齐 episodes.breakdown_method 且保留历史行
+  ---
+  duration_ms: 904.5588
+  type: 'test'
+  ...
+# Subtest: 重复初始化保持幂等，不重复建表
+ok 4 - 重复初始化保持幂等，不重复建表
+  ---
+  duration_ms: 906.2432
+  type: 'test'
+  ...
+# Subtest: Drizzle breakdownMethods 与 episodes 定义包含契约字段
+ok 5 - Drizzle breakdownMethods 与 episodes 定义包含契约字段
+  ---
+  duration_ms: 0.2718
+  type: 'test'
+  ...
+# Subtest: 首次播种补齐三条在用方案，归档方案不进默认列表，重复播种不覆盖编辑
+ok 6 - 首次播种补齐三条在用方案，归档方案不进默认列表，重复播种不覆盖编辑
+  ---
+  duration_ms: 12.4577
+  type: 'test'
+  ...
+# Subtest: 扩展版预置方案覆盖开场、钩子节点、机位、台词与自检
+ok 7 - 扩展版预置方案覆盖开场、钩子节点、机位、台词与自检
+  ---
+  duration_ms: 1.9136
+  type: 'test'
+  ...
+# Subtest: 内置方案文本符合内容要求，standard 两段为空
+ok 8 - 内置方案文本符合内容要求，standard 两段为空
+  ---
+  duration_ms: 2.6839
+  type: 'test'
+  ...
+# Subtest: 六个内置方案声明单段最长秒数，用于计算覆盖下限
+ok 9 - 六个内置方案声明单段最长秒数，用于计算覆盖下限
+  ---
+  duration_ms: 0.4344
+  type: 'test'
+  ...
+# Subtest: 启用方案的规则包含剧本全覆盖、内容驱动拆镜与逐场自检
+ok 10 - 启用方案的规则包含剧本全覆盖、内容驱动拆镜与逐场自检
+  ---
+  duration_ms: 0.4454
+  type: 'test'
+  ...
+# Subtest: 覆盖下限按剧本字数与方案单段上限计算，并按存活分镜判定
+ok 11 - 覆盖下限按剧本字数与方案单段上限计算，并按存活分镜判定
+  ---
+  duration_ms: 44.1643
+  type: 'test'
+  ...
+# Subtest: 未编辑过的内置方案随版本自动升级，用户编辑保留
+ok 12 - 未编辑过的内置方案随版本自动升级，用户编辑保留
+  ---
+  duration_ms: 4.6331
+  type: 'test'
+  ...
+# Subtest: 创建、更新、复制方案并保持字段契约
+ok 13 - 创建、更新、复制方案并保持字段契约
+  ---
+  duration_ms: 3.7713
+  type: 'test'
+  ...
+# Subtest: 内置方案不可删除，自定义删除后释放引用剧集
+ok 14 - 内置方案不可删除，自定义删除后释放引用剧集
+  ---
+  duration_ms: 4.1341
+  type: 'test'
+  ...
+# Subtest: 使用计数只统计未删除剧集
+ok 15 - 使用计数只统计未删除剧集
+  ---
+  duration_ms: 3.669
+  type: 'test'
+  ...
+# Subtest: 方案块：未编辑 standard 为空，自定义块含标题、优先声明与两段正文
+ok 16 - 方案块：未编辑 standard 为空，自定义块含标题、优先声明与两段正文
+  ---
+  duration_ms: 3.5616
+  type: 'test'
+  ...
+# Subtest: 方案块尾部固定追加平台硬约束，任何方案不得覆盖 video_prompt 基础规范
+ok 17 - 方案块尾部固定追加平台硬约束，任何方案不得覆盖 video_prompt 基础规范
+  ---
+  duration_ms: 2.6582
+  type: 'test'
+  ...
+# Subtest: 按集读取：编辑后的 standard 会注入，未知 key 回退为空
+ok 18 - 按集读取：编辑后的 standard 会注入，未知 key 回退为空
+  ---
+  duration_ms: 21.3621
+  type: 'test'
+  ...
+# Subtest: composeAgentInstructions 固定顺序拼接并过滤空值
+ok 19 - composeAgentInstructions 固定顺序拼接并过滤空值
+  ---
+  duration_ms: 0.1934
+  type: 'test'
+  ...
+# Subtest: 分镜 Agent（拆分/导演）读取方案块，拼接顺序固定
+ok 20 - 分镜 Agent（拆分/导演）读取方案块，拼接顺序固定
+  ---
+  duration_ms: 0.6522
+  type: 'test'
+  ...
+# Subtest: 剧集方案块经 composeAgentInstructions 注入，自动流程无新增方案参数
+ok 21 - 剧集方案块经 composeAgentInstructions 注入，自动流程无新增方案参数
+  ---
+  duration_ms: 2.7214
+  type: 'test'
+  ...
+# Subtest: 方案接口覆盖列表、详情、创建、更新、复制、恢复、删除与错误码
+ok 22 - 方案接口覆盖列表、详情、创建、更新、复制、恢复、删除与错误码
+  ---
+  duration_ms: 24.0146
+  type: 'test'
+  ...
+# Subtest: 剧集 PUT 支持 breakdown_method 合法、置空与未知 key
+ok 23 - 剧集 PUT 支持 breakdown_method 合法、置空与未知 key
+  ---
+  duration_ms: 3.9033
+  type: 'test'
+  ...
+# Subtest: Agent 路由注入覆盖下限并在生成结束后返回覆盖结果
+ok 24 - Agent 路由注入覆盖下限并在生成结束后返回覆盖结果
+  ---
+  duration_ms: 0.3458
+  type: 'test'
+  ...
+# Subtest: 基础分镜提示词与技能写明统一的 description / video_prompt 格式
+ok 25 - 基础分镜提示词与技能写明统一的 description / video_prompt 格式
+  ---
+  duration_ms: 0.3317
+  type: 'test'
+  ...
+# Subtest: 名称、prompt、skill 长度边界
+ok 26 - 名称、prompt、skill 长度边界
+  ---
+  duration_ms: 1.2517
+  type: 'test'
+  ...
+# Subtest: 行数预算：核心服务与 db 入口文件不超过冻结上限
+ok 27 - 行数预算：核心服务与 db 入口文件不超过冻结上限
+  ---
+  duration_ms: 1.9559
+  type: 'test'
+  ...
+# Subtest: 行数预算：mcp/tools 域文件每文件 ≤ 600（点3 预算）
+ok 28 - 行数预算：mcp/tools 域文件每文件 ≤ 600（点3 预算）
+  ---
+  duration_ms: 0.8299
+  type: 'test'
+  ...
+# Subtest: 行数预算：db/migrations 模块合计 ≤ 600（点4 预算）
+ok 29 - 行数预算：db/migrations 模块合计 ≤ 600（点4 预算）
+  ---
+  duration_ms: 0.5904
+  type: 'test'
+  ...
+# Subtest: 恒等式：MCP 工具总数 === 112（与 drift-check 同口径）
+ok 30 - 恒等式：MCP 工具总数 === 112（与 drift-check 同口径）
+  ---
+  duration_ms: 0.8376
+  type: 'test'
+  ...
+# Subtest: 恒等式：DDL 字面基线77加剧组5表（运行时模板不计）
+ok 31 - 恒等式：DDL 字面基线77加剧组5表（运行时模板不计）
+  ---
+  duration_ms: 2.0945
+  type: 'test'
+  ...
+# Subtest: DDL ↔ Drizzle：表名集合相等（字面82 + storyboard_lines + edit_projects）
+ok 32 - DDL ↔ Drizzle：表名集合相等（字面82 + storyboard_lines + edit_projects）
+  ---
+  duration_ms: 21.8359
+  type: 'test'
+  ...
+# Subtest: DDL(∪ALTER 迁移) ↔ Drizzle：每表列集合相等（真实漂移零容忍）
+ok 33 - DDL(∪ALTER 迁移) ↔ Drizzle：每表列集合相等（真实漂移零容忍）
+  ---
+  duration_ms: 11.5473
+  type: 'test'
+  ...
+# Subtest: 依赖守卫：pipeline-shot-ops 与 pipeline-stages 互不 import（硬约束）
+ok 34 - 依赖守卫：pipeline-shot-ops 与 pipeline-stages 互不 import（硬约束）
+  ---
+  duration_ms: 0.7075
+  type: 'test'
+  ...
+# Subtest: 依赖守卫：main⇄shot-ops 双向引用存在（已记录的唯一 import 环例外）
+ok 35 - 依赖守卫：main⇄shot-ops 双向引用存在（已记录的唯一 import 环例外）
+  ---
+  duration_ms: 0.6951
+  type: 'test'
+  ...
+# Subtest: 依赖守卫：storyboard-pipeline-locks 仅被 storyboard-pipeline 与 pipeline-shot-ops 引用
+ok 36 - 依赖守卫：storyboard-pipeline-locks 仅被 storyboard-pipeline 与 pipeline-shot-ops 引用
+  ---
+  duration_ms: 32.6901
+  type: 'test'
+  ...
+1..36
+# tests 36
+# suites 0
+# pass 36
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7175.8937

@@ -1,0 +1,87 @@
+{
+  "controlled": true,
+  "externalProviders": false,
+  "roles": [
+    {
+      "agent": "action_director",
+      "trialId": 37,
+      "passed": true,
+      "stateUnchanged": true
+    },
+    {
+      "agent": "effects_director",
+      "trialId": 38,
+      "passed": true,
+      "stateUnchanged": true
+    },
+    {
+      "agent": "photography",
+      "trialId": 39,
+      "passed": true,
+      "stateUnchanged": true
+    },
+    {
+      "agent": "script_supervisor",
+      "trialId": 40,
+      "passed": true,
+      "stateUnchanged": true
+    },
+    {
+      "agent": "script_rewriter",
+      "trialId": 41,
+      "passed": true,
+      "stateUnchanged": true
+    },
+    {
+      "agent": "director_planner",
+      "trialId": 42,
+      "passed": true,
+      "stateUnchanged": true
+    },
+    {
+      "agent": "extractor",
+      "trialId": 43,
+      "passed": true,
+      "stateUnchanged": true
+    },
+    {
+      "agent": "storyboard_director",
+      "trialId": 44,
+      "passed": true,
+      "stateUnchanged": true
+    },
+    {
+      "agent": "storyboard_breaker",
+      "trialId": 45,
+      "passed": true,
+      "stateUnchanged": true
+    },
+    {
+      "agent": "prompt_generator",
+      "trialId": 46,
+      "passed": true,
+      "stateUnchanged": true
+    },
+    {
+      "agent": "voice_designer",
+      "trialId": 47,
+      "passed": true,
+      "stateUnchanged": true
+    },
+    {
+      "agent": "storyboard_auditor",
+      "trialId": 48,
+      "passed": true,
+      "stateUnchanged": true
+    }
+  ],
+  "locales": [
+    "zh",
+    "en",
+    "ja",
+    "ko"
+  ],
+  "errors": [],
+  "conflictRecoveredWithEdits": true,
+  "projectsUnchanged": true
+}

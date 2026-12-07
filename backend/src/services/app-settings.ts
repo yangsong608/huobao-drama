@@ -639,22 +639,10 @@ export interface StoryboardAuditPolicySemantic {
   maxWindows: number
 }
 
-export interface StoryboardAuditPolicyAutoRepair {
-  enabled: boolean
-  /** 语义检查 1/2 在证据充分时允许自动修复 */
-  semanticFix: boolean
-  maxActions: number
-  maxActionsPerShot: number
-  /** 连贯断点自动插入空镜/场景/文字过渡分镜 */
-  autoInsertTransition: boolean
-  maxInsertedTransitions: number
-}
-
 export interface StoryboardAuditPolicy {
   checks: StoryboardAuditPolicyChecks
   thresholds: StoryboardAuditPolicyThresholds
   semantic: StoryboardAuditPolicySemantic
-  autoRepair: StoryboardAuditPolicyAutoRepair
 }
 
 const STORYBOARD_AUDIT_POLICY_KEY = 'storyboard_audit.policy'
@@ -682,14 +670,6 @@ export const STORYBOARD_AUDIT_POLICY_DEFAULTS: StoryboardAuditPolicy = {
     windowStep: 15,
     maxWindows: 20,
   },
-  autoRepair: {
-    enabled: true,
-    semanticFix: true,
-    maxActions: 40,
-    maxActionsPerShot: 3,
-    autoInsertTransition: true,
-    maxInsertedTransitions: 3,
-  },
 }
 
 function policySection(value: unknown): Record<string, unknown> {
@@ -714,7 +694,6 @@ export function sanitizeStoryboardAuditPolicy(raw: unknown): StoryboardAuditPoli
   const checks = policySection(input.checks)
   const thresholds = policySection(input.thresholds)
   const semantic = policySection(input.semantic)
-  const autoRepair = policySection(input.autoRepair)
   const defaults = STORYBOARD_AUDIT_POLICY_DEFAULTS
 
   const warnSeconds = policyNumber(
@@ -759,16 +738,6 @@ export function sanitizeStoryboardAuditPolicy(raw: unknown): StoryboardAuditPoli
       windowStep,
       maxWindows: policyNumber(semantic.maxWindows, 1, 60, defaults.semantic.maxWindows),
     },
-    autoRepair: {
-      enabled: policyFlag(autoRepair.enabled, defaults.autoRepair.enabled),
-      semanticFix: policyFlag(autoRepair.semanticFix, defaults.autoRepair.semanticFix),
-      maxActions: policyNumber(autoRepair.maxActions, 1, 100, defaults.autoRepair.maxActions),
-      maxActionsPerShot: policyNumber(autoRepair.maxActionsPerShot, 1, 10, defaults.autoRepair.maxActionsPerShot),
-      autoInsertTransition: policyFlag(autoRepair.autoInsertTransition, defaults.autoRepair.autoInsertTransition),
-      maxInsertedTransitions: policyNumber(
-        autoRepair.maxInsertedTransitions, 1, 10, defaults.autoRepair.maxInsertedTransitions,
-      ),
-    },
   }
 }
 
@@ -791,7 +760,6 @@ export function setStoryboardAuditPolicy(patch: unknown): StoryboardAuditPolicy 
     checks: { ...current.checks, ...policySection(input.checks) },
     thresholds: { ...current.thresholds, ...policySection(input.thresholds) },
     semantic: { ...current.semantic, ...policySection(input.semantic) },
-    autoRepair: { ...current.autoRepair, ...policySection(input.autoRepair) },
   })
   const value = JSON.stringify(next)
   db.insert(schema.appSettings)

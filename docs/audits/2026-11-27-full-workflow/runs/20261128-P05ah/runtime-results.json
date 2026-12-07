@@ -1,0 +1,88 @@
+{
+  "root": "C:/Users/Administrator/AppData/Local/Temp/huobao-p05ad-2L1Fq8",
+  "work": {
+    "id": 1,
+    "status": "waiting_human",
+    "revision": 4
+  },
+  "report": {
+    "targetEventId": 1,
+    "mediaSha256": "6fff8ea65c78c55baa0387d891f722c782c9fcd3dc7ca5f8c7c533b0a854813a",
+    "reviewerTaskId": 3,
+    "producerProfileVersionId": 1,
+    "reviewerProfileVersionId": 2,
+    "inputHash": "e1650d44ba94907b3286f5b3be762e0b3f7d560fce7f5a688539cc78d61cacc4",
+    "provider": "openai",
+    "model": "gpt-4o",
+    "compositionProven": false,
+    "verdict": "insufficient",
+    "checks": [
+      {
+        "field": "identity",
+        "verdict": "pass",
+        "evidence": "controlled runtime fixture identity; not content acceptance"
+      },
+      {
+        "field": "visible_cast",
+        "verdict": "pass",
+        "evidence": "controlled runtime fixture visible_cast; not content acceptance"
+      },
+      {
+        "field": "offscreen_cast",
+        "verdict": "pass",
+        "evidence": "controlled runtime fixture offscreen_cast; not content acceptance"
+      },
+      {
+        "field": "geography",
+        "verdict": "pass",
+        "evidence": "controlled runtime fixture geography; not content acceptance"
+      },
+      {
+        "field": "axis",
+        "verdict": "pass",
+        "evidence": "controlled runtime fixture axis; not content acceptance"
+      },
+      {
+        "field": "starting_state",
+        "verdict": "pass",
+        "evidence": "controlled runtime fixture starting_state; not content acceptance"
+      },
+      {
+        "field": "props",
+        "verdict": "pass",
+        "evidence": "controlled runtime fixture props; not content acceptance"
+      },
+      {
+        "field": "composition",
+        "verdict": "pass",
+        "evidence": "controlled runtime fixture composition; not content acceptance"
+      },
+      {
+        "field": "text_overlay",
+        "verdict": "pass",
+        "evidence": "controlled runtime fixture text_overlay; not content acceptance"
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": 1,
+      "kind": "image_candidate"
+    },
+    {
+      "id": 2,
+      "kind": "visual_review_received"
+    },
+    {
+      "id": 3,
+      "kind": "visual_review"
+    }
+  ],
+  "calls": [
+    {
+      "pid": 28728,
+      "controlled": true,
+      "at": "2026-11-28T08:33:04.461Z"
+    }
+  ]
+}

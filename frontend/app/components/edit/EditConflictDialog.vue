@@ -1,8 +1,16 @@
 <template>
   <div v-if="conflict" class="ed-conflict-mask">
-    <section class="ed-conflict">
+    <section
+      ref="dialogRef"
+      class="ed-conflict"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="edit-conflict-title"
+      :aria-busy="loading"
+      @keydown="onDialogKeydown"
+    >
       <header>
-        <b>{{ t('edit.conflictTitle') }}</b>
+        <b id="edit-conflict-title">{{ t('edit.conflictTitle') }}</b>
         <code>EDIT_VERSION_CONFLICT</code>
       </header>
       <p>{{ t('edit.conflictHint', { version: conflict.current_version }) }}</p>
@@ -12,7 +20,7 @@
         <div><dt>{{ t('edit.serverClips') }}</dt><dd>{{ conflict.current_plan?.clips?.length ?? 0 }}</dd></div>
       </dl>
       <div class="ed-conflict-actions">
-        <button type="button" :disabled="loading" @click="$emit('reload')">{{ t('edit.conflictReload') }}</button>
+        <button ref="reloadRef" type="button" :disabled="loading" @click="$emit('reload')">{{ t('edit.conflictReload') }}</button>
         <button type="button" :disabled="loading" @click="$emit('overwrite')">{{ t('edit.conflictOverwrite') }}</button>
         <button type="button" :disabled="loading" @click="$emit('copy')">{{ t('edit.conflictCopy') }}</button>
       </div>
@@ -24,12 +32,47 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
 
-defineProps({
+const props = defineProps({
   conflict: { type: Object, default: null },
   loading: { type: Boolean, default: false },
 })
 defineEmits(['reload', 'overwrite', 'copy'])
 const { t } = useI18n()
+const dialogRef = ref(null)
+const reloadRef = ref(null)
+const returnFocus = ref(null)
+
+watch(() => props.conflict, async (conflict) => {
+  if (conflict) {
+    returnFocus.value = document.activeElement
+    await nextTick()
+    reloadRef.value?.focus()
+    return
+  }
+  await nextTick()
+  const canRestore = returnFocus.value?.isConnected
+    && returnFocus.value.getClientRects().length
+  const target = canRestore ? returnFocus.value : document.querySelector('.ed-save')
+  target?.focus()
+})
+
+function onDialogKeydown(event) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    return
+  }
+  if (event.key !== 'Tab') return
+  const focusable = [...dialogRef.value.querySelectorAll('button:not([disabled])')]
+    .filter((element) => element.getClientRects().length)
+  if (!focusable.length) return
+  event.preventDefault()
+  const current = focusable.indexOf(document.activeElement)
+  const next = current < 0
+    ? (event.shiftKey ? focusable.length - 1 : 0)
+    : (current + (event.shiftKey ? -1 : 1) + focusable.length) % focusable.length
+  focusable[next].focus()
+}
 
 function formatTime(value) {
   const date = new Date(value)
@@ -39,7 +82,7 @@ function formatTime(value) {
 
 <style scoped>
 .ed-conflict-mask {
-  position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  position: fixed; inset: 0; z-index: 65; display: flex; align-items: center; justify-content: center;
   padding: 24px; background: rgba(0, 0, 0, .55);
 }
 .ed-conflict {
@@ -63,4 +106,7 @@ function formatTime(value) {
 .ed-conflict-actions button:first-child { border-color: var(--accent); background: var(--accent); color: #fff; }
 .ed-conflict-actions button:disabled { opacity: .45; cursor: not-allowed; }
 .ed-conflict-note { font-size: 9px; color: var(--text-3); }
+@media (hover: none) and (pointer: coarse) {
+  .ed-conflict-actions button { min-width: 44px; min-height: 44px; }
+}
 </style>

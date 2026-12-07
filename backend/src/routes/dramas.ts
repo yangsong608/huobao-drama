@@ -16,8 +16,13 @@ import {
   normCase,
   projectStorageUsage,
 } from '../services/project-storage.js'
+import {
+  SCRIPT_MAIN_STYLES, SCRIPT_SUB_STYLES, MAX_SUB_STYLES,
+  getScriptMainStyle, getScriptSubStyle, readScriptStyleSelection, resolveScriptStyle,
+} from '../services/script-style-presets.js'
 
 const app = new Hono()
+
 
 // GET /dramas - List dramas
 app.get('/', async (c) => {
@@ -100,6 +105,95 @@ app.get('/stats', async (c) => {
   return success(c, { total: all.length, by_status: byStatus })
 })
 
+// GET /dramas/script-style-presets - 主风格（单选）+ 小风格（可叠加），必须在 /:id 之前注册
+app.get('/script-style-presets', async (c) => {
+  return success(c, {
+    max_subs: MAX_SUB_STYLES,
+    main_styles: SCRIPT_MAIN_STYLES.map(item => ({
+      id: item.id,
+      label: item.label,
+      emotion: item.emotionLabel,
+      tone: item.tone,
+      register: item.register,
+      density: item.densityLabel,
+      conflict_shape: item.conflictShape,
+      pacing: item.pacing,
+      ending_style: item.endingStyle,
+      hook_beats: item.hookBeats,
+      max_chars_per_line: item.maxCharsPerLine,
+      chars_per_second: item.charsPerSecond,
+      unit_seconds: item.unitSeconds,
+      fallback: item.fallback,
+      genre_keywords: item.genreKeywords,
+    })),
+    sub_styles: SCRIPT_SUB_STYLES.map(item => ({
+      id: item.id,
+      label: item.label,
+      flavor: item.flavor,
+      constraints: item.constraints,
+      genre_keywords: item.genreKeywords,
+    })),
+  })
+})
+
+// PUT /dramas/:id/script-style - 设置项目剧本风格档位
+// main: 主风格 id = 启用；'none' = 显式关闭；null = 清除显式选择，回到按题材推断
+// subs: 小风格 id 数组，最多 MAX_SUB_STYLES 个；main 为 none/null 时忽略
+app.put('/:id/script-style', async (c) => {
+  const id = Number(c.req.param('id'))
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>))
+  // 兼容旧字段 preset
+  const rawMain = body.main !== undefined ? body.main : body.preset
+  const mainId = rawMain === null ? null : (String(rawMain ?? '').trim() || 'none')
+  if (mainId !== null && mainId !== 'none' && !getScriptMainStyle(mainId)) {
+    return badRequest(c, `未知主风格：${mainId}；可选 ${SCRIPT_MAIN_STYLES.map(item => item.id).join('、')}、none 或 null`)
+  }
+  const rawSubs = Array.isArray(body.subs) ? body.subs : []
+  const subIds: string[] = []
+  for (const raw of rawSubs) {
+    const subId = String(raw ?? '').trim()
+    if (!subId) continue
+    if (!getScriptSubStyle(subId)) {
+      return badRequest(c, `未知小风格：${subId}；可选 ${SCRIPT_SUB_STYLES.map(item => item.id).join('、')}`)
+    }
+    if (subIds.includes(subId)) continue
+    subIds.push(subId)
+  }
+  if (subIds.length > MAX_SUB_STYLES) {
+    return badRequest(c, `小风格最多叠加 ${MAX_SUB_STYLES} 种，当前 ${subIds.length} 种`)
+  }
+  const row = db.select({ genre: schema.dramas.genre, style: schema.dramas.style, metadata: schema.dramas.metadata })
+    .from(schema.dramas).where(eq(schema.dramas.id, id)).get()
+  if (!row) return notFound(c, '项目不存在')
+  let metadata: Record<string, unknown> = {}
+  try {
+    const parsed = JSON.parse(String(row.metadata || '{}'))
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) metadata = parsed as Record<string, unknown>
+  } catch {
+    metadata = {}
+  }
+  // 旧字段一律清掉，避免两套口径并存
+  delete metadata.scriptStylePreset
+  if (mainId === null) {
+    delete metadata.scriptStyleMain
+    delete metadata.scriptStyleSubs
+  } else {
+    metadata.scriptStyleMain = mainId
+    if (subIds.length) metadata.scriptStyleSubs = subIds
+    else delete metadata.scriptStyleSubs
+  }
+  const nextMetadata = JSON.stringify(metadata)
+  await db.update(schema.dramas).set({ metadata: nextMetadata, updatedAt: now() }).where(eq(schema.dramas.id, id))
+  const resolved = resolveScriptStyle({ genre: row.genre, style: row.style, metadata: nextMetadata })
+  return success(c, {
+    main: mainId,
+    subs: subIds,
+    resolved_main: resolved.main?.id || null,
+    resolved_subs: resolved.subs.map(item => item.id),
+    inferred: resolved.inferred,
+  })
+})
+
 // GET /dramas/:id - Get drama detail
 app.get('/:id', async (c) => {
   const id = Number(c.req.param('id'))
@@ -109,11 +203,11 @@ app.get('/:id', async (c) => {
   const eps = await db.select().from(schema.episodes)
     .where(and(eq(schema.episodes.dramaId, id), isNull(schema.episodes.deletedAt)))
   const chars = await db.select().from(schema.characters)
-    .where(eq(schema.characters.dramaId, id))
+    .where(and(eq(schema.characters.dramaId, id), isNull(schema.characters.deletedAt)))
   const scns = await db.select().from(schema.scenes)
-    .where(eq(schema.scenes.dramaId, id))
+    .where(and(eq(schema.scenes.dramaId, id), isNull(schema.scenes.deletedAt)))
   const prps = await db.select().from(schema.props)
-    .where(eq(schema.props.dramaId, id))
+    .where(and(eq(schema.props.dramaId, id), isNull(schema.props.deletedAt)))
   const sourceNovel = drama.sourceNovelId
     ? db.select({ id: schema.novels.id, title: schema.novels.title })
         .from(schema.novels)
@@ -121,10 +215,18 @@ app.get('/:id', async (c) => {
         .get() ?? null
     : null
 
+  const styleSelection = readScriptStyleSelection(drama.metadata)
+  const styleResolved = resolveScriptStyle({ genre: drama.genre, style: drama.style, metadata: drama.metadata })
   return success(c, {
     ...toSnakeCase(drama),
     source_novel: sourceNovel,
     tags: drama.tags ? JSON.parse(drama.tags) : [],
+    // 剧本风格档位：selection = 显式选择（main 为 null 未选 / 'none' 关闭）；resolved = 实际生效（含题材推断）
+    script_style_selection: styleSelection.main,
+    script_style_subs: styleSelection.subs,
+    script_style_resolved: styleResolved.main?.id || null,
+    script_style_resolved_subs: styleResolved.subs.map(item => item.id),
+    script_style_inferred: styleResolved.inferred,
     episodes: toSnakeCaseArray(eps),
     characters: toSnakeCaseArray(chars),
     scenes: toSnakeCaseArray(scns),

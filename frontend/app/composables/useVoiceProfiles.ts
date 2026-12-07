@@ -393,9 +393,12 @@ export function useVoiceProfiles(options: UseVoiceProfilesOptions) {
             episode_id: options.episodeId?.() || undefined,
           })
           if (!result?.voice) throw new Error(t('episode.voice.generateFailed'))
+          await voiceProfileAPI.sampleById(result.voice.id)
           ok += 1
-        } catch {
+        } catch (error) {
           failed += 1
+          const voice = voiceProfiles.value.find(group => group.characterId === characterId)?.voices.find(item => item.isActive) || null
+          if (voice) patchVoice(voice.id, { status: 'failed', error: String((error as any)?.message || error) })
         } finally {
           clearBusy(key)
         }
@@ -417,6 +420,7 @@ export function useVoiceProfiles(options: UseVoiceProfilesOptions) {
       patchVoice(voice.id, { sampleUrl: result.sample_url, status: 'ready' })
       return result.sample_url
     } catch (error) {
+      patchVoice(voice.id, { status: 'failed', error: String((error as any)?.message || error) })
       toastError(error)
       return null
     } finally {

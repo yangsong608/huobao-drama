@@ -274,7 +274,7 @@ export function imageReferenceLimit(provider?: string | null, model?: string | n
  * 图像生成模型不返回文字，永远不参与风格分析；
  * 已知纯文本模型（deepseek）显式排除；未知自定义模型默认可用，避免误伤本地视觉模型。
  */
-export function textModelSupportsVision(provider?: string | null, model?: string | null): boolean {
+export function textModelSupportsVision(provider?: string | null, model?: string | null, knownOnly = false): boolean {
   const providerKey = String(provider || '').trim().toLowerCase()
   const modelKey = String(model || '').trim().toLowerCase()
   if (!modelKey) return false
@@ -285,5 +285,5 @@ export function textModelSupportsVision(provider?: string | null, model?: string
   if (/gpt-(4o|4\.1|5|5\.)|gpt-5/.test(modelKey)) return true
   if (/doubao.*(vision|seed-1[.-]6)/.test(modelKey)) return true
   if (/glm-4(\.\d)?v/.test(modelKey)) return true
-  return true
+  return !knownOnly
 }

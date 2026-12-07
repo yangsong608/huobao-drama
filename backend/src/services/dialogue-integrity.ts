@@ -50,6 +50,14 @@ function stripStageDirections(text: string): string {
     .replace(/\([^)]*\)/g, '')
 }
 
+/**
+ * 内部审计注记（D1-CAMERA 等）不是台词原文：标记后的 coverage 依据常含
+ * 「/『』引号，若参与完整性比对会误判为漏念。注记默认追加在 description 末尾。
+ */
+export function stripInternalAuditAnnotations(text: string): string {
+  return String(text || '').replace(/【D1-[A-Z0-9-]+】[\s\S]*$/g, '')
+}
+
 function normalizeSpokenText(text: string): string {
   return stripStageDirections(text).replace(/[\s\u3000]+/g, '')
 }
@@ -63,8 +71,8 @@ export interface ScriptDialogueSegment {
   osCue?: string
 }
 
-/** 角色台词括注中的内心OS标记；嘴唇闭合用于约束画面不生成口型。 */
-export const OS_CUE_RE = /(?:内心\s*OS|内心独白|心声|嘴唇闭合)/i
+/** 角色台词括注中的内心OS标记；嘴唇/嘴齿闭合用于约束画面不生成口型。 */
+export const OS_CUE_RE = /(?:内心\s*OS|内心独白|心声|嘴唇闭合|嘴齿闭合)/i
 
 const SCRIPT_META_SPEAKER_RE = /^(?:出场人物|场景|画面调度|画面左|画面右|过肩|背景地标|轴线|动作|动作起点|动作终点|时间帧|负面约束|负面调度|镜头|时长|转场|连续性|声音|BGM|环境声|音效|字幕|标题|注|说明|来源|原文|摘录|source|location|time|duration|transition|continuity|action|sound|negative|characters|scene)$/i
 /** 叙述句冒号不是台词：「更不对的是姿态：…」这类假说话人必须排除 */
@@ -169,7 +177,7 @@ export function inspectDialogueIntegrity(
   description: string | null | undefined,
   videoPrompt: string | null | undefined,
 ): DialogueIntegrityReport | null {
-  const expectedQuotes = extractAllQuotes(description || '')
+  const expectedQuotes = extractAllQuotes(stripInternalAuditAnnotations(description || ''))
   if (!expectedQuotes.length) return null
   const expected = expectedQuotes.join('')
   const actual = extractAllQuotes(videoPrompt || '').join('')

@@ -1,9 +1,10 @@
 /**
  * 台词 Take 生命周期（设计 7.2 / 7.5）。
  *
- * 单句、批量与自动配音都从这里生成：能力裁剪 → 语境/参数快照 → 内容哈希复用
- * → 写 line_takes → 同步激活音频。TTS 协议保持不变，表演指令通过音色 instruct
- * 字段透传（当前通道不支持时记录在 params_json.ignored）。
+ * 单句、批量与自动配音都从这里生成候选：能力裁剪 → 语境/参数快照 → 内容哈希复用
+ * → 写 line_takes。生成候选不自动采用；只有显式采用命令才同步台词音频。
+ * TTS 协议保持不变，表演指令通过音色 instruct 字段透传（当前通道不支持时记录在
+ * params_json.ignored）。
  */
 import crypto from 'crypto'
 import { and, desc, eq, isNull } from 'drizzle-orm'
@@ -112,9 +113,10 @@ function stableStringify(value: unknown): string {
 export function voiceFingerprint(voice: VoiceRow): string {
   return crypto.createHash('sha256').update(JSON.stringify([
     voice.id,
-    voice.updatedAt,
     voice.voicePrompt || '',
     voice.designInstruct || '',
+    voice.speed, voice.emotion, voice.language, voice.seed, voice.externalVoiceId,
+    voice.provider, voice.model,
     voice.refAudioUrl || '',
     voice.refText || '',
     Boolean(voice.xVectorOnly),
@@ -271,7 +273,27 @@ export function listLineTakes(lineId: number): TakeRow[] {
     .all()
 }
 
-export function activateTake(takeId: number): TakeRow {
+/**
+ * A ready take is consumable only while its text revision, text, selected voice
+ * and voice fingerprint all still match the line. This check is shared by state
+ * projection, explicit adoption and delete fallback so they cannot disagree.
+ */
+export function takeIsCurrentForLine(take: TakeRow, line: LineRow): boolean {
+  if (take.deletedAt || take.lineId !== line.id || take.status !== 'ready' || !take.audioUrl) return false
+  if (Number(take.textRevision) !== Number(line.textRevision)) return false
+  if ((take.speakText || take.text || '').trim() !== (line.speakText || line.text || '').trim()) return false
+  const voice = take.voiceId ? getVoice(take.voiceId) : null
+  if (!voice || voice.dramaId !== line.dramaId || take.voiceFingerprint !== voiceFingerprint(voice)) return false
+  const selected = resolveVoiceForLine({
+    voiceId: line.voiceId,
+    characterId: line.characterId,
+    dramaId: line.dramaId,
+    lineId: line.id,
+  })
+  return selected?.id === voice.id
+}
+
+export function activateTake(takeId: number, selectedVoiceId?: number): TakeRow {
   const take = db.select().from(schema.lineTakes)
     .where(and(eq(schema.lineTakes.id, takeId), isNull(schema.lineTakes.deletedAt)))
     .get()
@@ -279,6 +301,12 @@ export function activateTake(takeId: number): TakeRow {
   if (take.status !== 'ready' || !take.audioUrl) throw new Error('Take 尚未生成完成')
 
   return db.transaction((tx) => {
+    const current = loadLine(take.lineId)
+    const voice = take.voiceId ? getVoice(take.voiceId) : null
+    if (!takeIsCurrentForLine(take, current)
+      || (selectedVoiceId ? selectedVoiceId !== voice?.id : false)) {
+      throw new Error('Take 的文本或音色已过期，请重新生成，原音频保留')
+    }
     tx.update(schema.lineTakes)
       .set({ isActive: false })
       .where(and(eq(schema.lineTakes.lineId, take.lineId), eq(schema.lineTakes.isActive, true)))
@@ -324,7 +352,10 @@ export function deleteTake(takeId: number): { lineId: number; fallbackTakeId: nu
       ))
       .orderBy(desc(schema.lineTakes.takeNo))
       .all()
-      .find(row => Boolean(row.audioUrl))
+      .find(row => {
+        const line = loadLine(take.lineId)
+        return takeIsCurrentForLine(row, line)
+      })
 
     if (fallback) {
       tx.update(schema.lineTakes).set({ isActive: true }).where(eq(schema.lineTakes.id, fallback.id)).run()
@@ -372,6 +403,10 @@ export function takeStatus(episodeId: number): {
   failed: number
   stale: number
   takes: number
+  candidateReady: number
+  candidatePending: number
+  candidateLineIds: number[]
+  adoptedLineIds: number[]
 } {
   const lines = db.select().from(schema.storyboardLines)
     .where(and(
@@ -385,13 +420,35 @@ export function takeStatus(episodeId: number): {
       isNull(schema.lineTakes.deletedAt),
     ))
     .all()
+  const takesByLine = new Map<number, TakeRow[]>()
+  for (const take of takeRows) {
+    const rows = takesByLine.get(take.lineId) || []
+    rows.push(take)
+    takesByLine.set(take.lineId, rows)
+  }
+  const candidateLineIds = lines
+    .filter(line => (takesByLine.get(line.id) || []).some(take => takeIsCurrentForLine(take, line)))
+    .map(line => line.id)
+  const candidateSet = new Set(candidateLineIds)
+  const adoptedLineIds = lines
+    .filter((line) => {
+      if (!line.activeTakeId || line.status !== 'ready' || !line.audioUrl) return false
+      const take = takeRows.find(row => row.id === line.activeTakeId)
+      return Boolean(take?.isActive && takeIsCurrentForLine(take, line))
+    })
+    .map(line => line.id)
+  const adoptedCount = adoptedLineIds.length
   return {
     total: lines.length,
-    ready: lines.filter(row => row.status === 'ready').length,
-    pending: lines.filter(row => row.status === 'pending').length,
-    failed: lines.filter(row => row.status === 'failed').length,
+    ready: adoptedCount,
+    pending: Math.max(0, lines.length - candidateSet.size),
+    failed: lines.filter(row => row.status === 'failed' && !candidateSet.has(row.id)).length,
     stale: lines.filter(row => Boolean(row.audioStale)).length,
     takes: takeRows.length,
+    candidateReady: candidateLineIds.length,
+    candidatePending: Math.max(0, lines.length - candidateLineIds.length),
+    candidateLineIds,
+    adoptedLineIds,
   }
 }
 
@@ -400,6 +457,14 @@ export async function generateTake(
   deps: GenerateTakeDeps = {},
 ): Promise<GenerateTakeResult> {
   const line = loadLine(input.lineId)
+  const expectedLine = crypto.createHash('sha256').update(JSON.stringify({ text: line.text, speakText: line.speakText, revision: line.textRevision,
+    characterId: line.characterId, speakerName: line.speakerName, voiceId: line.voiceId, voiceLocked: line.voiceLocked, activeTakeId: line.activeTakeId })).digest('hex')
+  const assertLineCurrent = () => {
+    const current = loadLine(line.id)
+    const hash = crypto.createHash('sha256').update(JSON.stringify({ text: current.text, speakText: current.speakText, revision: current.textRevision,
+      characterId: current.characterId, speakerName: current.speakerName, voiceId: current.voiceId, voiceLocked: current.voiceLocked, activeTakeId: current.activeTakeId })).digest('hex')
+    if (hash !== expectedLine) throw new Error('生成期间台词、说话人或采用Take已变化，旧结果未采用')
+  }
   const lineageError = getStoryboardPlanLineageError(line.episodeId, '生成台词 Take', line.storyboardId ? [line.storyboardId] : undefined)
   if (lineageError) throw new Error(lineageError)
   const mode: ContextMode = input.contextMode === 'off' || input.contextMode === 'deep'
@@ -480,6 +545,10 @@ export async function generateTake(
     },
   })
 
+  assertLineCurrent()
+  const analyzedVoice = getVoice(voice.id)
+  if (!analyzedVoice || voiceFingerprint(analyzedVoice) !== voiceFingerprint(voice)) throw new Error('分析期间音色已变化，请重新生成')
+
   if (input.reuse && !input.force) {
     const existing = db.select().from(schema.lineTakes)
       .where(and(
@@ -491,13 +560,13 @@ export async function generateTake(
       .all()
       .find((row) => {
         try {
-          return JSON.parse(row.paramsJson || '{}').render_hash === composed.renderHash
+          return row.textRevision === line.textRevision && JSON.parse(row.paramsJson || '{}').render_hash === composed.renderHash
         } catch {
           return false
         }
       })
     if (existing) {
-      const activated = input.activate === false ? existing : activateTake(existing.id)
+      const activated = input.activate === true ? activateTake(existing.id, input.voiceId || undefined) : existing
       return {
         take: activated,
         line: reloadLine(line.id),
@@ -531,6 +600,8 @@ export async function generateTake(
     .where(eq(schema.lineTakes.lineId, line.id))
     .orderBy(desc(schema.lineTakes.takeNo))
     .get()
+  assertLineCurrent()
+  if (db.select().from(schema.lineTakes).where(and(eq(schema.lineTakes.lineId, line.id), eq(schema.lineTakes.status, 'generating'), isNull(schema.lineTakes.deletedAt))).get()) throw new Error('该句已有生成中的Take，请等待或处理原任务')
   const created = db.insert(schema.lineTakes).values({
     lineId: line.id,
     episodeId: line.episodeId,
@@ -556,6 +627,11 @@ export async function generateTake(
   try {
     const synth = deps.synthesize ?? synthesize
     const result = await synth(composed.synthParams, { noCache: !input.reuse })
+    db.update(schema.lineTakes).set({ audioUrl: result.url, durationMs: result.durationMs, hash: result.hash })
+      .where(eq(schema.lineTakes.id, takeId)).run()
+    assertLineCurrent()
+    const latestVoice = getVoice(voice.id)
+    if (!latestVoice || voiceFingerprint(latestVoice) !== fingerprint) throw new Error('生成期间音色已变化，旧结果未采用')
     const latestLine = loadLine(line.id)
     const latestLineageError = getStoryboardPlanLineageError(
       latestLine.episodeId,
@@ -574,7 +650,7 @@ export async function generateTake(
       status: 'ready',
       error: null,
     }).where(eq(schema.lineTakes.id, takeId)).returning().get()!
-    const take = input.activate === false ? ready : activateTake(ready.id)
+    const take = input.activate === true ? activateTake(ready.id, input.voiceId || undefined) : ready
     return {
       take,
       line: reloadLine(line.id),
@@ -588,7 +664,61 @@ export async function generateTake(
     db.update(schema.lineTakes).set({ status: 'failed', error: message })
       .where(eq(schema.lineTakes.id, takeId))
       .run()
-    markLineFailure(line.id, message)
+    try { assertLineCurrent(); markLineFailure(line.id, message) } catch { /* Preserve the newer line state. */ }
     throw error
   }
+}
+
+/**
+ * Explicit ensemble adoption for the `dub` command. It only consumes already
+ * generated candidates and never calls a paid TTS provider.
+ */
+export function adoptReadyTakesForEpisode(episodeId: number): {
+  adopted: number
+  skipped: number
+  failed: number
+  errors: Array<{ lineId: number; message: string }>
+} {
+  const lines = db.select().from(schema.storyboardLines)
+    .where(and(
+      eq(schema.storyboardLines.episodeId, episodeId),
+      isNull(schema.storyboardLines.deletedAt),
+    ))
+    .all()
+  let adopted = 0
+  let skipped = 0
+  let failed = 0
+  const errors: Array<{ lineId: number; message: string }> = []
+
+  for (const rawLine of lines) {
+    const line = loadLine(rawLine.id)
+    const candidates = db.select().from(schema.lineTakes)
+      .where(and(
+        eq(schema.lineTakes.lineId, line.id),
+        eq(schema.lineTakes.status, 'ready'),
+        isNull(schema.lineTakes.deletedAt),
+      ))
+      .orderBy(desc(schema.lineTakes.takeNo))
+      .all()
+      .filter(take => takeIsCurrentForLine(take, line))
+
+    if (candidates.some(take => take.isActive)) {
+      skipped += 1
+      continue
+    }
+    if (!candidates.length) {
+      failed += 1
+      errors.push({ lineId: line.id, message: '没有与当前文本、文本修订和音色一致的 ready 候选' })
+      continue
+    }
+    try {
+      activateTake(candidates[0].id)
+      adopted += 1
+    } catch (error) {
+      failed += 1
+      errors.push({ lineId: line.id, message: error instanceof Error ? error.message : String(error) })
+    }
+  }
+
+  return { adopted, skipped, failed, errors: errors.slice(0, 20) }
 }

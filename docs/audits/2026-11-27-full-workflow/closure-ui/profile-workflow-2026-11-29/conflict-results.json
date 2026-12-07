@@ -1,0 +1,11 @@
+{
+  "externalProviders": false,
+  "staleRevisionRejected": true,
+  "repeatedConflictDidNotOverwrite": true,
+  "reloadThenCaptureRecovered": true,
+  "modelBindingRetained": {
+    "textConfigId": null,
+    "imageConfigId": null,
+    "visionConfigId": null
+  }
+}

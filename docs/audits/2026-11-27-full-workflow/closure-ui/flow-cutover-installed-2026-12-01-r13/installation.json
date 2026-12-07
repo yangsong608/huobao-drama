@@ -1,0 +1,119 @@
+{
+  "at": "2026-12-01T02:56:23.683Z",
+  "backup": "F:\\work\\huobao\\huobao-drama\\tmp\\flow-cutover-preinstall-2026-12-01-r13",
+  "installed": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\HuobaoDrama",
+  "stableBusinessDataPreserved": true,
+  "preservedAssetValues": true,
+  "existingWorkspacePreserved": true,
+  "changedWorkspace": [],
+  "duplicates": {
+    "characters": {
+      "groups": 0,
+      "duplicateRows": 0
+    },
+    "scenes": {
+      "groups": 0,
+      "duplicateRows": 0
+    },
+    "props": {
+      "groups": 0,
+      "duplicateRows": 0
+    }
+  },
+  "databaseCounts": {
+    "characters": 5,
+    "scenes": 3,
+    "props": 12
+  },
+  "audit": {
+    "version": 1,
+    "at": "2026-11-30T17:01:24.253Z",
+    "rekeyed": [
+      {
+        "table": "characters",
+        "oldIdentityKey": "asset-ede8cd872ab6a2db0993463f",
+        "identityKey": "asset-0c273869c51768825bf0e220",
+        "oldId": 4,
+        "canonicalId": 1
+      },
+      {
+        "table": "props",
+        "oldIdentityKey": "asset-4c1cc19c04ab4f2db692a059",
+        "identityKey": "asset-2efa50462c2143f7584b06f8",
+        "oldId": 16,
+        "canonicalId": 1
+      }
+    ],
+    "merged": [
+      {
+        "table": "characters",
+        "oldId": 4,
+        "canonicalId": 1,
+        "identityKey": "asset-0c273869c51768825bf0e220",
+        "stateKey": "[]"
+      },
+      {
+        "table": "scenes",
+        "oldId": 4,
+        "canonicalId": 1,
+        "identityKey": "asset-98ce51c60a1f0abaa8691c85",
+        "stateKey": "[[\"time\",\"黄昏\"]]"
+      },
+      {
+        "table": "scenes",
+        "oldId": 7,
+        "canonicalId": 1,
+        "identityKey": "asset-98ce51c60a1f0abaa8691c85",
+        "stateKey": "[[\"time\",\"黄昏\"]]"
+      },
+      {
+        "table": "scenes",
+        "oldId": 5,
+        "canonicalId": 2,
+        "identityKey": "asset-89e18bf81bcba43ab96b5761",
+        "stateKey": "[[\"time\",\"夜\"]]"
+      },
+      {
+        "table": "scenes",
+        "oldId": 6,
+        "canonicalId": 3,
+        "identityKey": "asset-df8632fb20637231e12d33ec",
+        "stateKey": "[[\"time\",\"夜\"]]"
+      },
+      {
+        "table": "props",
+        "oldId": 16,
+        "canonicalId": 1,
+        "identityKey": "asset-2efa50462c2143f7584b06f8",
+        "stateKey": "[]"
+      },
+      {
+        "table": "props",
+        "oldId": 18,
+        "canonicalId": 1,
+        "identityKey": "asset-2efa50462c2143f7584b06f8",
+        "stateKey": "[]"
+      },
+      {
+        "table": "props",
+        "oldId": 19,
+        "canonicalId": 6,
+        "identityKey": "asset-f1e818b63d4965c172957093",
+        "stateKey": "[]"
+      },
+      {
+        "table": "props",
+        "oldId": 20,
+        "canonicalId": 10,
+        "identityKey": "asset-8aff6e47b2fc43ce32b5e951",
+        "stateKey": "[]"
+      }
+    ],
+    "rewrittenJsonRows": 37,
+    "policy": "durable-subject-state; non-destructive soft archive for duplicate asset rows; media files retained",
+    "updated_at": "2026-11-30T17:01:24.253Z"
+  },
+  "candidateHash": "9f58900506eb2328da62f912bfa9291daa1dc4bd5b0f96eb5792695f497fb131",
+  "installedHash": "9f58900506eb2328da62f912bfa9291daa1dc4bd5b0f96eb5792695f497fb131",
+  "installerHash": "377fb86969c410108a0a5d47163f56ee4a1706755aa3907cc1e3ebd39c1a2735"
+}

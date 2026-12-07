@@ -41,7 +41,7 @@
     </div>
 
     <!-- 抽屉遮罩：仅窄屏抽屉打开时出现，点击关闭；不销毁预览与时间线 -->
-    <div v-if="isCompact && drawer" class="ed-drawer-mask" @click="closeDrawer"></div>
+    <div v-if="isCompact && drawer" class="ed-mobile-drawer-mask" @click="closeDrawer"></div>
 
     <div
       class="ed-main"
@@ -270,14 +270,22 @@
       :plan="plan"
       :can-edit="canEdit"
       @close="exportOpen = false"
+      @started="onExportStarted"
       @exported="onExported"
     />
 
-    <div v-if="shortcutsOpen" class="ed-modal-mask" @click.self="shortcutsOpen = false">
-      <section class="ed-shortcuts">
+    <div v-if="shortcutsOpen" class="ed-modal-mask" @click.self="closeShortcuts">
+      <section
+        ref="shortcutsDialog"
+        class="ed-shortcuts"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-shortcuts-title"
+        @keydown="onShortcutsKeydown"
+      >
         <header>
-          <b>{{ t('edit.shortcutsTitle') }}</b>
-          <button type="button" @click="shortcutsOpen = false">×</button>
+          <b id="edit-shortcuts-title">{{ t('edit.shortcutsTitle') }}</b>
+          <button ref="shortcutsClose" type="button" :aria-label="t('common.close')" @click="closeShortcuts">×</button>
         </header>
         <dl>
           <div><dt>Space</dt><dd>{{ t('edit.shortcutPlay') }}</dd></div>
@@ -412,7 +420,8 @@ const {
 // 左侧成片列表：一次性拉取，操作后刷新；currentFilmId 用于禁用删除当前成片。
 const films = ref([])
 const filmsLoading = ref(false)
-const currentFilmId = computed(() => Number(topState.value?.films?.find((f) => f.is_current)?.id)
+const currentFilmId = computed(() => Number(films.value.find((f) => f.is_current)?.id)
+  || Number(topState.value?.films?.find((f) => f.is_current)?.id)
   || Number(topState.value?.project?.source_merge_id) || 0)
 const activeFilmId = computed(() => Number(topState.value?.project?.source_merge_id) || 0)
 
@@ -488,6 +497,22 @@ const playing = ref(false)
 const selection = ref(null)
 const mediaOpen = ref(true)
 const shortcutsOpen = ref(false)
+const shortcutsDialog = ref(null)
+const shortcutsClose = ref(null)
+const shortcutsReturnFocus = ref(null)
+watch(shortcutsOpen, async (open) => {
+  await nextTick()
+  if (open) {
+    shortcutsClose.value?.focus()
+    return
+  }
+  const canRestore = shortcutsReturnFocus.value?.isConnected
+    && shortcutsReturnFocus.value.getClientRects().length
+  const target = canRestore
+    ? shortcutsReturnFocus.value
+    : isCompact.value ? document.querySelector('.ed-more-btn') : document.querySelector('.ed-icon-shortcuts')
+  target?.focus()
+})
 const timelineMessage = ref('')
 const roughCutBusy = ref(false)
 const subtitleBusy = ref(false)
@@ -1061,6 +1086,10 @@ function insertVideo(video) {
 }
 
 // 导出完成：刷新左侧成片列表并提示（成片由后端投影进成片中心）
+function onExportStarted(draftVersion) {
+  if (Number.isSafeInteger(draftVersion)) version.value = draftVersion
+}
+
 function onExported() {
   void loadFilms()
   notify(t('edit.exportDone'))
@@ -1489,7 +1518,24 @@ function openRevisions() {
 
 function openShortcuts() {
   if (isCompact.value) closeDrawer()
+  shortcutsReturnFocus.value = document.activeElement
   shortcutsOpen.value = true
+}
+
+function closeShortcuts() {
+  shortcutsOpen.value = false
+}
+
+function onShortcutsKeydown(event) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    closeShortcuts()
+    return
+  }
+  if (event.key !== 'Tab') return
+  event.preventDefault()
+  shortcutsClose.value?.focus()
 }
 
 function openExportDialog() {
@@ -1804,7 +1850,7 @@ defineExpose({
   gap: 12px; padding: 14px 16px 16px;
 }
 .ed-modal-mask {
-  position: fixed; inset: 0; z-index: 55; display: flex; align-items: center;
+  position: fixed; inset: 0; z-index: 65; display: flex; align-items: center;
   justify-content: center; padding: 24px; background: rgba(0, 0, 0, .5);
 }
 .ed-shortcuts {
@@ -1817,6 +1863,9 @@ defineExpose({
 .ed-shortcuts header button {
   width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent;
   color: var(--text-2); font-size: 18px; cursor: pointer;
+}
+@media (hover: none) and (pointer: coarse) {
+  .ed-shortcuts header button { min-width: 44px; min-height: 44px; }
 }
 .ed-shortcuts dl { display: flex; flex-direction: column; gap: 7px; margin: 0; }
 .ed-shortcuts dl div { display: flex; gap: 12px; font-size: 11px; }
@@ -1832,7 +1881,7 @@ defineExpose({
 @media (max-width: 900px) {
   .ed-main, .ed-main.is-empty, .ed-main.is-inspector-hidden { grid-template-columns: minmax(0, 1fr); }
   /* 抽屉遮罩：位于抽屉之下、工作台内容之上；点击关闭 */
-  .ed-drawer-mask { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .45); }
+  .ed-mobile-drawer-mask { position: fixed; inset: 0; z-index: 55; background: rgba(0, 0, 0, .45); }
   /* 媒体抽屉：左侧全高，宽度 min(320px, 100vw) */
   .ed-main:not(.is-drawer-media) .ed-media-slot { display: none; }
   .ed-main.is-drawer-media .ed-media-slot {

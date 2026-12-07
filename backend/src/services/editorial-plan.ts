@@ -181,6 +181,12 @@ export interface EditorialOptions {
   shortShotReasons?: Record<string, string>
   /** 人工转场覆盖；键为 shotId。 */
   transitionOverrides?: Record<string, EditorialTransition>
+  /**
+   * 单镜时长硬上限（秒）。剪辑层是**最终时长**的唯一口径：意图 + 尾帧保持后可能超过上限，
+   * 必须在写进剪辑层时收口，否则 D1 按节拍秒数校验 ≤15 的镜，落库后变成 15.6 秒，
+   * 出片时再被模型上限拦一次（ep14 S01-14 实测）。
+   */
+  maxShotSeconds?: number
 }
 
 const FUNCTION_RULES: Record<ShotFunction, { minimum: number; hold: number }> = {
@@ -411,7 +417,7 @@ function buildScenes(shots: EditorialShot[]): EditorialScene[] {
 }
 
 function isIndependentCoverage(shot: EditorialShot): boolean {
-  return ['insert', 'establishing'].includes(shot.function) || shot.flags.includes('scene_opening')
+  return ['insert', 'establishing'].includes(shot.function) || shot.flags.includes('scene_opening') || Boolean(shot.shortReason)
 }
 
 function buildMetrics(shots: EditorialShot[]): EditorialMetrics {
@@ -424,10 +430,10 @@ function buildMetrics(shots: EditorialShot[]): EditorialMetrics {
   const ordinaryShots = shots.filter(shot => !isIndependentCoverage(shot))
   const ordinaryDuration = ordinaryShots.reduce((sum, shot) => sum + shot.durationSeconds, 0)
   const singleBeatCount = shots.filter(shot => shot.isSingleBeat).length
-  const singleBeatIndependentCount = shots.filter(shot => shot.isSingleBeat && ['insert', 'establishing'].includes(shot.function)).length
+  const singleBeatIndependentCount = shots.filter(shot => shot.isSingleBeat && isIndependentCoverage(shot)).length
   const singleBeatAvoidableCount = singleBeatCount - singleBeatIndependentCount
   const singleLineCount = shots.filter(shot => shot.isSingleLine).length
-  const singleLineShortCount = shots.filter(shot => shot.isSingleLine && shot.isShort).length
+  const singleLineShortCount = shots.filter(shot => shot.isSingleLine && shot.isShort && !isIndependentCoverage(shot)).length
   const sorted = [...shots].sort((left, right) => left.durationSeconds - right.durationSeconds)
   const median = count % 2
     ? sorted[Math.floor(count / 2)]?.durationSeconds ?? 0
@@ -435,7 +441,7 @@ function buildMetrics(shots: EditorialShot[]): EditorialMetrics {
   let run = 0
   let runMax = 0
   for (const shot of shots) {
-    run = shot.durationSeconds <= 6 ? run + 1 : 0
+    run = shot.durationSeconds <= 6 && !shot.shortReason ? run + 1 : 0
     runMax = Math.max(runMax, run)
   }
   const functionCounts: Record<string, number> = {}
@@ -525,7 +531,10 @@ export function buildEditorialPlan(
   planned.forEach((source, index) => {
     const rules = FUNCTION_RULES[source.function]
     const contentSeconds = Math.max(source.durationIntent, rules.minimum)
-    const duration = round1(contentSeconds + rules.hold)
+    // 上限在这里收口：先砍尾帧保持，再不行才压到上限。
+    // 不在这里收口的话，D1 按节拍秒数校验通过的镜，会在剪辑层被 +hold 顶过上限。
+    const maxSeconds = Number(options.maxShotSeconds || 15)
+    const duration = round1(Math.min(maxSeconds, contentSeconds + rules.hold))
     const previous = editorialShots[index - 1] || null
     const override = transitionOverride(source.shotId, options, issues)
     const automatic = defaultTransition(previous, source)
@@ -544,7 +553,9 @@ export function buildEditorialPlan(
     const dialogueLineCount = beatIds
       .map(id => beatsById.get(id))
       .filter((beat): beat is BeatSheetBeat => beat?.kind === 'dialogue').length
-    const shortReason = String(options.shortShotReasons?.[source.shotId] || '').trim() || null
+    const shortReason = String(options.shortShotReasons?.[source.shotId]
+      || (source.requiredCutStart ? source.requiredCutReason : '')
+      || (source.requiredCutEnd ? '在已批准的下一机位切点前结束当前覆盖' : '')).trim() || null
     const editorial: EditorialShot = {
       order: index + 1,
       shotId: source.shotId,

@@ -16,7 +16,7 @@
         </button>
       </div>
       <div class="dub-head-actions">
-        <span v-if="state" :class="['dub-chip', `is-${state.status}`]">{{ statusLabel }}</span>
+        <span v-if="lines.length" :class="['dub-chip', `is-${statusTone}`]">{{ statusLabel }}</span>
         <button class="btn btn-sm" type="button" :disabled="loading" @click="load">
           <RefreshCw :size="11" :class="{ 'animate-spin': loading }" />
           {{ t('common.refresh') }}
@@ -64,11 +64,23 @@
               </button>
             </div>
             <div class="dub-toolbar-actions">
-              <button class="btn btn-sm" type="button" :disabled="busy || !episodeId" @click="showLineEditor = true">
+              <button
+                class="btn btn-sm"
+                type="button"
+                :disabled="busy || !episodeId || !workflowActionEnabled('storyboard.lines_prepare')"
+                :title="workflowActionReason('storyboard.lines_prepare')"
+                @click="showLineEditor = true"
+              >
                 <Plus :size="11" />
                 {{ t('workbench.addLine') }}
               </button>
-              <button class="btn btn-sm is-primary" type="button" :disabled="busy || !episodeId || mergePreviewing" @click="openExtractPreview">
+              <button
+                class="btn btn-sm is-primary"
+                type="button"
+                :disabled="busy || !episodeId || mergePreviewing || !workflowActionEnabled('storyboard.lines_prepare')"
+                :title="workflowActionReason('storyboard.lines_prepare')"
+                @click="openExtractPreview"
+              >
                 <Loader2 v-if="mergePreviewing" :size="11" class="animate-spin" />
                 <ScanSearch v-else :size="11" />
                 {{ t('workbench.extractPreview') }}
@@ -81,7 +93,13 @@
             <div class="dub-empty-title">{{ t('workbench.stepEmptyLines') }}</div>
             <div class="dub-empty-desc">{{ t('workbench.empty') }}</div>
             <div class="dub-empty-actions">
-              <button class="btn btn-primary btn-sm" type="button" @click="showLineEditor = true">{{ t('workbench.addLine') }}</button>
+              <button
+                class="btn btn-primary btn-sm"
+                type="button"
+                :disabled="!workflowActionEnabled('storyboard.lines_prepare')"
+                :title="workflowActionReason('storyboard.lines_prepare')"
+                @click="showLineEditor = true"
+              >{{ t('workbench.addLine') }}</button>
               <button class="btn btn-sm" type="button" @click="emit('go-stage', 'videos')">
                 {{ t('workbench.gotoVideos') }}
               </button>
@@ -105,11 +123,11 @@
               :voice-groups="voiceProfiles"
               :narrator-voice="narratorVoice"
               @play="playLine"
-              @save="saveLineText"
+              @save="handleSaveLineText"
               @locate="locateLine"
               @move="handleMove"
-              @remove="removeLine"
-              @toggle-lock="toggleLock"
+              @remove="handleRemoveLine"
+              @toggle-lock="handleToggleLock"
             />
             <div class="dub-next-bar">
               <span class="dub-next-copy">
@@ -147,8 +165,9 @@
               <button
                 class="btn btn-sm is-primary"
                 type="button"
-                :disabled="voiceGeneratingAll || !missingVoiceSpeakers.length"
-                @click="generateMissingVoices"
+                :disabled="voiceGeneratingAll || !missingVoiceSpeakers.length || !workflowActionEnabled('storyboard.voice_assign')"
+                :title="workflowActionReason('storyboard.voice_assign')"
+                @click="handleGenerateMissingVoices"
               >
                 <Loader2 v-if="voiceGeneratingAll" :size="11" class="animate-spin" />
                 {{ t('workbench.voiceGenerateMissing') }}
@@ -156,7 +175,8 @@
               <button
                 class="btn btn-sm"
                 type="button"
-                :disabled="speakerActionBusy"
+                :disabled="speakerActionBusy || !workflowActionEnabled('storyboard.voice_assign')"
+                :title="workflowActionReason('storyboard.voice_assign')"
                 @click="onResetVoices"
               >{{ t('workbench.voiceReset') }}</button>
             </div>
@@ -177,6 +197,7 @@
                 :episode-id="episodeId"
                 :name="t('workbench.narrator')"
                 :line-count="narratorLineCount"
+                :readonly="!workflowActionEnabled('storyboard.voice_assign')"
                 @updated="onVoiceChanged"
               />
               <VoiceProfileCard
@@ -188,6 +209,7 @@
                 :character-id="speaker.characterId"
                 :name="speaker.name"
                 :line-count="speaker.lineCount"
+                :readonly="!workflowActionEnabled('storyboard.voice_assign')"
                 @updated="onVoiceChanged"
                 @delete-character="onDetachSpeaker(speaker.characterId, speaker.name)"
               />
@@ -207,19 +229,37 @@
                     :placeholder="t('workbench.speakerPickCharacter')"
                     class="dub-unassigned-select"
                   />
-                  <button class="btn btn-sm is-primary" type="button" :disabled="speakerActionBusy" @click="onConfirmBindExisting">
+                  <button
+                    class="btn btn-sm is-primary"
+                    type="button"
+                    :disabled="speakerActionBusy || !workflowActionEnabled('storyboard.voice_assign')"
+                    :title="workflowActionReason('storyboard.voice_assign')"
+                    @click="onConfirmBindExisting"
+                  >
                     <Loader2 v-if="speakerActionBusy" :size="11" class="animate-spin" />
                     {{ t('common.confirm') }}
                   </button>
                   <button class="btn btn-sm" type="button" @click="bindingSpeakerName = ''">{{ t('common.cancel') }}</button>
                 </template>
                 <template v-else>
-                  <button class="btn btn-sm is-primary" type="button" :disabled="speakerActionBusy" @click="onSetAsCharacter(speaker.name)">
+                  <button
+                    class="btn btn-sm is-primary"
+                    type="button"
+                    :disabled="speakerActionBusy || !workflowActionEnabled('storyboard.voice_assign')"
+                    :title="workflowActionReason('storyboard.voice_assign')"
+                    @click="onSetAsCharacter(speaker.name)"
+                  >
                     <Loader2 v-if="speakerActionBusy" :size="11" class="animate-spin" />
                     <UserPlus v-else :size="11" />
                     {{ t('workbench.setAsCharacter') }}
                   </button>
-                  <button class="btn btn-sm" type="button" :disabled="speakerActionBusy" @click="onBindExisting(speaker.name)">
+                  <button
+                    class="btn btn-sm"
+                    type="button"
+                    :disabled="speakerActionBusy || !workflowActionEnabled('storyboard.voice_assign')"
+                    :title="workflowActionReason('storyboard.voice_assign')"
+                    @click="onBindExisting(speaker.name)"
+                  >
                     {{ t('workbench.bindExisting') }}
                   </button>
                 </template>
@@ -242,7 +282,13 @@
             <div class="dub-batch-bar">
               <span class="dub-batch-count">{{ t('workbench.batchSelectHint', { n: selectedLineIds.length }) }}</span>
               <BaseSelect v-model="batchVoiceId" :options="allVoiceOptions" class="dub-batch-select" />
-              <button class="btn btn-sm" type="button" :disabled="!selectedLineIds.length || batchAssigning" @click="applyBatchVoice">
+              <button
+                class="btn btn-sm"
+                type="button"
+                :disabled="!selectedLineIds.length || batchAssigning || !workflowActionEnabled('storyboard.voice_assign')"
+                :title="workflowActionReason('storyboard.voice_assign')"
+                @click="applyBatchVoice"
+              >
                 <Loader2 v-if="batchAssigning" :size="11" class="animate-spin" />
                 {{ t('workbench.batchAssign') }}
               </button>
@@ -261,9 +307,9 @@
               :voice-groups="voiceProfiles"
               :narrator-voice="narratorVoice"
               @play="playLine"
-              @save="saveLineText"
+              @save="handleSaveLineText"
               @locate="locateLine"
-              @assign-voice="assignLineVoice"
+              @assign-voice="handleLineVoiceAssign"
               @selection-change="selectedLineIds = $event"
             />
           </template>
@@ -280,6 +326,61 @@
 
         <!-- 3. 生成 -->
         <template v-else-if="currentStep === 2">
+          <div v-if="dubTextMode" class="dub-text-sheet">
+            <div class="dub-text-head">
+              <div>
+                <strong>{{ t('workbench.dialogueSheet') }}</strong>
+                <p class="dub-hint">{{ t('workbench.dialogueSheetHint') }}</p>
+              </div>
+              <button class="btn btn-sm" type="button" :disabled="dialogueSheetLoading" @click="loadDialogueSheet(true)">
+                <Loader2 v-if="dialogueSheetLoading" :size="11" class="animate-spin" />
+                {{ t('workbench.dialogueSheetRefresh') }}
+              </button>
+            </div>
+            <div class="dub-text-summary">
+              <span>{{ dialogueSheet?.summary?.lineCount || 0 }} · {{ t('workbench.sheetLine') }}</span>
+              <span>{{ dialogueSheet?.summary?.speakerCount || 0 }} · {{ t('workbench.sheetSpeaker') }}</span>
+              <span>{{ sheetSeconds(dialogueSheet?.summary?.estimatedMs) }}s</span>
+              <span v-if="dialogueSheet?.summary?.needsReviewCount" class="dub-text-warn">
+                {{ dialogueSheet.summary.needsReviewCount }} · {{ t('workbench.filterNoVoice') }}
+              </span>
+            </div>
+            <div v-if="dialogueSheet?.rows?.length" class="dub-text-table-wrap">
+              <table class="dub-text-table">
+                <thead>
+                  <tr>
+                    <th>{{ t('workbench.sheetShot') }}</th>
+                    <th>{{ t('workbench.sheetSpeaker') }}</th>
+                    <th>{{ t('workbench.sheetLine') }}</th>
+                    <th>{{ t('workbench.sheetSpeakText') }}</th>
+                    <th>{{ t('workbench.sheetVoice') }}</th>
+                    <th>{{ t('workbench.sheetEmotion') }}</th>
+                    <th>{{ t('workbench.sheetEstimate') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="row in dialogueSheet.rows" :key="row.lineId">
+                    <td class="is-mono">{{ row.shotKey || '—' }}</td>
+                    <td>{{ row.speaker }}</td>
+                    <td>{{ row.text }}</td>
+                    <td class="dub-text-muted">{{ row.speakText || '—' }}</td>
+                    <td>{{ row.voiceLabel || '—' }}</td>
+                    <td class="dub-text-muted">{{ row.emotion || '—' }}</td>
+                    <td class="is-mono">{{ sheetSeconds(row.estimatedMs) }}s</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p v-else class="dub-hint">{{ t('workbench.sheetEmpty') }}</p>
+            <div class="dub-next-bar">
+              <span class="dub-next-copy">{{ t('workbench.dialogueSheetDone') }}</span>
+              <button class="btn btn-sm is-primary" type="button" @click="nextStep">
+                {{ t('workbench.nextStep', { step: stepDefs[3].label }) }}
+                <ArrowRight :size="11" />
+              </button>
+            </div>
+          </div>
+          <template v-else>
           <div class="dub-toolbar">
             <div class="dub-filters">
               <button
@@ -298,7 +399,8 @@
                 v-if="failedCount"
                 class="btn btn-sm"
                 type="button"
-                :disabled="generationRunning || retryingFailed"
+                :disabled="generationRunning || retryingFailed || !workflowActionEnabled('storyboard.sound_generate')"
+                :title="workflowActionReason('storyboard.sound_generate')"
                 @click="retryFailed"
               >
                 <Loader2 v-if="retryingFailed" :size="11" class="animate-spin" />
@@ -326,7 +428,8 @@
                   v-if="!generationRunning"
                   class="btn btn-sm is-primary"
                   type="button"
-                  :disabled="!lines.length"
+                  :disabled="!lines.length || !workflowActionEnabled('storyboard.sound_generate')"
+                  :title="workflowActionReason('storyboard.sound_generate')"
                   @click="startGenerationBatch"
                 >
                   <Play :size="11" />
@@ -358,12 +461,23 @@
           </div>
 
           <div class="dub-generation-summary">
-            <span>{{ t('workbench.generateSummary', { ready: readyCount, total: lines.length, failed: failedCount }) }}</span>
+            <span>{{ t('workbench.generateSummary', {
+              candidate: candidateReadyCount,
+              adopted: readyCount,
+              total: lines.length,
+            }) }}</span>
             <span class="dub-hint">{{ t('workbench.longHint') }}</span>
-          </div>
-          <div v-if="state?.status === 'running'" class="dub-progress">
-            <div class="dub-bar"><span :style="{ width: (state.progress || 0) + '%' }" /></div>
-            <span>{{ state.progress }}% · {{ state.note }}</span>
+            <button
+              v-if="candidateReadyCount > readyCount"
+              class="btn btn-sm is-primary"
+              type="button"
+              :disabled="adoptingReady || !workflowActionEnabled('storyboard.dub')"
+              :title="workflowActionReason('storyboard.dub')"
+              @click="adoptReadyTakes"
+            >
+              <Loader2 v-if="adoptingReady" :size="11" class="animate-spin" />
+              {{ t('workbench.adoptReady') }}
+            </button>
           </div>
           <LineList
             :lines="genLines"
@@ -376,17 +490,22 @@
             :take-counts="takeCounts"
             :generating-ids="generatingLineIds"
             @play="playLine"
-            @synthesize="synthesizeLine"
+            @synthesize="handleSynthesizeLine"
             @inspect="inspectLine"
             @locate="locateLine"
           />
           <div class="dub-next-bar">
-            <span class="dub-next-copy">{{ t('workbench.generateDoneHint', { ready: readyCount, total: lines.length }) }}</span>
+            <span class="dub-next-copy">{{ t('workbench.generateDoneHint', {
+              ready: candidateReadyCount,
+              adopted: readyCount,
+              total: lines.length,
+            }) }}</span>
             <button class="btn btn-sm is-primary" type="button" @click="nextStep">
               {{ t('workbench.nextStep', { step: stepDefs[3].label }) }}
               <ArrowRight :size="11" />
             </button>
           </div>
+          </template>
         </template>
 
         <!-- 4. 预览与混音 -->
@@ -417,22 +536,12 @@
             </MixStage>
             <div class="dub-next-bar">
               <span class="dub-next-copy">{{ mixSoundscapeBusy ? t('workbench.soundscapeBusy') : t('workbench.previewDoneHint') }}</span>
-              <button class="btn btn-sm is-primary" type="button" :disabled="mixSoundscapeBusy" @click="nextStep">
-                {{ t('workbench.nextStep', { step: stepDefs[4].label }) }}
+              <button class="btn btn-sm is-primary" type="button" :disabled="mixSoundscapeBusy" @click="emit('go-stage', 'export')">
+                {{ t('workbench.stepExport') }}
                 <ArrowRight :size="11" />
               </button>
             </div>
           </div>
-        </template>
-
-        <!-- 5. 合成导出 -->
-        <template v-else>
-          <ExportStage
-            :episode-id="episodeId"
-            :drama-id="dramaId"
-            @go-stage="goStep"
-            @changed="exportDone = $event"
-          />
         </template>
       </section>
 
@@ -481,13 +590,14 @@
           <section class="dub-inspector-card">
             <div class="dub-inspector-head">
               <h4>{{ stepDefs[currentStep].label }}</h4>
-              <span v-if="state" :class="['dub-chip', `is-${state.status}`]">{{ statusLabel }}</span>
+              <span v-if="lines.length" :class="['dub-chip', `is-${statusTone}`]">{{ statusLabel }}</span>
             </div>
             <p class="dub-inspector-hint">{{ stepDefs[currentStep].hint }}</p>
             <dl class="dub-metrics">
               <div><dt>{{ t('workbench.stepLines') }}</dt><dd>{{ lines.length }}</dd></div>
               <div><dt>{{ t('workbench.stepVoices') }}</dt><dd>{{ voiceReadyCount }}/{{ voiceTotalCount }}</dd></div>
-              <div><dt>{{ t('workbench.stepGenerate') }}</dt><dd>{{ readyCount }}/{{ lines.length }}</dd></div>
+              <div><dt>{{ t('workbench.candidateProgress') }}</dt><dd>{{ candidateReadyCount }}/{{ lines.length }}</dd></div>
+              <div><dt>{{ t('workbench.adoptedProgress') }}</dt><dd>{{ readyCount }}/{{ lines.length }}</dd></div>
               <div><dt>{{ t('workbench.stepPreview') }}</dt><dd>{{ timelineCues.length }}</dd></div>
             </dl>
           </section>
@@ -510,16 +620,12 @@
             </ol>
           </section>
 
-          <section v-if="state?.status === 'running'" class="dub-inspector-card">
-            <h4>{{ t('workbench.progressTitle') }}</h4>
-            <div class="dub-progress">
-              <div class="dub-bar"><span :style="{ width: (state.progress || 0) + '%' }" /></div>
-              <span>{{ state.progress }}% · {{ state.note }}</span>
-            </div>
-          </section>
-          <section v-else-if="state?.error" class="dub-inspector-card">
-            <h4>{{ t('workbench.failed') }}</h4>
-            <p class="dub-error">{{ state.error }}</p>
+          <section v-if="candidatePendingCount" class="dub-inspector-card">
+            <h4>{{ t('workbench.candidateProgress') }}</h4>
+            <p class="dub-hint">{{ t('workbench.candidateGap', {
+              pending: candidatePendingCount,
+              total: lines.length,
+            }) }}</p>
           </section>
 
           <section class="dub-inspector-card">
@@ -571,7 +677,6 @@ import {
   AudioLines,
   CheckCircle2,
   Clapperboard,
-  Download,
   ListTodo,
   Loader2,
   Mic,
@@ -592,7 +697,6 @@ import { useOverlayHistory } from '~/composables/useOverlayHistory'
 import { useVoiceProfiles } from '~/composables/useVoiceProfiles'
 import BaseSelect from '~/components/BaseSelect.vue'
 import DialogueMergeDialog from '~/components/DialogueMergeDialog.vue'
-import ExportStage from '~/components/ExportStage.vue'
 import LineEditorDialog from '~/components/LineEditorDialog.vue'
 import LineList from '~/components/LineList.vue'
 import MixStage from '~/components/MixStage.vue'
@@ -605,9 +709,15 @@ const props = withDefaults(defineProps<{
   /** 导出成片弹窗需要：集数与画幅（预设跟随画幅） */
   episodeNumber?: number
   dramaAspect?: string
+  workflowNode?: Record<string, any> | null
+  workflowLoading?: boolean
+  workflowError?: string
 }>(), {
   episodeNumber: 0,
   dramaAspect: '16:9',
+  workflowNode: null,
+  workflowLoading: false,
+  workflowError: '',
 })
 
 const emit = defineEmits<{
@@ -616,6 +726,7 @@ const emit = defineEmits<{
   'open-settings': []
   'go-stage': [stage: string]
   summary: [payload: Record<string, any>]
+  'workflow-changed': []
 }>()
 
 const { t } = useI18n()
@@ -628,14 +739,16 @@ const session = useDubbingSession({
 
 const {
   lines,
-  state,
   loading,
   synthesizing,
   saving,
   busy,
+  candidateReadyCount,
   readyCount,
+  candidatePendingCount,
   failedCount,
   statusLabel,
+  statusTone,
   serviceBanner,
   serviceError,
   dialogueSpeakers,
@@ -683,18 +796,48 @@ const {
   detachSpeaker,
 } = session
 
-const exportDone = ref(false)
-watch(() => props.episodeId, () => { exportDone.value = false })
-
 const stepDefs = computed(() => [
   { key: 'lines', label: t('workbench.stepLines'), hint: t('workbench.stepHintLines'), icon: ListTodo },
   { key: 'voices', label: t('workbench.stepVoices'), hint: t('workbench.stepHintVoices'), icon: Mic },
   { key: 'generate', label: t('workbench.stepGenerate'), hint: t('workbench.stepHintGenerate'), icon: AudioLines },
   { key: 'preview', label: t('workbench.stepPreview'), hint: t('workbench.stepHintPreview'), icon: SlidersHorizontal },
-  { key: 'export', label: t('workbench.stepExport'), hint: t('workbench.stepHintExport'), icon: Download },
 ])
 
 const currentStep = computed(() => Math.max(0, Math.min(props.step || 0, stepDefs.value.length - 1)))
+
+// ===== 配音文本模式：交付「配音对白表」，不合成语音 =====
+const dubTextMode = ref(false)
+const dialogueSheet = ref<any | null>(null)
+const dialogueSheetLoading = ref(false)
+let dialogueSheetLoadedFor = 0
+async function loadDialogueSheet(force = false) {
+  const id = props.episodeId
+  if (!id) return
+  if (!force && dialogueSheetLoadedFor === id && dialogueSheet.value) return
+  dialogueSheetLoading.value = true
+  try {
+    const episode: any = await episodeAPI.get(id)
+    dubTextMode.value = String(episode?.dub_mode || 'audio') === 'text'
+    dialogueSheet.value = dubTextMode.value ? await episodeAPI.dialogueSheet(id) : null
+    dialogueSheetLoadedFor = id
+  } catch {
+    // 文本模式信息不可用时保持原有录音生成界面，不影响已有流程
+  } finally {
+    dialogueSheetLoading.value = false
+  }
+}
+watch(
+  () => [props.episodeId, currentStep.value] as const,
+  ([, step]) => { if (step === 2) void loadDialogueSheet() },
+  { immediate: true },
+)
+// SSR 首屏时相对路径请求不可用；挂载后强制按客户端再取一次。
+onMounted(() => {
+  if (currentStep.value === 2) void loadDialogueSheet(true)
+})
+function sheetSeconds(ms: number | undefined) {
+  return ((Number(ms) || 0) / 1000).toFixed(1)
+}
 
 // ===== 平板：步骤条横向滚动 + 检查器抽屉 =====
 const { isTablet, isCompact } = useViewport()
@@ -778,15 +921,21 @@ const mixLineNumbers = computed<Record<number, number>>(() => {
   for (const line of lines.value) map[line.id] = line.lineNo
   return map
 })
+const adoptingReady = computed(() => takes.adoptingReady.value)
+const candidateLineIds = computed(() => {
+  const summaryIds = takes.statusSummary.value?.candidateLineIds
+  if (summaryIds) return summaryIds
+  return lines.value.filter(line => Boolean(line.audioUrl)).map(line => line.id)
+})
+const candidateLineSet = computed(() => new Set(candidateLineIds.value))
 const stepDone = (index: number) => {
   if (index === 0) return lines.value.length > 0 && emptyLines.value.length === 0
   if (index === 1) return voiceTotalCount.value > 0 && voiceReadyCount.value === voiceTotalCount.value
-  if (index === 2) return lines.value.length > 0 && readyCount.value === lines.value.length
-  if (index === 3) return timelineCues.value.length > 0
-  return exportDone.value || state.value?.status === 'done' || Boolean(state.value?.outputUrl)
+  if (index === 2) return lines.value.length > 0 && candidateReadyCount.value === lines.value.length
+  return timelineCues.value.length > 0
 }
 
-const stageIndex: Record<string, number> = { lines: 0, voices: 1, generate: 2, preview: 3, export: 4 }
+const stageIndex: Record<string, number> = { lines: 0, voices: 1, generate: 2, preview: 3 }
 function goStep(index: number | string) {
   if (typeof index === 'string') {
     const mapped = stageIndex[index]
@@ -809,6 +958,11 @@ function goStep(index: number | string) {
 function nextStep() { goStep(currentStep.value + 1) }
 async function onVoiceChanged() {
   await Promise.all([load(), loadVoices()])
+}
+
+async function handleGenerateMissingVoices() {
+  if (!requireWorkflowAction('storyboard.voice_assign')) return
+  await generateMissingVoices()
 }
 
 const castCharacters = ref<{ id: number; name: string }[]>([])
@@ -834,6 +988,7 @@ const speakerActionBusy = ref(false)
 const bindCharacterOptions = computed(() => castCharacters.value.map(item => ({ label: item.name, value: String(item.id) })))
 
 async function onSetAsCharacter(speakerName: string) {
+  if (!requireWorkflowAction('storyboard.voice_assign')) return
   speakerActionBusy.value = true
   try {
     const result = await bindSpeaker(speakerName)
@@ -858,6 +1013,7 @@ async function onConfirmBindExisting() {
     toast.error(t('workbench.speakerPickCharacter'))
     return
   }
+  if (!requireWorkflowAction('storyboard.voice_assign')) return
   speakerActionBusy.value = true
   try {
     const result = await bindSpeaker(speakerName, characterId)
@@ -872,11 +1028,13 @@ async function onConfirmBindExisting() {
 }
 
 async function onResetVoices() {
+  if (!requireWorkflowAction('storyboard.voice_assign')) return
   if (!window.confirm(t('workbench.voiceResetConfirm'))) return
   await resetVoices()
 }
 
 async function onDetachSpeaker(characterId: number, name: string) {
+  if (!requireWorkflowAction('storyboard.voice_assign')) return
   speakerActionBusy.value = true
   try {
     await detachSpeaker(characterId, name)
@@ -916,12 +1074,14 @@ const voiceMetaById = computed<Record<number, { name: string; isActive: boolean;
 
 async function onInspectorAssignVoice(voiceId: number | null) {
   if (!activeLine.value) return
+  if (!requireWorkflowAction('storyboard.voice_assign')) return
   await assignLineVoice(activeLine.value, voiceId)
 }
 
 async function onInspectorBindSpeaker() {
   const name = activeLine.value?.speakerName
   if (!name) return
+  if (!requireWorkflowAction('storyboard.voice_assign')) return
   await bindSpeaker(name)
   castLoadedFor.value = 0
   await loadCast()
@@ -930,6 +1090,7 @@ async function onInspectorBindSpeaker() {
 async function onInspectorBindCharacter(characterId: number) {
   const name = activeLine.value?.speakerName
   if (!name) return
+  if (!requireWorkflowAction('storyboard.voice_assign')) return
   await bindSpeaker(name, characterId)
   castLoadedFor.value = 0
   await loadCast()
@@ -959,6 +1120,7 @@ const batchAssigning = ref(false)
 const lineListRef = ref<{ clearSelection?: () => void } | null>(null)
 async function applyBatchVoice() {
   if (!selectedLineIds.value.length) return
+  if (!requireWorkflowAction('storyboard.voice_assign')) return
   batchAssigning.value = true
   try {
     await assignVoiceToLines(selectedLineIds.value, batchVoiceId.value ? Number(batchVoiceId.value) : null)
@@ -968,20 +1130,43 @@ async function applyBatchVoice() {
   }
 }
 
+async function handleLineVoiceAssign(line: StoryboardLine, voiceId: number | null) {
+  if (!requireWorkflowAction('storyboard.voice_assign')) return
+  await assignLineVoice(line, voiceId)
+}
+
 const voiceView = ref<'profiles' | 'lines'>('profiles')
 const showLineEditor = ref(false)
 const showMergeDialog = ref(false)
 
 function handleMove(line: StoryboardLine, direction: -1 | 1) {
+  if (!requireWorkflowAction('storyboard.lines_prepare')) return
   void moveLine(line, direction, filteredLines.value.map(item => item.id))
 }
 
+async function handleSaveLineText(line: StoryboardLine, text: string) {
+  if (!requireWorkflowAction('storyboard.lines_prepare')) return
+  await saveLineText(line, text)
+}
+
+async function handleRemoveLine(line: StoryboardLine) {
+  if (!requireWorkflowAction('storyboard.lines_prepare')) return
+  await removeLine(line)
+}
+
+async function handleToggleLock(line: StoryboardLine) {
+  if (!requireWorkflowAction('storyboard.lines_prepare')) return
+  await toggleLock(line)
+}
+
 async function submitNewLine(payload: NewLinePayload) {
+  if (!requireWorkflowAction('storyboard.lines_prepare')) return
   const ok = await addLine(payload)
   if (ok) showLineEditor.value = false
 }
 
 async function openExtractPreview() {
+  if (!requireWorkflowAction('storyboard.lines_prepare')) return
   const plan = await previewExtract()
   if (plan) showMergeDialog.value = true
 }
@@ -1000,14 +1185,16 @@ function closeMergeDialog() {
 const genFilter = ref<'all' | 'pending' | 'failed' | 'ready'>('all')
 const genFilters = computed(() => [
   { key: 'all' as const, label: t('workbench.filterAll'), count: lines.value.length },
-  { key: 'pending' as const, label: t('workbench.statusPending'), count: Math.max(lines.value.length - readyCount.value - failedCount.value, 0) },
+  { key: 'pending' as const, label: t('workbench.statusPending'), count: candidatePendingCount.value },
   { key: 'failed' as const, label: t('workbench.filterFailed'), count: failedCount.value },
-  { key: 'ready' as const, label: t('workbench.filterReady'), count: readyCount.value },
+  { key: 'ready' as const, label: t('workbench.filterReady'), count: candidateReadyCount.value },
 ])
 const genLines = computed(() => {
-  if (genFilter.value === 'failed') return lines.value.filter(line => line.status === 'failed')
-  if (genFilter.value === 'ready') return lines.value.filter(line => line.status === 'ready' && line.audioUrl)
-  if (genFilter.value === 'pending') return lines.value.filter(line => line.status !== 'ready' && line.status !== 'failed')
+  if (genFilter.value === 'failed') {
+    return lines.value.filter(line => line.status === 'failed' && !candidateLineSet.value.has(line.id))
+  }
+  if (genFilter.value === 'ready') return lines.value.filter(line => candidateLineSet.value.has(line.id))
+  if (genFilter.value === 'pending') return lines.value.filter(line => !candidateLineSet.value.has(line.id))
   return lines.value
 })
 
@@ -1035,8 +1222,34 @@ const batchProgress = computed(() => takes.batchProgress.value)
 const generationRunning = computed(() =>
   synthesizing.value || takes.batchRunning.value || retryingFailed.value)
 
+function workflowAction(actionId: string) {
+  const substageActions = (props.workflowNode?.substages || [])
+    .flatMap((stage: Record<string, any>) => stage.actions || [])
+  return props.workflowNode?.actions?.find((item: Record<string, any>) => item.id === actionId)
+    || substageActions.find((item: Record<string, any>) => item.id === actionId)
+    || null
+}
+
+function workflowActionEnabled(actionId: string) {
+  if (props.workflowLoading || props.workflowError || !props.workflowNode) return false
+  return Boolean(workflowAction(actionId)?.enabled)
+}
+
+function workflowActionReason(actionId: string) {
+  if (props.workflowLoading) return t('episode.workflowState.loading')
+  if (props.workflowError) return props.workflowError
+  return workflowAction(actionId)?.reason || ''
+}
+
+function requireWorkflowAction(actionId: string) {
+  if (workflowActionEnabled(actionId)) return true
+  toast.warning(workflowActionReason(actionId) || t('episode.workflowState.actionBlocked'))
+  return false
+}
+
 function startGenerationBatch() {
   if (!lines.value.length || generationRunning.value) return
+  if (!requireWorkflowAction('storyboard.sound_generate')) return
   void synthesizeAll({
     filter: batchFilter.value,
     contextMode: batchContextMode.value,
@@ -1091,6 +1304,7 @@ async function analyzeTakeContext() {
 
 async function generateActiveTake(payload: { mode: 'off' | 'light' | 'deep'; overrides: TakeOverrides }) {
   if (!activeLine.value) return
+  if (!requireWorkflowAction('storyboard.sound_generate')) return
   const result = await takes.generate(activeLine.value.id, {
     contextMode: payload.mode,
     overrides: payload.overrides,
@@ -1098,16 +1312,47 @@ async function generateActiveTake(payload: { mode: 'off' | 'light' | 'deep'; ove
   if (!result) return
   serviceError.value = ''
   await Promise.all([load(), loadTimeline()])
+  emit('workflow-changed')
+}
+
+async function handleSynthesizeLine(line: StoryboardLine) {
+  if (!requireWorkflowAction('storyboard.sound_generate')) return
+  await synthesizeLine(line)
+  emit('workflow-changed')
 }
 
 async function activateTake(takeId: number) {
+  if (!requireWorkflowAction('storyboard.dub')) return
   const take = await takes.activate(takeId)
-  if (take) await Promise.all([load(), loadTimeline()])
+  if (take) {
+    await Promise.all([load(), loadTimeline()])
+    emit('workflow-changed')
+  }
+}
+
+async function adoptReadyTakes() {
+  if (!requireWorkflowAction('storyboard.dub')) return
+  const result = await takes.adoptReady()
+  if (!result) return
+  await Promise.all([load(), loadTimeline()])
+  if (result.adopted) {
+    toast.success(t('workbench.adoptReadyDone', {
+      adopted: result.adopted,
+      skipped: result.skipped,
+    }))
+  } else {
+    toast.info(t('workbench.adoptReadyCurrent'))
+  }
+  emit('workflow-changed')
 }
 
 async function removeTake(takeId: number) {
+  if (!requireWorkflowAction('storyboard.dub')) return
   const removed = await takes.remove(takeId)
-  if (removed) await Promise.all([load(), loadTimeline()])
+  if (removed) {
+    await Promise.all([load(), loadTimeline()])
+    emit('workflow-changed')
+  }
 }
 
 watch(
@@ -1124,13 +1369,16 @@ watch(lines, (list) => {
 })
 
 async function retryFailed() {
-  const failed = lines.value.filter(line => line.status === 'failed')
+  if (!requireWorkflowAction('storyboard.sound_generate')) return
+  const failed = lines.value.filter(line =>
+    line.status === 'failed' && !candidateLineSet.value.has(line.id))
   if (!failed.length) return
   retryingFailed.value = true
   try {
     for (const line of failed) await synthesizeLine(line)
   } finally {
     retryingFailed.value = false
+    emit('workflow-changed')
   }
 }
 
@@ -1175,10 +1423,12 @@ function regenerateMixLine(lineId: number) {
 const summaryPayload = computed(() => ({
   total: lines.value.length,
   ready: readyCount.value,
+  candidateReady: candidateReadyCount.value,
+  candidatePending: candidatePendingCount.value,
   failed: failedCount.value,
-  status: state.value?.status || 'idle',
+  status: statusTone.value,
   missingVoice: missingVoiceSpeakers.value.length + (narratorMissingVoice.value ? 1 : 0),
-  hasOutput: Boolean(state.value?.outputUrl),
+  hasOutput: Boolean(videoUrl.value),
   voiceReady: voiceReadyCount.value,
   voiceTotal: voiceTotalCount.value,
 }))
@@ -1232,7 +1482,7 @@ watch(() => props.step, step => {
 .dub-main {
   min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px;
   border: 1px solid var(--surface-outline); border-radius: var(--radius-lg);
-  background: var(--surface-raised); padding: 10px 12px; overflow: hidden;
+  background: var(--surface-raised); padding: 10px 12px; overflow-y: auto;
 }
 .dub-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .dub-batch-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-2); }
@@ -1278,6 +1528,18 @@ watch(() => props.step, step => {
 .dub-notice { display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 8px; font-size: 11.5px; }
 .dub-notice.is-warn { color: #8a5a00; background: rgba(196, 138, 27, .1); }
 .dub-next-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 2px; }
+.dub-text-sheet { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow: auto; }
+.dub-text-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.dub-text-summary { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.dub-text-warn { color: #b45309; }
+.dub-text-table-wrap { border: 1px solid var(--border); border-radius: var(--radius-lg, 10px); overflow: auto; }
+.dub-text-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.dub-text-table th { position: sticky; top: 0; z-index: 1; text-align: left; font-weight: 600; color: var(--text-3); background: var(--bg-1); padding: 7px 9px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.dub-text-table td { padding: 7px 9px; border-bottom: 1px solid var(--border); color: var(--text-1); vertical-align: top; }
+.dub-text-table tr:last-child td { border-bottom: none; }
+.dub-text-table td:nth-child(3), .dub-text-table td:nth-child(4) { min-width: 180px; }
+.dub-text-muted { color: var(--text-3); }
+.dub-text-table .is-mono { font-variant-numeric: tabular-nums; font-family: var(--font-mono, ui-monospace, monospace); color: var(--text-2); }
 .dub-next-copy { flex: 1; min-width: 0; font-size: 11px; color: var(--text-3); line-height: 1.5; }
 .dub-voice-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
 .dub-unassigned { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: var(--radius-lg); background: var(--bg-1); }
@@ -1339,6 +1601,9 @@ watch(() => props.step, step => {
 .dub-player-text { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dub-player-audio { width: min(360px, 50%); height: 34px; }
 .mono { font-family: var(--font-mono); color: var(--text-1); }
+@media (max-width: 900px) and (min-height: 701px) {
+  .dub-mix-stage :deep(.mx-stage) { min-height: 720px; }
+}
 /* 短横屏：混音台交给外层滚动，480px 最小高度在这里让位 */
 @media (max-width: 1180px) and (max-height: 700px) {
   .dub-mix-stage :deep(.mx-stage) { min-height: 0; }

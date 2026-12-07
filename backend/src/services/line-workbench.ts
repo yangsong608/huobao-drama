@@ -242,6 +242,9 @@ export function addLine(episodeId: number, input: AddLineInput): LineRow {
 }
 
 export function updateLine(id: number, patch: UpdateLinePatch): LineRow {
+  if (patch.voiceStartMs != null && (!Number.isSafeInteger(Number(patch.voiceStartMs)) || Number(patch.voiceStartMs) < 0)) throw new Error('配音起点必须为非负整数毫秒')
+  if (patch.voiceDurationMs != null && (!Number.isSafeInteger(Number(patch.voiceDurationMs)) || Number(patch.voiceDurationMs) <= 0)) throw new Error('配音占位时长必须为正整数毫秒')
+  if (patch.speed !== undefined && (!Number.isFinite(Number(patch.speed)) || Number(patch.speed) < 0.5 || Number(patch.speed) > 1.5)) throw new Error('语速必须在0.5到1.5之间')
   const row = db.select().from(schema.storyboardLines).where(eq(schema.storyboardLines.id, id)).get()
   if (!row) throw new Error('台词不存在')
   if (row.deletedAt) throw new Error('台词已删除，请先恢复')
@@ -292,7 +295,7 @@ export function updateLine(id: number, patch: UpdateLinePatch): LineRow {
     }
   } else if (speakerChanged && !row.voiceLocked) {
     const resolved = resolveVoiceForLine({ characterId: nextCharacterId, dramaId: row.dramaId })
-    if (resolved) nextVoiceId = resolved.id
+    nextVoiceId = resolved?.id ?? null
   }
   if (patch.voiceLocked !== undefined) nextVoiceLocked = Boolean(patch.voiceLocked)
   const voiceChanged = nextVoiceId !== row.voiceId
@@ -475,7 +478,12 @@ export function reorderLines(episodeId: number, orderedIds: number[]): { updated
       list.push(id)
       groups.set(key, list)
     }
-    for (const groupIds of groups.values()) applyLineOrder(tx, groupIds)
+    for (const [storyboardId, groupIds] of groups) {
+      const current = groupRows(tx, episodeId, storyboardId)
+      const selected = new Set(groupIds)
+      let index = 0
+      applyLineOrder(tx, current.map(line => selected.has(line.id) ? groupIds[index++] : line.id))
+    }
   })
   return { updated: ids.length }
 }

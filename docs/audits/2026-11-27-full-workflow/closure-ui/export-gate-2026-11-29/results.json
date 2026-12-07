@@ -1,0 +1,74 @@
+{
+  "realProvider": false,
+  "isolatedFixture": true,
+  "otherBlockersPresent": true,
+  "responses": [
+    {
+      "kind": "video",
+      "status": 409,
+      "body": {
+        "code": 409,
+        "message": "正式交付审核未通过：当前交付输入尚无有效的具名听看审核，请完成交付复核"
+      }
+    },
+    {
+      "kind": "mix",
+      "status": 409,
+      "body": {
+        "code": 409,
+        "message": "当前交付输入尚无有效的具名听看审核，请完成交付复核"
+      }
+    },
+    {
+      "kind": "stems",
+      "status": 409,
+      "body": {
+        "code": 409,
+        "message": "当前交付输入尚无有效的具名听看审核，请完成交付复核"
+      }
+    }
+  ],
+  "errors": [],
+  "checks": {
+    "episodeId": 1,
+    "lines": {
+      "ok": false,
+      "message": "台词 0/1 已生成",
+      "total": 1,
+      "ready": 0
+    },
+    "video": {
+      "ok": false,
+      "message": "请先在拼接导出生成一部成片",
+      "durationMs": 0,
+      "clips": 0
+    },
+    "mix": {
+      "ok": false,
+      "message": "请先在拼接导出生成一部成片",
+      "durationMs": 0,
+      "trackCount": 0,
+      "planHash": null
+    },
+    "subtitles": {
+      "ok": false,
+      "message": "没有可生成字幕的台词",
+      "count": 0
+    },
+    "ffmpeg": {
+      "ok": true,
+      "message": "FFmpeg 可用"
+    },
+    "disk": {
+      "ok": true,
+      "message": "剩余 54.7GB",
+      "freeBytes": 58692476928,
+      "requiredBytes": 0
+    },
+    "mixReady": false,
+    "videoReady": false,
+    "stemsReady": false
+  },
+  "refreshRecovered": true,
+  "exportsAndFilmsUnchanged": true
+}

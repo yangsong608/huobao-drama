@@ -28,6 +28,7 @@ import { isH3TranslationEnabled } from './app-settings.js'
 import { normalizeVideoAudioMode, type VideoAudioMode } from './video-audio.js'
 import { generateVideo } from './generation.js'
 import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
+import { latestApprovedVideoPrompt } from './production-contracts.js'
 import { readImageAsDataUrl } from '../utils/storage.js'
 import { logTaskProgress, logTaskStart, logTaskWarn } from '../utils/task-logger.js'
 
@@ -351,8 +352,8 @@ export async function loadEpisodeComfyContext(
     warnings.push('静音模式：工作流产出的音轨会在下载后强制移除')
   }
 
-  const missingPrompt: number[] = []
   const storyboards: ComfyTimelineStoryboardInput[] = storyboardRows.map(row => {
+    const approvedPrompt = latestApprovedVideoPrompt(row.id)
     const refs: ComfyTimelineRefInput[] = []
     const scene = row.sceneId ? sceneById.get(row.sceneId) : undefined
     if (scene?.imageUrl) refs.push({ kind: 'scene', name: scene.location, source: scene.imageUrl })
@@ -366,20 +367,17 @@ export async function loadEpisodeComfyContext(
       if (!linkedProps.has(prop.id) || !prop.imageUrl) continue
       refs.push({ kind: 'prop', name: prop.name, source: prop.imageUrl })
     }
-    if (!String(row.videoPrompt || '').trim()) missingPrompt.push(row.storyboardNumber)
     return {
       id: row.id,
       title: row.title,
       duration: row.duration,
-      videoPrompt: row.videoPrompt || row.imagePrompt || row.description || '',
+      videoPrompt: approvedPrompt.prompt,
+      videoPromptRevision: approvedPrompt.revision,
+      videoPromptHash: approvedPrompt.promptHash,
       refs,
     }
   })
 
-  if (missingPrompt.length) {
-    const shown = missingPrompt.slice(0, 5).join('、')
-    warnings.push(`分镜 ${shown}${missingPrompt.length > 5 ? ' 等' : ''} 缺少视频提示词，已改用图片提示词或描述`)
-  }
   if (storyboards.every(storyboard => !(storyboard.refs || []).length)) {
     warnings.push('本集分镜没有可用的场景/角色/道具参考图，工作流将按纯文本运行')
   }
@@ -423,6 +421,9 @@ export async function previewEpisodeComfyRun(
     uploadPrefix: `hb_ep${episodeId}`,
     maxRefs: MAX_SEGMENT_REFS,
     compilePrompt: text => compileH3Prompt(text, ctx.audioMode),
+    promptAdapterVersion: 'comfy-h3-preview-v1',
+    promptAdapterDeterministic: true,
+    promptAdapterTranslationEnabled: false,
   })
   // 提前校验节点结构，缺节点/缺 inputs 在预览阶段就给出可读错误；网关模式由服务端校验
   if (!ctx.workflowSlug) {
@@ -526,6 +527,9 @@ export async function runEpisodeComfy(
     uploadPrefix: `hb_ep${episodeId}`,
     maxRefs: MAX_SEGMENT_REFS,
     compilePrompt: text => compileLocalH3Prompt(text, ctx.audioMode, { translationEnabled: h3TranslationEnabled }),
+    promptAdapterVersion: 'comfy-h3-v1',
+    promptAdapterDeterministic: !h3TranslationEnabled,
+    promptAdapterTranslationEnabled: h3TranslationEnabled,
   })
 
   const uploadedNames: Record<string, string> = {}
@@ -563,6 +567,7 @@ export async function runEpisodeComfy(
     generateAudio: ctx.audioMode !== 'silent',
     duration: durationSec,
     forceNew: options.forceNew,
+    promptEvidence: plan.segments.map(segment => segment.promptEvidence),
     comfyTimeline: {
       timelineData,
       node: ctx.mapping.node,

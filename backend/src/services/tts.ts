@@ -31,6 +31,8 @@ import {
   type QwenTtsPaths,
 } from './adapters/qwen-tts.js'
 import { buildCloudSpeechRequest, parseCloudAudioResponse, type CloudTtsOptions } from './adapters/cloud-tts.js'
+import { startAiTaskRun, patchAiTaskRun, failAiTaskRun, AiTaskRegistrationError } from './ai-task-runs.js'
+import { assertTtsSubmissionResolved } from './tts-reconciliation.js'
 
 export interface VoiceRef {
   externalVoiceId?: string | null
@@ -331,6 +333,8 @@ function ttsInterfaceKey(config: AudioConfig, model: string): string {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+export class TtsSubmissionUnknown extends TtsError {}
+
 /** 合成失败落任务表：只记失败，避免每句成功都写一行把任务表刷满 */
 function recordSynthesisFailure(params: SynthParams, model: string, error: TtsError, provider: string) {
   try {
@@ -397,6 +401,10 @@ export async function synthesize(params: SynthParams, deps: SynthDeps = {}): Pro
 
   const model = config.model || (config.provider === 'qwen3-tts' ? 'Qwen3-TTS-12Hz-1.7B-VoiceDesign' : config.provider)
   const nonce = deps.noCache ? crypto.randomUUID() : undefined
+  const submissionKey = crypto.createHash('sha256').update(JSON.stringify({
+    content: buildCacheKey({ ...params, text }, model, config.provider, config.settings),
+    configId: config.id ?? null, baseUrl: config.baseUrl,
+  })).digest('hex')
   const hash = buildCacheKey({ ...params, text }, model, config.provider, config.settings, nonce)
   const file = cacheFile(hash, deps.cacheDir || config.settings.cacheDir)
   const chunks = splitSpeakText(text, config.settings.maxInputChars ?? ttsTextLimit(config.provider, model))
@@ -431,24 +439,48 @@ export async function synthesize(params: SynthParams, deps: SynthDeps = {}): Pro
   const limit = Math.max(1, Math.min(8, config.settings.concurrency ?? 1))
 
   const run = async (): Promise<SynthResult> => {
+    assertTtsSubmissionResolved(submissionKey)
     let attempt = 0
+    // Keep received chunks across rate-limit retries; do not bill them twice.
+    const wavParts: Buffer[] = []
     for (;;) {
       try {
-        const wavParts: Buffer[] = []
-        for (const chunk of chunks) {
+        for (let chunkIndex = wavParts.length; chunkIndex < chunks.length; chunkIndex++) {
+          const chunk = chunks[chunkIndex]
           const req = await buildRequest(config, opts, cloudOpts, params, chunk)
-          const resp = await fetchImpl(req.url, req.init)
-          const audio = config.provider === 'qwen3-tts'
-            ? await parseAudioResponse(resp)
-            : await parseCloudAudioResponse(resp, cloudOpts)
-          if (audio.buffer.length > MAX_AUDIO_BYTES) {
-            throw new TtsError('protocol_error', `语音服务返回音频过大（${(audio.buffer.length / 1024 / 1024).toFixed(1)}MB，上限 30MB）`)
+          const requestTaskId = startAiTaskRun({ type: 'audio', stage: 'tts.request',
+            dramaId: params.meta?.dramaId, episodeId: params.meta?.episodeId, provider: config.provider, model,
+            params: { configId: config.id ?? null, lineId: params.meta?.lineId ?? null, renderHash: hash,
+              submissionKey, attempt, chunkIndex: wavParts.length, chunkCount: chunks.length,
+              inputHash: crypto.createHash('sha256').update(JSON.stringify({ url: req.url, body: req.init.body })).digest('hex'),
+              completionMeaning: 'provider_audio_received_only' } })
+          let received = false
+          try {
+            const resp = await fetchImpl(req.url, req.init)
+            const audio = config.provider === 'qwen3-tts'
+              ? await parseAudioResponse(resp)
+              : await parseCloudAudioResponse(resp, cloudOpts)
+            received = true
+            if (audio.buffer.length > MAX_AUDIO_BYTES) {
+              throw new TtsError('protocol_error', `语音服务返回音频过大（${(audio.buffer.length / 1024 / 1024).toFixed(1)}MB，上限 30MB）`)
+            }
+            const part = await toWav(audio.buffer, audio.format, deps.cacheDir || config.settings.cacheDir)
+            if (part.length > MAX_AUDIO_BYTES) {
+              throw new TtsError('protocol_error', `转码后音频过大（${(part.length / 1024 / 1024).toFixed(1)}MB，上限 30MB）`)
+            }
+            wavParts.push(part)
+            patchAiTaskRun(requestTaskId, { status: 'completed' })
+          } catch (error) {
+            const failure = toTtsError(error, opts.timeoutMs ?? 120_000)
+            const unknown = !received && ['network_error', 'timeout', 'server_error'].includes(failure.code)
+            if (unknown) {
+              const message = `语音提交结果待核对，已停止自动重试：${failure.message}`
+              patchAiTaskRun(requestTaskId, { status: 'failed', stage: 'tts.submission_unknown', errorMsg: message })
+              throw new TtsSubmissionUnknown(failure.code, message, failure.status)
+            }
+            failAiTaskRun(requestTaskId, failure.message)
+            throw error
           }
-          const part = await toWav(audio.buffer, audio.format, deps.cacheDir || config.settings.cacheDir)
-          if (part.length > MAX_AUDIO_BYTES) {
-            throw new TtsError('protocol_error', `转码后音频过大（${(part.length / 1024 / 1024).toFixed(1)}MB，上限 30MB）`)
-          }
-          wavParts.push(part)
         }
         const wav = wavParts.length === 1 ? wavParts[0] : concatWav(wavParts)
         if (wav.length > MAX_AUDIO_BYTES) {
@@ -460,6 +492,7 @@ export async function synthesize(params: SynthParams, deps: SynthDeps = {}): Pro
         const durationMs = await readDuration(file)
         return { url: cacheUrl(hash), durationMs, format: 'wav', hash, cached: false }
       } catch (err) {
+        if (err instanceof AiTaskRegistrationError || err instanceof TtsSubmissionUnknown) throw err
         const e = toTtsError(err, opts.timeoutMs ?? 120_000)
         if (attempt >= delays.length || !shouldRetry(e)) {
           recordSynthesisFailure(params, model, e, config.provider)

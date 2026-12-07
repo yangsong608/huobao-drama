@@ -1,0 +1,296 @@
+TAP version 13
+# Subtest: buildStoryBible 只保留五个已知键的非空字符串
+ok 1 - buildStoryBible 只保留五个已知键的非空字符串
+  ---
+  duration_ms: 1.426
+  type: 'test'
+  ...
+# Subtest: getStoryBible 对缺失剧集、空值、坏 JSON、数组一律返回空对象
+ok 2 - getStoryBible 对缺失剧集、空值、坏 JSON、数组一律返回空对象
+  ---
+  duration_ms: 5.5828
+  type: 'test'
+  ...
+# Subtest: formatStoryBible 按五件套顺序拼接并带中文段标题
+ok 3 - formatStoryBible 按五件套顺序拼接并带中文段标题
+  ---
+  duration_ms: 0.4388
+  type: 'test'
+  ...
+# Subtest: formatStoryBible 空圣经返回空串，limit 非正数返回空串
+ok 4 - formatStoryBible 空圣经返回空串，limit 非正数返回空串
+  ---
+  duration_ms: 0.2085
+  type: 'test'
+  ...
+# Subtest: formatStoryBible 超长按段落截断，不截断半个句子
+ok 5 - formatStoryBible 超长按段落截断，不截断半个句子
+  ---
+  duration_ms: 0.4993
+  type: 'test'
+  ...
+# Subtest: formatStoryBible 单段超长时在句末回退，不产生半句
+ok 6 - formatStoryBible 单段超长时在句末回退，不产生半句
+  ---
+  duration_ms: 0.1479
+  type: 'test'
+  ...
+# Subtest: withStoryBible 空圣经原样返回；有内容时前置拼接
+ok 7 - withStoryBible 空圣经原样返回；有内容时前置拼接
+  ---
+  duration_ms: 1.5551
+  type: 'test'
+  ...
+# Subtest: withStoryBible 已包含同一段时不重复拼接
+ok 8 - withStoryBible 已包含同一段时不重复拼接
+  ---
+  duration_ms: 1.0083
+  type: 'test'
+  ...
+# Subtest: 注入点：rewrite 6000 / extract 4000 / storyboards 800，生图生视频不注入
+ok 9 - 注入点：rewrite 6000 / extract 4000 / storyboards 800，生图生视频不注入
+  ---
+  duration_ms: 70.3737
+  type: 'test'
+  ...
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE skeletons-saved | jobId=999 chunk=1 count=2 nextShot=3 coverage=0.609
+# [2m01:48:42[0m [33m[StoryboardPipeline][0m skeleton-rejected | episodeId=1 errors=本块第 1 个骨架的原文摘录不是本段剧本的逐字内容（允许去空白），不能改写、概括或跨段摘取。
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-repaired | episodeId=2 shotNumber=1 storyboardId=1 warnings=0
+# [2m01:48:42[0m [33m[StoryboardPipeline][0m repair-rejected | episodeId=2 shotNumber=2 storyboardId=2 errors=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# Subtest: 预拆骨架：原文摘录必须逐字来自本段，按顺序连续编号
+ok 10 - 预拆骨架：原文摘录必须逐字来自本段，按顺序连续编号
+  ---
+  duration_ms: 45.204
+  type: 'test'
+  ...
+# Subtest: 逐镜修补：台词逐字保留时保存成功，发声动作没有具体台词时拒收
+ok 11 - 逐镜修补：台词逐字保留时保存成功，发声动作没有具体台词时拒收
+  ---
+  duration_ms: 36.5109
+  type: 'test'
+  ...
+# Subtest: 逐镜校验：原剧本无台词时禁止自行加台词，小说自带引号台词必须保留
+ok 12 - 逐镜校验：原剧本无台词时禁止自行加台词，小说自带引号台词必须保留
+  ---
+  duration_ms: 1.1481
+  type: 'test'
+  ...
+# Subtest: 声音增量：跨单元 BGM 继续不重启，环境声换场重新建立
+ok 13 - 声音增量：跨单元 BGM 继续不重启，环境声换场重新建立
+  ---
+  duration_ms: 0.3536
+  type: 'test'
+  ...
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m created | jobId=2 episodeId=3 chunks=1 scriptChars=69 chain=standard-four-stage parameters={"shotMaxAttempts":3,"blockMaxAttempts":2,"excerptRejectRatio":0.25,"excerptWarnRatio":0.6,"coverageFloorRatio":0.9,"coverageGateEnabled":true,"soundMaxAttempts":2,"maxWallClockMinutes":60,"splitPresetKey":"inherit","autoSkipAfterAttempts":0,"maxSilentRun":2,"silentShotSeconds":6,"narrationForm":"dialogue"}
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m skeleton-plan | jobId=2 chunk=1/1 shots=2 coverage=0.623 shotStart=1 planner=v1
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m skeleton-chunk-start | jobId=2 chunk=1/1 label=S01–S02 shotStart=1 attempt=1
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE skeleton-chunk-done | jobId=2 chunk=1/1 shots=2 totalShots=2 attempt=1
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE skeleton-stage-done | jobId=2 shots=2 coverage={"actual":2,"floor":1,"ok":true}
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE intent-plan-stage-done | jobId=2 shots=2
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=2 shot=1 attempt=1 issues=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-repaired | episodeId=3 shotNumber=1 storyboardId=3 warnings=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-validated | jobId=2 shot=1 warnings=0
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=2 shot=2 attempt=1 issues=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-repaired | episodeId=3 shotNumber=2 storyboardId=4 warnings=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-validated | jobId=2 shot=2 warnings=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE repair-stage-done | jobId=2 shots=2
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE sound-plan-saved | episodeId=3 planId=1 version=1 cues=4 carried=0 units=1 patched=2
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE done | jobId=2 episodeId=3 shots=2 soundUnits=1 cues=4 attempt=1
+# [2m01:48:42[0m [33m[AIConfig][0m active-config-missing | serviceType=audio-gen
+# [2m01:48:42[0m [36m[StoryboardTool][0m update-begin | episodeId=3 storyboardId=3 fields=["video_prompt"]
+# [2m01:48:42[0m [32m[StoryboardTool][0m DONE update-complete | episodeId=3 storyboardId=3 updatedFields=["updatedAt","videoPrompt","finalPromptOverride"]
+# Subtest: 四段式管线：预拆→逐镜修补→逐镜校验→声音设计，全部通过才完成
+ok 14 - 四段式管线：预拆→逐镜修补→逐镜校验→声音设计，全部通过才完成
+  ---
+  duration_ms: 138.7774
+  type: 'test'
+  ...
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m created | jobId=3 episodeId=4 chunks=1 scriptChars=69 chain=standard-four-stage parameters={"shotMaxAttempts":3,"blockMaxAttempts":2,"excerptRejectRatio":0.25,"excerptWarnRatio":0.6,"coverageFloorRatio":0.9,"coverageGateEnabled":true,"soundMaxAttempts":2,"maxWallClockMinutes":60,"splitPresetKey":"inherit","autoSkipAfterAttempts":0,"maxSilentRun":2,"silentShotSeconds":6,"narrationForm":"dialogue"}
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m skeleton-plan | jobId=3 chunk=1/1 shots=2 coverage=0.623 shotStart=1 planner=v1
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m skeleton-chunk-start | jobId=3 chunk=1/1 label=S01–S02 shotStart=1 attempt=1
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE skeleton-chunk-done | jobId=3 chunk=1/1 shots=2 totalShots=2 attempt=1
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE skeleton-stage-done | jobId=3 shots=2 coverage={"actual":2,"floor":1,"ok":true}
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE intent-plan-stage-done | jobId=3 shots=2
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=3 shot=1 attempt=1 issues=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-repaired | episodeId=4 shotNumber=1 storyboardId=5 warnings=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-validated | jobId=3 shot=1 warnings=0
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=3 shot=2 attempt=1 issues=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-repaired | episodeId=4 shotNumber=2 storyboardId=6 warnings=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-validated | jobId=3 shot=2 warnings=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE repair-stage-done | jobId=3 shots=2
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE sound-plan-saved | episodeId=4 planId=2 version=1 cues=4 carried=0 units=1 patched=2
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE done | jobId=3 episodeId=4 shots=2 soundUnits=1 cues=4 attempt=1
+# [2m01:48:42[0m [33m[AIConfig][0m active-config-missing | serviceType=audio-gen
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m sound-rerun | jobId=3 episodeId=4 shots=2
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE sound-plan-saved | episodeId=4 planId=3 version=2 cues=4 carried=0 units=1 patched=2
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE done | jobId=3 episodeId=4 shots=2 soundUnits=1 cues=4 attempt=1
+# [2m01:48:42[0m [33m[AIConfig][0m active-config-missing | serviceType=audio-gen
+# Subtest: 只重跑声音设计：不重新拆分/修补，生成新版本并重写声音行
+ok 15 - 只重跑声音设计：不重新拆分/修补，生成新版本并重写声音行
+  ---
+  duration_ms: 91.6342
+  type: 'test'
+  ...
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m created | jobId=4 episodeId=5 chunks=1 scriptChars=69 chain=standard-four-stage parameters={"shotMaxAttempts":3,"blockMaxAttempts":2,"excerptRejectRatio":0.25,"excerptWarnRatio":0.6,"coverageFloorRatio":0.9,"coverageGateEnabled":true,"soundMaxAttempts":2,"maxWallClockMinutes":60,"splitPresetKey":"inherit","autoSkipAfterAttempts":0,"maxSilentRun":2,"silentShotSeconds":6,"narrationForm":"dialogue"}
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m skeleton-plan | jobId=4 chunk=1/1 shots=2 coverage=0.623 shotStart=1 planner=v1
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m skeleton-chunk-start | jobId=4 chunk=1/1 label=S01–S02 shotStart=1 attempt=1
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE skeleton-chunk-done | jobId=4 chunk=1/1 shots=2 totalShots=2 attempt=1
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE skeleton-stage-done | jobId=4 shots=2 coverage={"actual":2,"floor":1,"ok":true}
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE intent-plan-stage-done | jobId=4 shots=2
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=4 shot=1 attempt=1 issues=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-repaired | episodeId=5 shotNumber=1 storyboardId=7 warnings=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-validated | jobId=4 shot=1 warnings=0
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=4 shot=2 attempt=1 issues=0
+# [2m01:48:42[0m [33m[StoryboardPipeline][0m repair-rejected | episodeId=5 shotNumber=2 storyboardId=8 errors=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:42[0m [33m[StoryboardPipeline][0m shot-repair-retry | jobId=4 shot=2 nextAttempt=2 issues=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=4 shot=2 attempt=2 issues=3
+# [2m01:48:42[0m [33m[StoryboardPipeline][0m repair-rejected | episodeId=5 shotNumber=2 storyboardId=8 errors=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:42[0m [33m[StoryboardPipeline][0m shot-repair-retry | jobId=4 shot=2 nextAttempt=3 issues=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=4 shot=2 attempt=3 issues=3
+# [2m01:48:42[0m [33m[StoryboardPipeline][0m repair-rejected | episodeId=5 shotNumber=2 storyboardId=8 errors=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:42[0m [31m[StoryboardPipeline][0m ERROR shot-manual | jobId=4 shot=2 issues=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# Subtest: 逐镜校验未全部通过时拒绝重跑声音设计
+ok 16 - 逐镜校验未全部通过时拒绝重跑声音设计
+  ---
+  duration_ms: 76.625
+  type: 'test'
+  ...
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m created | jobId=5 episodeId=6 chunks=1 scriptChars=69 chain=standard-four-stage parameters={"shotMaxAttempts":3,"blockMaxAttempts":2,"excerptRejectRatio":0.25,"excerptWarnRatio":0.6,"coverageFloorRatio":0.9,"coverageGateEnabled":true,"soundMaxAttempts":2,"maxWallClockMinutes":60,"splitPresetKey":"inherit","autoSkipAfterAttempts":0,"maxSilentRun":2,"silentShotSeconds":6,"narrationForm":"dialogue"}
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m skeleton-plan | jobId=5 chunk=1/1 shots=2 coverage=0.623 shotStart=1 planner=v1
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m skeleton-chunk-start | jobId=5 chunk=1/1 label=S01–S02 shotStart=1 attempt=1
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE skeleton-chunk-done | jobId=5 chunk=1/1 shots=2 totalShots=2 attempt=1
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE skeleton-stage-done | jobId=5 shots=2 coverage={"actual":2,"floor":1,"ok":true}
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE intent-plan-stage-done | jobId=5 shots=2
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=5 shot=1 attempt=1 issues=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-repaired | episodeId=6 shotNumber=1 storyboardId=9 warnings=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-validated | jobId=5 shot=1 warnings=0
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=5 shot=2 attempt=1 issues=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-repaired | episodeId=6 shotNumber=2 storyboardId=10 warnings=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-validated | jobId=5 shot=2 warnings=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE repair-stage-done | jobId=5 shots=2
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE sound-plan-saved | episodeId=6 planId=4 version=1 cues=4 carried=0 units=1 patched=2
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE done | jobId=5 episodeId=6 shots=2 soundUnits=1 cues=4 attempt=1
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m shot-optimize-start | jobId=5 episodeId=6 shot=1 storyboardId=9
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-repaired | episodeId=6 shotNumber=1 storyboardId=9 warnings=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-optimize-done | jobId=5 episodeId=6 shot=1 storyboardId=9 attempts=1
+# Subtest: 单镜优化：只重跑修补与校验，保留其它分镜和声音行
+ok 17 - 单镜优化：只重跑修补与校验，保留其它分镜和声音行
+  ---
+  duration_ms: 79.0782
+  type: 'test'
+  ...
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m created | jobId=6 episodeId=7 chunks=1 scriptChars=69 chain=standard-four-stage parameters={"shotMaxAttempts":3,"blockMaxAttempts":2,"excerptRejectRatio":0.25,"excerptWarnRatio":0.6,"coverageFloorRatio":0.9,"coverageGateEnabled":true,"soundMaxAttempts":2,"maxWallClockMinutes":60,"splitPresetKey":"inherit","autoSkipAfterAttempts":0,"maxSilentRun":2,"silentShotSeconds":6,"narrationForm":"dialogue"}
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m skeleton-plan | jobId=6 chunk=1/1 shots=2 coverage=0.623 shotStart=1 planner=v1
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m skeleton-chunk-start | jobId=6 chunk=1/1 label=S01–S02 shotStart=1 attempt=1
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE skeleton-chunk-done | jobId=6 chunk=1/1 shots=2 totalShots=2 attempt=1
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE skeleton-stage-done | jobId=6 shots=2 coverage={"actual":2,"floor":1,"ok":true}
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE intent-plan-stage-done | jobId=6 shots=2
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=6 shot=1 attempt=1 issues=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-repaired | episodeId=7 shotNumber=1 storyboardId=11 warnings=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-validated | jobId=6 shot=1 warnings=0
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=6 shot=2 attempt=1 issues=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-repaired | episodeId=7 shotNumber=2 storyboardId=12 warnings=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE shot-validated | jobId=6 shot=2 warnings=0
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE repair-stage-done | jobId=6 shots=2
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE sound-plan-saved | episodeId=7 planId=5 version=1 cues=4 carried=0 units=1 patched=2
+# [2m01:48:42[0m [32m[StoryboardPipeline][0m DONE done | jobId=6 episodeId=7 shots=2 soundUnits=1 cues=4 attempt=1
+# [2m01:48:42[0m [36m[StoryboardPipeline][0m shot-optimize-start | jobId=6 episodeId=7 shot=1 storyboardId=11
+# Subtest: 单镜优化连续失败时停在人工队列并返回问题
+ok 18 - 单镜优化连续失败时停在人工队列并返回问题
+  ---
+  duration_ms: 79.9187
+  type: 'test'
+  ...
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m created | jobId=7 episodeId=8 chunks=1 scriptChars=69 chain=standard-four-stage parameters={"shotMaxAttempts":3,"blockMaxAttempts":2,"excerptRejectRatio":0.25,"excerptWarnRatio":0.6,"coverageFloorRatio":0.9,"coverageGateEnabled":true,"soundMaxAttempts":2,"maxWallClockMinutes":60,"splitPresetKey":"inherit","autoSkipAfterAttempts":0,"maxSilentRun":2,"silentShotSeconds":6,"narrationForm":"dialogue"}
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m skeleton-plan | jobId=7 chunk=1/1 shots=2 coverage=0.623 shotStart=1 planner=v1
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m skeleton-chunk-start | jobId=7 chunk=1/1 label=S01–S02 shotStart=1 attempt=1
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE skeleton-chunk-done | jobId=7 chunk=1/1 shots=2 totalShots=2 attempt=1
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE skeleton-stage-done | jobId=7 shots=2 coverage={"actual":2,"floor":1,"ok":true}
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE intent-plan-stage-done | jobId=7 shots=2
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=7 shot=1 attempt=1 issues=0
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE shot-repaired | episodeId=8 shotNumber=1 storyboardId=13 warnings=0
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE shot-validated | jobId=7 shot=1 warnings=0
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=7 shot=2 attempt=1 issues=0
+# [2m01:48:43[0m [33m[StoryboardPipeline][0m repair-rejected | episodeId=8 shotNumber=2 storyboardId=14 errors=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:43[0m [33m[StoryboardPipeline][0m shot-repair-retry | jobId=7 shot=2 nextAttempt=2 issues=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=7 shot=2 attempt=2 issues=3
+# [2m01:48:43[0m [33m[StoryboardPipeline][0m repair-rejected | episodeId=8 shotNumber=2 storyboardId=14 errors=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:43[0m [33m[StoryboardPipeline][0m shot-repair-retry | jobId=7 shot=2 nextAttempt=3 issues=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=7 shot=2 attempt=3 issues=3
+# [2m01:48:43[0m [33m[StoryboardPipeline][0m repair-rejected | episodeId=8 shotNumber=2 storyboardId=14 errors=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:43[0m [31m[StoryboardPipeline][0m ERROR shot-manual | jobId=7 shot=2 issues=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# Subtest: 四段式管线：某一镜连续修补失败时停在该镜，不进入下一镜和声音设计
+ok 19 - 四段式管线：某一镜连续修补失败时停在该镜，不进入下一镜和声音设计
+  ---
+  duration_ms: 65.2283
+  type: 'test'
+  ...
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m created | jobId=8 episodeId=9 chunks=1 scriptChars=69 chain=standard-four-stage parameters={"shotMaxAttempts":3,"blockMaxAttempts":2,"excerptRejectRatio":0.25,"excerptWarnRatio":0.6,"coverageFloorRatio":0.9,"coverageGateEnabled":true,"soundMaxAttempts":2,"maxWallClockMinutes":60,"splitPresetKey":"inherit","autoSkipAfterAttempts":0,"maxSilentRun":2,"silentShotSeconds":6,"narrationForm":"dialogue"}
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m skeleton-plan | jobId=8 chunk=1/1 shots=2 coverage=0.623 shotStart=1 planner=v1
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m skeleton-chunk-start | jobId=8 chunk=1/1 label=S01–S02 shotStart=1 attempt=1
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE skeleton-chunk-done | jobId=8 chunk=1/1 shots=2 totalShots=2 attempt=1
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE skeleton-stage-done | jobId=8 shots=2 coverage={"actual":2,"floor":1,"ok":true}
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE intent-plan-stage-done | jobId=8 shots=2
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=8 shot=1 attempt=1 issues=0
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE shot-repaired | episodeId=9 shotNumber=1 storyboardId=15 warnings=0
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE shot-validated | jobId=8 shot=1 warnings=0
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=8 shot=2 attempt=1 issues=0
+# [2m01:48:43[0m [33m[StoryboardPipeline][0m repair-rejected | episodeId=9 shotNumber=2 storyboardId=16 errors=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:43[0m [33m[StoryboardPipeline][0m shot-repair-retry | jobId=8 shot=2 nextAttempt=2 issues=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=8 shot=2 attempt=2 issues=3
+# [2m01:48:43[0m [33m[StoryboardPipeline][0m repair-rejected | episodeId=9 shotNumber=2 storyboardId=16 errors=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:43[0m [33m[StoryboardPipeline][0m shot-repair-retry | jobId=8 shot=2 nextAttempt=3 issues=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=8 shot=2 attempt=3 issues=3
+# [2m01:48:43[0m [33m[StoryboardPipeline][0m repair-rejected | episodeId=9 shotNumber=2 storyboardId=16 errors=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:43[0m [31m[StoryboardPipeline][0m ERROR shot-manual | jobId=8 shot=2 issues=第 2 镜原剧本是「喊道」这类发声动作，但分镜没有补出具体台词。必须遵循小说语意补一句可拍的具体台词，不能改成拍围裙/翻炊饼等非语言动作。；第 2 镜description 写了「喊」但没有任何具体台词；发声动作必须写出「@角色说：「…」」的具体内容。；第 2 镜video_prompt 写了「喊」却没有具体台词；视频模型会生成无内容的喊叫动作。
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m resume | jobId=8 episodeId=9 stage=repair
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE repair-stage-done | jobId=8 shots=2
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE sound-plan-saved | episodeId=9 planId=6 version=1 cues=4 carried=0 units=1 patched=2
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE done | jobId=8 episodeId=9 shots=2 soundUnits=1 cues=4 attempt=1
+# [2m01:48:43[0m [33m[StoryboardPipeline][0m skeleton-rejected | episodeId=10 errors=本块第 1 个骨架原文只有“揽客”发声动作，缺少 inferred_dialogue；必须补一句具体台词。
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE skeletons-saved | jobId=1200 chunk=1 count=1 nextShot=2 coverage=1
+# Subtest: 四段式管线：人工修好 manual 镜头后可续跑并进入声音设计
+ok 20 - 四段式管线：人工修好 manual 镜头后可续跑并进入声音设计
+  ---
+  duration_ms: 77.2604
+  type: 'test'
+  ...
+# Subtest: 预拆 v3：发声动作没有 inferred 台词时拒绝，补台词后锁定节拍与动作弧
+ok 21 - 预拆 v3：发声动作没有 inferred 台词时拒绝，补台词后锁定节拍与动作弧
+  ---
+  duration_ms: 6.6007
+  type: 'test'
+  ...
+# Subtest: 有明确计划台词时，混合摘录不会把动作误判成漏台词
+ok 22 - 有明确计划台词时，混合摘录不会把动作误判成漏台词
+  ---
+  duration_ms: 0.4854
+  type: 'test'
+  ...
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m created | jobId=10 episodeId=11 chunks=1 scriptChars=20 chain=standard-four-stage parameters={"shotMaxAttempts":3,"blockMaxAttempts":2,"excerptRejectRatio":0.25,"excerptWarnRatio":0.6,"coverageFloorRatio":0.9,"coverageGateEnabled":true,"soundMaxAttempts":2,"maxWallClockMinutes":60,"splitPresetKey":"inherit","autoSkipAfterAttempts":0,"maxSilentRun":2,"silentShotSeconds":6,"narrationForm":"dialogue"}
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m skeleton-plan | jobId=10 chunk=1/1 shots=1 coverage=0.35 shotStart=1004 planner=v1
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m skeleton-chunk-start | jobId=10 chunk=1/1 label=S02 shotStart=1004 attempt=1
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE skeleton-chunk-done | jobId=10 chunk=1/1 shots=1 totalShots=1 attempt=1
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE skeleton-stage-done | jobId=10 shots=1 coverage={"actual":1,"floor":1,"ok":true}
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE intent-plan-stage-done | jobId=10 shots=1
+# [2m01:48:43[0m [36m[StoryboardPipeline][0m shot-repair-start | jobId=10 shot=1004 attempt=1 issues=0
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE shot-repaired | episodeId=11 shotNumber=1004 storyboardId=21 warnings=0
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE shot-validated | jobId=10 shot=1004 warnings=0
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE repair-stage-done | jobId=10 shots=1
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE segment-split-finalized | jobId=10 episodeId=11 segment_key=S02 old_shots=2 new_shots=1 total_shots=3
+# [2m01:48:43[0m [32m[StoryboardPipeline][0m DONE done | jobId=10 episodeId=11 shots=1 soundUnits=1 cues=2 attempt=1
+# Subtest: 单段拆分只替换目标场次并重排后续镜头号
+ok 23 - 单段拆分只替换目标场次并重排后续镜头号
+  ---
+  duration_ms: 68.1919
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4289.8018

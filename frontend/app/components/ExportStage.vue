@@ -6,7 +6,7 @@
 
   <div v-else class="ex-stage">
     <div class="ex-main">
-      <section class="ex-card">
+      <section id="export-stage-edit" class="ex-card">
         <header class="ex-card-head">
           <div>
             <h3>{{ t('export.checkTitle') }}</h3>
@@ -82,7 +82,7 @@
         </div>
       </section>
 
-      <section class="ex-card">
+      <section id="export-stage-export" class="ex-card">
         <header class="ex-card-head">
           <div>
             <h3>{{ t('export.actionsTitle') }}</h3>
@@ -90,7 +90,7 @@
           </div>
         </header>
         <div class="ex-start-grid">
-          <button class="ex-start" type="button" :disabled="!canStart || !checks?.mixReady" @click="start('mix')">
+          <button class="ex-start" type="button" :disabled="!canStart || !checks?.mixReady" :title="workflowActionReason('storyboard.export')" @click="start('mix')">
             <FileAudio :size="16" />
             <b>{{ t('export.exportMix') }}</b>
             <span>{{ t('export.mixHint') }}</span>
@@ -99,18 +99,22 @@
             class="ex-start is-primary"
             type="button"
             :disabled="!canStart || !checks?.videoReady || (subtitleMode !== 'none' && !checks?.subtitles.ok)"
+            :title="workflowActionReason('storyboard.export')"
             @click="start('video')"
           >
             <Film :size="16" />
             <b>{{ t('export.exportVideo') }}</b>
             <span>{{ t('export.videoHint') }}</span>
           </button>
-          <button class="ex-start" type="button" :disabled="!canStart || !checks?.stemsReady" @click="start('stems')">
+          <button class="ex-start" type="button" :disabled="!canStart || !checks?.stemsReady" :title="workflowActionReason('storyboard.export')" @click="start('stems')">
             <Layers :size="16" />
             <b>{{ t('export.exportStems') }}</b>
             <span>{{ t('export.stemsHint') }}</span>
           </button>
         </div>
+        <p v-if="!workflowActionEnabled('storyboard.export') && workflowActionReason('storyboard.export')" class="ex-hint">
+          {{ workflowActionReason('storyboard.export') }}
+        </p>
         <p v-if="lastReused" class="ex-hint">{{ t('export.reusedHint') }}</p>
         <p v-if="active" class="ex-hint">{{ t('export.activeHint') }}</p>
       </section>
@@ -131,7 +135,7 @@
         <p v-if="active.error" class="ex-alert">{{ active.error }}</p>
       </section>
 
-      <section class="ex-card">
+      <section id="export-stage-confirm" class="ex-card">
         <header class="ex-card-head">
           <div>
             <h3>{{ t('export.outputTitle') }}</h3>
@@ -299,15 +303,36 @@ import { shareNoticeKey, shareUrlOrFile } from '~/utils/export-share'
 const props = defineProps<{
   episodeId: number | null
   dramaId: number
+  workflowNode: Record<string, any> | null
+  workflowLoading: boolean
+  workflowError: string
 }>()
 
 const emit = defineEmits<{
   'go-stage': [stage: string]
   changed: [hasOutput: boolean]
+  'workflow-changed': []
 }>()
 
 const { t } = useI18n()
 const { isTablet } = useViewport()
+
+function workflowAction(actionId: string) {
+  return props.workflowNode?.substages
+    ?.flatMap((stage: Record<string, any>) => stage.actions || [])
+    .find((item: Record<string, any>) => item.id === actionId) || null
+}
+
+function workflowActionEnabled(actionId: string) {
+  if (props.workflowLoading || props.workflowError || !props.workflowNode) return false
+  return Boolean(workflowAction(actionId)?.enabled)
+}
+
+function workflowActionReason(actionId: string) {
+  if (props.workflowLoading) return t('episode.workflowState.loading')
+  if (props.workflowError) return props.workflowError
+  return workflowAction(actionId)?.reason || ''
+}
 
 const {
   checks,
@@ -336,6 +361,8 @@ const {
   dramaId: () => props.dramaId,
 })
 
+const playingUrl = ref('')
+
 /** 离线守卫：断网时不发起导出，直接提示需要连接服务器 */
 function ensureOnline() {
   if (typeof navigator === 'undefined' || navigator.onLine !== false) return true
@@ -344,14 +371,18 @@ function ensureOnline() {
 }
 
 // 模板仍调用 start('mix') / retry(id)，这里包一层离线守卫
-function start(kind: ExportKind, overrides: Parameters<typeof startExport>[1] = {}) {
+async function start(kind: ExportKind, overrides: Parameters<typeof startExport>[1] = {}) {
   if (!ensureOnline()) return null
-  return startExport(kind, overrides)
+  const result = await startExport(kind, overrides)
+  emit('workflow-changed')
+  return result
 }
 
-function retry(id: number) {
+async function retry(id: number) {
   if (!ensureOnline()) return false
-  return retryExport(id)
+  const result = await retryExport(id)
+  emit('workflow-changed')
+  return result
 }
 
 watch(
@@ -397,6 +428,7 @@ const canStart = computed(() => Boolean(props.episodeId)
   && !active.value
   && !loading.value
   && !starting.value
+  && workflowActionEnabled('storyboard.export')
   && Boolean(checks.value?.ffmpeg.ok)
   && Boolean(checks.value?.disk.ok))
 
@@ -492,8 +524,6 @@ const outputRecord = computed(() => {
   return videos.find((record) => record.isCurrent) || videos[0] || null
 })
 
-const playingUrl = ref('')
-
 function fileUrl(url: string | null) {
   if (!url) return ''
   return url.startsWith('http') || url.startsWith('/') ? url : `/${url}`
@@ -579,7 +609,8 @@ async function remove(id: number) {
 <style scoped>
 .ex-stage {
   flex: 1;
-  min-height: 0;
+  flex-shrink: 0;
+  min-height: 520px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: 10px;
@@ -701,8 +732,11 @@ async function remove(id: number) {
   flex: 1; min-height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 8px; color: var(--text-3); font-size: 12px;
 }
+@media (hover: none) and (pointer: coarse) {
+  .ex-btn { min-width: 44px; min-height: 44px; }
+}
 @media (max-width: 1080px) {
-  .ex-stage { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+  .ex-stage { grid-template-columns: minmax(0, 1fr); min-height: auto; overflow: visible; }
   .ex-main, .ex-side { overflow: visible; }
 }
 

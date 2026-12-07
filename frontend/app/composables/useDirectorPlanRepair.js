@@ -10,6 +10,8 @@ export function useDirectorPlanRepair({
   remoteReadonly,
   loadDirectorSketches,
   loadDirectorVersions,
+  requireWorkflowAction,
+  onChanged,
 }) {
   const { t } = useI18n()
   const sceneBeatsRepairing = ref(false)
@@ -17,6 +19,7 @@ export function useDirectorPlanRepair({
   async function deriveSceneBeats() {
     const view = directorPreview.view
     if (!view || view.stage !== 'production' || remoteReadonly.value || sceneBeatsRepairing.value) return
+    if (requireWorkflowAction && !requireWorkflowAction()) return
     sceneBeatsRepairing.value = true
     try {
       const result = await directorPlanAPI.deriveSceneBeats(view.id)
@@ -25,6 +28,7 @@ export function useDirectorPlanRepair({
       directorPreview.view = next
       directorGates.production = directorGateStatus(next)
       await Promise.all([loadDirectorSketches(), loadDirectorVersions()])
+      if (onChanged) await onChanged()
       if (Number(result?.repaired || 0) > 0) toast.success(t('storyboardV2.preview.directorSceneBeatsRepaired'))
       else toast.info(t('storyboardV2.preview.directorSceneBeatsNone'))
     } catch (error) {

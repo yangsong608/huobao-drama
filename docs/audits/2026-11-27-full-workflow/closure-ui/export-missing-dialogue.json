@@ -1,0 +1,6 @@
+{
+  "observedAt": "2026-11-28T16:38:58.351Z",
+  "fixture": "isolated controlled media; required line 999 missing",
+  "disabledActions": 3,
+  "checks": "台词与语音\n台词仅 0/1 已就绪，缺少第 999 句\n去生成\n镜头视频\n第 1 镜生成后验收未通过。\n去处理\n混音轨\n混音约 2.0s，1 条轨道\n字幕\n没有可生成字幕的台词\n去生成\nFFmpeg\nFFmpeg 可用\n磁盘空间\n剩余 57.7GB，预计需要 3MB"
+}

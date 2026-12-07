@@ -1,0 +1,122 @@
+{
+  "installed": true,
+  "mainWindow": true,
+  "modifiedSettings": false,
+  "externalProviders": false,
+  "roles": [
+    {
+      "type": "producer",
+      "versionId": 13,
+      "serviceId": 1,
+      "serviceName": "DeepSeek",
+      "model": "deepseek-flash"
+    },
+    {
+      "type": "sound_designer",
+      "versionId": 14,
+      "serviceId": 1,
+      "serviceName": "DeepSeek",
+      "model": "deepseek-flash"
+    },
+    {
+      "type": "editor",
+      "versionId": 15,
+      "serviceId": 1,
+      "serviceName": "DeepSeek",
+      "model": "deepseek-flash"
+    },
+    {
+      "type": "action_director",
+      "versionId": 11,
+      "serviceId": 1,
+      "serviceName": "DeepSeek",
+      "model": "deepseek-flash"
+    },
+    {
+      "type": "effects_director",
+      "versionId": 12,
+      "serviceId": 1,
+      "serviceName": "DeepSeek",
+      "model": "deepseek-flash"
+    },
+    {
+      "type": "photography",
+      "versionId": 2,
+      "serviceId": 1,
+      "serviceName": "DeepSeek",
+      "model": "deepseek-flash"
+    },
+    {
+      "type": "script_supervisor",
+      "versionId": 3,
+      "serviceId": 1,
+      "serviceName": "DeepSeek",
+      "model": "deepseek-flash"
+    },
+    {
+      "type": "script_rewriter",
+      "versionId": 4,
+      "serviceId": 1,
+      "serviceName": "DeepSeek",
+      "model": "deepseek-flash"
+    },
+    {
+      "type": "director_planner",
+      "versionId": 5,
+      "serviceId": 1,
+      "serviceName": "DeepSeek",
+      "model": "deepseek-flash"
+    },
+    {
+      "type": "extractor",
+      "versionId": 6,
+      "serviceId": 1,
+      "serviceName": "DeepSeek",
+      "model": "deepseek-flash"
+    },
+    {
+      "type": "storyboard_director",
+      "versionId": 8,
+      "serviceId": 1,
+      "serviceName": "DeepSeek",
+      "model": "deepseek-flash"
+    },
+    {
+      "type": "storyboard_breaker",
+      "versionId": 7,
+      "serviceId": 1,
+      "serviceName": "DeepSeek",
+      "model": "deepseek-flash"
+    },
+    {
+      "type": "prompt_generator",
+      "versionId": 1,
+      "serviceId": 1,
+      "serviceName": "DeepSeek",
+      "model": "deepseek-flash"
+    },
+    {
+      "type": "voice_designer",
+      "versionId": 9,
+      "serviceId": 1,
+      "serviceName": "DeepSeek",
+      "model": "deepseek-flash"
+    },
+    {
+      "type": "storyboard_auditor",
+      "versionId": 10,
+      "serviceId": 1,
+      "serviceName": "DeepSeek",
+      "model": "deepseek-flash"
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "producer-main.png",
+    "sound_designer-main.png",
+    "editor-main.png",
+    "photography-main.png",
+    "script_supervisor-main.png"
+  ],
+  "base": "http://127.0.0.1:51587"
+}

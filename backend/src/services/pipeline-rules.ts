@@ -12,13 +12,16 @@ import { eq } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
 import { now } from '../utils/response.js'
 
-export type PipelineRuleKey = 'rewrite' | 'extract.characters' | 'extract.scenes' | 'extract.props' | 'storyboards' | 'video_prompts' | 'voice.design'
+export type PipelineRuleKey = 'rewrite' | 'extract.characters' | 'extract.scenes' | 'extract.props' | 'extract.animals' | 'extract.items' | 'extract.systems' | 'storyboards' | 'video_prompts' | 'voice.design'
 
 export const PIPELINE_RULE_KEYS: PipelineRuleKey[] = [
   'rewrite',
   'extract.characters',
   'extract.scenes',
   'extract.props',
+  'extract.animals',
+  'extract.items',
+  'extract.systems',
   'storyboards',
   'video_prompts',
   'voice.design',
@@ -26,6 +29,9 @@ export const PIPELINE_RULE_KEYS: PipelineRuleKey[] = [
 
 export const DEFAULT_PIPELINE_RULES: Record<PipelineRuleKey, string> = {
   rewrite: '请读取剧本并改写为格式化剧本，然后保存',
+  'extract.animals': '读取本集剧本，提取动物、异兽、神兽、怪物等非人类生物，记录物种、体型、毛皮鳞甲、颜色、特征与能力的可见表现。用 read_existing_props 去重，save_dedup_props 保存，type 为动物/具体类型。不归入人类角色，不虚构剧本没有的生物。',
+  'extract.items': '读取本集剧本，提取飞船、车辆、大炮、机甲、舰艇及其他载具、大型器械和关键物品。记录尺寸比例、结构、材质、颜色和识别特征。用 read_existing_props 去重，save_dedup_props 保存，type 为物品/具体类型。不受普通小道具数量限制。',
+  'extract.systems': '读取本集剧本，提取穿越系统、任务系统、人物卡通化身、系统精灵、面板等系统类资产。记录其可见形象、界面布局、标志、配色、显示形式；纯声音系统明确无实体形象，不能虚构人物。用 read_existing_props 去重，save_dedup_props 保存，type 为系统/具体类型。',
   'extract.characters': '请从本集剧本中提取所有角色信息（外貌需融合性格、含妆造），先用 read_existing_characters 读取项目已有角色，同名或近名（带括号定位/别名，如「林小雨（主角）」与「林小雨」）直接复用已有、不要重复创建，再用 save_dedup_characters 保存。本次只提取角色，不要提取场景和道具。',
   'extract.scenes': '请从本集剧本中提取所有场景信息（地点、时间、光影等），先用 read_existing_scenes 读取已有场景去重，再用 save_dedup_scenes 保存。本次只提取场景，不要提取角色和道具。',
   'extract.props': '请从本集剧本中提取关键道具——必须同时满足：① 直接推动剧情（出现/交接/损坏/发现会引发情节转折，如凶器、信物、关键文件、定情礼物、证据）；② 值得单独生成白底单品图（分镜会给它特写或反复出现）。判定三问任一答"否"即放弃：删掉它剧情依然成立吗？它只是随手使用的日常物品（手机、筷子、水杯）吗？它是场景陈设（桌椅、灯具）吗？宁可少提不要多提，一集通常 0-3 个，超过 3 个只保留最重要的 3 个，没有就一个都不提取（save_dedup_props 传空数组）。description 只记录物品外貌。先用 read_existing_props 读取已有道具去重，再用 save_dedup_props 保存。本次只提取道具，不要提取角色和场景。',
@@ -41,6 +47,7 @@ export const DEFAULT_PIPELINE_RULES: Record<PipelineRuleKey, string> = {
 - 每个分镜必须根据剧本内容，从上述项目已有角色中选出出场角色绑定 character_ids（ID 必须来自上述列表；有角色出场就必须绑定，不要遗漏）
 - 场景必须使用下方或系统提供的 canonical scene_id；同名场景只选一个主场景，禁止在 54/55/56 这类同名场景之间按时间或喜好另选
 - 每个分镜出现关键道具时绑定 prop_ids；没有道具出现传空数组
+- 动物（异兽/神兽/怪物）、物品（飞船/车辆/大炮）、系统（卡通化身/穿越系统）也通过 prop_ids 绑定。必须使用已有资产 ID，并在 description 和 video_prompt 中用 @资产名 引用本镜出现的资产；纯声音系统不可虚构画内形象。
 - 上述素材可能来自同项目其他剧集，可直接复用；保存时会自动关联到当前集
 - 只有纯环境空镜才可以不绑定角色
 
@@ -65,13 +72,15 @@ export const DEFAULT_PIPELINE_RULES: Record<PipelineRuleKey, string> = {
 声音由第四步统一设计；不要逐镜重复完整 BGM/环境声风格。
 
 台词/内心OS/旁白规则：
-- 先区分 description 的三种语音类型：开口台词「@角色名说：「台词」」、角色内心OS「@角色（内心OS，嘴唇闭合）：「台词」」、无人称旁白「旁白（画外音）：「台词」」；必须保持原类型和原角色，内心OS不得改写成旁白，旁白不得改写成角色开口。
+- 先区分 description 的三种语音类型：开口台词「@角色名说：「台词」」、角色内心OS「@角色（内心OS，嘴齿闭合）：「台词」」、无人称旁白「旁白（画外音）：「台词」」；必须保持原类型和原角色，内心OS不得改写成旁白，旁白不得改写成角色开口。
+- 每个时间帧行末必须写明本行口型，格式固定为「口型：@角色A 嘴齿张合；@角色B、@角色C 嘴齿闭合。」：开口的说话人嘴齿张合，同一时间画面内其他人物嘴齿闭合；没有台词的时段所有在场人物嘴齿闭合。
+- 旁白、内心OS、画外音所在镜，画面内所有人物嘴齿闭合、不出声、不对口型，不得让任何角色张嘴。
 - 台词/内心OS/旁白都从 description 逐字复制（含全部标点和语气词），只允许在原文标点或语义停顿处拆到相邻时间帧，拼起来必须与原文一致
 - 按真实台词音频时长分配到时间帧，不要靠加快语速硬塞
 - 不要写「音频：」要求行或音色/混音指令（声音由生成参数控制）
 - 不要念出时间码、镜号或画面描述
 
-调用 update_storyboard 保存到分镜 ID:{{storyboardId}}，参数只传 storyboard_id 和 video_prompt 两个键，不要回传其他字段，不要重新拆分整集。`,
+不得直接写入分镜或 video_prompt。只返回本镜视频提示候选，交由摄影岗位登记为 video_prompt_revision，再由分镜导演按正式命令审核或接管；分镜 ID:{{storyboardId}} 仅作为只读定位。`,
   'voice.design': `你是短剧配音导演。根据角色设定，为每个角色设计一个可辨识的声音。
 
 输出 JSON（不要多余文字）：

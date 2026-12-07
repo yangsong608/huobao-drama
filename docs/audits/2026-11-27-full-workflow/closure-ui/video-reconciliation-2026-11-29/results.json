@@ -1,0 +1,97 @@
+{
+  "externalProviders": false,
+  "tasks": [
+    {
+      "id": 15,
+      "kind": "attach"
+    },
+    {
+      "id": 16,
+      "kind": "not-submitted"
+    },
+    {
+      "id": 17,
+      "kind": "cancel"
+    }
+  ],
+  "responses": [
+    {
+      "id": 15,
+      "suffix": "video-reconciliation",
+      "status": 400,
+      "body": {
+        "code": 400,
+        "message": "任务已变化或不属于未知提交，请刷新"
+      }
+    },
+    {
+      "id": 15,
+      "suffix": "video-reconciliation",
+      "status": 200,
+      "body": {
+        "code": 200,
+        "data": {
+          "id": 15,
+          "updatedAt": "2026-11-29T12:49:43.619Z"
+        },
+        "message": "success"
+      }
+    },
+    {
+      "id": 16,
+      "suffix": "video-reconciliation",
+      "status": 200,
+      "body": {
+        "code": 200,
+        "data": {
+          "id": 16,
+          "updatedAt": "2026-11-29T12:49:43.922Z"
+        },
+        "message": "success"
+      }
+    },
+    {
+      "id": 17,
+      "suffix": "cancel",
+      "status": 200,
+      "body": {
+        "code": 200,
+        "data": {
+          "id": 17,
+          "stage": "cancelled"
+        },
+        "message": "success"
+      }
+    }
+  ],
+  "errors": [],
+  "staleRejectedAndDraftRecovered": true,
+  "nonTargetTasksUnchanged": true,
+  "persisted": [
+    {
+      "id": 15,
+      "stage": "reconciled_pending_recovery",
+      "error_code": "delivery_failed",
+      "task_id": "controlled-upstream-001"
+    },
+    {
+      "id": 16,
+      "stage": "reconciled_not_submitted",
+      "error_code": "submission_reconciled",
+      "task_id": null
+    },
+    {
+      "id": 17,
+      "stage": "cancelled",
+      "error_code": "submission_unknown",
+      "task_id": null
+    }
+  ],
+  "repeatedOldRequestRejected": true,
+  "localizedControls": [
+    "zh",
+    "en",
+    "ja",
+    "ko"
+  ]
+}

@@ -1,0 +1,2039 @@
+{
+  "source": "installed-static-ui",
+  "installed": false,
+  "externalProviders": false,
+  "apiBase": "http://127.0.0.1:64677",
+  "projectId": 1,
+  "episodeId": 6,
+  "assertions": [
+    {
+      "name": "authoritative order",
+      "ok": true,
+      "details": {
+        "nodes": 6,
+        "stages": 11,
+        "substages": 17
+      }
+    },
+    {
+      "name": "workflow actions have labels in all four locales",
+      "ok": true,
+      "details": {
+        "zh": {
+          "count": 37,
+          "missing": []
+        },
+        "en": {
+          "count": 37,
+          "missing": []
+        },
+        "ja": {
+          "count": 37,
+          "missing": []
+        },
+        "ko": {
+          "count": 37,
+          "missing": []
+        }
+      }
+    },
+    {
+      "name": "six-object menu",
+      "ok": true,
+      "details": null
+    },
+    {
+      "name": "eleven production stages match API",
+      "ok": true,
+      "details": {
+        "count": 11
+      }
+    },
+    {
+      "name": "six node pages match status, role, result, actions, invalidation and recovery",
+      "ok": true,
+      "details": {
+        "count": 6
+      }
+    },
+    {
+      "name": "asset history rows are grouped by identity and not duplicated in UI",
+      "ok": true,
+      "details": {
+        "rawRows": {
+          "character": 2,
+          "scene": 3,
+          "prop": 12
+        },
+        "groupedCards": 16,
+        "cards": [
+          {
+            "kind": "character",
+            "id": 5,
+            "identity": "asset-0c273869c51768825bf0e220",
+            "stateCount": 1
+          },
+          {
+            "kind": "character",
+            "id": 6,
+            "identity": "asset-fe8cb51709c9d7aa1c490c15",
+            "stateCount": 1
+          },
+          {
+            "kind": "scene",
+            "id": 1,
+            "identity": "asset-98ce51c60a1f0abaa8691c85",
+            "stateCount": 1
+          },
+          {
+            "kind": "scene",
+            "id": 2,
+            "identity": "asset-89e18bf81bcba43ab96b5761",
+            "stateCount": 1
+          },
+          {
+            "kind": "scene",
+            "id": 3,
+            "identity": "asset-df8632fb20637231e12d33ec",
+            "stateCount": 1
+          },
+          {
+            "kind": "prop",
+            "id": 5,
+            "identity": "asset-e18391bde99da96d026258ab",
+            "stateCount": 1
+          },
+          {
+            "kind": "prop",
+            "id": 6,
+            "identity": "asset-f1e818b63d4965c172957093",
+            "stateCount": 1
+          },
+          {
+            "kind": "prop",
+            "id": 7,
+            "identity": "asset-b4636ec9e425ced122a2b392",
+            "stateCount": 1
+          },
+          {
+            "kind": "prop",
+            "id": 2,
+            "identity": "asset-3722563df34a407bab5c2011",
+            "stateCount": 2
+          },
+          {
+            "kind": "prop",
+            "id": 1,
+            "identity": "asset-2efa50462c2143f7584b06f8",
+            "stateCount": 1
+          },
+          {
+            "kind": "prop",
+            "id": 8,
+            "identity": "asset-658fa5eca302cb25dcbfc331",
+            "stateCount": 1
+          },
+          {
+            "kind": "prop",
+            "id": 9,
+            "identity": "asset-6469d8d3eaf644af59e6688e",
+            "stateCount": 1
+          },
+          {
+            "kind": "prop",
+            "id": 10,
+            "identity": "asset-8aff6e47b2fc43ce32b5e951",
+            "stateCount": 1
+          },
+          {
+            "kind": "prop",
+            "id": 11,
+            "identity": "asset-88d1d710b0bb5902603ee076",
+            "stateCount": 1
+          },
+          {
+            "kind": "prop",
+            "id": 12,
+            "identity": "asset-fc0d007806e3927f47c72b75",
+            "stateCount": 1
+          },
+          {
+            "kind": "prop",
+            "id": 17,
+            "identity": "asset-8caaef78bfba1a22f1b218cd",
+            "stateCount": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "seventeen storyboard substages match state, actions, invalidation and recovery",
+      "ok": true,
+      "details": {
+        "count": 17
+      }
+    },
+    {
+      "name": "browser page errors",
+      "ok": true,
+      "details": {
+        "count": 0
+      }
+    }
+  ],
+  "nodeAudit": [
+    {
+      "id": "source",
+      "state": "current",
+      "currentRole": null,
+      "result": null,
+      "actions": [
+        {
+          "id": "source.save",
+          "enabled": true,
+          "reason": null,
+          "invalidates": [
+            "d0",
+            "script",
+            "assets",
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "source.restart",
+          "enabled": true,
+          "reason": null,
+          "invalidates": [
+            "d0",
+            "script",
+            "assets",
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "automation.start",
+          "enabled": true,
+          "reason": null,
+          "invalidates": []
+        }
+      ],
+      "invalidation": [
+        "d0",
+        "script",
+        "assets",
+        "d1",
+        "storyboard",
+        "plan",
+        "specialists",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "not_needed",
+        "mode": "none",
+        "action": null,
+        "reason": null,
+        "attempts": 0,
+        "limit": null,
+        "remaining": null,
+        "automatic": false
+      }
+    },
+    {
+      "id": "d0",
+      "state": "current",
+      "currentRole": "director",
+      "result": null,
+      "actions": [
+        {
+          "id": "d0.generate",
+          "enabled": true,
+          "reason": null,
+          "invalidates": [
+            "script",
+            "assets",
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "d0.repair",
+          "enabled": true,
+          "reason": null,
+          "invalidates": [
+            "script",
+            "assets",
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "d0.save",
+          "enabled": true,
+          "reason": null,
+          "invalidates": [
+            "script",
+            "assets",
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "d0.approve",
+          "enabled": false,
+          "reason": "当前没有需要批准的新 D0",
+          "invalidates": [
+            "script",
+            "assets",
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "script",
+        "assets",
+        "d1",
+        "storyboard",
+        "plan",
+        "specialists",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "not_needed",
+        "mode": "none",
+        "action": null,
+        "reason": null,
+        "attempts": 0,
+        "limit": null,
+        "remaining": null,
+        "automatic": false
+      }
+    },
+    {
+      "id": "script",
+      "state": "stale",
+      "currentRole": "writer",
+      "result": null,
+      "actions": [
+        {
+          "id": "script.rewrite",
+          "enabled": true,
+          "reason": null,
+          "invalidates": [
+            "assets",
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "script.save",
+          "enabled": true,
+          "reason": null,
+          "invalidates": [
+            "assets",
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "script.review",
+          "enabled": true,
+          "reason": null,
+          "invalidates": [
+            "assets",
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "script.approve",
+          "enabled": true,
+          "reason": null,
+          "invalidates": [
+            "assets",
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "assets",
+        "d1",
+        "storyboard",
+        "plan",
+        "specialists",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "ready",
+        "mode": "automatic_rebuild",
+        "action": "script.rewrite",
+        "reason": "上游已就绪，可直接重建当前对象；旧版本保留但不会再被下游消费",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": true
+      }
+    },
+    {
+      "id": "assets",
+      "state": "blocked",
+      "currentRole": "producer",
+      "result": null,
+      "actions": [
+        {
+          "id": "assets.extract",
+          "enabled": false,
+          "reason": "请先发布当前剧本",
+          "invalidates": [
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "assets.edit",
+          "enabled": false,
+          "reason": "请先发布当前剧本",
+          "invalidates": [
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "assets.voice",
+          "enabled": false,
+          "reason": "请先发布当前剧本并完成六类资产提取",
+          "invalidates": [
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "assets.generate_images",
+          "enabled": false,
+          "reason": "请先完成当前剧本全部场次的六类资产提取",
+          "invalidates": [
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "assets.resolve_identity",
+          "enabled": false,
+          "reason": "请先完成当前剧本全部场次的六类资产提取",
+          "invalidates": [
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "d1",
+        "storyboard",
+        "plan",
+        "specialists",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": null,
+        "reason": "等待上游恢复到当前版本后自动解锁原地重建",
+        "attempts": 0,
+        "limit": null,
+        "remaining": null,
+        "automatic": false
+      }
+    },
+    {
+      "id": "d1",
+      "state": "stale",
+      "currentRole": "director",
+      "result": "Failed to process successful response",
+      "actions": [
+        {
+          "id": "d1.generate",
+          "enabled": false,
+          "reason": "需先发布当前剧本、批准最新 D0，并完成六类资产提取、音色分配和全部设定图",
+          "invalidates": [
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "d1.repair",
+          "enabled": false,
+          "reason": "请先恢复当前剧本、D0 和资产依赖，并确保有可返修的 D1",
+          "invalidates": [
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "d1.save",
+          "enabled": false,
+          "reason": "请先恢复当前剧本、D0 和资产依赖，并确保有可编辑的 D1",
+          "invalidates": [
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        },
+        {
+          "id": "d1.approve",
+          "enabled": false,
+          "reason": "当前没有需要批准的新 D1",
+          "invalidates": [
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "storyboard",
+        "plan",
+        "specialists",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "d1.generate",
+        "reason": "等待上游恢复到当前版本后自动解锁原地重建",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "storyboard",
+      "state": "blocked",
+      "currentRole": "storyboard",
+      "result": null,
+      "actions": [],
+      "invalidation": [
+        "storyboard",
+        "plan",
+        "specialists",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.plan",
+        "reason": "等待上游恢复到当前版本后自动解锁原地重建",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    }
+  ],
+  "stageAudit": [
+    {
+      "id": "rewrite",
+      "state": "stale",
+      "role": "writer",
+      "result": null,
+      "recovery": {
+        "status": "ready",
+        "mode": "automatic_rebuild",
+        "action": "script.rewrite",
+        "reason": "可在当前阶段原地自动重建，不新建替代流程",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": true
+      }
+    },
+    {
+      "id": "extract",
+      "state": "blocked",
+      "role": "producer",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "assets.extract",
+        "reason": "请先发布当前剧本",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "voices",
+      "state": "blocked",
+      "role": "voice",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "assets.extract",
+        "reason": "请先发布当前剧本",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "asset_images",
+      "state": "blocked",
+      "role": "art",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "assets.extract",
+        "reason": "请先发布当前剧本",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "storyboard_plan",
+      "state": "stale",
+      "role": "director",
+      "result": "Failed to process successful response",
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "d1.generate",
+        "reason": "需先发布当前剧本、批准最新 D0，并完成六类资产提取、音色分配和全部设定图",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "sound_plan",
+      "state": "blocked",
+      "role": "sound",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.plan",
+        "reason": "请先批准当前 D1",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "plan_pair",
+      "state": "blocked",
+      "role": "director",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.plan",
+        "reason": "请先批准当前 D1",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "storyboards",
+      "state": "blocked",
+      "role": "storyboard",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.plan",
+        "reason": "请先批准当前 D1",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "video_prompts",
+      "state": "blocked",
+      "role": "photography",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.plan",
+        "reason": "请先批准当前 D1",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "videos",
+      "state": "blocked",
+      "role": "photography",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.plan",
+        "reason": "请先批准当前 D1",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "dub",
+      "state": "blocked",
+      "role": "voice",
+      "result": null,
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.plan",
+        "reason": "请先批准当前 D1",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    }
+  ],
+  "substageAudit": [
+    {
+      "id": "plan",
+      "state": "blocked",
+      "role": "director",
+      "result": "Failed to process successful response",
+      "actions": [
+        {
+          "id": "storyboard.plan",
+          "enabled": false,
+          "reason": "请先批准当前 D1",
+          "invalidates": [
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "storyboard",
+        "plan",
+        "specialists",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.plan",
+        "reason": "请先批准当前 D1",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "specialists",
+      "state": "blocked",
+      "role": "storyboard",
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.specialists",
+          "enabled": false,
+          "reason": "当前没有可调度的有效分镜计划",
+          "invalidates": [
+            "storyboard",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "storyboard",
+        "specialists",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.specialists",
+        "reason": "当前没有可调度的有效分镜计划",
+        "attempts": 0,
+        "limit": 2,
+        "remaining": 2,
+        "automatic": false
+      }
+    },
+    {
+      "id": "sound_plan",
+      "state": "blocked",
+      "role": "sound",
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.sound_plan",
+          "enabled": false,
+          "reason": "必须先有有效的分镜计划",
+          "invalidates": [
+            "storyboard",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "storyboard",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.sound_plan",
+        "reason": "必须先有有效的分镜计划",
+        "attempts": 0,
+        "limit": 2,
+        "remaining": 2,
+        "automatic": false
+      }
+    },
+    {
+      "id": "approve_pair",
+      "state": "blocked",
+      "role": "director",
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.approve_pair",
+          "enabled": false,
+          "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+          "invalidates": [
+            "storyboard",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "storyboard",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.approve_pair",
+        "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "split",
+      "state": "blocked",
+      "role": "storyboard",
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.split",
+          "enabled": false,
+          "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+          "invalidates": [
+            "storyboard",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "storyboard",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.split",
+        "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+        "attempts": 0,
+        "limit": 2,
+        "remaining": 2,
+        "automatic": false
+      }
+    },
+    {
+      "id": "first_frames",
+      "state": "blocked",
+      "role": "photography",
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.first_frames",
+          "enabled": false,
+          "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+          "invalidates": [
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.first_frames",
+        "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "video_prompts",
+      "state": "blocked",
+      "role": "photography",
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.video_prompts",
+          "enabled": false,
+          "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+          "invalidates": [
+            "video_prompts",
+            "videos",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "video_prompts",
+        "videos",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.video_prompts",
+        "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "videos",
+      "state": "blocked",
+      "role": "photography",
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.videos",
+          "enabled": false,
+          "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+          "invalidates": [
+            "videos",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "videos",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.videos",
+        "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "lines_prepare",
+      "state": "blocked",
+      "role": "voice",
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.lines_prepare",
+          "enabled": false,
+          "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+          "invalidates": [
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.lines_prepare",
+        "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "voice_assign",
+      "state": "blocked",
+      "role": "voice",
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.voice_assign",
+          "enabled": false,
+          "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+          "invalidates": [
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.voice_assign",
+        "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "sound_generate",
+      "state": "blocked",
+      "role": "voice",
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.sound_generate",
+          "enabled": false,
+          "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+          "invalidates": [
+            "sound_generate"
+          ]
+        }
+      ],
+      "invalidation": [
+        "sound_generate"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.sound_generate",
+        "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "dub",
+      "state": "blocked",
+      "role": "voice",
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.dub",
+          "enabled": false,
+          "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+          "invalidates": [
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.dub",
+        "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "mix",
+      "state": "blocked",
+      "role": "sound",
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.mix",
+          "enabled": false,
+          "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+          "invalidates": [
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.mix",
+        "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "subtitles",
+      "state": "blocked",
+      "role": "editing",
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.subtitles",
+          "enabled": false,
+          "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+          "invalidates": [
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.subtitles",
+        "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "edit",
+      "state": "blocked",
+      "role": "editing",
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.edit",
+          "enabled": false,
+          "reason": "请先恢复整集混音与字幕的当前依据",
+          "invalidates": [
+            "edit",
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.edit",
+        "reason": "请先恢复整集混音与字幕的当前依据",
+        "attempts": 0,
+        "limit": 3,
+        "remaining": 3,
+        "automatic": false
+      }
+    },
+    {
+      "id": "export",
+      "state": "blocked",
+      "role": "editing",
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.export",
+          "enabled": false,
+          "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+          "invalidates": [
+            "export",
+            "confirm"
+          ]
+        }
+      ],
+      "invalidation": [
+        "export",
+        "confirm"
+      ],
+      "recovery": {
+        "status": "blocked",
+        "mode": "waiting_upstream",
+        "action": "storyboard.export",
+        "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+        "attempts": 0,
+        "limit": 2,
+        "remaining": 2,
+        "automatic": false
+      }
+    },
+    {
+      "id": "confirm",
+      "state": "blocked",
+      "role": null,
+      "result": null,
+      "actions": [
+        {
+          "id": "storyboard.confirm",
+          "enabled": false,
+          "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+          "invalidates": []
+        }
+      ],
+      "invalidation": [],
+      "recovery": {
+        "status": "blocked",
+        "mode": "needs_user_input",
+        "action": "storyboard.confirm",
+        "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+        "attempts": 0,
+        "limit": null,
+        "remaining": null,
+        "automatic": false
+      }
+    }
+  ],
+  "assets": {
+    "rawRows": {
+      "character": 2,
+      "scene": 3,
+      "prop": 12
+    },
+    "groupedCards": 16,
+    "cards": [
+      {
+        "kind": "character",
+        "id": 5,
+        "identity": "asset-0c273869c51768825bf0e220",
+        "stateCount": 1
+      },
+      {
+        "kind": "character",
+        "id": 6,
+        "identity": "asset-fe8cb51709c9d7aa1c490c15",
+        "stateCount": 1
+      },
+      {
+        "kind": "scene",
+        "id": 1,
+        "identity": "asset-98ce51c60a1f0abaa8691c85",
+        "stateCount": 1
+      },
+      {
+        "kind": "scene",
+        "id": 2,
+        "identity": "asset-89e18bf81bcba43ab96b5761",
+        "stateCount": 1
+      },
+      {
+        "kind": "scene",
+        "id": 3,
+        "identity": "asset-df8632fb20637231e12d33ec",
+        "stateCount": 1
+      },
+      {
+        "kind": "prop",
+        "id": 5,
+        "identity": "asset-e18391bde99da96d026258ab",
+        "stateCount": 1
+      },
+      {
+        "kind": "prop",
+        "id": 6,
+        "identity": "asset-f1e818b63d4965c172957093",
+        "stateCount": 1
+      },
+      {
+        "kind": "prop",
+        "id": 7,
+        "identity": "asset-b4636ec9e425ced122a2b392",
+        "stateCount": 1
+      },
+      {
+        "kind": "prop",
+        "id": 2,
+        "identity": "asset-3722563df34a407bab5c2011",
+        "stateCount": 2
+      },
+      {
+        "kind": "prop",
+        "id": 1,
+        "identity": "asset-2efa50462c2143f7584b06f8",
+        "stateCount": 1
+      },
+      {
+        "kind": "prop",
+        "id": 8,
+        "identity": "asset-658fa5eca302cb25dcbfc331",
+        "stateCount": 1
+      },
+      {
+        "kind": "prop",
+        "id": 9,
+        "identity": "asset-6469d8d3eaf644af59e6688e",
+        "stateCount": 1
+      },
+      {
+        "kind": "prop",
+        "id": 10,
+        "identity": "asset-8aff6e47b2fc43ce32b5e951",
+        "stateCount": 1
+      },
+      {
+        "kind": "prop",
+        "id": 11,
+        "identity": "asset-88d1d710b0bb5902603ee076",
+        "stateCount": 1
+      },
+      {
+        "kind": "prop",
+        "id": 12,
+        "identity": "asset-fc0d007806e3927f47c72b75",
+        "stateCount": 1
+      },
+      {
+        "kind": "prop",
+        "id": 17,
+        "identity": "asset-8caaef78bfba1a22f1b218cd",
+        "stateCount": 1
+      }
+    ]
+  },
+  "screenshots": [
+    "assets-desktop-1440.png",
+    "assets-tablet-768.png",
+    "assets-mobile-390.png",
+    "storyboard-desktop-1440.png",
+    "storyboard-tablet-768.png",
+    "storyboard-mobile-390.png",
+    "flow-desktop-1440.png",
+    "flow-tablet-768.png",
+    "flow-mobile-390.png"
+  ],
+  "viewports": {
+    "assets-desktop": {
+      "innerWidth": 1440,
+      "clientWidth": 1440,
+      "scrollWidth": 1440,
+      "overflow": false
+    },
+    "assets-tablet": {
+      "innerWidth": 768,
+      "clientWidth": 768,
+      "scrollWidth": 768,
+      "overflow": false
+    },
+    "assets-mobile": {
+      "innerWidth": 390,
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false
+    },
+    "storyboard-desktop": {
+      "innerWidth": 1440,
+      "clientWidth": 1440,
+      "scrollWidth": 1440,
+      "overflow": false
+    },
+    "storyboard-tablet": {
+      "innerWidth": 768,
+      "clientWidth": 768,
+      "scrollWidth": 768,
+      "overflow": false
+    },
+    "storyboard-mobile": {
+      "innerWidth": 390,
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false
+    },
+    "flow-desktop": {
+      "innerWidth": 1440,
+      "clientWidth": 1440,
+      "scrollWidth": 1440,
+      "overflow": false
+    },
+    "flow-tablet": {
+      "innerWidth": 768,
+      "clientWidth": 768,
+      "scrollWidth": 768,
+      "overflow": false
+    },
+    "flow-mobile": {
+      "innerWidth": 390,
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false
+    }
+  },
+  "expectedMissingResponses": [
+    {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/v1/storyboard-v2/plans/latest/6"
+    },
+    {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/v1/storyboard-v2/plans/latest/6"
+    },
+    {
+      "status": 404,
+      "method": "GET",
+      "path": "/api/v1/storyboard-v2/plans/latest/6"
+    }
+  ],
+  "errors": [],
+  "actionTranslationAudit": {
+    "zh": {
+      "count": 37,
+      "missing": []
+    },
+    "en": {
+      "count": 37,
+      "missing": []
+    },
+    "ja": {
+      "count": 37,
+      "missing": []
+    },
+    "ko": {
+      "count": 37,
+      "missing": []
+    }
+  }
+}

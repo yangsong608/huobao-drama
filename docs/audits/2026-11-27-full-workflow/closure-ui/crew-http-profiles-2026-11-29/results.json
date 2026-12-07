@@ -1,0 +1,116 @@
+{
+  "controlled": true,
+  "externalProviders": false,
+  "roles": [
+    {
+      "agent": "action_director",
+      "captured": true,
+      "a": 3,
+      "b": 4,
+      "draftDidNotPublish": true,
+      "projectPinnedA": true,
+      "rolledBackA": true
+    },
+    {
+      "agent": "effects_director",
+      "captured": true,
+      "a": 5,
+      "b": 6,
+      "draftDidNotPublish": true,
+      "projectPinnedA": true,
+      "rolledBackA": true
+    },
+    {
+      "agent": "photography",
+      "captured": true,
+      "a": 7,
+      "b": 8,
+      "draftDidNotPublish": true,
+      "projectPinnedA": true,
+      "rolledBackA": true
+    },
+    {
+      "agent": "script_supervisor",
+      "captured": true,
+      "a": 9,
+      "b": 10,
+      "draftDidNotPublish": true,
+      "projectPinnedA": true,
+      "rolledBackA": true
+    },
+    {
+      "agent": "script_rewriter",
+      "captured": true,
+      "a": 11,
+      "b": 12,
+      "draftDidNotPublish": true,
+      "projectPinnedA": true,
+      "rolledBackA": true
+    },
+    {
+      "agent": "director_planner",
+      "captured": true,
+      "a": 13,
+      "b": 14,
+      "draftDidNotPublish": true,
+      "projectPinnedA": true,
+      "rolledBackA": true
+    },
+    {
+      "agent": "extractor",
+      "captured": true,
+      "a": 15,
+      "b": 16,
+      "draftDidNotPublish": true,
+      "projectPinnedA": true,
+      "rolledBackA": true
+    },
+    {
+      "agent": "storyboard_director",
+      "captured": true,
+      "a": 17,
+      "b": 18,
+      "draftDidNotPublish": true,
+      "projectPinnedA": true,
+      "rolledBackA": true
+    },
+    {
+      "agent": "storyboard_breaker",
+      "captured": true,
+      "a": 19,
+      "b": 20,
+      "draftDidNotPublish": true,
+      "projectPinnedA": true,
+      "rolledBackA": true
+    },
+    {
+      "agent": "prompt_generator",
+      "captured": true,
+      "a": 21,
+      "b": 22,
+      "draftDidNotPublish": true,
+      "projectPinnedA": true,
+      "rolledBackA": true
+    },
+    {
+      "agent": "voice_designer",
+      "captured": true,
+      "a": 23,
+      "b": 24,
+      "draftDidNotPublish": true,
+      "projectPinnedA": true,
+      "rolledBackA": true
+    },
+    {
+      "agent": "storyboard_auditor",
+      "captured": true,
+      "a": 25,
+      "b": 26,
+      "draftDidNotPublish": true,
+      "projectPinnedA": true,
+      "rolledBackA": true
+    }
+  ],
+  "errors": [],
+  "projectsUnchanged": true
+}

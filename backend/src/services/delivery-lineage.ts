@@ -195,20 +195,25 @@ export async function buildDeliveryLineage(episodeId: number): Promise<DeliveryL
   const currentFilm = episode.currentFilmId
     ? db.select().from(schema.videoMerges).where(eq(schema.videoMerges.id, episode.currentFilmId)).get() || null
     : null
+  // 当前主链只认剧集显式指针。历史 is_current 行只用于展示/恢复，
+  // 不能在指针丢失时被回退成可继续消费的当前版本。
   const mixRevision = episode.mixRevisionId
-    ? db.select().from(schema.mixRevisions).where(eq(schema.mixRevisions.id, episode.mixRevisionId)).get() || null
-    : db.select().from(schema.mixRevisions)
-      .where(and(eq(schema.mixRevisions.episodeId, episodeId), eq(schema.mixRevisions.isCurrent, true)))
-      .orderBy(desc(schema.mixRevisions.id))
+    ? db.select().from(schema.mixRevisions)
+      .where(and(
+        eq(schema.mixRevisions.id, episode.mixRevisionId),
+        eq(schema.mixRevisions.episodeId, episodeId),
+      ))
       .get() || null
+    : null
   const editProject = episode.editProjectId
     ? db.select().from(schema.editProjects)
-      .where(and(eq(schema.editProjects.id, episode.editProjectId), isNull(schema.editProjects.deletedAt)))
+      .where(and(
+        eq(schema.editProjects.id, episode.editProjectId),
+        eq(schema.editProjects.episodeId, episodeId),
+        isNull(schema.editProjects.deletedAt),
+      ))
       .get() || null
-    : db.select().from(schema.editProjects)
-      .where(and(eq(schema.editProjects.episodeId, episodeId), isNull(schema.editProjects.deletedAt)))
-      .orderBy(desc(schema.editProjects.updatedAt), desc(schema.editProjects.id))
-      .get() || null
+    : null
   const editRevision = editProject ? currentRevisionFor(editProject.id) : null
   const editPlanRaw = editProject
     ? (draftFor(editProject.id)?.planJson || editRevision?.planJson || null)

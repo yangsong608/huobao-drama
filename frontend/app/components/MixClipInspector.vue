@@ -6,7 +6,7 @@
   >
     <header class="mx-ins-head">
       <SlidersHorizontal :size="12" />
-      <h4>{{ t('mix.inspector') }}</h4>
+      <h2>{{ t('mix.inspector') }}</h2>
       <span :class="['mx-ins-state', { 'is-dirty': dirty && !saving }]">{{ saveState }}</span>
       <button
         v-if="drawer"
@@ -103,6 +103,7 @@
               max="12"
               step="0.5"
               :value="clip.gainDb"
+              :aria-label="t('mix.gain')"
               :disabled="!clipEditable"
               @pointerdown="emit('begin-change')"
               @pointerup="emit('end-change')"
@@ -119,6 +120,7 @@
               max="100"
               step="1"
               :value="Math.round(clip.pan * 100)"
+              :aria-label="t('mix.pan')"
               :disabled="!clipEditable"
               @pointerdown="emit('begin-change')"
               @pointerup="emit('end-change')"
@@ -148,9 +150,9 @@
           </label>
 
           <div class="mx-toggle-row">
-            <button :class="['mx-toggle', { on: clip.loop }]" type="button" :disabled="!clipEditable && !clip.loop" @click="toggleClip('loop')">{{ t('mix.loopClip') }}</button>
-            <button :class="['mx-toggle', { on: clip.muted }]" type="button" :disabled="!clipEditable && !clip.muted" @click="toggleClip('muted')">{{ t('mix.mutedClip') }}</button>
-            <button :class="['mx-toggle', { on: clip.locked }]" type="button" :disabled="trackLocked" @click="toggleClip('locked')">{{ t('mix.lockedClip') }}</button>
+            <button :class="['mx-toggle', { on: clip.loop }]" :aria-pressed="clip.loop" type="button" :disabled="!clipEditable && !clip.loop" @click="toggleClip('loop')">{{ t('mix.loopClip') }}</button>
+            <button :class="['mx-toggle', { on: clip.muted }]" :aria-pressed="clip.muted" type="button" :disabled="!clipEditable && !clip.muted" @click="toggleClip('muted')">{{ t('mix.mutedClip') }}</button>
+            <button :class="['mx-toggle', { on: clip.locked }]" :aria-pressed="clip.locked" type="button" :disabled="trackLocked" @click="toggleClip('locked')">{{ t('mix.lockedClip') }}</button>
           </div>
 
           <p v-if="clip.takeId" class="mx-hint">{{ t('mix.followTakeHint') }}</p>
@@ -218,6 +220,7 @@
             max="200"
             step="1"
             :value="Math.round(track.volume * 100)"
+            :aria-label="t('mix.trackVolume')"
             :disabled="trackLocked"
             @pointerdown="emit('begin-change')"
             @pointerup="emit('end-change')"
@@ -234,6 +237,7 @@
             max="100"
             step="1"
             :value="Math.round(track.pan * 100)"
+            :aria-label="t('mix.trackPan')"
             :disabled="trackLocked"
             @pointerdown="emit('begin-change')"
             @pointerup="emit('end-change')"
@@ -242,11 +246,11 @@
           />
         </div>
         <div class="mx-toggle-row">
-          <button :class="['mx-toggle', { on: track.muted }]" type="button" :disabled="trackLocked" @click="toggleTrack('muted')">{{ t('mix.trackMute') }}</button>
-          <button :class="['mx-toggle', { on: track.solo }]" type="button" :disabled="trackLocked" @click="toggleTrack('solo')">{{ t('mix.trackSolo') }}</button>
-          <button v-if="!track.virtual" :class="['mx-toggle', { on: track.ducking }]" type="button" :disabled="trackLocked" @click="toggleTrack('ducking')">{{ t('mix.trackDuck') }}</button>
-          <button :class="['mx-toggle', { on: track.loop }]" type="button" :disabled="trackLocked" @click="toggleTrack('loop')">{{ t('mix.trackLoop') }}</button>
-          <button v-if="!track.virtual" :class="['mx-toggle', { on: track.locked }]" type="button" @click="toggleTrack('locked')">{{ t('mix.trackLock') }}</button>
+          <button :class="['mx-toggle', { on: track.muted }]" :aria-pressed="track.muted" type="button" :disabled="trackLocked" @click="toggleTrack('muted')">{{ t('mix.trackMute') }}</button>
+          <button :class="['mx-toggle', { on: track.solo }]" :aria-pressed="track.solo" type="button" :disabled="trackLocked" @click="toggleTrack('solo')">{{ t('mix.trackSolo') }}</button>
+          <button v-if="!track.virtual" :class="['mx-toggle', { on: track.ducking }]" :aria-pressed="track.ducking" type="button" :disabled="trackLocked" @click="toggleTrack('ducking')">{{ t('mix.trackDuck') }}</button>
+          <button :class="['mx-toggle', { on: track.loop }]" :aria-pressed="track.loop" type="button" :disabled="trackLocked" @click="toggleTrack('loop')">{{ t('mix.trackLoop') }}</button>
+          <button v-if="!track.virtual" :class="['mx-toggle', { on: track.locked }]" :aria-pressed="track.locked" type="button" @click="toggleTrack('locked')">{{ t('mix.trackLock') }}</button>
         </div>
         <button v-if="!track.virtual" class="mx-btn is-danger" type="button" @click="emit('remove-track', track)">{{ t('mix.trackRemove') }}</button>
       </section>
@@ -296,8 +300,8 @@
             <span class="mx-bus-name">{{ busName(bus.key) }}</span>
             <span v-if="track?.busId === bus.key" class="mx-chip is-accent">{{ t('mix.busCurrent') }}</span>
             <span class="mx-muted">{{ Math.round(bus.volume * 100) }}%</span>
-            <button :class="['mx-toggle', { on: bus.muted }]" type="button" @click="patchBus(bus, { muted: !bus.muted })">{{ t('mix.trackMute') }}</button>
-            <button :class="['mx-toggle', { on: bus.solo }]" type="button" @click="patchBus(bus, { solo: !bus.solo })">{{ t('mix.trackSolo') }}</button>
+            <button :class="['mx-toggle', { on: bus.muted }]" :aria-pressed="bus.muted" type="button" @click="patchBus(bus, { muted: !bus.muted })">{{ t('mix.trackMute') }}</button>
+            <button :class="['mx-toggle', { on: bus.solo }]" :aria-pressed="bus.solo" type="button" @click="patchBus(bus, { solo: !bus.solo })">{{ t('mix.trackSolo') }}</button>
           </div>
           <input
             class="mx-range"
@@ -653,7 +657,7 @@ function setBusNumber(bus: MixBus, key: 'duckRatio' | 'duckAttackMs' | 'duckRele
 <style scoped>
 .mx-ins { display: flex; flex-direction: column; min-height: 0; height: 100%; background: var(--bg-1); border-left: 1px solid var(--border); }
 .mx-ins-head { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-bottom: 1px solid var(--border); color: var(--text-2); }
-.mx-ins-head h4 { margin: 0; font-size: 11.5px; font-weight: 700; color: var(--text-0); }
+.mx-ins-head h2 { margin: 0; font-size: 11.5px; font-weight: 700; color: var(--text-0); }
 .mx-ins-state { margin-left: auto; font-size: 9.5px; color: var(--text-3); }
 .mx-ins-state.is-dirty { color: var(--warning); }
 .mx-ins-close { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: none; border-radius: 6px; background: transparent; color: var(--text-2); cursor: pointer; }
@@ -731,4 +735,14 @@ function setBusNumber(bus: MixBus, key: 'duckRatio' | 'duckAttackMs' | 'duckRele
 .mx-revision-main { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; font-size: 9.5px; color: var(--text-1); }
 .mx-revision-main .mx-muted { margin-left: 0; }
 .mx-revision .mx-btn { height: 21px; padding: 0 6px; font-size: 9px; }
+@media (hover: none) and (pointer: coarse) {
+  .mx-field input:not([type='range']) { height: 44px; }
+  .mx-range { min-height: 44px; }
+  .mx-toggle { min-width: 44px; min-height: 44px; }
+  .mx-btn { min-height: 44px; }
+  .mx-details summary { min-height: 44px; display: flex; align-items: center; }
+  .mx-bus-head .mx-toggle { min-width: 44px; }
+  .mx-asset-actions .mx-btn,
+  .mx-revision .mx-btn { min-width: 44px; min-height: 44px; }
+}
 </style>

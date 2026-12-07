@@ -29,6 +29,7 @@ import {
   updateAudioTrack,
 } from '../services/audio-tracks.js'
 import { renderRangePreview } from '../services/dubbing.js'
+import { workflowGate } from '../utils/workflow-gate.js'
 
 const app = new Hono()
 
@@ -39,6 +40,20 @@ function parseId(raw: string | undefined): number | null {
 
 function findEpisode(episodeId: number) {
   return db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get() ?? null
+}
+
+function findEpisodeTrack(episodeId: number, trackId: number) {
+  return db.select().from(schema.episodeAudioTracks).where(eq(
+    schema.episodeAudioTracks.id,
+    trackId,
+  )).get()?.episodeId === episodeId
+}
+
+function findEpisodeClip(episodeId: number, clipId: number) {
+  return db.select().from(schema.episodeAudioClips).where(eq(
+    schema.episodeAudioClips.id,
+    clipId,
+  )).get()?.episodeId === episodeId
 }
 
 function handleError(c: Context, error: any, fallback: string) {
@@ -60,6 +75,8 @@ app.post('/episodes/:id/audio/tracks', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   if (!episodeId) return badRequest(c, '集编号无效')
   if (!findEpisode(episodeId)) return notFound(c, '集不存在')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.mix')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   try {
     return success(c, createAudioTrack(episodeId, {
@@ -92,6 +109,10 @@ app.put('/episodes/:id/audio/tracks/:trackId', async (c) => {
   const trackId = parseId(c.req.param('trackId'))
   if (!episodeId) return badRequest(c, '集编号无效')
   if (!trackId) return badRequest(c, '音轨编号无效')
+  if (!findEpisode(episodeId)) return notFound(c, '集不存在')
+  if (!findEpisodeTrack(episodeId, trackId)) return notFound(c, '音轨不存在')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.mix')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   try {
     return success(c, updateAudioTrack(episodeId, trackId, {
@@ -119,11 +140,15 @@ app.put('/episodes/:id/audio/tracks/:trackId', async (c) => {
   }
 })
 
-app.delete('/episodes/:id/audio/tracks/:trackId', (c) => {
+app.delete('/episodes/:id/audio/tracks/:trackId', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   const trackId = parseId(c.req.param('trackId'))
   if (!episodeId) return badRequest(c, '集编号无效')
   if (!trackId) return badRequest(c, '音轨编号无效')
+  if (!findEpisode(episodeId)) return notFound(c, '集不存在')
+  if (!findEpisodeTrack(episodeId, trackId)) return notFound(c, '音轨不存在')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.mix')
+  if (workflowBlocked) return workflowBlocked
   try {
     return success(c, { deleted: deleteAudioTrack(episodeId, trackId) })
   } catch (error: any) {
@@ -136,6 +161,10 @@ app.post('/episodes/:id/audio/tracks/:trackId/clips', async (c) => {
   const trackId = parseId(c.req.param('trackId'))
   if (!episodeId) return badRequest(c, '集编号无效')
   if (!trackId) return badRequest(c, '音轨编号无效')
+  if (!findEpisode(episodeId)) return notFound(c, '集不存在')
+  if (!findEpisodeTrack(episodeId, trackId)) return notFound(c, '音轨不存在')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.mix')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   try {
     return success(c, createAudioClip(episodeId, trackId, {
@@ -171,6 +200,10 @@ app.put('/episodes/:id/audio/clips/:clipId', async (c) => {
   const clipId = parseId(c.req.param('clipId'))
   if (!episodeId) return badRequest(c, '集编号无效')
   if (!clipId) return badRequest(c, '片段编号无效')
+  if (!findEpisode(episodeId)) return notFound(c, '集不存在')
+  if (!findEpisodeClip(episodeId, clipId)) return notFound(c, '片段不存在')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.mix')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   try {
     return success(c, updateAudioClip(episodeId, clipId, {
@@ -201,11 +234,15 @@ app.put('/episodes/:id/audio/clips/:clipId', async (c) => {
   }
 })
 
-app.delete('/episodes/:id/audio/clips/:clipId', (c) => {
+app.delete('/episodes/:id/audio/clips/:clipId', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   const clipId = parseId(c.req.param('clipId'))
   if (!episodeId) return badRequest(c, '集编号无效')
   if (!clipId) return badRequest(c, '片段编号无效')
+  if (!findEpisode(episodeId)) return notFound(c, '集不存在')
+  if (!findEpisodeClip(episodeId, clipId)) return notFound(c, '片段不存在')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.mix')
+  if (workflowBlocked) return workflowBlocked
   try {
     return success(c, { deleted: deleteAudioClip(episodeId, clipId) })
   } catch (error: any) {
@@ -217,6 +254,8 @@ app.post('/episodes/:id/audio/voice-clips', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   if (!episodeId) return badRequest(c, '集编号无效')
   if (!findEpisode(episodeId)) return notFound(c, '集不存在')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.sound_generate')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   try {
     return success(c, await createVoiceClip(episodeId, {

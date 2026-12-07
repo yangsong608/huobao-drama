@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, isNull, ne, or, like } from 'drizzle-orm'
 import { db, getInsertId, schema } from '../db/index.js'
 import { success, notFound, badRequest, now } from '../utils/response.js'
 import { toSnakeCaseArray, toSnakeCase, slimTaskParams } from '../utils/transform.js'
@@ -11,7 +11,6 @@ import { getAutomationState, isAutomationRunning, startAutomation, stopAutomatio
 import { ReworkError, reworkEpisode } from '../services/rework.js'
 import { getDubbingDefaults, VIDEO_AUDIO_MODES } from '../services/app-settings.js'
 import { createComfyUiSession, previewEpisodeComfyRun, runEpisodeComfy } from '../services/comfyui-episode.js'
-import { getBreakdownMethod } from '../services/breakdown-methods.js'
 import { cleanupFrameAssetsForEpisode } from '../services/storyboard-frame-assets.js'
 import { deriveStoryboardTags, parseStoryboardTags } from '../services/storyboard-tags.js'
 import { getLatestStoryboardPipelineJob } from '../services/storyboard-pipeline.js'
@@ -29,9 +28,345 @@ import {
   getSoundPlanStatus,
   startSoundPlanGeneration,
 } from '../services/sound-plan-generation.js'
-import { approveScriptAdaptation, getLatestScriptAdaptation, saveScriptForEpisode } from '../services/script-adaptation.js'
+import { approveScriptAdaptation, getLatestScriptAdaptation, saveScriptForEpisode, ScriptVersionConflict } from '../services/script-adaptation.js'
+import { retireSoundCue } from '../services/sound-plan-revision.js'
+import { listAssetResolutions, resolveAssetAmbiguity, autoResolveEpisodeAssets, listCrossCategoryIdentities, recordCrossCategoryIdentity } from '../services/asset-resolution.js'
+import { episodeRecoveryState, applyEpisodeRecovery } from '../services/episode-data-recovery.js'
+import { listEpisodeCrewHandoffs, saveEpisodeCrewHandoff } from '../services/episode-crew-handoffs.js'
+import { crewSourceHash } from '../services/crew-stage-state.js'
+import { scriptRewriteInputFingerprint } from '../services/script-adaptation.js'
+import {
+  approvedPair,
+  confirmUserDelivery,
+  deliveryConfirmationState,
+  issueUserDeliveryTicket,
+  latestApprovedVideoPrompt,
+  qualityHintState,
+  recordQualityHint,
+} from '../services/production-contracts.js'
+import { BRIDGE_TRUST_HEADERS } from '../services/remote-bridge.js'
+import { getLatestPlanDocument } from '../services/storyboard-plan-document.js'
+import { episodeProductionFlow } from '../services/episode-production-flow.js'
+import { buildDialogueSheet } from '../services/dialogue-sheet.js'
+import {
+  episodeWorkflowState,
+  isWorkflowActionBlockedError,
+} from '../services/episode-workflow-state.js'
+import { recoverEpisodeWorkflowAction } from '../services/episode-workflow-recovery.js'
+import { workflowGate, workflowGateReady } from '../utils/workflow-gate.js'
 
 const app = new Hono()
+app.get('/:id/workflow-state', async c => {
+  try {
+    return success(c, await episodeWorkflowState(Number(c.req.param('id'))))
+  } catch (error) {
+    return badRequest(c, error instanceof Error ? error.message : '读取页面状态失败')
+  }
+})
+app.post('/:id/workflow-recovery', async c => {
+  const episodeId = Number(c.req.param('id'))
+  try {
+    const body = await c.req.json()
+    const actionId = String(body?.action_id || '').trim()
+    if (!actionId) return badRequest(c, 'action_id 必填')
+    return success(c, await recoverEpisodeWorkflowAction(episodeId, actionId))
+  } catch (error) {
+    if (isWorkflowActionBlockedError(error)) {
+      return c.json({
+        code: 409,
+        error_code: error.code,
+        message: error.message,
+      }, 409)
+    }
+    return badRequest(c, error instanceof Error ? error.message : '启动自动恢复失败')
+  }
+})
+app.get('/:id/production-flow', c => {
+  try {
+    return success(c, episodeProductionFlow(Number(c.req.param('id'))))
+  } catch (error) {
+    return badRequest(c, error instanceof Error ? error.message : '读取制作流程失败')
+  }
+})
+/** 配音对白（文本交付）：只读汇总，不触发 TTS 或任何音频生成。 */
+app.get('/:id/dialogue-sheet', c => {
+  try {
+    return success(c, buildDialogueSheet(Number(c.req.param('id'))))
+  } catch (error) {
+    return badRequest(c, error instanceof Error ? error.message : '读取配音对白失败')
+  }
+})
+app.get('/:id/crew-status', c => {
+  const episodeId = Number(c.req.param('id'))
+  const shots = db.select({ id: schema.storyboards.id }).from(schema.storyboards).where(eq(schema.storyboards.episodeId, episodeId)).all()
+  const records = db.select().from(schema.appSettings).where(like(schema.appSettings.key, 'crew.%')).all()
+  const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
+  if (!episode || episode.deletedAt) return notFound(c, '剧集不存在')
+  const sourceHash = crewSourceHash(episodeId)
+  const scriptInputHash = scriptRewriteInputFingerprint(episodeId)
+  const latestPlan = getLatestPlanDocument(episodeId)
+  const pair = latestPlan ? approvedPair(latestPlan.id, latestPlan.version) : null
+  const v3Gate = !latestPlan
+    ? { state: 'awaiting_plan', planId: null, planVersion: null, planStatus: null, stale: false, pairApproved: false }
+    : {
+        state: latestPlan.stale || latestPlan.document?.source?.invalidatedReason
+          ? 'stale'
+          : pair ? 'approved' : 'blocked',
+        planId: latestPlan.id,
+        planVersion: latestPlan.version,
+        planStatus: latestPlan.status,
+        stale: Boolean(latestPlan.stale || latestPlan.document?.source?.invalidatedReason),
+        pairApproved: Boolean(pair),
+      }
+  let historical = 0
+  const rows = records.flatMap(row => {
+    let value: any
+    try { value = JSON.parse(row.value) } catch { return [] }
+    const relevant = row.key.startsWith(`crew.automation.warning.${episodeId}.`) || row.key.startsWith(`crew.script.review.${episodeId}.`)
+      || row.key.startsWith(`crew.stage.review.${episodeId}.`) || row.key.startsWith(`crew.dispatch.${episodeId}.`)
+      || row.key.startsWith(`crew.delivery.${episodeId}.`)
+      || row.key === `crew.edit.review.${episodeId}` || row.key.startsWith('crew.video.repair.') && value.episodeId === episodeId
+      || shots.some(shot => row.key === `crew.shot.review.${shot.id}`)
+    if (!relevant) return []
+    if (row.key.startsWith(`crew.stage.review.${episodeId}.`) && value.contractVersion !== 2
+      || row.key.startsWith(`crew.script.review.${episodeId}.`) && value.inputHash !== scriptInputHash
+      || row.key.startsWith(`crew.dispatch.${episodeId}.`) && value.sourceHash !== sourceHash) {
+      historical++
+      return []
+    }
+    const attempts = value.attempts || value.evidence || []
+    const last = attempts.at(-1)
+    const verdict = last?.review?.verdict || last?.verdict || last?.status
+    const passed = verdict === 'pass' || Boolean(value.textReviewPassed)
+    const state = value.completed || passed ? 'completed' : 'attention'
+    return [{ key: row.key, state, message: value.message || (row.key.startsWith(`crew.delivery.${episodeId}.`) ? `${value.stage}：${value.completed ? '产物已保存' : `尚未完成：${value.missing.join('；')}`}`
+      : value.brief ? `制片 → ${value.producer}：${value.brief}`
+      : value.storyboardId ? `分镜#${value.storyboardId}：${passed ? '场记文本审核通过' : '文本审核仍有待办，按当前 V3 合同不得视为通过'}`
+      : `${value.stage || '剧本'}：${passed ? '岗位文本审核通过' : '仍有待办；未通过的 V3 计划对保持阻断'}${last?.review?.summary ? `；${last.review.summary.slice(0, 240)}` : ''}`), at: value.at }]
+  }).sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 20)
+  if (historical) rows.push({ key: 'history', state: 'history', message: `已保留${historical}条历史岗位记录；历史记录不参与当前 V3 门禁。`, at: '' })
+  return success(c, { rows, v3_gate: v3Gate })
+})
+app.post('/:id/director-auto', async c => {
+  try {
+    const input = await c.req.json()
+    if (!['preproduction', 'production'].includes(input.stage)) return badRequest(c, '导演阶段无效')
+    const workflowBlocked = await workflowGate(
+      c,
+      Number(c.req.param('id')),
+      input.stage === 'production' ? 'd1.generate' : 'd0.generate',
+    )
+    if (workflowBlocked) return workflowBlocked
+    const { ensureDirectorPlanForEpisode } = await import('../services/director-plan-automation.js')
+    const model = typeof input.model === 'string' && input.model.trim() ? input.model.trim() : undefined
+    const configId = Number.isSafeInteger(Number(input.config_id)) && Number(input.config_id) > 0 ? Number(input.config_id) : undefined
+    return success(c, await ensureDirectorPlanForEpisode(Number(c.req.param('id')), input.stage, { model, configId, force: input.force === true }))
+  } catch (error: any) { return badRequest(c, error.message) }
+})
+app.post('/:id/director-segment', async c => {
+  try {
+    const input = await c.req.json().catch(() => ({}))
+    const segments = Array.isArray(input.segments)
+      ? input.segments.map((value: unknown) => String(value || '').trim()).filter(Boolean)
+      : typeof input.segment === 'string' && input.segment.trim() ? [input.segment.trim()] : []
+    const { produceSegmentPlansForEpisode } = await import('../services/director-segment-automation.js')
+    const result = await produceSegmentPlansForEpisode({
+      episodeId: Number(c.req.param('id')),
+      segments: segments.length ? segments : undefined,
+      createdBy: 'director_planner:segment',
+    })
+    return success(c, result)
+  } catch (error: any) { return badRequest(c, error.message) }
+})
+app.all('/:id/delivery-review', c => c.json({
+  success: false,
+  error: { code: 'GONE', message: '岗位签核已退役；请使用质检提示和实际用户确认入口' },
+}, 410))
+
+function optionalPositiveQuery(value: string | undefined) {
+  if (value == null || value === '') return null
+  const parsed = Number(value)
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) throw new Error('查询编号无效')
+  return parsed
+}
+
+function trustedUserInteraction(c: any) {
+  const source = String(c.req.header('x-huobao-interaction-source') || '').trim().toLowerCase()
+  const sessionId = String(c.req.header('x-huobao-interaction-session') || '').trim()
+  const originHeader = String(c.req.header('origin') || '').trim()
+  const fetchSite = String(c.req.header('sec-fetch-site') || '').trim().toLowerCase()
+  const userAgent = String(c.req.header('user-agent') || '')
+  const bridged = Object.values(BRIDGE_TRUST_HEADERS).some(name => Boolean(c.req.header(name)))
+    || Boolean(c.req.header('x-huobao-bridge-public'))
+  let origin = ''
+  try { origin = new URL(originHeader).origin } catch { /* invalid origin is rejected below */ }
+  const expectedOrigin = new URL(c.req.url).origin
+  const sourceMatchesRuntime = source === 'desktop'
+    ? /Electron/i.test(userAgent)
+    : source === 'web' && !/Electron/i.test(userAgent)
+  return {
+    trusted: !bridged
+      && sourceMatchesRuntime
+      && sessionId.length >= 8
+      && sessionId.length <= 200
+      && Boolean(origin)
+      && origin === expectedOrigin
+      && (!fetchSite || fetchSite === 'same-origin'),
+    source: source as 'web' | 'desktop',
+    sessionId,
+    origin,
+  }
+}
+
+app.get('/:id/quality-hints', c => {
+  try {
+    return success(c, qualityHintState(Number(c.req.param('id')), {
+      filmId: optionalPositiveQuery(c.req.query('film_id')),
+      exportId: optionalPositiveQuery(c.req.query('export_id')),
+    }))
+  } catch (error: any) {
+    return badRequest(c, error.message)
+  }
+})
+
+app.post('/:id/quality-hints', async c => {
+  try {
+    const body = await c.req.json()
+    return success(c, recordQualityHint({ ...body, episodeId: Number(c.req.param('id')) }))
+  } catch (error: any) {
+    return badRequest(c, error.message)
+  }
+})
+
+app.get('/:id/delivery-confirmation', c => {
+  try {
+    const filmId = optionalPositiveQuery(c.req.query('film_id'))
+    if (!filmId) return badRequest(c, 'film_id 必填')
+    return success(c, deliveryConfirmationState(Number(c.req.param('id')), filmId))
+  } catch (error: any) {
+    return badRequest(c, error.message)
+  }
+})
+
+app.post('/:id/delivery-confirmation-ticket', async c => {
+  const interaction = trustedUserInteraction(c)
+  if (!interaction.trusted) {
+    return c.json({
+      code: 403,
+      error_code: 'TRUSTED_INTERACTION_REQUIRED',
+      message: '只有同源 Web/Desktop 的实际用户交互可以申请交付确认票据；MCP、后台任务和远程设备不能代签',
+    }, 403)
+  }
+  try {
+    const body = await c.req.json()
+    return success(c, issueUserDeliveryTicket({
+      episodeId: Number(c.req.param('id')),
+      filmId: Number(body?.filmId),
+    }, {
+      source: interaction.source,
+      sessionId: interaction.sessionId,
+      origin: interaction.origin,
+    }))
+  } catch (error: any) {
+    return badRequest(c, error.message)
+  }
+})
+
+app.post('/:id/delivery-confirmation', async c => {
+  const workflowBlocked = await workflowGate(c, Number(c.req.param('id')), 'storyboard.confirm')
+  if (workflowBlocked) return workflowBlocked
+  const interaction = trustedUserInteraction(c)
+  if (!interaction.trusted) {
+    return c.json({
+      code: 403,
+      error_code: 'TRUSTED_INTERACTION_REQUIRED',
+      message: '只有 Web/Desktop 的实际用户交互可以确认交付；MCP、后台任务和远程只读设备不能代签',
+    }, 403)
+  }
+  try {
+    const body = await c.req.json()
+    return success(c, confirmUserDelivery({
+      ...body,
+      episodeId: Number(c.req.param('id')),
+    }, {
+      source: interaction.source,
+      sessionId: interaction.sessionId,
+      origin: interaction.origin,
+    }))
+  } catch (error: any) {
+    return badRequest(c, error.message)
+  }
+})
+app.get('/:id/asset-identities', c => {
+  try { return success(c, listCrossCategoryIdentities(Number(c.req.param('id')))) }
+  catch (error: any) { return badRequest(c, error.message) }
+})
+app.post('/:id/asset-identities', async c => {
+  const episodeId = Number(c.req.param('id'))
+  const workflowBlocked = await workflowGate(c, episodeId, 'assets.resolve_identity')
+  if (workflowBlocked) return workflowBlocked
+  try {
+    return success(c, recordCrossCategoryIdentity(episodeId, await c.req.json()))
+  }
+  catch (error: any) { return badRequest(c, error.message) }
+})
+app.get('/:id/crew-handoffs', c => {
+  try { return success(c, listEpisodeCrewHandoffs(Number(c.req.param('id')))) }
+  catch (error: any) { return badRequest(c, error.message) }
+})
+app.post('/:id/crew-handoffs', async c => {
+  try { return success(c, saveEpisodeCrewHandoff(Number(c.req.param('id')), await c.req.json())) }
+  catch (error: any) { return badRequest(c, error.message) }
+})
+app.get('/:id/data-recovery', c => {
+  try { return success(c, episodeRecoveryState(Number(c.req.param('id')))) }
+  catch (error: any) { return badRequest(c, error.message) }
+})
+app.post('/:id/data-recovery', async c => {
+  try { return success(c, applyEpisodeRecovery(Number(c.req.param('id')), await c.req.json())) }
+  catch (error: any) { return badRequest(c, error.message) }
+})
+app.get('/:id/asset-resolutions', c => {
+  try { return success(c, listAssetResolutions(Number(c.req.param('id')))) }
+  catch (error: any) { return badRequest(c, error.message) }
+})
+app.post('/:id/asset-resolutions', async c => {
+  const episodeId = Number(c.req.param('id'))
+  const workflowBlocked = await workflowGate(c, episodeId, 'assets.resolve_identity')
+  if (workflowBlocked) return workflowBlocked
+  try {
+    return success(c, resolveAssetAmbiguity(episodeId, await c.req.json()))
+  }
+  catch (error: any) { return badRequest(c, error.message) }
+})
+// 资产身份自动核对：系统按「同项目/同类别/同名即同一主体」自行归档，不再等用户裁决。
+// 不加工作流门禁——它修的是数据一致性，任何时候都该能跑，否则会把历史待确认记录永久挂住。
+app.post('/:id/asset-resolutions/auto', async c => {
+  const episodeId = Number(c.req.param('id'))
+  try {
+    const result = await autoResolveEpisodeAssets(episodeId)
+    return success(c, { ...result, resolutions: listAssetResolutions(episodeId) })
+  }
+  catch (error: any) { return badRequest(c, error.message) }
+})
+
+function scriptVersionConflict(c: any, error: ScriptVersionConflict) {
+  return c.json({ code: 409, error_code: error.code, message: error.message, data: error.data }, 409)
+}
+function scriptAdaptationBlocked(c: any, error: any) {
+  if (error?.code !== 'SCRIPT_ADAPTATION_BLOCKED') return null
+  return c.json({
+    code: 422,
+    error_code: error.code,
+    message: error.message,
+    data: error.data ?? { issues: [] },
+  }, 422)
+}
+function optionalBaseVersion(value: unknown): number | undefined | null {
+  if (value === undefined) return undefined
+  const version = Number(value)
+  return Number.isInteger(version) && version >= 0 ? version : null
+}
 
 const VIDEO_MODES = ['native', 'comfyui'] as const
 
@@ -88,7 +423,7 @@ app.get('/:id', async (c) => {
   const id = Number(c.req.param('id'))
   const [row] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, id))
   if (!row || row.deletedAt) return notFound(c, '剧集不存在')
-  return success(c, toSnakeCase(row))
+  return success(c, { ...toSnakeCase(row), script_version: getLatestScriptAdaptation(id)?.version ?? 0 })
 })
 
 function segmentShotView(shot: SegmentShot) {
@@ -118,6 +453,7 @@ app.get('/:id/script-segments', async (c) => {
   if (!script.trim() || !mapped.segments.length) {
     return success(c, {
       episode_id: id,
+      script_version: getLatestScriptAdaptation(id)?.version ?? 0,
       script_chars: script.replace(/\s+/g, '').length,
       segment_count: 0,
       shot_count: 0,
@@ -149,6 +485,7 @@ app.get('/:id/script-segments', async (c) => {
   })
   return success(c, {
     episode_id: id,
+    script_version: getLatestScriptAdaptation(id)?.version ?? 0,
     script_chars: script.replace(/\s+/g, '').length,
     segment_count: resultSegments.length,
     shot_count: mapped.shots.length,
@@ -163,22 +500,31 @@ app.get('/:id/script-segments', async (c) => {
 // PUT /episodes/:id/script-segments/:key — 只替换目标场次，其他场次逐字不变
 app.put('/:id/script-segments/:key', async (c) => {
   const id = Number(c.req.param('id'))
+  if (!Number.isInteger(id) || id <= 0) return badRequest(c, '剧集编号无效')
   const key = normalizeSegmentKey(c.req.param('key'))
   const body = await c.req.json().catch(() => ({}))
   if (typeof body.content !== 'string') return badRequest(c, 'content 必须为字符串')
-  const [episode] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, id))
+  const baseVersion = optionalBaseVersion(body.base_version)
+  if (baseVersion === null) return badRequest(c, 'base_version 必须为非负整数')
+  const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, id)).get()
   if (!episode || episode.deletedAt) return notFound(c, '剧集不存在')
   if (!episode.scriptContent) return badRequest(c, '该集还没有格式化剧本')
+  const workflowBlocked = await workflowGate(c, id, 'script.save')
+  if (workflowBlocked) return workflowBlocked
+  const capturedVersion = getLatestScriptAdaptation(id)?.version ?? 0
   let replaced
   try {
     replaced = replaceScriptSegment(episode.scriptContent, key, body.content)
   } catch (error: any) {
+    const blocked = scriptAdaptationBlocked(c, error)
+    if (blocked) return blocked
     return badRequest(c, error?.message || '场次替换失败')
   }
   try {
-    const saved = saveScriptForEpisode({ episodeId: id, script: replaced.script, createdBy: 'local-operator' })
+    const saved = saveScriptForEpisode({ episodeId: id, script: replaced.script, createdBy: 'local-operator', baseVersion: baseVersion ?? capturedVersion })
     return success(c, {
       script_content: saved.scriptContent,
+      script_version: saved.adaptation.version,
       adaptation: saved.adaptation,
       segment: {
         key: replaced.segment.key,
@@ -192,6 +538,9 @@ app.put('/:id/script-segments/:key', async (c) => {
       },
     })
   } catch (error) {
+    if (error instanceof ScriptVersionConflict) return scriptVersionConflict(c, error)
+    const blocked = scriptAdaptationBlocked(c, error)
+    if (blocked) return blocked
     return badRequest(c, error instanceof Error ? error.message : '剧本场次保存失败')
   }
 })
@@ -210,6 +559,8 @@ app.post('/:id/script-adaptation/:adaptationId/approve', async (c) => {
   if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(adaptationId) || adaptationId <= 0) {
     return badRequest(c, '编号无效')
   }
+  const workflowBlocked = await workflowGate(c, id, 'script.approve')
+  if (workflowBlocked) return workflowBlocked
   const adaptation = getLatestScriptAdaptation(id)
   if (!adaptation || adaptation.id !== adaptationId) return notFound(c, '剧本改编记录不存在')
   const body = await c.req.json().catch(() => ({}))
@@ -296,15 +647,23 @@ app.post('/', async (c) => {
     resolution: ep.resolution,
     auto_pipeline: ep.autoPipeline,
     auto_dub: ep.autoDub,
+    dub_mode: ep.dubMode || 'audio',
   })
 })
 
 // PUT /episodes/:id - Update episode fields
 app.put('/:id', async (c) => {
   const id = Number(c.req.param('id'))
+  if (!Number.isInteger(id) || id <= 0) return badRequest(c, '剧集编号无效')
   const body = await c.req.json()
+  if (Object.prototype.hasOwnProperty.call(body, 'breakdown_method')) {
+    return c.json({
+      success: false,
+      error: { code: 'GONE', message: '旧拆分方案字段已下线；镜头时长由获批 V3 计划与生成模型能力决定' },
+    }, 410)
+  }
 
-  const allowed = ['content', 'script_content', 'title', 'description', 'status', 'resolution', 'video_audio_mode', 'bgm_url', 'auto_dub', 'video_config_id', 'video_mode', 'comfyui_config_id', 'comfyui_workflow_json', 'breakdown_method']
+  const allowed = ['content', 'script_content', 'title', 'description', 'status', 'resolution', 'video_audio_mode', 'bgm_url', 'auto_dub', 'dub_mode', 'video_config_id', 'video_mode', 'comfyui_config_id', 'comfyui_workflow_json']
   const updates: Record<string, any> = {}
   for (const key of allowed) {
     if (key in body) updates[key] = body[key]
@@ -313,20 +672,32 @@ app.put('/:id', async (c) => {
   if ('resolution' in updates && !['480p', '720p', '1080p'].includes(updates.resolution)) {
     return badRequest(c, 'resolution 只支持 480p / 720p / 1080p')
   }
+  if ('script_content' in updates && typeof updates.script_content !== 'string') return badRequest(c, 'script_content 必须为字符串')
+  const baseVersion = optionalBaseVersion(body.base_version)
+  if ('script_content' in updates && baseVersion === null) return badRequest(c, 'base_version 必须为非负整数')
+  const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, id)).get()
+  if (!episode || episode.deletedAt) return notFound(c, '剧集不存在')
+  if ('content' in updates) {
+    const workflowBlocked = await workflowGate(c, id, 'source.save')
+    if (workflowBlocked) return workflowBlocked
+  }
   if ('script_content' in updates) {
-    if (typeof updates.script_content !== 'string') return badRequest(c, 'script_content 必须为字符串')
-    try {
-      const saved = saveScriptForEpisode({ episodeId: id, script: updates.script_content, createdBy: 'local-operator' })
-      updates.script_content = saved.scriptContent
-    } catch (error) {
-      return badRequest(c, error instanceof Error ? error.message : '剧本保存失败')
-    }
+    const workflowBlocked = await workflowGate(c, id, 'script.save')
+    if (workflowBlocked) return workflowBlocked
   }
 
   // Map snake_case to camelCase for drizzle
   const drizzleUpdates: Record<string, any> = { updatedAt: now() }
-  if ('content' in updates) drizzleUpdates.content = updates.content
-  if ('script_content' in updates) drizzleUpdates.scriptContent = updates.script_content
+  if ('content' in updates) {
+    const current = db.select({ content: schema.episodes.content })
+      .from(schema.episodes)
+      .where(eq(schema.episodes.id, id))
+      .get()
+    drizzleUpdates.content = updates.content
+    if (String(current?.content || '') !== String(updates.content || '')) {
+      drizzleUpdates.sourceStale = true
+    }
+  }
   if ('title' in updates) drizzleUpdates.title = updates.title
   if ('description' in updates) drizzleUpdates.description = updates.description
   if ('status' in updates) drizzleUpdates.status = updates.status
@@ -337,6 +708,10 @@ app.put('/:id', async (c) => {
   }
   if ('bgm_url' in updates) drizzleUpdates.bgmUrl = updates.bgm_url
   if ('auto_dub' in updates) drizzleUpdates.autoDub = Boolean(updates.auto_dub)
+  if ('dub_mode' in updates) {
+    if (!['audio', 'text'].includes(String(updates.dub_mode))) return badRequest(c, 'dub_mode 只支持 audio/text')
+    drizzleUpdates.dubMode = String(updates.dub_mode)
+  }
   if ('video_config_id' in updates) {
     const configId = Number(updates.video_config_id)
     if (!Number.isInteger(configId) || configId <= 0) return badRequest(c, 'video_config_id 无效')
@@ -356,17 +731,6 @@ app.put('/:id', async (c) => {
       return badRequest(c, error?.message || 'comfyui_config_id 无效')
     }
   }
-  if ('breakdown_method' in updates) {
-    const raw = updates.breakdown_method
-    const key = raw === null || raw === undefined ? '' : String(raw).trim()
-    if (!key) {
-      drizzleUpdates.breakdownMethod = null
-    } else if (!getBreakdownMethod(key)) {
-      return badRequest(c, '拆分方案不存在')
-    } else {
-      drizzleUpdates.breakdownMethod = key
-    }
-  }
   if ('comfyui_workflow_json' in updates) {
     try {
       drizzleUpdates.comfyuiWorkflowJson = normalizeWorkflowSnapshot(updates.comfyui_workflow_json)
@@ -378,8 +742,23 @@ app.put('/:id', async (c) => {
     drizzleUpdates.comfyuiWorkflowJson = null
   }
 
-  await db.update(schema.episodes).set(drizzleUpdates).where(eq(schema.episodes.id, id))
-  return success(c)
+  try {
+    db.transaction(tx => {
+      const episode = tx.select().from(schema.episodes).where(eq(schema.episodes.id, id)).get()
+      if (!episode || episode.deletedAt) throw new Error('剧集不存在')
+      tx.update(schema.episodes).set(drizzleUpdates).where(eq(schema.episodes.id, id)).run()
+      if ('script_content' in updates) {
+        const saved = saveScriptForEpisode({ episodeId: id, script: updates.script_content, createdBy: 'local-operator', baseVersion: baseVersion ?? undefined })
+        updates.script_version = saved.adaptation.version
+      }
+    }, { behavior: 'immediate' })
+  } catch (error) {
+    if (error instanceof ScriptVersionConflict) return scriptVersionConflict(c, error)
+    const blocked = scriptAdaptationBlocked(c, error)
+    if (blocked) return blocked
+    return badRequest(c, error instanceof Error ? error.message : '保存失败')
+  }
+  return success(c, 'script_content' in updates ? { script_version: updates.script_version } : null)
 })
 
 // DELETE /episodes/:id - Soft delete episode（其分镜/生成记录保留但不可达）
@@ -402,6 +781,14 @@ app.delete('/:id', async (c) => {
 // POST /episodes/:id/rework — 按新原文重做（清剧本、软删分镜；视频/合片保留，source_stale 保留）
 app.post('/:id/rework', async (c) => {
   const id = Number(c.req.param('id'))
+  if (!Number.isInteger(id) || id <= 0) return badRequest(c, '剧集编号无效')
+  const episode = db.select({ id: schema.episodes.id, deletedAt: schema.episodes.deletedAt })
+    .from(schema.episodes)
+    .where(eq(schema.episodes.id, id))
+    .get()
+  if (!episode || episode.deletedAt) return notFound(c, '剧集不存在')
+  const workflowBlocked = await workflowGate(c, id, 'source.restart')
+  if (workflowBlocked) return workflowBlocked
   try {
     const result = reworkEpisode(id)
     return success(c, { episode_id: result.episodeId, deleted_storyboards: result.deletedStoryboards })
@@ -420,6 +807,8 @@ app.post('/:id/automation', async (c) => {
   const [ep] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, id))
   if (!ep || ep.deletedAt) return notFound(c, '剧集不存在')
   if (isAutomationRunning(id)) return success(c, { started: false, already_running: true, ...(await getAutomationState(id)) })
+  const workflowBlocked = await workflowGate(c, id, 'automation.start')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   try {
     const started = await startAutomation(id, {
@@ -518,9 +907,14 @@ app.get('/:id/props', async (c) => {
 // POST /episodes/:id/extract — 异步提取资产（target: characters | scenes | props），立即返回，前端轮询状态
 app.post('/:id/extract', async (c) => {
   const id = Number(c.req.param('id'))
+  // 提取的产物就是这段工作本身：一次点「提取全部资产」会同时发起六类，
+  // 第一类启动后节点即为 running，若按 enabled 判定其余五类会被自己挡住。
+  // 输入合同是否就绪由 ready 判定，同类别重复发起由 startExtraction 幂等兜住。
+  const workflowBlocked = await workflowGateReady(c, id, 'assets.extract')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json()
   const target = body.target as ExtractTarget
-  if (!EXTRACT_TARGETS.includes(target)) return badRequest(c, 'target 必须是 characters / scenes / props')
+  if (!EXTRACT_TARGETS.includes(target)) return badRequest(c, `target 必须是 ${EXTRACT_TARGETS.join(' / ')}`)
   const [ep] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, id))
   if (!ep) return notFound(c, '剧集不存在')
   const segmentKey = body.segment_key ? normalizeSegmentKey(body.segment_key) : ''
@@ -545,6 +939,8 @@ app.get('/:id/extract-status', async (c) => {
 // POST /episodes/:id/generate-video-prompts — 异步批量为缺少视频提示词的分镜生成（立即返回，前端轮询状态）
 app.post('/:id/generate-video-prompts', async (c) => {
   const id = Number(c.req.param('id'))
+  const workflowBlocked = await workflowGate(c, id, 'storyboard.video_prompts')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   const [ep] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, id))
   if (!ep) return notFound(c, '剧集不存在')
@@ -588,10 +984,26 @@ function soundPlanError(c: any, error: any) {
   return c.json({ code: 500, message: error?.message || '声音设计生成失败' }, 500)
 }
 
+app.post('/:id/sound-plan/cues/:cueId/retire', async (c) => {
+  const episodeId = Number(c.req.param('id'))
+  const cueId = Number(c.req.param('cueId'))
+  if (!Number.isSafeInteger(episodeId) || episodeId <= 0 || !Number.isSafeInteger(cueId) || cueId <= 0) {
+    return badRequest(c, '集编号或线索编号无效')
+  }
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.sound_plan')
+  if (workflowBlocked) return workflowBlocked
+  const body = await c.req.json().catch(() => ({}))
+  try {
+    return success(c, retireSoundCue(episodeId, cueId, body.expected_plan_id, body.reason))
+  } catch (error) { return soundPlanError(c, error) }
+})
+
 // POST /episodes/:id/sound-plan/generate — 按单条/多条声音线索生成音频
 app.post('/:id/sound-plan/generate', async (c) => {
   const episodeId = Number(c.req.param('id'))
   if (!episodeId) return badRequest(c, '集编号无效')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.sound_generate')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   try {
     const result = await startSoundPlanGeneration(episodeId, {
@@ -634,6 +1046,8 @@ app.post('/:id/sound-plan/cues/:cueId/attach', async (c) => {
   const episodeId = Number(c.req.param('id'))
   const cueId = Number(c.req.param('cueId'))
   if (!episodeId || !cueId) return badRequest(c, '集编号或线索编号无效')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.sound_generate')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   try {
     return success(c, await attachSoundCue(episodeId, cueId, {
@@ -650,6 +1064,8 @@ app.post('/:id/video-batch', async (c) => {
   const id = Number(c.req.param('id'))
   const [ep] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, id))
   if (!ep) return notFound(c, '剧集不存在')
+  const workflowBlocked = await workflowGate(c, id, 'storyboard.videos')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   const items = Array.isArray(body.items) ? body.items : []
   if (!items.length) return badRequest(c, '请选择要生成的分镜')
@@ -717,25 +1133,38 @@ app.get('/:episode_id/storyboards', async (c) => {
   const allProps = (await db.select().from(schema.props))
     .filter(p => episodePropIds.includes(p.id) && !p.deletedAt)
 
-  return success(c, rows.map((row) => ({
-    ...toSnakeCase(row),
-    tags: parseStoryboardTags(row.tags),
-    auto_tags: deriveStoryboardTags({
-      transition: row.transition,
-      transitionKind: row.transitionKind,
-      characterCount: (charIdsByStoryboard.get(row.id) || []).length,
-      description: row.description,
-      videoPrompt: row.videoPrompt,
-    }),
-    character_ids: charIdsByStoryboard.get(row.id) || [],
-    prop_ids: propIdsByStoryboard.get(row.id) || [],
-    characters: allChars
-      .filter(ch => (charIdsByStoryboard.get(row.id) || []).includes(ch.id))
-      .map(ch => toSnakeCase(ch)),
-    props: allProps
-      .filter(p => (propIdsByStoryboard.get(row.id) || []).includes(p.id))
-      .map(p => toSnakeCase(p)),
-  })))
+  return success(c, rows.map((row) => {
+    let approvedPrompt: ReturnType<typeof latestApprovedVideoPrompt> | null = null
+    try { approvedPrompt = latestApprovedVideoPrompt(row.id) } catch { /* stale or missing formal prompt stays unavailable */ }
+    const {
+      videoPrompt: _legacyVideoPrompt,
+      finalPromptOverride: _legacyFinalPromptOverride,
+      ...storyboard
+    } = toSnakeCase(row)
+    return {
+      ...storyboard,
+      video_prompt: approvedPrompt?.prompt || '',
+      video_prompt_revision: approvedPrompt?.revision ?? null,
+      video_prompt_hash: approvedPrompt?.promptHash ?? null,
+      video_prompt_status: approvedPrompt ? 'approved' : null,
+      tags: parseStoryboardTags(row.tags),
+      auto_tags: deriveStoryboardTags({
+        transition: row.transition,
+        transitionKind: row.transitionKind,
+        characterCount: (charIdsByStoryboard.get(row.id) || []).length,
+        description: row.description,
+        videoPrompt: approvedPrompt?.prompt || '',
+      }),
+      character_ids: charIdsByStoryboard.get(row.id) || [],
+      prop_ids: propIdsByStoryboard.get(row.id) || [],
+      characters: allChars
+        .filter(ch => (charIdsByStoryboard.get(row.id) || []).includes(ch.id))
+        .map(ch => toSnakeCase(ch)),
+      props: allProps
+        .filter(p => (propIdsByStoryboard.get(row.id) || []).includes(p.id))
+        .map(p => toSnakeCase(p)),
+    }
+  }))
 })
 
 // GET /episodes/:id/comfyui/workflow — 整集工作流预览：映射节点、分镜 segments 与参考图（不含密钥）
@@ -771,6 +1200,8 @@ app.get('/:id/comfyui/ui-session', async (c) => {
 // POST /episodes/:id/comfyui/run — 提交整集工作流（一次 sys_task，产物登记到拼接导出）
 app.post('/:id/comfyui/run', async (c) => {
   const id = Number(c.req.param('id'))
+  const workflowBlocked = await workflowGate(c, id, 'storyboard.videos')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   const rawConfigId = body?.config_id
   const configId = rawConfigId === undefined || rawConfigId === null || rawConfigId === ''
@@ -948,7 +1379,8 @@ app.get('/:id/task-center', async (c) => {
       inArray(schema.pipelineJobs.status, ['running', 'queued']),
     ))
 
-  const tasksActive = scope.tasks.filter(t => t.status === 'processing').length
+  const tasksActive = scope.tasks.filter(t => t.status === 'processing'
+    || (['crew_photography', 'crew_visual_review'].includes(t.stage || '') && t.status === 'queued')).length
   const mergesActive = Number(mergeActiveRow?.total || 0)
   const voicesActive = voiceCounts.generating
   const audioActive = Math.max(
@@ -1000,13 +1432,14 @@ app.delete('/:id/generation-tasks', async (c) => {
   if (!scope) return notFound(c, '剧集不存在')
 
   const ids = scope.tasks
-    .filter(t => t.status === 'completed' || t.status === 'failed')
+    .filter(t => (t.status === 'completed' || t.status === 'failed') && t.stage !== 'tts.submission_unknown')
     .map(t => t.id)
   if (!ids.length) return success(c, { deleted: 0 })
 
   const result = await db.delete(schema.sysTask).where(and(
     inArray(schema.sysTask.id, ids),
     inArray(schema.sysTask.status, ['completed', 'failed']),
+    or(isNull(schema.sysTask.stage), ne(schema.sysTask.stage, 'tts.submission_unknown')),
   ))
   return success(c, { deleted: result.changes })
 })

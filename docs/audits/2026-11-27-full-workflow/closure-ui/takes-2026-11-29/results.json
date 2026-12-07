@@ -1,0 +1,218 @@
+{
+  "controlledTone": true,
+  "realSpeechReview": false,
+  "operations": [
+    {
+      "number": 3,
+      "name": "设为当前",
+      "status": 400,
+      "body": {
+        "code": 400,
+        "message": "Take 的文本或音色已过期，请重新生成，原音频保留"
+      }
+    },
+    {
+      "number": 1,
+      "name": "设为当前",
+      "status": 200,
+      "body": {
+        "code": 200,
+        "data": {
+          "take": {
+            "id": 1,
+            "lineId": 1,
+            "takeNo": 1,
+            "text": "仅验证Take生命周期，不是真实配音。",
+            "speakText": "仅验证Take生命周期，不是真实配音。",
+            "textRevision": 2,
+            "voiceId": 1,
+            "voiceFingerprint": "a639a2ab16dcc7e40974d6c246c80e90465e4157bf926b7822ff14fd9bd57a75",
+            "provider": "controlled-offline",
+            "model": "sine-tone",
+            "configId": null,
+            "params": {},
+            "seed": null,
+            "ignored": [],
+            "contextMode": "off",
+            "context": null,
+            "contextHash": null,
+            "audioUrl": "static/closure-take-tone.wav",
+            "durationMs": 1000,
+            "hash": null,
+            "status": "ready",
+            "error": null,
+            "isActive": true,
+            "createdAt": "2026-11-29T13:01:29.634Z"
+          },
+          "line": {
+            "id": 1,
+            "storyboardId": 2,
+            "episodeId": 1,
+            "dramaId": 1,
+            "lineNo": 1,
+            "speakerType": "dialogue",
+            "characterId": 1,
+            "voiceId": 1,
+            "voiceLocked": false,
+            "speakerName": "Take验证角色",
+            "text": "仅验证Take生命周期，不是真实配音。",
+            "speakText": "仅验证Take生命周期，不是真实配音。",
+            "subtitleText": null,
+            "emotion": null,
+            "direction": null,
+            "speed": 1,
+            "plannedStartMs": null,
+            "plannedEndMs": null,
+            "startMs": null,
+            "endMs": null,
+            "voiceStartMs": null,
+            "voiceDurationMs": null,
+            "audioUrl": "static/closure-take-tone.wav",
+            "audioDurationMs": 1000,
+            "audioHash": null,
+            "status": "ready",
+            "overflowMs": 0,
+            "stale": false,
+            "source": "auto",
+            "locked": false,
+            "needsReview": false,
+            "error": null,
+            "anchorType": "shot",
+            "sortOrder": 0,
+            "originKey": null,
+            "textRevision": 2,
+            "audioStale": false,
+            "activeTakeId": 1,
+            "deletedAt": null,
+            "createdAt": "2026-11-29T13:01:29.634Z",
+            "updatedAt": "2026-11-29T13:07:37.389Z",
+            "audio_url": "static/closure-take-tone.wav"
+          }
+        },
+        "message": "success"
+      }
+    },
+    {
+      "number": 2,
+      "name": "设为当前",
+      "status": 200,
+      "body": {
+        "code": 200,
+        "data": {
+          "take": {
+            "id": 2,
+            "lineId": 1,
+            "takeNo": 2,
+            "text": "仅验证Take生命周期，不是真实配音。",
+            "speakText": "仅验证Take生命周期，不是真实配音。",
+            "textRevision": 2,
+            "voiceId": 1,
+            "voiceFingerprint": "a639a2ab16dcc7e40974d6c246c80e90465e4157bf926b7822ff14fd9bd57a75",
+            "provider": "controlled-offline",
+            "model": "sine-tone",
+            "configId": null,
+            "params": {},
+            "seed": null,
+            "ignored": [],
+            "contextMode": "off",
+            "context": null,
+            "contextHash": null,
+            "audioUrl": "static/closure-take-tone.wav",
+            "durationMs": 1000,
+            "hash": null,
+            "status": "ready",
+            "error": null,
+            "isActive": true,
+            "createdAt": "2026-11-29T13:01:29.634Z"
+          },
+          "line": {
+            "id": 1,
+            "storyboardId": 2,
+            "episodeId": 1,
+            "dramaId": 1,
+            "lineNo": 1,
+            "speakerType": "dialogue",
+            "characterId": 1,
+            "voiceId": 1,
+            "voiceLocked": false,
+            "speakerName": "Take验证角色",
+            "text": "仅验证Take生命周期，不是真实配音。",
+            "speakText": "仅验证Take生命周期，不是真实配音。",
+            "subtitleText": null,
+            "emotion": null,
+            "direction": null,
+            "speed": 1,
+            "plannedStartMs": null,
+            "plannedEndMs": null,
+            "startMs": null,
+            "endMs": null,
+            "voiceStartMs": null,
+            "voiceDurationMs": null,
+            "audioUrl": "static/closure-take-tone.wav",
+            "audioDurationMs": 1000,
+            "audioHash": null,
+            "status": "ready",
+            "overflowMs": 0,
+            "stale": false,
+            "source": "auto",
+            "locked": false,
+            "needsReview": false,
+            "error": null,
+            "anchorType": "shot",
+            "sortOrder": 0,
+            "originKey": null,
+            "textRevision": 2,
+            "audioStale": false,
+            "activeTakeId": 2,
+            "deletedAt": null,
+            "createdAt": "2026-11-29T13:01:29.634Z",
+            "updatedAt": "2026-11-29T13:07:43.153Z",
+            "audio_url": "static/closure-take-tone.wav"
+          }
+        },
+        "message": "success"
+      }
+    },
+    {
+      "number": 2,
+      "name": "删除",
+      "status": 200,
+      "body": {
+        "code": 200,
+        "data": {
+          "lineId": 1,
+          "fallbackTakeId": 1
+        },
+        "message": "success"
+      }
+    },
+    {
+      "number": 1,
+      "name": "删除",
+      "status": 200,
+      "body": {
+        "code": 200,
+        "data": {
+          "lineId": 1,
+          "fallbackTakeId": null
+        },
+        "message": "success"
+      }
+    }
+  ],
+  "errors": [],
+  "staleTakeRejectedWithoutOverwrite": true,
+  "playback": {
+    "duration": 1,
+    "error": null
+  },
+  "adoptionSurvivedReload": true,
+  "cancelDeletionPreservedActiveTake": true,
+  "comparePlayedBothWithoutAdoption": true,
+  "deleteCurrentFellBackToMatchingTake": true,
+  "noMatchingTakeReturnsPending": true,
+  "staleHistoryRetained": true,
+  "nonTargetLinesUnchanged": true,
+  "invalidTimingAndSpeedRejectedWithoutWrite": true,
+  "voiceChangeOnlyInvalidatedDependentLine": true
+}

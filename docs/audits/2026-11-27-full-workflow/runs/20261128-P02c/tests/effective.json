@@ -1,0 +1,24 @@
+[
+  {
+    "agent": "photography",
+    "id": 4,
+    "revision": 3,
+    "hash": "051a6fb696018487332b5c59f713b2a6869f87c38b28d5b97542fcda88612cf7",
+    "knowledgeIds": [
+      "photography-opening"
+    ],
+    "skillPresent": true,
+    "outputContract": "JSON: scope, contractVersion, verdict(ready|blocked), missing[], composition, camera, axis, light, startingState, castOnScreen[], castOffScreen[], referenceSlots[{assetId,purpose}], checks[]。仅交付起始构图候选。"
+  },
+  {
+    "agent": "script_supervisor",
+    "id": 5,
+    "revision": 2,
+    "hash": "a448b125fe3c22d2e80fe8cca1f9be229344eb0ad69863073289467c915ba323",
+    "knowledgeIds": [
+      "script-supervision"
+    ],
+    "skillPresent": true,
+    "outputContract": "JSON: scope, artifactRevision, contractVersion, producerRunId, reviewerRunId, verdict(pass|reject|insufficient), checks[{field,verdict,evidence}], issues[{code,field,evidence,responsibleRole,suggestion}]。缺实际媒体不能签视觉通过。"
+  }
+]

@@ -23,6 +23,13 @@ fs.mkdirSync(path.dirname(dbPath), { recursive: true })
 
 const sqlite = new Database(dbPath)
 
+// 测试收尾：Windows 不能在连接未关闭时删除库文件（EBUSY）；仅在显式开启测试钩子时暴露。
+if (process.env.HUOBAO_TEST_CLOSE_HOOK === '1') {
+  ;(globalThis as { __huobaoCloseDb?: () => void }).__huobaoCloseDb = () => {
+    try { sqlite.close() } catch { /* 已关闭 */ }
+  }
+}
+
 // WAL：生成任务轮询与页面读并发时不互相阻塞；busy_timeout 兜底写锁竞争
 sqlite.pragma('journal_mode = WAL')
 sqlite.pragma('busy_timeout = 5000')

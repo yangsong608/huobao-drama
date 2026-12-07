@@ -15,19 +15,19 @@
 
     <nav class="header-nav">
       <NuxtLink to="/" class="nav-link" :class="{ active: isDramaActive }" :title="t('layout.nav.projects')">
-        <LayoutGrid :size="15" :stroke-width="1.8" />
+        <LayoutGrid :size="16" :stroke-width="2" />
         <span class="nav-label">{{ t('layout.nav.projects') }}</span>
       </NuxtLink>
       <NuxtLink to="/novels" class="nav-link" :class="{ active: isNovelActive }" :title="t('layout.nav.novels')">
-        <BookOpen :size="15" :stroke-width="1.8" />
+        <BookOpen :size="16" :stroke-width="2" />
         <span class="nav-label">{{ t('layout.nav.novels') }}</span>
       </NuxtLink>
       <NuxtLink to="/videos" class="nav-link" :class="{ active: isVideoActive }" :title="t('layout.nav.videos')">
-        <Clapperboard :size="15" :stroke-width="1.8" />
+        <Clapperboard :size="16" :stroke-width="2" />
         <span class="nav-label">{{ t('layout.nav.videos') }}</span>
       </NuxtLink>
       <NuxtLink to="/settings" class="nav-link" :class="{ active: isSettingsActive }" :title="t('layout.nav.settings')">
-        <Settings :size="15" :stroke-width="1.8" />
+        <Settings :size="16" :stroke-width="2" />
         <span class="nav-label">{{ t('layout.nav.settings') }}</span>
       </NuxtLink>
     </nav>
@@ -278,7 +278,8 @@ watch(locale, checkAiConfigs)
   min-height: 32px;
   padding: 0 16px; border-radius: var(--radius-pill);
   font-size: 13px; font-weight: 600;
-  color: var(--text-2); text-decoration: none;
+  /* 未激活项用 text-1（原 text-2 偏淡，1440 屏上导航易被忽略） */
+  color: var(--text-1); text-decoration: none;
   transition: all 0.18s var(--ease-out);
   border: none;
   line-height: 1;

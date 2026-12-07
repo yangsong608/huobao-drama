@@ -1,0 +1,33 @@
+{
+  "isolated": true,
+  "externalProviders": false,
+  "fixture": {
+    "dramaId": 1,
+    "episodeId": 1
+  },
+  "errors": [],
+  "screenshots": [
+    "automatic-repair-1440.png",
+    "automatic-repair-390.png"
+  ],
+  "noManualControls": true,
+  "status": {
+    "code": 200,
+    "data": {
+      "rows": [
+        {
+          "key": "crew.stage.review.1.assets.props",
+          "message": "assets.props：岗位自动返修后仍有待办，流程继续；已交场务自动返修，其他制作继续",
+          "at": "2026-11-30T04:39:54.587Z"
+        },
+        {
+          "key": "crew.delivery.1.extract",
+          "message": "extract：继续制作，待完成：弹袋外观待补齐，场务负责返修",
+          "at": "2026-11-30T04:39:54.587Z"
+        }
+      ]
+    },
+    "message": "success"
+  },
+  "refreshPreserved": true
+}

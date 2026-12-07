@@ -1,0 +1,3075 @@
+{
+  "capturedAt": "2026-11-26T21:31:29.694Z",
+  "endpoint": "/storyboard-v2/plans/latest/3?kind=v3",
+  "status": 200,
+  "body": {
+    "code": 200,
+    "data": {
+      "id": 45,
+      "episode_id": 3,
+      "drama_id": 2,
+      "plan_kind": "v3",
+      "version": 13,
+      "status": "confirmed",
+      "stale": false,
+      "document": {
+        "version": 3,
+        "kind": "v3",
+        "source": {
+          "episodeId": 3,
+          "dramaId": 2,
+          "sourceChars": 377,
+          "scenes": 2,
+          "beats": 19,
+          "scriptHash": "9c33f8a98ff703041942102eca51b1300e015a3b7db61db70a349cc55c48e050",
+          "directorPlanId": 32,
+          "directorPlanVersion": 2,
+          "directorPlanHash": "460473e8bf2a39c8f4f5a9fac65fe45b8fef4fc3141dbeffb405c771aa2db351"
+        },
+        "layers": {
+          "beatSheet": {
+            "scenes": [
+              {
+                "sceneId": 4,
+                "label": "S01",
+                "location": "碎石坡",
+                "time": "黄昏",
+                "cast": [
+                  "陆昭",
+                  "郑铎"
+                ],
+                "screenLeft": "陆昭",
+                "screenRight": "郑铎",
+                "axisSide": "A",
+                "landmarkSide": null,
+                "spaceSource": "inferred",
+                "beats": [
+                  {
+                    "beatId": "beat-S01-1-1",
+                    "kind": "action",
+                    "speaker": "",
+                    "text": "碎石坡上，左侧一块断水泥板斜插在坡面，右后方立着一根白色标记桩。",
+                    "dialogueText": "",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [],
+                    "participants": [],
+                    "target": null,
+                    "prop": null,
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 1,
+                    "estimatedSeconds": 2,
+                    "changes": [
+                      "scene_anchor",
+                      "action"
+                    ],
+                    "sourceStart": 24,
+                    "sourceEnd": 58
+                  },
+                  {
+                    "beatId": "beat-S01-1-2",
+                    "kind": "action",
+                    "speaker": "",
+                    "text": "裂背兽从坡顶迈步，向坡脚走来，碎石在兽爪下滚动。",
+                    "dialogueText": "",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [],
+                    "participants": [],
+                    "target": "裂背兽",
+                    "prop": "裂背兽",
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 1,
+                    "estimatedSeconds": 2,
+                    "changes": [
+                      "action",
+                      "relationship",
+                      "prop"
+                    ],
+                    "sourceStart": 60,
+                    "sourceEnd": 86
+                  },
+                  {
+                    "beatId": "beat-S01-1-3",
+                    "kind": "action",
+                    "speaker": "",
+                    "text": "陆昭站在水泥板后，举起步枪，枪口朝向坡顶。",
+                    "dialogueText": "",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [
+                      "陆昭"
+                    ],
+                    "participants": [
+                      "陆昭"
+                    ],
+                    "target": "步枪",
+                    "prop": "步枪",
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 1,
+                    "estimatedSeconds": 2,
+                    "changes": [
+                      "action",
+                      "relationship",
+                      "prop"
+                    ],
+                    "sourceStart": 88,
+                    "sourceEnd": 111
+                  },
+                  {
+                    "beatId": "beat-S01-1-4",
+                    "kind": "dialogue",
+                    "speaker": "陆昭",
+                    "text": "陆昭（压低声音，短促）：别出来。",
+                    "dialogueText": "别出来。",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [
+                      "陆昭"
+                    ],
+                    "participants": [
+                      "陆昭"
+                    ],
+                    "target": null,
+                    "prop": null,
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 0,
+                    "estimatedSeconds": 0.75,
+                    "changes": [
+                      "dialogue",
+                      "information"
+                    ],
+                    "sourceStart": 113,
+                    "sourceEnd": 129
+                  },
+                  {
+                    "beatId": "beat-S01-1-5",
+                    "kind": "action",
+                    "speaker": "",
+                    "text": "郑铎站在标记桩旁，目光越过陆昭，盯住坡顶的裂背兽。",
+                    "dialogueText": "",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [
+                      "郑铎"
+                    ],
+                    "participants": [
+                      "郑铎",
+                      "陆昭"
+                    ],
+                    "target": "陆昭",
+                    "prop": "裂背兽",
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 1,
+                    "estimatedSeconds": 2,
+                    "changes": [
+                      "action",
+                      "relationship",
+                      "prop"
+                    ],
+                    "sourceStart": 131,
+                    "sourceEnd": 158
+                  },
+                  {
+                    "beatId": "beat-S01-1-6",
+                    "kind": "dialogue",
+                    "speaker": "郑铎",
+                    "text": "郑铎（沉声）：我看着。",
+                    "dialogueText": "我看着。",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [
+                      "郑铎"
+                    ],
+                    "participants": [
+                      "郑铎"
+                    ],
+                    "target": null,
+                    "prop": null,
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 0,
+                    "estimatedSeconds": 0.75,
+                    "changes": [
+                      "dialogue",
+                      "information"
+                    ],
+                    "sourceStart": 160,
+                    "sourceEnd": 171
+                  },
+                  {
+                    "beatId": "beat-S01-1-7",
+                    "kind": "action",
+                    "speaker": "",
+                    "text": "陆昭扣下扳机，子弹击中兽爪前的碎石，碎石迸溅。",
+                    "dialogueText": "",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [
+                      "陆昭"
+                    ],
+                    "participants": [
+                      "陆昭"
+                    ],
+                    "target": null,
+                    "prop": null,
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 0,
+                    "estimatedSeconds": 2,
+                    "changes": [
+                      "action",
+                      "static"
+                    ],
+                    "sourceStart": 173,
+                    "sourceEnd": 198
+                  },
+                  {
+                    "beatId": "beat-S01-1-8",
+                    "kind": "action",
+                    "speaker": "",
+                    "text": "裂背兽前爪踩上被打松的碎石，向坡侧滑倒。",
+                    "dialogueText": "",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [],
+                    "participants": [],
+                    "target": "裂背兽",
+                    "prop": "裂背兽",
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 0,
+                    "estimatedSeconds": 2,
+                    "changes": [
+                      "action",
+                      "static",
+                      "relationship",
+                      "prop"
+                    ],
+                    "sourceStart": 200,
+                    "sourceEnd": 222
+                  },
+                  {
+                    "beatId": "beat-S01-1-9",
+                    "kind": "action",
+                    "speaker": "",
+                    "text": "陆昭放低枪口，看向标记桩。",
+                    "dialogueText": "",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [
+                      "陆昭"
+                    ],
+                    "participants": [
+                      "陆昭"
+                    ],
+                    "target": null,
+                    "prop": null,
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 2,
+                    "estimatedSeconds": 2,
+                    "changes": [
+                      "action"
+                    ],
+                    "sourceStart": 224,
+                    "sourceEnd": 239
+                  }
+                ]
+              },
+              {
+                "sceneId": 5,
+                "label": "S02",
+                "location": "沟沿",
+                "time": "夜",
+                "cast": [
+                  "郑铎",
+                  "焦小满",
+                  "陆昭"
+                ],
+                "screenLeft": "郑铎",
+                "screenRight": "焦小满",
+                "axisSide": "A",
+                "landmarkSide": null,
+                "spaceSource": "inferred",
+                "beats": [
+                  {
+                    "beatId": "beat-S02-2-1",
+                    "kind": "action",
+                    "speaker": "",
+                    "text": "沟沿上，郑铎仍站在白色标记桩旁。",
+                    "dialogueText": "",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [
+                      "郑铎"
+                    ],
+                    "participants": [
+                      "郑铎"
+                    ],
+                    "target": null,
+                    "prop": null,
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 0,
+                    "estimatedSeconds": 2,
+                    "changes": [
+                      "scene_anchor",
+                      "action",
+                      "static"
+                    ],
+                    "sourceStart": 263,
+                    "sourceEnd": 281
+                  },
+                  {
+                    "beatId": "beat-S02-2-2",
+                    "kind": "action",
+                    "speaker": "",
+                    "text": "焦小满站在沟沿右侧，右手提着油灯。",
+                    "dialogueText": "",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [
+                      "焦小满"
+                    ],
+                    "participants": [
+                      "焦小满"
+                    ],
+                    "target": "油灯",
+                    "prop": "油灯",
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 0,
+                    "estimatedSeconds": 2,
+                    "changes": [
+                      "action",
+                      "static",
+                      "relationship",
+                      "prop"
+                    ],
+                    "sourceStart": 283,
+                    "sourceEnd": 302
+                  },
+                  {
+                    "beatId": "beat-S02-2-3",
+                    "kind": "action",
+                    "speaker": "",
+                    "text": "陆昭站在沟沿左侧，脚边放着半枚兽核。",
+                    "dialogueText": "",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [
+                      "陆昭"
+                    ],
+                    "participants": [
+                      "陆昭"
+                    ],
+                    "target": "半枚兽核",
+                    "prop": "半枚兽核",
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 1,
+                    "estimatedSeconds": 2,
+                    "changes": [
+                      "action",
+                      "relationship",
+                      "prop"
+                    ],
+                    "sourceStart": 304,
+                    "sourceEnd": 324
+                  },
+                  {
+                    "beatId": "beat-S02-2-4",
+                    "kind": "action",
+                    "speaker": "",
+                    "text": "缓冲带巡逻车在远处停下。",
+                    "dialogueText": "",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [],
+                    "participants": [],
+                    "target": "缓冲带巡逻车",
+                    "prop": "缓冲带巡逻车",
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 1,
+                    "estimatedSeconds": 2,
+                    "changes": [
+                      "action",
+                      "relationship",
+                      "prop"
+                    ],
+                    "sourceStart": 326,
+                    "sourceEnd": 340
+                  },
+                  {
+                    "beatId": "beat-S02-2-5",
+                    "kind": "dialogue",
+                    "speaker": "焦小满",
+                    "text": "焦小满（提灯，声音不高）：灯在这里。",
+                    "dialogueText": "灯在这里。",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [
+                      "焦小满"
+                    ],
+                    "participants": [
+                      "焦小满"
+                    ],
+                    "target": null,
+                    "prop": null,
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 0,
+                    "estimatedSeconds": 0.9166666666666666,
+                    "changes": [
+                      "dialogue",
+                      "information"
+                    ],
+                    "sourceStart": 342,
+                    "sourceEnd": 360
+                  },
+                  {
+                    "beatId": "beat-S02-2-6",
+                    "kind": "dialogue",
+                    "speaker": "陆昭",
+                    "text": "陆昭（看向油灯）：我看见了。",
+                    "dialogueText": "我看见了。",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [
+                      "陆昭"
+                    ],
+                    "participants": [
+                      "陆昭"
+                    ],
+                    "target": null,
+                    "prop": null,
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 0,
+                    "estimatedSeconds": 0.9166666666666666,
+                    "changes": [
+                      "dialogue",
+                      "information"
+                    ],
+                    "sourceStart": 362,
+                    "sourceEnd": 376
+                  },
+                  {
+                    "beatId": "beat-S02-2-7",
+                    "kind": "action",
+                    "speaker": "",
+                    "text": "陆昭腕上系统亮起一个人物卡界面，显示体力充足。",
+                    "dialogueText": "",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [
+                      "陆昭"
+                    ],
+                    "participants": [
+                      "陆昭"
+                    ],
+                    "target": "腕上系统",
+                    "prop": "腕上系统（人物卡界面）",
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 1,
+                    "estimatedSeconds": 2,
+                    "changes": [
+                      "action",
+                      "relationship",
+                      "prop"
+                    ],
+                    "sourceStart": 378,
+                    "sourceEnd": 403
+                  },
+                  {
+                    "beatId": "beat-S02-2-8",
+                    "kind": "action",
+                    "speaker": "",
+                    "text": "陆昭把半枚兽核装进弹袋。",
+                    "dialogueText": "",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [
+                      "陆昭"
+                    ],
+                    "participants": [
+                      "陆昭"
+                    ],
+                    "target": "半枚兽核",
+                    "prop": "半枚兽核",
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 1,
+                    "estimatedSeconds": 2,
+                    "changes": [
+                      "action",
+                      "relationship",
+                      "prop"
+                    ],
+                    "sourceStart": 405,
+                    "sourceEnd": 419
+                  },
+                  {
+                    "beatId": "beat-S02-2-9",
+                    "kind": "action",
+                    "speaker": "",
+                    "text": "焦小满放稳油灯。",
+                    "dialogueText": "",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [
+                      "焦小满"
+                    ],
+                    "participants": [
+                      "焦小满"
+                    ],
+                    "target": "油灯",
+                    "prop": "油灯",
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 1,
+                    "estimatedSeconds": 2,
+                    "changes": [
+                      "action",
+                      "relationship",
+                      "prop"
+                    ],
+                    "sourceStart": 421,
+                    "sourceEnd": 431
+                  },
+                  {
+                    "beatId": "beat-S02-2-10",
+                    "kind": "action",
+                    "speaker": "",
+                    "text": "三人望向远处的巡逻车。",
+                    "dialogueText": "",
+                    "os": false,
+                    "osCue": "",
+                    "subjects": [],
+                    "participants": [],
+                    "target": null,
+                    "prop": null,
+                    "emotion": null,
+                    "cameraHint": null,
+                    "vocalAction": null,
+                    "events": 1,
+                    "estimatedSeconds": 2,
+                    "changes": [
+                      "action"
+                    ],
+                    "sourceStart": 433,
+                    "sourceEnd": 446
+                  }
+                ]
+              }
+            ],
+            "beats": [
+              {
+                "beatId": "beat-S01-1-1",
+                "kind": "action",
+                "speaker": "",
+                "text": "碎石坡上，左侧一块断水泥板斜插在坡面，右后方立着一根白色标记桩。",
+                "dialogueText": "",
+                "os": false,
+                "osCue": "",
+                "subjects": [],
+                "participants": [],
+                "target": null,
+                "prop": null,
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 1,
+                "estimatedSeconds": 2,
+                "changes": [
+                  "scene_anchor",
+                  "action"
+                ],
+                "sourceStart": 24,
+                "sourceEnd": 58
+              },
+              {
+                "beatId": "beat-S01-1-2",
+                "kind": "action",
+                "speaker": "",
+                "text": "裂背兽从坡顶迈步，向坡脚走来，碎石在兽爪下滚动。",
+                "dialogueText": "",
+                "os": false,
+                "osCue": "",
+                "subjects": [],
+                "participants": [],
+                "target": "裂背兽",
+                "prop": "裂背兽",
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 1,
+                "estimatedSeconds": 2,
+                "changes": [
+                  "action",
+                  "relationship",
+                  "prop"
+                ],
+                "sourceStart": 60,
+                "sourceEnd": 86
+              },
+              {
+                "beatId": "beat-S01-1-3",
+                "kind": "action",
+                "speaker": "",
+                "text": "陆昭站在水泥板后，举起步枪，枪口朝向坡顶。",
+                "dialogueText": "",
+                "os": false,
+                "osCue": "",
+                "subjects": [
+                  "陆昭"
+                ],
+                "participants": [
+                  "陆昭"
+                ],
+                "target": "步枪",
+                "prop": "步枪",
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 1,
+                "estimatedSeconds": 2,
+                "changes": [
+                  "action",
+                  "relationship",
+                  "prop"
+                ],
+                "sourceStart": 88,
+                "sourceEnd": 111
+              },
+              {
+                "beatId": "beat-S01-1-4",
+                "kind": "dialogue",
+                "speaker": "陆昭",
+                "text": "陆昭（压低声音，短促）：别出来。",
+                "dialogueText": "别出来。",
+                "os": false,
+                "osCue": "",
+                "subjects": [
+                  "陆昭"
+                ],
+                "participants": [
+                  "陆昭"
+                ],
+                "target": null,
+                "prop": null,
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 0,
+                "estimatedSeconds": 0.75,
+                "changes": [
+                  "dialogue",
+                  "information"
+                ],
+                "sourceStart": 113,
+                "sourceEnd": 129
+              },
+              {
+                "beatId": "beat-S01-1-5",
+                "kind": "action",
+                "speaker": "",
+                "text": "郑铎站在标记桩旁，目光越过陆昭，盯住坡顶的裂背兽。",
+                "dialogueText": "",
+                "os": false,
+                "osCue": "",
+                "subjects": [
+                  "郑铎"
+                ],
+                "participants": [
+                  "郑铎",
+                  "陆昭"
+                ],
+                "target": "陆昭",
+                "prop": "裂背兽",
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 1,
+                "estimatedSeconds": 2,
+                "changes": [
+                  "action",
+                  "relationship",
+                  "prop"
+                ],
+                "sourceStart": 131,
+                "sourceEnd": 158
+              },
+              {
+                "beatId": "beat-S01-1-6",
+                "kind": "dialogue",
+                "speaker": "郑铎",
+                "text": "郑铎（沉声）：我看着。",
+                "dialogueText": "我看着。",
+                "os": false,
+                "osCue": "",
+                "subjects": [
+                  "郑铎"
+                ],
+                "participants": [
+                  "郑铎"
+                ],
+                "target": null,
+                "prop": null,
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 0,
+                "estimatedSeconds": 0.75,
+                "changes": [
+                  "dialogue",
+                  "information"
+                ],
+                "sourceStart": 160,
+                "sourceEnd": 171
+              },
+              {
+                "beatId": "beat-S01-1-7",
+                "kind": "action",
+                "speaker": "",
+                "text": "陆昭扣下扳机，子弹击中兽爪前的碎石，碎石迸溅。",
+                "dialogueText": "",
+                "os": false,
+                "osCue": "",
+                "subjects": [
+                  "陆昭"
+                ],
+                "participants": [
+                  "陆昭"
+                ],
+                "target": null,
+                "prop": null,
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 0,
+                "estimatedSeconds": 2,
+                "changes": [
+                  "action",
+                  "static"
+                ],
+                "sourceStart": 173,
+                "sourceEnd": 198
+              },
+              {
+                "beatId": "beat-S01-1-8",
+                "kind": "action",
+                "speaker": "",
+                "text": "裂背兽前爪踩上被打松的碎石，向坡侧滑倒。",
+                "dialogueText": "",
+                "os": false,
+                "osCue": "",
+                "subjects": [],
+                "participants": [],
+                "target": "裂背兽",
+                "prop": "裂背兽",
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 0,
+                "estimatedSeconds": 2,
+                "changes": [
+                  "action",
+                  "static",
+                  "relationship",
+                  "prop"
+                ],
+                "sourceStart": 200,
+                "sourceEnd": 222
+              },
+              {
+                "beatId": "beat-S01-1-9",
+                "kind": "action",
+                "speaker": "",
+                "text": "陆昭放低枪口，看向标记桩。",
+                "dialogueText": "",
+                "os": false,
+                "osCue": "",
+                "subjects": [
+                  "陆昭"
+                ],
+                "participants": [
+                  "陆昭"
+                ],
+                "target": null,
+                "prop": null,
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 2,
+                "estimatedSeconds": 2,
+                "changes": [
+                  "action"
+                ],
+                "sourceStart": 224,
+                "sourceEnd": 239
+              },
+              {
+                "beatId": "beat-S02-2-1",
+                "kind": "action",
+                "speaker": "",
+                "text": "沟沿上，郑铎仍站在白色标记桩旁。",
+                "dialogueText": "",
+                "os": false,
+                "osCue": "",
+                "subjects": [
+                  "郑铎"
+                ],
+                "participants": [
+                  "郑铎"
+                ],
+                "target": null,
+                "prop": null,
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 0,
+                "estimatedSeconds": 2,
+                "changes": [
+                  "scene_anchor",
+                  "action",
+                  "static"
+                ],
+                "sourceStart": 263,
+                "sourceEnd": 281
+              },
+              {
+                "beatId": "beat-S02-2-2",
+                "kind": "action",
+                "speaker": "",
+                "text": "焦小满站在沟沿右侧，右手提着油灯。",
+                "dialogueText": "",
+                "os": false,
+                "osCue": "",
+                "subjects": [
+                  "焦小满"
+                ],
+                "participants": [
+                  "焦小满"
+                ],
+                "target": "油灯",
+                "prop": "油灯",
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 0,
+                "estimatedSeconds": 2,
+                "changes": [
+                  "action",
+                  "static",
+                  "relationship",
+                  "prop"
+                ],
+                "sourceStart": 283,
+                "sourceEnd": 302
+              },
+              {
+                "beatId": "beat-S02-2-3",
+                "kind": "action",
+                "speaker": "",
+                "text": "陆昭站在沟沿左侧，脚边放着半枚兽核。",
+                "dialogueText": "",
+                "os": false,
+                "osCue": "",
+                "subjects": [
+                  "陆昭"
+                ],
+                "participants": [
+                  "陆昭"
+                ],
+                "target": "半枚兽核",
+                "prop": "半枚兽核",
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 1,
+                "estimatedSeconds": 2,
+                "changes": [
+                  "action",
+                  "relationship",
+                  "prop"
+                ],
+                "sourceStart": 304,
+                "sourceEnd": 324
+              },
+              {
+                "beatId": "beat-S02-2-4",
+                "kind": "action",
+                "speaker": "",
+                "text": "缓冲带巡逻车在远处停下。",
+                "dialogueText": "",
+                "os": false,
+                "osCue": "",
+                "subjects": [],
+                "participants": [],
+                "target": "缓冲带巡逻车",
+                "prop": "缓冲带巡逻车",
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 1,
+                "estimatedSeconds": 2,
+                "changes": [
+                  "action",
+                  "relationship",
+                  "prop"
+                ],
+                "sourceStart": 326,
+                "sourceEnd": 340
+              },
+              {
+                "beatId": "beat-S02-2-5",
+                "kind": "dialogue",
+                "speaker": "焦小满",
+                "text": "焦小满（提灯，声音不高）：灯在这里。",
+                "dialogueText": "灯在这里。",
+                "os": false,
+                "osCue": "",
+                "subjects": [
+                  "焦小满"
+                ],
+                "participants": [
+                  "焦小满"
+                ],
+                "target": null,
+                "prop": null,
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 0,
+                "estimatedSeconds": 0.9166666666666666,
+                "changes": [
+                  "dialogue",
+                  "information"
+                ],
+                "sourceStart": 342,
+                "sourceEnd": 360
+              },
+              {
+                "beatId": "beat-S02-2-6",
+                "kind": "dialogue",
+                "speaker": "陆昭",
+                "text": "陆昭（看向油灯）：我看见了。",
+                "dialogueText": "我看见了。",
+                "os": false,
+                "osCue": "",
+                "subjects": [
+                  "陆昭"
+                ],
+                "participants": [
+                  "陆昭"
+                ],
+                "target": null,
+                "prop": null,
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 0,
+                "estimatedSeconds": 0.9166666666666666,
+                "changes": [
+                  "dialogue",
+                  "information"
+                ],
+                "sourceStart": 362,
+                "sourceEnd": 376
+              },
+              {
+                "beatId": "beat-S02-2-7",
+                "kind": "action",
+                "speaker": "",
+                "text": "陆昭腕上系统亮起一个人物卡界面，显示体力充足。",
+                "dialogueText": "",
+                "os": false,
+                "osCue": "",
+                "subjects": [
+                  "陆昭"
+                ],
+                "participants": [
+                  "陆昭"
+                ],
+                "target": "腕上系统",
+                "prop": "腕上系统（人物卡界面）",
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 1,
+                "estimatedSeconds": 2,
+                "changes": [
+                  "action",
+                  "relationship",
+                  "prop"
+                ],
+                "sourceStart": 378,
+                "sourceEnd": 403
+              },
+              {
+                "beatId": "beat-S02-2-8",
+                "kind": "action",
+                "speaker": "",
+                "text": "陆昭把半枚兽核装进弹袋。",
+                "dialogueText": "",
+                "os": false,
+                "osCue": "",
+                "subjects": [
+                  "陆昭"
+                ],
+                "participants": [
+                  "陆昭"
+                ],
+                "target": "半枚兽核",
+                "prop": "半枚兽核",
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 1,
+                "estimatedSeconds": 2,
+                "changes": [
+                  "action",
+                  "relationship",
+                  "prop"
+                ],
+                "sourceStart": 405,
+                "sourceEnd": 419
+              },
+              {
+                "beatId": "beat-S02-2-9",
+                "kind": "action",
+                "speaker": "",
+                "text": "焦小满放稳油灯。",
+                "dialogueText": "",
+                "os": false,
+                "osCue": "",
+                "subjects": [
+                  "焦小满"
+                ],
+                "participants": [
+                  "焦小满"
+                ],
+                "target": "油灯",
+                "prop": "油灯",
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 1,
+                "estimatedSeconds": 2,
+                "changes": [
+                  "action",
+                  "relationship",
+                  "prop"
+                ],
+                "sourceStart": 421,
+                "sourceEnd": 431
+              },
+              {
+                "beatId": "beat-S02-2-10",
+                "kind": "action",
+                "speaker": "",
+                "text": "三人望向远处的巡逻车。",
+                "dialogueText": "",
+                "os": false,
+                "osCue": "",
+                "subjects": [],
+                "participants": [],
+                "target": null,
+                "prop": null,
+                "emotion": null,
+                "cameraHint": null,
+                "vocalAction": null,
+                "events": 1,
+                "estimatedSeconds": 2,
+                "changes": [
+                  "action"
+                ],
+                "sourceStart": 433,
+                "sourceEnd": 446
+              }
+            ],
+            "sourceChars": 377
+          },
+          "shotPlan": {
+            "scenes": [
+              {
+                "sceneId": 4,
+                "label": "S01",
+                "location": "碎石坡",
+                "time": "黄昏",
+                "cast": [
+                  "陆昭",
+                  "郑铎"
+                ],
+                "spaceSource": "inferred",
+                "shots": [
+                  {
+                    "shotId": "S01-01",
+                    "sceneId": 4,
+                    "sceneLabel": "S01",
+                    "beatIds": [
+                      "beat-S01-1-1",
+                      "beat-S01-1-2",
+                      "beat-S01-1-3"
+                    ],
+                    "function": "master",
+                    "speakers": [],
+                    "speaker": null,
+                    "listener": null,
+                    "speakerOffscreen": null,
+                    "subject": "陆昭",
+                    "castOnScreen": [
+                      "陆昭",
+                      "郑铎"
+                    ],
+                    "castOffScreen": [],
+                    "screenLeft": "陆昭",
+                    "screenRight": "郑铎",
+                    "axisSide": "A",
+                    "foregroundShoulder": null,
+                    "camera": {
+                      "shotSize": "wide",
+                      "angle": "low_angle",
+                      "movement": "static"
+                    },
+                    "blockingStart": "碎石坡上，左侧一块断水泥板斜插在坡面，右后方立着一根白色标记桩。",
+                    "blockingEnd": "陆昭站在水泥板后，举起步枪，枪口朝向坡顶。",
+                    "gazeTarget": "裂背兽",
+                    "props": [
+                      "裂背兽",
+                      "步枪"
+                    ],
+                    "durationIntent": 6,
+                    "durationBasis": "content_estimate",
+                    "reason": "同场内容分组：3 个 Beat，采用 master",
+                    "sourceExcerpt": "碎石坡上，左侧一块断水泥板斜插在坡面，右后方立着一根白色标记桩。 / 裂背兽从坡顶迈步，向坡脚走来，碎石在兽爪下滚动。 / 陆昭站在水泥板后，举起步枪，枪口朝向坡顶。",
+                    "flags": [
+                      "scene_opening"
+                    ],
+                    "requiredCutEnd": true,
+                    "directorShotIds": [
+                      "D1-01-SH1"
+                    ],
+                    "coverageReason": "建立本集空间地理与三方位置关系：断水泥板在左、白色标记桩在右后、兽在坡顶、陆昭在水泥板后、郑铎在标记桩旁；同时把「枪口朝坡顶」的对峙状态一次交付。；coverage 1: 全景/大远景，平视略低机位，坡面斜线构图；陆昭与水泥板在画面左，郑铎与标记桩在画面右后，裂背兽在坡顶上方。",
+                    "coverageStepBeatIds": [],
+                    "coverageStepSourceRefs": []
+                  },
+                  {
+                    "shotId": "S01-02",
+                    "sceneId": 4,
+                    "sceneLabel": "S01",
+                    "beatIds": [
+                      "beat-S01-1-4",
+                      "beat-S01-1-5",
+                      "beat-S01-1-6"
+                    ],
+                    "function": "ots",
+                    "speakers": [
+                      "陆昭",
+                      "郑铎"
+                    ],
+                    "speaker": "陆昭",
+                    "listener": "郑铎",
+                    "speakerOffscreen": null,
+                    "subject": "陆昭",
+                    "castOnScreen": [
+                      "陆昭",
+                      "郑铎"
+                    ],
+                    "castOffScreen": [],
+                    "screenLeft": "陆昭",
+                    "screenRight": "郑铎",
+                    "axisSide": "A",
+                    "foregroundShoulder": "郑铎",
+                    "camera": {
+                      "shotSize": "medium",
+                      "angle": "over_shoulder",
+                      "movement": "static"
+                    },
+                    "blockingStart": "陆昭 开口",
+                    "blockingEnd": "郑铎 开口",
+                    "gazeTarget": "郑铎",
+                    "props": [
+                      "裂背兽"
+                    ],
+                    "durationIntent": 3.5,
+                    "durationBasis": "content_estimate",
+                    "reason": "同场内容分组：3 个 Beat，采用 ots",
+                    "sourceExcerpt": "陆昭（压低声音，短促）：别出来。 / 郑铎站在标记桩旁，目光越过陆昭，盯住坡顶的裂背兽。 / 郑铎（沉声）：我看着。",
+                    "flags": [
+                      "space_inferred"
+                    ],
+                    "requiredCutStart": true,
+                    "requiredCutReason": "用一条双人关系镜承载两句台词，保持陆昭左、郑铎右的屏幕关系。",
+                    "requiredCutEnd": true,
+                    "directorShotIds": [
+                      "D1-02-SH2"
+                    ],
+                    "coverageReason": "用一条双人关系镜承载两句台词，保持陆昭左、郑铎右的屏幕关系。；coverage 1: 中景双人/过肩关系镜，机位在两人连线同侧（轴线一侧），陆昭前景左、郑铎后景右；口令段不切。",
+                    "coverageStepBeatIds": [],
+                    "coverageStepSourceRefs": []
+                  },
+                  {
+                    "shotId": "S01-03",
+                    "sceneId": 4,
+                    "sceneLabel": "S01",
+                    "beatIds": [
+                      "beat-S01-1-7",
+                      "beat-S01-1-8"
+                    ],
+                    "function": "master",
+                    "speakers": [],
+                    "speaker": null,
+                    "listener": null,
+                    "speakerOffscreen": null,
+                    "subject": "陆昭",
+                    "castOnScreen": [
+                      "陆昭",
+                      "郑铎"
+                    ],
+                    "castOffScreen": [],
+                    "screenLeft": "陆昭",
+                    "screenRight": "郑铎",
+                    "axisSide": "A",
+                    "foregroundShoulder": null,
+                    "camera": {
+                      "shotSize": "wide",
+                      "angle": "eye_level",
+                      "movement": "follow"
+                    },
+                    "blockingStart": "陆昭扣下扳机，子弹击中兽爪前的碎石，碎石迸溅。",
+                    "blockingEnd": "裂背兽前爪踩上被打松的碎石，向坡侧滑倒。",
+                    "gazeTarget": "裂背兽",
+                    "props": [
+                      "裂背兽"
+                    ],
+                    "durationIntent": 4,
+                    "durationBasis": "content_estimate",
+                    "reason": "同场内容分组：2 个 Beat，采用 master",
+                    "sourceExcerpt": "陆昭扣下扳机，子弹击中兽爪前的碎石，碎石迸溅。 / 裂背兽前爪踩上被打松的碎石，向坡侧滑倒。",
+                    "flags": [],
+                    "requiredCutStart": true,
+                    "requiredCutReason": "交付动作：陆昭开枪击中兽爪前的碎石；裂背兽踩滑，向坡侧倒下；让观众看清击中的是兽爪前的碎石。",
+                    "requiredCutEnd": true,
+                    "directorShotIds": [
+                      "D1-03-SH3"
+                    ],
+                    "coverageReason": "交付动作：陆昭开枪击中兽爪前的碎石；裂背兽踩滑，向坡侧倒下；让观众看清击中的是兽爪前的碎石。；coverage 1: 动作跟随中景（陆昭持枪与枪口指向）+ 关键冲击点（碎石迸溅）+ 兽失足倒向坡侧的侧向全景；冲击点可用极短插入强调碎石而非兽身。",
+                    "coverageStepBeatIds": [],
+                    "coverageStepSourceRefs": []
+                  },
+                  {
+                    "shotId": "S01-04",
+                    "sceneId": 4,
+                    "sceneLabel": "S01",
+                    "beatIds": [
+                      "beat-S01-1-9"
+                    ],
+                    "function": "master",
+                    "speakers": [],
+                    "speaker": null,
+                    "listener": null,
+                    "speakerOffscreen": null,
+                    "subject": "陆昭",
+                    "castOnScreen": [
+                      "陆昭",
+                      "郑铎"
+                    ],
+                    "castOffScreen": [],
+                    "screenLeft": "陆昭",
+                    "screenRight": "郑铎",
+                    "axisSide": "A",
+                    "foregroundShoulder": null,
+                    "camera": {
+                      "shotSize": "medium_close",
+                      "angle": "eye_level",
+                      "movement": "static"
+                    },
+                    "blockingStart": "陆昭放低枪口，看向标记桩。",
+                    "blockingEnd": "陆昭放低枪口，看向标记桩。",
+                    "gazeTarget": null,
+                    "props": [],
+                    "durationIntent": 2,
+                    "durationBasis": "content_estimate",
+                    "reason": "同场内容分组：1 个 Beat，采用 master",
+                    "sourceExcerpt": "陆昭放低枪口，看向标记桩。",
+                    "flags": [],
+                    "requiredCutStart": true,
+                    "requiredCutReason": "陆昭放低枪口，看向标记桩。",
+                    "directorShotIds": [
+                      "D1-04-SH4"
+                    ],
+                    "coverageReason": "陆昭放低枪口，看向标记桩。；coverage 1: 陆昭近景（放低枪口的动作+视线转向），背景可见白色标记桩方向；机位仍在轴线同侧。",
+                    "coverageStepBeatIds": [],
+                    "coverageStepSourceRefs": []
+                  }
+                ]
+              },
+              {
+                "sceneId": 5,
+                "label": "S02",
+                "location": "沟沿",
+                "time": "夜",
+                "cast": [
+                  "郑铎",
+                  "焦小满",
+                  "陆昭"
+                ],
+                "spaceSource": "inferred",
+                "shots": [
+                  {
+                    "shotId": "S02-01",
+                    "sceneId": 5,
+                    "sceneLabel": "S02",
+                    "beatIds": [
+                      "beat-S02-2-1",
+                      "beat-S02-2-2",
+                      "beat-S02-2-3",
+                      "beat-S02-2-4",
+                      "beat-S02-2-5",
+                      "beat-S02-2-6"
+                    ],
+                    "function": "master",
+                    "speakers": [
+                      "焦小满",
+                      "陆昭"
+                    ],
+                    "speaker": "焦小满",
+                    "listener": "陆昭",
+                    "speakerOffscreen": null,
+                    "subject": "焦小满",
+                    "castOnScreen": [
+                      "郑铎",
+                      "焦小满",
+                      "陆昭"
+                    ],
+                    "castOffScreen": [],
+                    "screenLeft": "陆昭",
+                    "screenRight": "焦小满",
+                    "axisSide": "A",
+                    "foregroundShoulder": null,
+                    "camera": {
+                      "shotSize": "wide",
+                      "angle": "eye_level",
+                      "movement": "static"
+                    },
+                    "blockingStart": "沟沿上，郑铎仍站在白色标记桩旁。",
+                    "blockingEnd": "陆昭 开口",
+                    "gazeTarget": "陆昭",
+                    "props": [
+                      "油灯",
+                      "半枚兽核",
+                      "缓冲带巡逻车"
+                    ],
+                    "durationIntent": 9.8,
+                    "durationBasis": "content_estimate",
+                    "reason": "同场内容分组：6 个 Beat，采用 master",
+                    "sourceExcerpt": "沟沿上，郑铎仍站在白色标记桩旁。 / 焦小满站在沟沿右侧，右手提着油灯。 / 陆昭站在沟沿左侧，脚边放着半枚兽核。 / 缓冲带巡逻车在远处停下。 / 焦小满（提灯，声音不高）：灯在这里。 / 陆昭（看向油灯）：我看见了。",
+                    "flags": [
+                      "scene_opening"
+                    ],
+                    "directorShotIds": [
+                      "D1-05-SH5"
+                    ],
+                    "coverageReason": "夜间重建空间与三人站位：郑铎仍在标记桩旁，焦小满在沟沿右侧右手提灯，陆昭在沟沿左侧脚边半枚兽核；远处巡逻车停下。；coverage 1: 夜间全景/大远景，平视；沟沿横向构图，油灯为画面内光源，远处巡逻车在画面纵深。",
+                    "coverageStepBeatIds": [],
+                    "coverageStepSourceRefs": []
+                  },
+                  {
+                    "shotId": "S02-02",
+                    "sceneId": 5,
+                    "sceneLabel": "S02",
+                    "beatIds": [
+                      "beat-S02-2-7"
+                    ],
+                    "function": "insert",
+                    "speakers": [],
+                    "speaker": null,
+                    "listener": null,
+                    "speakerOffscreen": null,
+                    "subject": "腕上系统（人物卡界面）",
+                    "castOnScreen": [],
+                    "castOffScreen": [
+                      "郑铎",
+                      "焦小满",
+                      "陆昭"
+                    ],
+                    "screenLeft": null,
+                    "screenRight": null,
+                    "axisSide": null,
+                    "foregroundShoulder": null,
+                    "camera": {
+                      "shotSize": "close_up",
+                      "angle": "high_angle",
+                      "movement": "static"
+                    },
+                    "blockingStart": "陆昭腕上系统亮起一个人物卡界面，显示体力充足。",
+                    "blockingEnd": "陆昭腕上系统亮起一个人物卡界面，显示体力充足。",
+                    "gazeTarget": "腕上系统",
+                    "props": [
+                      "腕上系统（人物卡界面）"
+                    ],
+                    "durationIntent": 2,
+                    "durationBasis": "content_estimate",
+                    "reason": "关键细节插入：腕上系统（人物卡界面），让动作/道具成为可见信息",
+                    "sourceExcerpt": "陆昭腕上系统亮起一个人物卡界面，显示体力充足。",
+                    "flags": [],
+                    "requiredCutStart": true,
+                    "requiredCutReason": "腕上系统亮起人物卡界面，显示体力充足；陆昭把半枚兽核装进弹袋。",
+                    "directorShotIds": [
+                      "D1-06-SH6"
+                    ],
+                    "coverageReason": "腕上系统亮起人物卡界面，显示体力充足；陆昭把半枚兽核装进弹袋。；coverage 1: 手部/腕部特写插入（系统界面）+ 兽核与弹袋的手部插入；插入不承担对话主体。",
+                    "coverageStepBeatIds": [],
+                    "coverageStepSourceRefs": []
+                  },
+                  {
+                    "shotId": "S02-03",
+                    "sceneId": 5,
+                    "sceneLabel": "S02",
+                    "beatIds": [
+                      "beat-S02-2-8"
+                    ],
+                    "function": "master",
+                    "speakers": [],
+                    "speaker": null,
+                    "listener": null,
+                    "speakerOffscreen": null,
+                    "subject": "陆昭",
+                    "castOnScreen": [
+                      "郑铎",
+                      "焦小满",
+                      "陆昭"
+                    ],
+                    "castOffScreen": [],
+                    "screenLeft": "陆昭",
+                    "screenRight": "焦小满",
+                    "axisSide": "A",
+                    "foregroundShoulder": null,
+                    "camera": {
+                      "shotSize": "medium",
+                      "angle": "eye_level",
+                      "movement": "static"
+                    },
+                    "blockingStart": "陆昭把半枚兽核装进弹袋。",
+                    "blockingEnd": "陆昭把半枚兽核装进弹袋。",
+                    "gazeTarget": "半枚兽核",
+                    "props": [
+                      "半枚兽核"
+                    ],
+                    "durationIntent": 2,
+                    "durationBasis": "content_estimate",
+                    "reason": "同场内容分组：1 个 Beat，采用 master",
+                    "sourceExcerpt": "陆昭把半枚兽核装进弹袋。",
+                    "flags": [],
+                    "requiredCutStart": true,
+                    "requiredCutReason": "从腕上系统（人物卡界面）细节插入切回叙事动作：陆昭把半枚兽核装进弹袋。",
+                    "requiredCutEnd": true
+                  },
+                  {
+                    "shotId": "S02-04",
+                    "sceneId": 5,
+                    "sceneLabel": "S02",
+                    "beatIds": [
+                      "beat-S02-2-9",
+                      "beat-S02-2-10"
+                    ],
+                    "function": "master",
+                    "speakers": [],
+                    "speaker": null,
+                    "listener": null,
+                    "speakerOffscreen": null,
+                    "subject": "焦小满",
+                    "castOnScreen": [
+                      "郑铎",
+                      "焦小满",
+                      "陆昭"
+                    ],
+                    "castOffScreen": [],
+                    "screenLeft": "陆昭",
+                    "screenRight": "焦小满",
+                    "axisSide": "A",
+                    "foregroundShoulder": null,
+                    "camera": {
+                      "shotSize": "wide",
+                      "angle": "eye_level",
+                      "movement": "static"
+                    },
+                    "blockingStart": "焦小满放稳油灯。",
+                    "blockingEnd": "三人望向远处的巡逻车。",
+                    "gazeTarget": "油灯",
+                    "props": [
+                      "油灯"
+                    ],
+                    "durationIntent": 4,
+                    "durationBasis": "content_estimate",
+                    "reason": "同场内容分组：2 个 Beat，采用 master",
+                    "sourceExcerpt": "焦小满放稳油灯。 / 三人望向远处的巡逻车。",
+                    "flags": [],
+                    "requiredCutStart": true,
+                    "requiredCutReason": "焦小满放稳油灯，三人望向巡逻车；画面停在「望向」的动作上。",
+                    "directorShotIds": [
+                      "D1-07-SH7"
+                    ],
+                    "coverageReason": "焦小满放稳油灯，三人望向巡逻车；画面停在「望向」的动作上。；coverage 1: 三人群像中景/全景，机位在三人背后侧或侧前方，使三人视线同向指向画面纵深处的巡逻车；油灯在画面右侧地面。",
+                    "coverageStepBeatIds": [],
+                    "coverageStepSourceRefs": []
+                  }
+                ]
+              }
+            ],
+            "shots": [
+              {
+                "shotId": "S01-01",
+                "sceneId": 4,
+                "sceneLabel": "S01",
+                "beatIds": [
+                  "beat-S01-1-1",
+                  "beat-S01-1-2",
+                  "beat-S01-1-3"
+                ],
+                "function": "master",
+                "speakers": [],
+                "speaker": null,
+                "listener": null,
+                "speakerOffscreen": null,
+                "subject": "陆昭",
+                "castOnScreen": [
+                  "陆昭",
+                  "郑铎"
+                ],
+                "castOffScreen": [],
+                "screenLeft": "陆昭",
+                "screenRight": "郑铎",
+                "axisSide": "A",
+                "foregroundShoulder": null,
+                "camera": {
+                  "shotSize": "wide",
+                  "angle": "low_angle",
+                  "movement": "static"
+                },
+                "blockingStart": "碎石坡上，左侧一块断水泥板斜插在坡面，右后方立着一根白色标记桩。",
+                "blockingEnd": "陆昭站在水泥板后，举起步枪，枪口朝向坡顶。",
+                "gazeTarget": "裂背兽",
+                "props": [
+                  "裂背兽",
+                  "步枪"
+                ],
+                "durationIntent": 6,
+                "durationBasis": "content_estimate",
+                "reason": "同场内容分组：3 个 Beat，采用 master",
+                "sourceExcerpt": "碎石坡上，左侧一块断水泥板斜插在坡面，右后方立着一根白色标记桩。 / 裂背兽从坡顶迈步，向坡脚走来，碎石在兽爪下滚动。 / 陆昭站在水泥板后，举起步枪，枪口朝向坡顶。",
+                "flags": [
+                  "scene_opening"
+                ],
+                "requiredCutEnd": true,
+                "directorShotIds": [
+                  "D1-01-SH1"
+                ],
+                "coverageReason": "建立本集空间地理与三方位置关系：断水泥板在左、白色标记桩在右后、兽在坡顶、陆昭在水泥板后、郑铎在标记桩旁；同时把「枪口朝坡顶」的对峙状态一次交付。；coverage 1: 全景/大远景，平视略低机位，坡面斜线构图；陆昭与水泥板在画面左，郑铎与标记桩在画面右后，裂背兽在坡顶上方。",
+                "coverageStepBeatIds": [],
+                "coverageStepSourceRefs": []
+              },
+              {
+                "shotId": "S01-02",
+                "sceneId": 4,
+                "sceneLabel": "S01",
+                "beatIds": [
+                  "beat-S01-1-4",
+                  "beat-S01-1-5",
+                  "beat-S01-1-6"
+                ],
+                "function": "ots",
+                "speakers": [
+                  "陆昭",
+                  "郑铎"
+                ],
+                "speaker": "陆昭",
+                "listener": "郑铎",
+                "speakerOffscreen": null,
+                "subject": "陆昭",
+                "castOnScreen": [
+                  "陆昭",
+                  "郑铎"
+                ],
+                "castOffScreen": [],
+                "screenLeft": "陆昭",
+                "screenRight": "郑铎",
+                "axisSide": "A",
+                "foregroundShoulder": "郑铎",
+                "camera": {
+                  "shotSize": "medium",
+                  "angle": "over_shoulder",
+                  "movement": "static"
+                },
+                "blockingStart": "陆昭 开口",
+                "blockingEnd": "郑铎 开口",
+                "gazeTarget": "郑铎",
+                "props": [
+                  "裂背兽"
+                ],
+                "durationIntent": 3.5,
+                "durationBasis": "content_estimate",
+                "reason": "同场内容分组：3 个 Beat，采用 ots",
+                "sourceExcerpt": "陆昭（压低声音，短促）：别出来。 / 郑铎站在标记桩旁，目光越过陆昭，盯住坡顶的裂背兽。 / 郑铎（沉声）：我看着。",
+                "flags": [
+                  "space_inferred"
+                ],
+                "requiredCutStart": true,
+                "requiredCutReason": "用一条双人关系镜承载两句台词，保持陆昭左、郑铎右的屏幕关系。",
+                "requiredCutEnd": true,
+                "directorShotIds": [
+                  "D1-02-SH2"
+                ],
+                "coverageReason": "用一条双人关系镜承载两句台词，保持陆昭左、郑铎右的屏幕关系。；coverage 1: 中景双人/过肩关系镜，机位在两人连线同侧（轴线一侧），陆昭前景左、郑铎后景右；口令段不切。",
+                "coverageStepBeatIds": [],
+                "coverageStepSourceRefs": []
+              },
+              {
+                "shotId": "S01-03",
+                "sceneId": 4,
+                "sceneLabel": "S01",
+                "beatIds": [
+                  "beat-S01-1-7",
+                  "beat-S01-1-8"
+                ],
+                "function": "master",
+                "speakers": [],
+                "speaker": null,
+                "listener": null,
+                "speakerOffscreen": null,
+                "subject": "陆昭",
+                "castOnScreen": [
+                  "陆昭",
+                  "郑铎"
+                ],
+                "castOffScreen": [],
+                "screenLeft": "陆昭",
+                "screenRight": "郑铎",
+                "axisSide": "A",
+                "foregroundShoulder": null,
+                "camera": {
+                  "shotSize": "wide",
+                  "angle": "eye_level",
+                  "movement": "follow"
+                },
+                "blockingStart": "陆昭扣下扳机，子弹击中兽爪前的碎石，碎石迸溅。",
+                "blockingEnd": "裂背兽前爪踩上被打松的碎石，向坡侧滑倒。",
+                "gazeTarget": "裂背兽",
+                "props": [
+                  "裂背兽"
+                ],
+                "durationIntent": 4,
+                "durationBasis": "content_estimate",
+                "reason": "同场内容分组：2 个 Beat，采用 master",
+                "sourceExcerpt": "陆昭扣下扳机，子弹击中兽爪前的碎石，碎石迸溅。 / 裂背兽前爪踩上被打松的碎石，向坡侧滑倒。",
+                "flags": [],
+                "requiredCutStart": true,
+                "requiredCutReason": "交付动作：陆昭开枪击中兽爪前的碎石；裂背兽踩滑，向坡侧倒下；让观众看清击中的是兽爪前的碎石。",
+                "requiredCutEnd": true,
+                "directorShotIds": [
+                  "D1-03-SH3"
+                ],
+                "coverageReason": "交付动作：陆昭开枪击中兽爪前的碎石；裂背兽踩滑，向坡侧倒下；让观众看清击中的是兽爪前的碎石。；coverage 1: 动作跟随中景（陆昭持枪与枪口指向）+ 关键冲击点（碎石迸溅）+ 兽失足倒向坡侧的侧向全景；冲击点可用极短插入强调碎石而非兽身。",
+                "coverageStepBeatIds": [],
+                "coverageStepSourceRefs": []
+              },
+              {
+                "shotId": "S01-04",
+                "sceneId": 4,
+                "sceneLabel": "S01",
+                "beatIds": [
+                  "beat-S01-1-9"
+                ],
+                "function": "master",
+                "speakers": [],
+                "speaker": null,
+                "listener": null,
+                "speakerOffscreen": null,
+                "subject": "陆昭",
+                "castOnScreen": [
+                  "陆昭",
+                  "郑铎"
+                ],
+                "castOffScreen": [],
+                "screenLeft": "陆昭",
+                "screenRight": "郑铎",
+                "axisSide": "A",
+                "foregroundShoulder": null,
+                "camera": {
+                  "shotSize": "medium_close",
+                  "angle": "eye_level",
+                  "movement": "static"
+                },
+                "blockingStart": "陆昭放低枪口，看向标记桩。",
+                "blockingEnd": "陆昭放低枪口，看向标记桩。",
+                "gazeTarget": null,
+                "props": [],
+                "durationIntent": 2,
+                "durationBasis": "content_estimate",
+                "reason": "同场内容分组：1 个 Beat，采用 master",
+                "sourceExcerpt": "陆昭放低枪口，看向标记桩。",
+                "flags": [],
+                "requiredCutStart": true,
+                "requiredCutReason": "陆昭放低枪口，看向标记桩。",
+                "directorShotIds": [
+                  "D1-04-SH4"
+                ],
+                "coverageReason": "陆昭放低枪口，看向标记桩。；coverage 1: 陆昭近景（放低枪口的动作+视线转向），背景可见白色标记桩方向；机位仍在轴线同侧。",
+                "coverageStepBeatIds": [],
+                "coverageStepSourceRefs": []
+              },
+              {
+                "shotId": "S02-01",
+                "sceneId": 5,
+                "sceneLabel": "S02",
+                "beatIds": [
+                  "beat-S02-2-1",
+                  "beat-S02-2-2",
+                  "beat-S02-2-3",
+                  "beat-S02-2-4",
+                  "beat-S02-2-5",
+                  "beat-S02-2-6"
+                ],
+                "function": "master",
+                "speakers": [
+                  "焦小满",
+                  "陆昭"
+                ],
+                "speaker": "焦小满",
+                "listener": "陆昭",
+                "speakerOffscreen": null,
+                "subject": "焦小满",
+                "castOnScreen": [
+                  "郑铎",
+                  "焦小满",
+                  "陆昭"
+                ],
+                "castOffScreen": [],
+                "screenLeft": "陆昭",
+                "screenRight": "焦小满",
+                "axisSide": "A",
+                "foregroundShoulder": null,
+                "camera": {
+                  "shotSize": "wide",
+                  "angle": "eye_level",
+                  "movement": "static"
+                },
+                "blockingStart": "沟沿上，郑铎仍站在白色标记桩旁。",
+                "blockingEnd": "陆昭 开口",
+                "gazeTarget": "陆昭",
+                "props": [
+                  "油灯",
+                  "半枚兽核",
+                  "缓冲带巡逻车"
+                ],
+                "durationIntent": 9.8,
+                "durationBasis": "content_estimate",
+                "reason": "同场内容分组：6 个 Beat，采用 master",
+                "sourceExcerpt": "沟沿上，郑铎仍站在白色标记桩旁。 / 焦小满站在沟沿右侧，右手提着油灯。 / 陆昭站在沟沿左侧，脚边放着半枚兽核。 / 缓冲带巡逻车在远处停下。 / 焦小满（提灯，声音不高）：灯在这里。 / 陆昭（看向油灯）：我看见了。",
+                "flags": [
+                  "scene_opening"
+                ],
+                "directorShotIds": [
+                  "D1-05-SH5"
+                ],
+                "coverageReason": "夜间重建空间与三人站位：郑铎仍在标记桩旁，焦小满在沟沿右侧右手提灯，陆昭在沟沿左侧脚边半枚兽核；远处巡逻车停下。；coverage 1: 夜间全景/大远景，平视；沟沿横向构图，油灯为画面内光源，远处巡逻车在画面纵深。",
+                "coverageStepBeatIds": [],
+                "coverageStepSourceRefs": []
+              },
+              {
+                "shotId": "S02-02",
+                "sceneId": 5,
+                "sceneLabel": "S02",
+                "beatIds": [
+                  "beat-S02-2-7"
+                ],
+                "function": "insert",
+                "speakers": [],
+                "speaker": null,
+                "listener": null,
+                "speakerOffscreen": null,
+                "subject": "腕上系统（人物卡界面）",
+                "castOnScreen": [],
+                "castOffScreen": [
+                  "郑铎",
+                  "焦小满",
+                  "陆昭"
+                ],
+                "screenLeft": null,
+                "screenRight": null,
+                "axisSide": null,
+                "foregroundShoulder": null,
+                "camera": {
+                  "shotSize": "close_up",
+                  "angle": "high_angle",
+                  "movement": "static"
+                },
+                "blockingStart": "陆昭腕上系统亮起一个人物卡界面，显示体力充足。",
+                "blockingEnd": "陆昭腕上系统亮起一个人物卡界面，显示体力充足。",
+                "gazeTarget": "腕上系统",
+                "props": [
+                  "腕上系统（人物卡界面）"
+                ],
+                "durationIntent": 2,
+                "durationBasis": "content_estimate",
+                "reason": "关键细节插入：腕上系统（人物卡界面），让动作/道具成为可见信息",
+                "sourceExcerpt": "陆昭腕上系统亮起一个人物卡界面，显示体力充足。",
+                "flags": [],
+                "requiredCutStart": true,
+                "requiredCutReason": "腕上系统亮起人物卡界面，显示体力充足；陆昭把半枚兽核装进弹袋。",
+                "directorShotIds": [
+                  "D1-06-SH6"
+                ],
+                "coverageReason": "腕上系统亮起人物卡界面，显示体力充足；陆昭把半枚兽核装进弹袋。；coverage 1: 手部/腕部特写插入（系统界面）+ 兽核与弹袋的手部插入；插入不承担对话主体。",
+                "coverageStepBeatIds": [],
+                "coverageStepSourceRefs": []
+              },
+              {
+                "shotId": "S02-03",
+                "sceneId": 5,
+                "sceneLabel": "S02",
+                "beatIds": [
+                  "beat-S02-2-8"
+                ],
+                "function": "master",
+                "speakers": [],
+                "speaker": null,
+                "listener": null,
+                "speakerOffscreen": null,
+                "subject": "陆昭",
+                "castOnScreen": [
+                  "郑铎",
+                  "焦小满",
+                  "陆昭"
+                ],
+                "castOffScreen": [],
+                "screenLeft": "陆昭",
+                "screenRight": "焦小满",
+                "axisSide": "A",
+                "foregroundShoulder": null,
+                "camera": {
+                  "shotSize": "medium",
+                  "angle": "eye_level",
+                  "movement": "static"
+                },
+                "blockingStart": "陆昭把半枚兽核装进弹袋。",
+                "blockingEnd": "陆昭把半枚兽核装进弹袋。",
+                "gazeTarget": "半枚兽核",
+                "props": [
+                  "半枚兽核"
+                ],
+                "durationIntent": 2,
+                "durationBasis": "content_estimate",
+                "reason": "同场内容分组：1 个 Beat，采用 master",
+                "sourceExcerpt": "陆昭把半枚兽核装进弹袋。",
+                "flags": [],
+                "requiredCutStart": true,
+                "requiredCutReason": "从腕上系统（人物卡界面）细节插入切回叙事动作：陆昭把半枚兽核装进弹袋。",
+                "requiredCutEnd": true
+              },
+              {
+                "shotId": "S02-04",
+                "sceneId": 5,
+                "sceneLabel": "S02",
+                "beatIds": [
+                  "beat-S02-2-9",
+                  "beat-S02-2-10"
+                ],
+                "function": "master",
+                "speakers": [],
+                "speaker": null,
+                "listener": null,
+                "speakerOffscreen": null,
+                "subject": "焦小满",
+                "castOnScreen": [
+                  "郑铎",
+                  "焦小满",
+                  "陆昭"
+                ],
+                "castOffScreen": [],
+                "screenLeft": "陆昭",
+                "screenRight": "焦小满",
+                "axisSide": "A",
+                "foregroundShoulder": null,
+                "camera": {
+                  "shotSize": "wide",
+                  "angle": "eye_level",
+                  "movement": "static"
+                },
+                "blockingStart": "焦小满放稳油灯。",
+                "blockingEnd": "三人望向远处的巡逻车。",
+                "gazeTarget": "油灯",
+                "props": [
+                  "油灯"
+                ],
+                "durationIntent": 4,
+                "durationBasis": "content_estimate",
+                "reason": "同场内容分组：2 个 Beat，采用 master",
+                "sourceExcerpt": "焦小满放稳油灯。 / 三人望向远处的巡逻车。",
+                "flags": [],
+                "requiredCutStart": true,
+                "requiredCutReason": "焦小满放稳油灯，三人望向巡逻车；画面停在「望向」的动作上。",
+                "directorShotIds": [
+                  "D1-07-SH7"
+                ],
+                "coverageReason": "焦小满放稳油灯，三人望向巡逻车；画面停在「望向」的动作上。；coverage 1: 三人群像中景/全景，机位在三人背后侧或侧前方，使三人视线同向指向画面纵深处的巡逻车；油灯在画面右侧地面。",
+                "coverageStepBeatIds": [],
+                "coverageStepSourceRefs": []
+              }
+            ],
+            "totalDurationIntent": 33.3,
+            "averageDuration": 4.2,
+            "unclaimedBeatIds": [],
+            "flags": [
+              "S01 空间为推断，需人工确认",
+              "S02 空间为推断，需人工确认",
+              "S02 有 3 个画内人物，屏幕左右与前后层次需人工确认"
+            ]
+          },
+          "editorialPlan": {
+            "shots": [
+              {
+                "order": 1,
+                "shotId": "S01-01",
+                "sceneId": 4,
+                "sceneLabel": "S01",
+                "sceneLocation": "碎石坡",
+                "function": "master",
+                "beatIds": [
+                  "beat-S01-1-1",
+                  "beat-S01-1-2",
+                  "beat-S01-1-3"
+                ],
+                "beatCount": 3,
+                "dialogueLineCount": 0,
+                "speaker": null,
+                "listener": null,
+                "subject": "陆昭",
+                "speakers": [],
+                "castOnScreen": [
+                  "陆昭",
+                  "郑铎"
+                ],
+                "blockingStart": "碎石坡上，左侧一块断水泥板斜插在坡面，右后方立着一根白色标记桩。",
+                "blockingEnd": "陆昭站在水泥板后，举起步枪，枪口朝向坡顶。",
+                "sourceDurationIntent": 6,
+                "functionalMinimum": 2,
+                "tailHoldSeconds": 0.3,
+                "startSeconds": 0,
+                "endSeconds": 6.3,
+                "durationSeconds": 6.3,
+                "transitionIn": "cut",
+                "transitionReason": "开场硬切进入第一镜",
+                "directorShotIds": [
+                  "D1-01-SH1"
+                ],
+                "directorCoverageReason": "建立本集空间地理与三方位置关系：断水泥板在左、白色标记桩在右后、兽在坡顶、陆昭在水泥板后、郑铎在标记桩旁；同时把「枪口朝坡顶」的对峙状态一次交付。；coverage 1: 全景/大远景，平视略低机位，坡面斜线构图；陆昭与水泥板在画面左，郑铎与标记桩在画面右后，裂背兽在坡顶上方。",
+                "isShort": false,
+                "isSingleBeat": false,
+                "isSingleLine": false,
+                "shortReason": "在已批准的下一机位切点前结束当前覆盖",
+                "mergeCandidateWith": "S01-02",
+                "flags": [
+                  "scene_opening",
+                  "short_reason",
+                  "director_mapped",
+                  "merge_candidate"
+                ]
+              },
+              {
+                "order": 2,
+                "shotId": "S01-02",
+                "sceneId": 4,
+                "sceneLabel": "S01",
+                "sceneLocation": "碎石坡",
+                "function": "ots",
+                "beatIds": [
+                  "beat-S01-1-4",
+                  "beat-S01-1-5",
+                  "beat-S01-1-6"
+                ],
+                "beatCount": 3,
+                "dialogueLineCount": 2,
+                "speaker": "陆昭",
+                "listener": "郑铎",
+                "subject": "陆昭",
+                "speakers": [
+                  "陆昭",
+                  "郑铎"
+                ],
+                "castOnScreen": [
+                  "陆昭",
+                  "郑铎"
+                ],
+                "blockingStart": "陆昭 开口",
+                "blockingEnd": "郑铎 开口",
+                "sourceDurationIntent": 3.5,
+                "functionalMinimum": 2,
+                "tailHoldSeconds": 0.3,
+                "startSeconds": 6.3,
+                "endSeconds": 10.1,
+                "durationSeconds": 3.8,
+                "transitionIn": "cut",
+                "transitionReason": "D1 关键镜头切换：D1-01-SH1 → D1-02-SH2",
+                "directorShotIds": [
+                  "D1-02-SH2"
+                ],
+                "directorCoverageReason": "用一条双人关系镜承载两句台词，保持陆昭左、郑铎右的屏幕关系。；coverage 1: 中景双人/过肩关系镜，机位在两人连线同侧（轴线一侧），陆昭前景左、郑铎后景右；口令段不切。",
+                "isShort": true,
+                "isSingleBeat": false,
+                "isSingleLine": false,
+                "shortReason": "用一条双人关系镜承载两句台词，保持陆昭左、郑铎右的屏幕关系。",
+                "mergeCandidateWith": "S01-01",
+                "flags": [
+                  "space_inferred",
+                  "short",
+                  "short_reason",
+                  "director_mapped",
+                  "merge_candidate"
+                ]
+              },
+              {
+                "order": 3,
+                "shotId": "S01-03",
+                "sceneId": 4,
+                "sceneLabel": "S01",
+                "sceneLocation": "碎石坡",
+                "function": "master",
+                "beatIds": [
+                  "beat-S01-1-7",
+                  "beat-S01-1-8"
+                ],
+                "beatCount": 2,
+                "dialogueLineCount": 0,
+                "speaker": null,
+                "listener": null,
+                "subject": "陆昭",
+                "speakers": [],
+                "castOnScreen": [
+                  "陆昭",
+                  "郑铎"
+                ],
+                "blockingStart": "陆昭扣下扳机，子弹击中兽爪前的碎石，碎石迸溅。",
+                "blockingEnd": "裂背兽前爪踩上被打松的碎石，向坡侧滑倒。",
+                "sourceDurationIntent": 4,
+                "functionalMinimum": 2,
+                "tailHoldSeconds": 0.3,
+                "startSeconds": 10.1,
+                "endSeconds": 14.4,
+                "durationSeconds": 4.3,
+                "transitionIn": "cut",
+                "transitionReason": "D1 关键镜头切换：D1-02-SH2 → D1-03-SH3",
+                "directorShotIds": [
+                  "D1-03-SH3"
+                ],
+                "directorCoverageReason": "交付动作：陆昭开枪击中兽爪前的碎石；裂背兽踩滑，向坡侧倒下；让观众看清击中的是兽爪前的碎石。；coverage 1: 动作跟随中景（陆昭持枪与枪口指向）+ 关键冲击点（碎石迸溅）+ 兽失足倒向坡侧的侧向全景；冲击点可用极短插入强调碎石而非兽身。",
+                "isShort": true,
+                "isSingleBeat": false,
+                "isSingleLine": false,
+                "shortReason": "交付动作：陆昭开枪击中兽爪前的碎石；裂背兽踩滑，向坡侧倒下；让观众看清击中的是兽爪前的碎石。",
+                "mergeCandidateWith": "S01-02",
+                "flags": [
+                  "short",
+                  "short_reason",
+                  "director_mapped",
+                  "merge_candidate"
+                ]
+              },
+              {
+                "order": 4,
+                "shotId": "S01-04",
+                "sceneId": 4,
+                "sceneLabel": "S01",
+                "sceneLocation": "碎石坡",
+                "function": "master",
+                "beatIds": [
+                  "beat-S01-1-9"
+                ],
+                "beatCount": 1,
+                "dialogueLineCount": 0,
+                "speaker": null,
+                "listener": null,
+                "subject": "陆昭",
+                "speakers": [],
+                "castOnScreen": [
+                  "陆昭",
+                  "郑铎"
+                ],
+                "blockingStart": "陆昭放低枪口，看向标记桩。",
+                "blockingEnd": "陆昭放低枪口，看向标记桩。",
+                "sourceDurationIntent": 2,
+                "functionalMinimum": 2,
+                "tailHoldSeconds": 0.3,
+                "startSeconds": 14.4,
+                "endSeconds": 16.7,
+                "durationSeconds": 2.3,
+                "transitionIn": "cut",
+                "transitionReason": "D1 关键镜头切换：D1-03-SH3 → D1-04-SH4",
+                "directorShotIds": [
+                  "D1-04-SH4"
+                ],
+                "directorCoverageReason": "陆昭放低枪口，看向标记桩。；coverage 1: 陆昭近景（放低枪口的动作+视线转向），背景可见白色标记桩方向；机位仍在轴线同侧。",
+                "isShort": true,
+                "isSingleBeat": true,
+                "isSingleLine": false,
+                "shortReason": "陆昭放低枪口，看向标记桩。",
+                "mergeCandidateWith": "S01-03",
+                "flags": [
+                  "short",
+                  "single_beat",
+                  "short_reason",
+                  "director_mapped",
+                  "merge_candidate"
+                ]
+              },
+              {
+                "order": 5,
+                "shotId": "S02-01",
+                "sceneId": 5,
+                "sceneLabel": "S02",
+                "sceneLocation": "沟沿",
+                "function": "master",
+                "beatIds": [
+                  "beat-S02-2-1",
+                  "beat-S02-2-2",
+                  "beat-S02-2-3",
+                  "beat-S02-2-4",
+                  "beat-S02-2-5",
+                  "beat-S02-2-6"
+                ],
+                "beatCount": 6,
+                "dialogueLineCount": 2,
+                "speaker": "焦小满",
+                "listener": "陆昭",
+                "subject": "焦小满",
+                "speakers": [
+                  "焦小满",
+                  "陆昭"
+                ],
+                "castOnScreen": [
+                  "郑铎",
+                  "焦小满",
+                  "陆昭"
+                ],
+                "blockingStart": "沟沿上，郑铎仍站在白色标记桩旁。",
+                "blockingEnd": "陆昭 开口",
+                "sourceDurationIntent": 9.8,
+                "functionalMinimum": 2,
+                "tailHoldSeconds": 0.3,
+                "startSeconds": 16.7,
+                "endSeconds": 26.8,
+                "durationSeconds": 10.1,
+                "transitionIn": "cut",
+                "transitionReason": "场景切换：硬切",
+                "directorShotIds": [
+                  "D1-05-SH5"
+                ],
+                "directorCoverageReason": "夜间重建空间与三人站位：郑铎仍在标记桩旁，焦小满在沟沿右侧右手提灯，陆昭在沟沿左侧脚边半枚兽核；远处巡逻车停下。；coverage 1: 夜间全景/大远景，平视；沟沿横向构图，油灯为画面内光源，远处巡逻车在画面纵深。",
+                "isShort": false,
+                "isSingleBeat": false,
+                "isSingleLine": false,
+                "shortReason": null,
+                "mergeCandidateWith": null,
+                "flags": [
+                  "scene_opening",
+                  "director_mapped"
+                ]
+              },
+              {
+                "order": 6,
+                "shotId": "S02-02",
+                "sceneId": 5,
+                "sceneLabel": "S02",
+                "sceneLocation": "沟沿",
+                "function": "insert",
+                "beatIds": [
+                  "beat-S02-2-7"
+                ],
+                "beatCount": 1,
+                "dialogueLineCount": 0,
+                "speaker": null,
+                "listener": null,
+                "subject": "腕上系统（人物卡界面）",
+                "speakers": [],
+                "castOnScreen": [],
+                "blockingStart": "陆昭腕上系统亮起一个人物卡界面，显示体力充足。",
+                "blockingEnd": "陆昭腕上系统亮起一个人物卡界面，显示体力充足。",
+                "sourceDurationIntent": 2,
+                "functionalMinimum": 2,
+                "tailHoldSeconds": 0.5,
+                "startSeconds": 26.8,
+                "endSeconds": 29.3,
+                "durationSeconds": 2.5,
+                "transitionIn": "cut",
+                "transitionReason": "D1 关键镜头切换：D1-05-SH5 → D1-06-SH6",
+                "directorShotIds": [
+                  "D1-06-SH6"
+                ],
+                "directorCoverageReason": "腕上系统亮起人物卡界面，显示体力充足；陆昭把半枚兽核装进弹袋。；coverage 1: 手部/腕部特写插入（系统界面）+ 兽核与弹袋的手部插入；插入不承担对话主体。",
+                "isShort": true,
+                "isSingleBeat": true,
+                "isSingleLine": false,
+                "shortReason": "腕上系统亮起人物卡界面，显示体力充足；陆昭把半枚兽核装进弹袋。",
+                "mergeCandidateWith": null,
+                "flags": [
+                  "short",
+                  "single_beat",
+                  "short_reason",
+                  "director_mapped"
+                ]
+              },
+              {
+                "order": 7,
+                "shotId": "S02-03",
+                "sceneId": 5,
+                "sceneLabel": "S02",
+                "sceneLocation": "沟沿",
+                "function": "master",
+                "beatIds": [
+                  "beat-S02-2-8"
+                ],
+                "beatCount": 1,
+                "dialogueLineCount": 0,
+                "speaker": null,
+                "listener": null,
+                "subject": "陆昭",
+                "speakers": [],
+                "castOnScreen": [
+                  "郑铎",
+                  "焦小满",
+                  "陆昭"
+                ],
+                "blockingStart": "陆昭把半枚兽核装进弹袋。",
+                "blockingEnd": "陆昭把半枚兽核装进弹袋。",
+                "sourceDurationIntent": 2,
+                "functionalMinimum": 2,
+                "tailHoldSeconds": 0.3,
+                "startSeconds": 29.3,
+                "endSeconds": 31.6,
+                "durationSeconds": 2.3,
+                "transitionIn": "cut",
+                "transitionReason": "从细节回到场景：硬切",
+                "directorShotIds": [],
+                "directorCoverageReason": null,
+                "isShort": true,
+                "isSingleBeat": true,
+                "isSingleLine": false,
+                "shortReason": "从腕上系统（人物卡界面）细节插入切回叙事动作：陆昭把半枚兽核装进弹袋。",
+                "mergeCandidateWith": "S02-04",
+                "flags": [
+                  "short",
+                  "single_beat",
+                  "short_reason",
+                  "merge_candidate"
+                ]
+              },
+              {
+                "order": 8,
+                "shotId": "S02-04",
+                "sceneId": 5,
+                "sceneLabel": "S02",
+                "sceneLocation": "沟沿",
+                "function": "master",
+                "beatIds": [
+                  "beat-S02-2-9",
+                  "beat-S02-2-10"
+                ],
+                "beatCount": 2,
+                "dialogueLineCount": 0,
+                "speaker": null,
+                "listener": null,
+                "subject": "焦小满",
+                "speakers": [],
+                "castOnScreen": [
+                  "郑铎",
+                  "焦小满",
+                  "陆昭"
+                ],
+                "blockingStart": "焦小满放稳油灯。",
+                "blockingEnd": "三人望向远处的巡逻车。",
+                "sourceDurationIntent": 4,
+                "functionalMinimum": 2,
+                "tailHoldSeconds": 0.3,
+                "startSeconds": 31.6,
+                "endSeconds": 35.9,
+                "durationSeconds": 4.3,
+                "transitionIn": "cut",
+                "transitionReason": "同场连续：硬切",
+                "directorShotIds": [
+                  "D1-07-SH7"
+                ],
+                "directorCoverageReason": "焦小满放稳油灯，三人望向巡逻车；画面停在「望向」的动作上。；coverage 1: 三人群像中景/全景，机位在三人背后侧或侧前方，使三人视线同向指向画面纵深处的巡逻车；油灯在画面右侧地面。",
+                "isShort": true,
+                "isSingleBeat": false,
+                "isSingleLine": false,
+                "shortReason": "焦小满放稳油灯，三人望向巡逻车；画面停在「望向」的动作上。",
+                "mergeCandidateWith": "S02-03",
+                "flags": [
+                  "short",
+                  "short_reason",
+                  "director_mapped",
+                  "merge_candidate"
+                ]
+              }
+            ],
+            "scenes": [
+              {
+                "sceneId": 4,
+                "label": "S01",
+                "location": "碎石坡",
+                "startSeconds": 0,
+                "endSeconds": 16.7,
+                "durationSeconds": 16.7,
+                "shotIds": [
+                  "S01-01",
+                  "S01-02",
+                  "S01-03",
+                  "S01-04"
+                ]
+              },
+              {
+                "sceneId": 5,
+                "label": "S02",
+                "location": "沟沿",
+                "startSeconds": 16.7,
+                "endSeconds": 35.9,
+                "durationSeconds": 19.2,
+                "shotIds": [
+                  "S02-01",
+                  "S02-02",
+                  "S02-03",
+                  "S02-04"
+                ]
+              }
+            ],
+            "metrics": {
+              "shotCount": 8,
+              "totalDuration": 35.9,
+              "averageDuration": 4.5,
+              "medianDuration": 4.1,
+              "shortestShotId": "S01-04",
+              "shortestDuration": 2.3,
+              "longestShotId": "S02-01",
+              "longestDuration": 10.1,
+              "sixSecondCount": 6,
+              "sixSecondShare": 0.75,
+              "sixSecondIndependentCount": 6,
+              "sixSecondAvoidableCount": 0,
+              "sixSecondAvoidableShare": 0,
+              "ordinaryShotCount": 0,
+              "ordinaryAverageDuration": 0,
+              "underTwoSecondCount": 0,
+              "singleBeatCount": 3,
+              "singleBeatShare": 0.375,
+              "singleBeatIndependentCount": 3,
+              "singleBeatAvoidableCount": 0,
+              "singleBeatAvoidableShare": 0,
+              "singleLineCount": 0,
+              "singleLineShare": 0,
+              "singleLineShortCount": 0,
+              "singleLineShortShare": 0,
+              "singleSpeakerCount": 0,
+              "sixSecondRunMax": 0,
+              "functionCounts": {
+                "master": 6,
+                "ots": 1,
+                "insert": 1
+              },
+              "transitionCounts": {
+                "cut": 8
+              }
+            },
+            "policy": {
+              "sixSecondMaxShare": 0.3,
+              "singleBeatMaxShare": 0.2,
+              "singleLineMaxShare": 0.2,
+              "minAverageDuration": 8,
+              "maxConsecutiveSixSecondShots": 3,
+              "maxMergeDurationSeconds": 15,
+              "maxMergeBeats": 6
+            },
+            "issues": [],
+            "mergeCandidates": [
+              {
+                "leftShotId": "S01-01",
+                "rightShotId": "S01-02",
+                "kind": "absorb_into_master",
+                "reason": "过肩可并回 Master，保留双方入画与空间关系",
+                "combinedSourceDuration": 9.5,
+                "combinedBeats": 6,
+                "requiresShotPlanRevision": true
+              },
+              {
+                "leftShotId": "S01-02",
+                "rightShotId": "S01-03",
+                "kind": "absorb_into_master",
+                "reason": "过肩可并回 Master，保留双方入画与空间关系",
+                "combinedSourceDuration": 7.5,
+                "combinedBeats": 5,
+                "requiresShotPlanRevision": true
+              },
+              {
+                "leftShotId": "S01-03",
+                "rightShotId": "S01-04",
+                "kind": "same_coverage",
+                "reason": "同场同覆盖的相邻内容可合并为一个镜头",
+                "combinedSourceDuration": 6,
+                "combinedBeats": 3,
+                "requiresShotPlanRevision": true
+              },
+              {
+                "leftShotId": "S02-03",
+                "rightShotId": "S02-04",
+                "kind": "same_coverage",
+                "reason": "同场同覆盖的相邻内容可合并为一个镜头",
+                "combinedSourceDuration": 6,
+                "combinedBeats": 3,
+                "requiresShotPlanRevision": true
+              }
+            ],
+            "gate": {
+              "passed": true,
+              "errorCount": 0,
+              "warningCount": 0
+            },
+            "sourceShotCount": 8,
+            "totalDuration": 35.9
+          },
+          "generationProfile": {
+            "provider": "comfyui",
+            "model": "",
+            "resolution": "720p",
+            "resolutionTier": "720p",
+            "minSeconds": 2,
+            "maxSeconds": 15,
+            "maxSlicesPerShot": 8,
+            "capabilityVersion": 1
+          },
+          "slices": [
+            {
+              "sliceId": "S01-01-g01",
+              "shotId": "S01-01",
+              "index": 1,
+              "count": 1,
+              "generationSeconds": 6.3,
+              "timelineStart": 0,
+              "timelineEnd": 6.3,
+              "timelineSeconds": 6.3,
+              "trimSeconds": 0,
+              "seam": "none",
+              "boundarySource": "duration"
+            },
+            {
+              "sliceId": "S01-02-g01",
+              "shotId": "S01-02",
+              "index": 1,
+              "count": 1,
+              "generationSeconds": 3.8,
+              "timelineStart": 6.3,
+              "timelineEnd": 10.1,
+              "timelineSeconds": 3.8,
+              "trimSeconds": 0,
+              "seam": "none",
+              "boundarySource": "duration"
+            },
+            {
+              "sliceId": "S01-03-g01",
+              "shotId": "S01-03",
+              "index": 1,
+              "count": 1,
+              "generationSeconds": 4.3,
+              "timelineStart": 10.1,
+              "timelineEnd": 14.4,
+              "timelineSeconds": 4.3,
+              "trimSeconds": 0,
+              "seam": "none",
+              "boundarySource": "duration"
+            },
+            {
+              "sliceId": "S01-04-g01",
+              "shotId": "S01-04",
+              "index": 1,
+              "count": 1,
+              "generationSeconds": 2.3,
+              "timelineStart": 14.4,
+              "timelineEnd": 16.7,
+              "timelineSeconds": 2.3,
+              "trimSeconds": 0,
+              "seam": "none",
+              "boundarySource": "duration"
+            },
+            {
+              "sliceId": "S02-01-g01",
+              "shotId": "S02-01",
+              "index": 1,
+              "count": 1,
+              "generationSeconds": 10.1,
+              "timelineStart": 16.7,
+              "timelineEnd": 26.8,
+              "timelineSeconds": 10.1,
+              "trimSeconds": 0,
+              "seam": "none",
+              "boundarySource": "duration"
+            },
+            {
+              "sliceId": "S02-02-g01",
+              "shotId": "S02-02",
+              "index": 1,
+              "count": 1,
+              "generationSeconds": 2.5,
+              "timelineStart": 26.8,
+              "timelineEnd": 29.3,
+              "timelineSeconds": 2.5,
+              "trimSeconds": 0,
+              "seam": "none",
+              "boundarySource": "duration"
+            },
+            {
+              "sliceId": "S02-03-g01",
+              "shotId": "S02-03",
+              "index": 1,
+              "count": 1,
+              "generationSeconds": 2.3,
+              "timelineStart": 29.3,
+              "timelineEnd": 31.6,
+              "timelineSeconds": 2.3,
+              "trimSeconds": 0,
+              "seam": "none",
+              "boundarySource": "duration"
+            },
+            {
+              "sliceId": "S02-04-g01",
+              "shotId": "S02-04",
+              "index": 1,
+              "count": 1,
+              "generationSeconds": 4.3,
+              "timelineStart": 31.6,
+              "timelineEnd": 35.9,
+              "timelineSeconds": 4.3,
+              "trimSeconds": 0,
+              "seam": "none",
+              "boundarySource": "duration"
+            }
+          ],
+          "continuity": {
+            "edges": [
+              {
+                "fromShotId": "S01-01",
+                "toShotId": "S01-02",
+                "sceneKey": "4|S01",
+                "fromBlockingEnd": "陆昭站在水泥板后，举起步枪，枪口朝向坡顶。",
+                "toBlockingStart": "陆昭 开口",
+                "axisCrossingReason": null,
+                "fromSides": {
+                  "screenLeft": "陆昭",
+                  "screenRight": "郑铎",
+                  "axisSide": "A"
+                },
+                "toSides": {
+                  "screenLeft": "陆昭",
+                  "screenRight": "郑铎",
+                  "axisSide": "A"
+                },
+                "fromDirectorShotIds": [
+                  "D1-01-SH1"
+                ],
+                "toDirectorShotIds": [
+                  "D1-02-SH2"
+                ],
+                "directorShotChanged": true,
+                "axisChanged": false,
+                "screenChanged": false
+              },
+              {
+                "fromShotId": "S01-02",
+                "toShotId": "S01-03",
+                "sceneKey": "4|S01",
+                "fromBlockingEnd": "郑铎 开口",
+                "toBlockingStart": "陆昭扣下扳机，子弹击中兽爪前的碎石，碎石迸溅。",
+                "axisCrossingReason": null,
+                "fromSides": {
+                  "screenLeft": "陆昭",
+                  "screenRight": "郑铎",
+                  "axisSide": "A"
+                },
+                "toSides": {
+                  "screenLeft": "陆昭",
+                  "screenRight": "郑铎",
+                  "axisSide": "A"
+                },
+                "fromDirectorShotIds": [
+                  "D1-02-SH2"
+                ],
+                "toDirectorShotIds": [
+                  "D1-03-SH3"
+                ],
+                "directorShotChanged": true,
+                "axisChanged": false,
+                "screenChanged": false
+              },
+              {
+                "fromShotId": "S01-03",
+                "toShotId": "S01-04",
+                "sceneKey": "4|S01",
+                "fromBlockingEnd": "裂背兽前爪踩上被打松的碎石，向坡侧滑倒。",
+                "toBlockingStart": "陆昭放低枪口，看向标记桩。",
+                "axisCrossingReason": null,
+                "fromSides": {
+                  "screenLeft": "陆昭",
+                  "screenRight": "郑铎",
+                  "axisSide": "A"
+                },
+                "toSides": {
+                  "screenLeft": "陆昭",
+                  "screenRight": "郑铎",
+                  "axisSide": "A"
+                },
+                "fromDirectorShotIds": [
+                  "D1-03-SH3"
+                ],
+                "toDirectorShotIds": [
+                  "D1-04-SH4"
+                ],
+                "directorShotChanged": true,
+                "axisChanged": false,
+                "screenChanged": false
+              },
+              {
+                "fromShotId": "S02-01",
+                "toShotId": "S02-02",
+                "sceneKey": "5|S02",
+                "fromBlockingEnd": "陆昭 开口",
+                "toBlockingStart": "陆昭腕上系统亮起一个人物卡界面，显示体力充足。",
+                "axisCrossingReason": null,
+                "fromSides": {
+                  "screenLeft": "陆昭",
+                  "screenRight": "焦小满",
+                  "axisSide": "A"
+                },
+                "toSides": {
+                  "screenLeft": null,
+                  "screenRight": null,
+                  "axisSide": null
+                },
+                "fromDirectorShotIds": [
+                  "D1-05-SH5"
+                ],
+                "toDirectorShotIds": [
+                  "D1-06-SH6"
+                ],
+                "directorShotChanged": true,
+                "axisChanged": false,
+                "screenChanged": false
+              },
+              {
+                "fromShotId": "S02-02",
+                "toShotId": "S02-03",
+                "sceneKey": "5|S02",
+                "fromBlockingEnd": "陆昭腕上系统亮起一个人物卡界面，显示体力充足。",
+                "toBlockingStart": "陆昭把半枚兽核装进弹袋。",
+                "axisCrossingReason": null,
+                "fromSides": {
+                  "screenLeft": null,
+                  "screenRight": null,
+                  "axisSide": null
+                },
+                "toSides": {
+                  "screenLeft": "陆昭",
+                  "screenRight": "焦小满",
+                  "axisSide": "A"
+                },
+                "fromDirectorShotIds": [
+                  "D1-06-SH6"
+                ],
+                "toDirectorShotIds": [],
+                "directorShotChanged": true,
+                "axisChanged": false,
+                "screenChanged": false
+              },
+              {
+                "fromShotId": "S02-03",
+                "toShotId": "S02-04",
+                "sceneKey": "5|S02",
+                "fromBlockingEnd": "陆昭把半枚兽核装进弹袋。",
+                "toBlockingStart": "焦小满放稳油灯。",
+                "axisCrossingReason": null,
+                "fromSides": {
+                  "screenLeft": "陆昭",
+                  "screenRight": "焦小满",
+                  "axisSide": "A"
+                },
+                "toSides": {
+                  "screenLeft": "陆昭",
+                  "screenRight": "焦小满",
+                  "axisSide": "A"
+                },
+                "fromDirectorShotIds": [],
+                "toDirectorShotIds": [
+                  "D1-07-SH7"
+                ],
+                "directorShotChanged": true,
+                "axisChanged": false,
+                "screenChanged": false
+              }
+            ],
+            "issues": [
+              {
+                "ruleId": "P4-C3",
+                "severity": "warning",
+                "shotIds": [
+                  "S01-01",
+                  "S01-02",
+                  "S01-03",
+                  "S01-04"
+                ],
+                "message": "声音计划尚未提供",
+                "evidence": "S01",
+                "action": "生成前用声音计划补齐环境声/群众声/静默覆盖"
+              },
+              {
+                "ruleId": "P4-C3",
+                "severity": "warning",
+                "shotIds": [
+                  "S02-01",
+                  "S02-02",
+                  "S02-03",
+                  "S02-04"
+                ],
+                "message": "声音计划尚未提供",
+                "evidence": "S02",
+                "action": "生成前用声音计划补齐环境声/群众声/静默覆盖"
+              }
+            ],
+            "gate": {
+              "passed": true,
+              "errorCount": 0,
+              "warningCount": 2
+            }
+          },
+          "directorMappings": [
+            {
+              "directorShotId": "D1-01-SH1",
+              "shotId": "S01-01",
+              "sceneKey": "S01",
+              "purpose": "建立本集空间地理与三方位置关系：断水泥板在左、白色标记桩在右后、兽在坡顶、陆昭在水泥板后、郑铎在标记桩旁；同时把「枪口朝坡顶」的对峙状态一次交付。",
+              "reason": "同场且 1 个 Beat 交集",
+              "fallback": false,
+              "coverageSchemaVersion": 1,
+              "coverageStepIndex": 0,
+              "coverageStepText": "全景/大远景，平视略低机位，坡面斜线构图；陆昭与水泥板在画面左，郑铎与标记桩在画面右后，裂背兽在坡顶上方。",
+              "coverageStepBeatIds": [],
+              "coverageStepSourceRefs": [],
+              "coverageStepPairId": null,
+              "coverageStepCutReason": null,
+              "screenLeft": null,
+              "screenRight": null,
+              "axisSide": null,
+              "axisCrossingReason": null
+            },
+            {
+              "directorShotId": "D1-02-SH2",
+              "shotId": "S01-02",
+              "sceneKey": "S01",
+              "purpose": "用一条双人关系镜承载两句台词，保持陆昭左、郑铎右的屏幕关系。",
+              "reason": "同场且 2 个 Beat 交集",
+              "fallback": false,
+              "coverageSchemaVersion": 1,
+              "coverageStepIndex": 0,
+              "coverageStepText": "中景双人/过肩关系镜，机位在两人连线同侧（轴线一侧），陆昭前景左、郑铎后景右；口令段不切。",
+              "coverageStepBeatIds": [],
+              "coverageStepSourceRefs": [],
+              "coverageStepPairId": null,
+              "coverageStepCutReason": null,
+              "screenLeft": null,
+              "screenRight": null,
+              "axisSide": null,
+              "axisCrossingReason": null
+            },
+            {
+              "directorShotId": "D1-03-SH3",
+              "shotId": "S01-03",
+              "sceneKey": "S01",
+              "purpose": "交付动作：陆昭开枪击中兽爪前的碎石；裂背兽踩滑，向坡侧倒下；让观众看清击中的是兽爪前的碎石。",
+              "reason": "同场且 1 个 Beat 交集",
+              "fallback": false,
+              "coverageSchemaVersion": 1,
+              "coverageStepIndex": 0,
+              "coverageStepText": "动作跟随中景（陆昭持枪与枪口指向）+ 关键冲击点（碎石迸溅）+ 兽失足倒向坡侧的侧向全景；冲击点可用极短插入强调碎石而非兽身。",
+              "coverageStepBeatIds": [],
+              "coverageStepSourceRefs": [],
+              "coverageStepPairId": null,
+              "coverageStepCutReason": null,
+              "screenLeft": null,
+              "screenRight": null,
+              "axisSide": null,
+              "axisCrossingReason": null
+            },
+            {
+              "directorShotId": "D1-04-SH4",
+              "shotId": "S01-04",
+              "sceneKey": "S01",
+              "purpose": "陆昭放低枪口，看向标记桩。",
+              "reason": "同场且 1 个 Beat 交集",
+              "fallback": false,
+              "coverageSchemaVersion": 1,
+              "coverageStepIndex": 0,
+              "coverageStepText": "陆昭近景（放低枪口的动作+视线转向），背景可见白色标记桩方向；机位仍在轴线同侧。",
+              "coverageStepBeatIds": [],
+              "coverageStepSourceRefs": [],
+              "coverageStepPairId": null,
+              "coverageStepCutReason": null,
+              "screenLeft": null,
+              "screenRight": null,
+              "axisSide": null,
+              "axisCrossingReason": null
+            },
+            {
+              "directorShotId": "D1-05-SH5",
+              "shotId": "S02-01",
+              "sceneKey": "S02",
+              "purpose": "夜间重建空间与三人站位：郑铎仍在标记桩旁，焦小满在沟沿右侧右手提灯，陆昭在沟沿左侧脚边半枚兽核；远处巡逻车停下。",
+              "reason": "同场且 4 个 Beat 交集",
+              "fallback": false,
+              "coverageSchemaVersion": 1,
+              "coverageStepIndex": 0,
+              "coverageStepText": "夜间全景/大远景，平视；沟沿横向构图，油灯为画面内光源，远处巡逻车在画面纵深。",
+              "coverageStepBeatIds": [],
+              "coverageStepSourceRefs": [],
+              "coverageStepPairId": null,
+              "coverageStepCutReason": null,
+              "screenLeft": null,
+              "screenRight": null,
+              "axisSide": null,
+              "axisCrossingReason": null
+            },
+            {
+              "directorShotId": "D1-06-SH6",
+              "shotId": "S02-02",
+              "sceneKey": "S02",
+              "purpose": "腕上系统亮起人物卡界面，显示体力充足；陆昭把半枚兽核装进弹袋。",
+              "reason": "同场且 1 个 Beat 交集",
+              "fallback": false,
+              "coverageSchemaVersion": 1,
+              "coverageStepIndex": 0,
+              "coverageStepText": "手部/腕部特写插入（系统界面）+ 兽核与弹袋的手部插入；插入不承担对话主体。",
+              "coverageStepBeatIds": [],
+              "coverageStepSourceRefs": [],
+              "coverageStepPairId": null,
+              "coverageStepCutReason": null,
+              "screenLeft": null,
+              "screenRight": null,
+              "axisSide": null,
+              "axisCrossingReason": null
+            },
+            {
+              "directorShotId": "D1-07-SH7",
+              "shotId": "S02-04",
+              "sceneKey": "S02",
+              "purpose": "焦小满放稳油灯，三人望向巡逻车；画面停在「望向」的动作上。",
+              "reason": "同场且 1 个 Beat 交集",
+              "fallback": false,
+              "coverageSchemaVersion": 1,
+              "coverageStepIndex": 0,
+              "coverageStepText": "三人群像中景/全景，机位在三人背后侧或侧前方，使三人视线同向指向画面纵深处的巡逻车；油灯在画面右侧地面。",
+              "coverageStepBeatIds": [],
+              "coverageStepSourceRefs": [],
+              "coverageStepPairId": null,
+              "coverageStepCutReason": null,
+              "screenLeft": null,
+              "screenRight": null,
+              "axisSide": null,
+              "axisCrossingReason": null
+            }
+          ]
+        },
+        "gates": {
+          "p1": {
+            "issues": [],
+            "gate": {
+              "passed": true,
+              "errorCount": 0,
+              "warningCount": 0
+            }
+          },
+          "p2": {
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 0
+          },
+          "p2Issues": [],
+          "p3": {
+            "issues": [],
+            "gate": {
+              "passed": true,
+              "errorCount": 0,
+              "warningCount": 0
+            }
+          },
+          "p4": {
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 2
+          },
+          "combined": {
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 3,
+            "stoppedAt": null
+          },
+          "director": {
+            "passed": true,
+            "errorCount": 0,
+            "warningCount": 1
+          },
+          "directorIssues": [
+            {
+              "ruleId": "D1-MAP-12",
+              "severity": "warning",
+              "shotIds": [
+                "S01-02"
+              ],
+              "message": "D1 关键镜头 D1-02-SH2 的过肩/反打步骤没有配对 ID",
+              "evidence": "中景双人/过肩关系镜，机位在两人连线同侧（轴线一侧），陆昭前景左、郑铎后景右；口令段不切。",
+              "action": "给正反打或过肩组设置一致的 pairId；有意单独使用时保留人工复核"
+            }
+          ]
+        }
+      },
+      "issues": [
+        {
+          "ruleId": "D1-MAP-12",
+          "severity": "warning",
+          "layer": "director",
+          "shotIds": [
+            "S01-02"
+          ],
+          "message": "D1 关键镜头 D1-02-SH2 的过肩/反打步骤没有配对 ID",
+          "evidence": "中景双人/过肩关系镜，机位在两人连线同侧（轴线一侧），陆昭前景左、郑铎后景右；口令段不切。",
+          "action": "给正反打或过肩组设置一致的 pairId；有意单独使用时保留人工复核"
+        },
+        {
+          "ruleId": "P4-C3",
+          "severity": "warning",
+          "layer": "p4",
+          "shotIds": [
+            "S01-01",
+            "S01-02",
+            "S01-03",
+            "S01-04"
+          ],
+          "message": "声音计划尚未提供",
+          "evidence": "S01",
+          "action": "生成前用声音计划补齐环境声/群众声/静默覆盖"
+        },
+        {
+          "ruleId": "P4-C3",
+          "severity": "warning",
+          "layer": "p4",
+          "shotIds": [
+            "S02-01",
+            "S02-02",
+            "S02-03",
+            "S02-04"
+          ],
+          "message": "声音计划尚未提供",
+          "evidence": "S02",
+          "action": "生成前用声音计划补齐环境声/群众声/静默覆盖"
+        }
+      ],
+      "review_checklist": {
+        "enabled": [
+          "hook",
+          "reaction",
+          "rhythm",
+          "closeup",
+          "no_info",
+          "coverage",
+          "transition",
+          "dialogue"
+        ],
+        "items": [
+          {
+            "key": "hook",
+            "label": "开场钩子",
+            "prompt": "开场第一镜是否给出冲突、异常或明确问题，而不是只做环境铺陈？",
+            "enabled": true
+          },
+          {
+            "key": "reaction",
+            "label": "反应镜",
+            "prompt": "每个反应镜是否带来新的判断、情绪或关系变化？",
+            "enabled": true
+          },
+          {
+            "key": "rhythm",
+            "label": "镜头节奏",
+            "prompt": "整体平均时长是否接近项目节奏目标，且没有为凑时长保留的镜头？",
+            "enabled": true
+          },
+          {
+            "key": "closeup",
+            "label": "近景占比",
+            "prompt": "近景是否服务于信息和情绪，而不是机械覆盖所有台词？",
+            "enabled": true
+          },
+          {
+            "key": "no_info",
+            "label": "无信息镜头",
+            "prompt": "是否存在没有台词、动作信息或视觉必要的镜头？",
+            "enabled": true
+          },
+          {
+            "key": "coverage",
+            "label": "覆盖多样性",
+            "prompt": "Master/反打/反应/插入是否按空间和信息变化使用，而不是机械轮换？",
+            "enabled": true
+          },
+          {
+            "key": "transition",
+            "label": "转场",
+            "prompt": "场景变化是否有明确切点或中性镜，而不是靠文字硬转？",
+            "enabled": true
+          },
+          {
+            "key": "dialogue",
+            "label": "台词完整",
+            "prompt": "台词是否逐字完整，声音事件是否进入时间轴？",
+            "enabled": true
+          }
+        ]
+      },
+      "confirmed_at": "2026-11-26T21:00:19.671Z",
+      "created_at": "2026-11-26T21:00:19.655Z",
+      "updated_at": "2026-11-26T21:00:19.671Z"
+    },
+    "message": "success"
+  }
+}

@@ -1,0 +1,265 @@
+Browser tab: 80, Title: "火宝短剧", URL: "http://127.0.0.1:5694/drama/2/episode/1".
+0 AXWebArea 火宝短剧, URL: 127.0.0.1:5694/drama/2/episode/1
+	1 container
+		2 button 返回项目
+			3 image
+			4 text 返回项目
+		5 heading V3生成期间版本保护, Value: 1
+			6 text V3生成期间版本保护
+		7 text 第 1 集 剧本阶段 · AI 剧本 1/2 0 角色 · 1 段落 文本
+		8 button 默认 · gpt-4o
+			9 text 默认 · gpt-4o
+			10 image
+		11 text 图片
+		12 button 默认 · gpt-image-2
+			13 text 默认 · gpt-image-2
+			14 image
+		15 text 分辨率
+		16 button 720p · 高清
+			17 text 720p · 高清
+			18 image
+		19 button 切换界面语言 中文
+			20 image
+			21 text 切换界面语言
+			22 text 中文
+		23 button 使用引导
+			24 image
+		25 button 交付版本
+			26 image
+			27 text 交付版本
+		28 button 刷新
+			29 image
+			30 text 刷新
+		31 button 任务
+			32 image
+			33 text 任务
+		34 container
+			35 image
+			36 text 剧本
+			37 button 原始内容
+				38 image
+				39 text 原始内容
+			40 button AI 剧本
+				41 image
+				42 text AI 剧本
+			43 text 制作 进行中
+			44 button 资产制作
+			45 button 视频制作
+			46 text 配音
+			47 button 台词准备
+				48 image
+				49 text 台词准备
+			50 button 音色分配
+				51 image
+				52 text 音色分配
+			53 button 生成
+				54 image
+				55 text 生成
+			56 button 预览与混音
+				57 image
+				58 text 预览与混音
+			59 button 导出
+				60 image
+				61 text 导出
+			62 text 导出
+			63 button 拼接导出
+				64 image
+				65 text 拼接导出
+		66 button 收起侧栏
+			67 image
+			68 text 收起侧栏
+		69 text 剧本阶段 · AI 剧本 1/5
+		70 button 剧本
+		71 button 资产制作
+		72 button 视频制作
+		73 button 配音
+		74 button 导出
+		75 text 剧本 资产制作 视频制作 配音 导出
+		76 button 刷新数据
+			77 image
+			78 text 刷新数据
+		79 container
+			80 text 02 AI 剧本 230 字 2 段 · 1 镜  · 已拆分
+			81 checkbox 分段视图, Value: 1
+			82 checkbox 全文编辑, Value: 0
+			83 button 跳过改写
+				84 image
+				85 text 跳过改写
+			86 button D0 剧本预演, Help: 在 AI 改写剧本前预览并批准 D0；未批准时会阻止改写。
+			87 button 重新改写整集
+				88 image
+				89 text 重新改写整集
+			90 text 改写要求
+			91 text entry area (settable) 改写要求
+			92 container 分段列表
+				93 text 分段列表 2
+				94 checkbox S01 内景 · 面馆 · 夜 1 个分镜 · 14s, Value: 1
+					95 text S01
+					96 text 内景 · 面馆 · 夜
+					97 text 1 个分镜
+					98 text ·
+					99 text 14s
+				100 checkbox S02 内景 · 茶馆 · 夜 0 个分镜 · 0s, Value: 0
+					101 text S02
+					102 text 内景 · 茶馆 · 夜
+					103 text 0 个分镜
+					104 text ·
+					105 text 0s
+			106 splitter Description: 拖动调整三栏宽度, Value: 22
+			107 container
+				108 text S01 内景 · 面馆 · 夜 114 字 · 1 个分镜 · 14s
+				109 button 重写本段, Help: 只重写本段，其他场次保持不变
+					110 image
+					111 text 重写本段
+				112 button 编辑本段
+					113 image
+					114 text 编辑本段
+				115 button 拆分本段, Help: 按已批准的 D1 镜头预演只重拆本段，其他段分镜保持不动
+					116 image
+					117 text 拆分本段
+				118 button 提取本段资产, Help: 从本段提取角色、场景、道具
+					119 image
+					120 text 提取本段资产
+			121 container
+				122 checkbox 格式正文, Value: 1
+				123 checkbox 无格式正文, Value: 0
+			124 container
+				125 text  阿青把军令牌推到小满面前。
+				126 text 阿青 这碗面我一直留到现在，你还是不吃吗？ 小满 你知道我在等一个人，别再劝我了。
+				127 text  小满把手收了回去，慢慢转身。
+				128 text 阿青 今天的事总要说清楚，别走。 小满 好，那我就在这里听你说完。
+				129 button 展开正文
+					130 image
+					131 text 展开正文
+			132 container
+				133 image
+				134 text 分镜列表 点击分镜在本页查看详情
+				135 checkbox #01 用户在V3计划生成期间的修改 14s 已校验, Help: #01 · 用户在V3计划生成期间的修改 · 14s · 已校验, Value: 1
+					136 text #01
+					137 text 用户在V3计划生成期间的修改
+					138 text 14s
+					139 text 已校验
+			140 container
+				141 image
+				142 text 资产 4 点选绑定当前分镜，可直接生图 已选资产
+				143 button 阿 阿青, Help: 移除资产
+					144 text 阿
+					145 text 阿青
+					146 image
+				147 button 小 小满, Help: 移除资产
+					148 text 小
+					149 text 小满
+					150 image
+				151 button 面 面馆 · 夜, Help: 移除资产
+					152 text 面
+					153 text 面馆 · 夜
+					154 image
+				155 text 角色
+				156 text 2
+				157 button 阿 阿青 待生成
+					158 image
+					159 text 阿
+					160 text 阿青
+					161 text 待生成
+				162 button 生成
+					163 image
+					164 text 生成
+				165 button 小 小满 待生成
+					166 image
+					167 text 小
+					168 text 小满
+					169 text 待生成
+				170 button 生成
+					171 image
+					172 text 生成
+				173 text 场景
+				174 text 2
+				175 button 面 面馆 · 夜 待生成
+					176 image
+					177 text 面
+					178 text 面馆 · 夜
+					179 text 待生成
+				180 button 生成
+					181 image
+					182 text 生成
+				183 button 茶 茶馆 · 夜 待生成
+					184 text 茶
+					185 text 茶馆 · 夜
+					186 text 待生成
+				187 button 生成
+					188 image
+					189 text 生成
+			190 splitter Description: 拖动调整三栏宽度, Value: 35
+			191 container 分镜详情
+				192 container
+					193 heading #01 用户在V3计划生成期间的修改, Value: 2
+						194 text #01 用户在V3计划生成期间的修改
+					195 button 生成视频, Help: 为当前分镜直接生成视频
+						196 image
+						197 text 生成视频
+					198 button 打开视频制作
+				199 text 暂无视频或分镜图
+				200 container
+					201 text 14s · 已校验 · S01 · 夜
+					202 heading 分镜描述, Value: 3
+						203 text 分镜描述
+					204 text 用户确认：两人保持静止。
+					205 heading 原文摘录, Value: 3
+						206 text 原文摘录
+					207 text 阿青把军令牌推到小满面前。 / 阿青：这碗面我一直留到现在，你还是不吃吗？ / 小满：你知道我在等一个人，别再劝我了。 / 小满把手收了回去，慢慢转身。 / 阿青：今天的事总要说清楚，别走。 / 小满：好，那我就在这里听你说完。
+					208 text 视频提示词 固定分区；停止输入约 0.7 秒或失焦自动保存，Ctrl/Cmd+Enter 立即保存；@/# 可插入资产。
+					209 container
+						210 text 1 出场人物 @
+						211 text entry area (settable) @阿青、@小满
+					212 container
+						213 text 2 场景 @
+						214 text entry area (settable) @面馆
+					215 container
+						216 text 3 画面调度 @
+						217 text entry area (settable) 景别：全景；角度：平视；运镜：固定；画面左：@阿青；画面右：@小满；无过肩；背景地标：未指定（沿用场景设定，按本镜景别取景）；轴线A；动作起点：阿青把军令牌推到小满面前。；动作终点：小满 开口
+					218 container
+						219 text 4 时间帧分段
+						220 button 添加分段
+						221 text 0–2.4s 2.4s
+						222 button −, Help: 缩短 0.5 秒
+						223 button ＋, Help: 延长 0.5 秒
+						224 text entry area (settable) 阿青把军令牌推到小满面前。
+						225 button ×, Help: 删除本段
+						226 text 2.4–4.8s 2.4s
+						227 button −, Help: 缩短 0.5 秒
+						228 button ＋, Help: 延长 0.5 秒
+						229 text entry area (settable) @阿青说：「这碗面我一直留到现在，你还是不吃吗？」
+						230 button ×, Help: 删除本段
+						231 text 4.8–7.1s 2.3s
+						232 button −, Help: 缩短 0.5 秒
+						233 button ＋, Help: 延长 0.5 秒
+						234 text entry area (settable) @小满说：「你知道我在等一个人，别再劝我了。」
+						235 button ×, Help: 删除本段
+						236 text 7.1–9.4s 2.3s
+						237 button −, Help: 缩短 0.5 秒
+						238 button ＋, Help: 延长 0.5 秒
+						239 text entry area (settable) 小满把手收了回去，慢慢转身。
+						240 button ×, Help: 删除本段
+						241 text 9.4–11.7s 2.3s
+						242 button −, Help: 缩短 0.5 秒
+						243 button ＋, Help: 延长 0.5 秒
+						244 text entry area (settable) @阿青说：「今天的事总要说清楚，别走。」
+						245 button ×, Help: 删除本段
+						246 text 11.7–14s 2.3s
+						247 button −, Help: 缩短 0.5 秒
+						248 button ＋, Help: 延长 0.5 秒
+						249 text entry area (settable) @小满说：「好，那我就在这里听你说完。」
+						250 button ×, Help: 删除本段
+						251 text 总时长  14s
+						252 checkbox (settable, integer) Description: 锁定总时长, Value: 1
+						253 button 均分
+						254 button 按台词分配
+					255 container
+						256 text 5 负面约束 默认约束可删改
+						257 text entry area (settable) 只出现指定画内人物和已引用资产中的生物、物品与系统；不新增其他人物或生物；不换脸/换装；不生成字幕；不出现与项目时代、地域和设定冲突的物品、服装、文字和标识
+					258 button (collapsed) 查看渲染原文, Secondary Actions: Expand
+						259 text 查看渲染原文
+		260 container Notifications alt+T
+			261 content list
+
+The focused UI element is 0 AXWebArea 火宝短剧, URL: 127.0.0.1:5694/drama/2/episode/1

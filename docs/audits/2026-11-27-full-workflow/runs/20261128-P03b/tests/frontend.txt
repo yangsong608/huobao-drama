@@ -1,0 +1,5506 @@
+TAP version 13
+# Subtest: 验收面板提供逐条音频听审、定位、四维状态与保存动作
+ok 1 - 验收面板提供逐条音频听审、定位、四维状态与保存动作
+  ---
+  duration_ms: 1.5267
+  type: 'test'
+  ...
+# Subtest: 四语言都提供音频听审、来源、匹配与动作文案
+ok 2 - 四语言都提供音频听审、来源、匹配与动作文案
+  ---
+  duration_ms: 0.652
+  type: 'test'
+  ...
+# Subtest: 设置页 Agent 配置提供知识库子页，按 Agent 分配/编辑，不做全员共读
+ok 3 - 设置页 Agent 配置提供知识库子页，按 Agent 分配/编辑，不做全员共读
+  ---
+  duration_ms: 1.8056
+  type: 'test'
+  ...
+# Subtest: 四语言补齐知识库设置文案
+ok 4 - 四语言补齐知识库设置文案
+  ---
+  duration_ms: 0.3937
+  type: 'test'
+  ...
+# Subtest: 关键 Agent 取消最后一个必读知识库前二次确认
+ok 5 - 关键 Agent 取消最后一个必读知识库前二次确认
+  ---
+  duration_ms: 0.2232
+  type: 'test'
+  ...
+# Subtest: 知识库支持新建与删除，弹窗参与返回层
+ok 6 - 知识库支持新建与删除，弹窗参与返回层
+  ---
+  duration_ms: 0.2839
+  type: 'test'
+  ...
+# Subtest: 四语言补齐知识库新建/删除文案
+ok 7 - 四语言补齐知识库新建/删除文案
+  ---
+  duration_ms: 0.4033
+  type: 'test'
+  ...
+# Subtest: 快速A-B-A切岗拒绝迟到旧请求，加载前保存零调用
+ok 8 - 快速A-B-A切岗拒绝迟到旧请求，加载前保存零调用
+  ---
+  duration_ms: 4.082
+  type: 'test'
+  ...
+# Subtest: 切语言的旧响应与重置期间切岗不能回写新编辑器
+ok 9 - 切语言的旧响应与重置期间切岗不能回写新编辑器
+  ---
+  duration_ms: 5.4988
+  type: 'test'
+  ...
+# Subtest: 保存期间重载不会发出旧内容GET，迟到的保存前响应不能覆盖
+ok 10 - 保存期间重载不会发出旧内容GET，迟到的保存前响应不能覆盖
+  ---
+  duration_ms: 1.3607
+  type: 'test'
+  ...
+# Subtest: 代理返回 200 但缺少必需保存调用时不提示成功
+ok 11 - 代理返回 200 但缺少必需保存调用时不提示成功
+  ---
+  duration_ms: 1.5872
+  type: 'test'
+  ...
+# Subtest: 整集剧本自动保存成功时不再误报未写入
+ok 12 - 整集剧本自动保存成功时不再误报未写入
+  ---
+  duration_ms: 1.3093
+  type: 'test'
+  ...
+# Subtest: 重新拆分走链式流水线接口：创建/续拆/进度轮询，替换与编号由后端负责
+ok 13 - 重新拆分走链式流水线接口：创建/续拆/进度轮询，替换与编号由后端负责
+  ---
+  duration_ms: 1.106
+  type: 'test'
+  ...
+# Subtest: 四语言包含未保存错误提示
+ok 14 - 四语言包含未保存错误提示
+  ---
+  duration_ms: 18.9986
+  type: 'test'
+  ...
+# Subtest: 拆分方式选择器旁提示切换后需重新拆分才生效
+ok 15 - 拆分方式选择器旁提示切换后需重新拆分才生效
+  ---
+  duration_ms: 16.4548
+  type: 'test'
+  ...
+# Subtest: 拆分保存后覆盖不足要提示实际段数与下限
+ok 16 - 拆分保存后覆盖不足要提示实际段数与下限
+  ---
+  duration_ms: 16.1628
+  type: 'test'
+  ...
+# Subtest: api 辅助对象只暴露 get/post/put/patch/del，调用处不得使用不存在的 delete
+ok 17 - api 辅助对象只暴露 get/post/put/patch/del，调用处不得使用不存在的 delete
+  ---
+  duration_ms: 1.5743
+  type: 'test'
+  ...
+# Subtest: 成功响应保留 data: null，不把响应信封当成业务数据
+ok 18 - 成功响应保留 data: null，不把响应信封当成业务数据
+  ---
+  duration_ms: 0.5081
+  type: 'test'
+  ...
+# Subtest: light theme exposes the neutral surfaces and brand accent tokens
+ok 19 - light theme exposes the neutral surfaces and brand accent tokens
+  ---
+  duration_ms: 1.5511
+  type: 'test'
+  ...
+# Subtest: core surfaces remove the old film-console and graphite decoration
+ok 20 - core surfaces remove the old film-console and graphite decoration
+  ---
+  duration_ms: 2.8848
+  type: 'test'
+  ...
+# Subtest: episode card exposes a delete action
+ok 21 - episode card exposes a delete action
+  ---
+  duration_ms: 2.0215
+  type: 'test'
+  ...
+# Subtest: drama detail exposes the asset library as a tab
+ok 22 - drama detail exposes the asset library as a tab
+  ---
+  duration_ms: 0.2811
+  type: 'test'
+  ...
+# Subtest: episode status is manually marked, not derived from script content
+ok 23 - episode status is manually marked, not derived from script content
+  ---
+  duration_ms: 0.4164
+  type: 'test'
+  ...
+# Subtest: asset library groups character, scene and prop assets with a viewer
+ok 24 - asset library groups character, scene and prop assets with a viewer
+  ---
+  duration_ms: 1.7667
+  type: 'test'
+  ...
+# Subtest: audio track API covers track, clip, voice and range preview endpoints
+ok 25 - audio track API covers track, clip, voice and range preview endpoints
+  ---
+  duration_ms: 2.0061
+  type: 'test'
+  ...
+# Subtest: mix API covers separation, plan, buses, revisions and peaks
+ok 26 - mix API covers separation, plan, buses, revisions and peaks
+  ---
+  duration_ms: 0.4345
+  type: 'test'
+  ...
+# Subtest: dubbing stage mounts the multi-track stage with line context
+ok 27 - dubbing stage mounts the multi-track stage with line context
+  ---
+  duration_ms: 0.4431
+  type: 'test'
+  ...
+# Subtest: mix stage wires separation, history, zoom, snap and revisions
+ok 28 - mix stage wires separation, history, zoom, snap and revisions
+  ---
+  duration_ms: 0.3045
+  type: 'test'
+  ...
+# Subtest: 保存混音版本后从服务端刷新列表，不依赖可能失效的本地缓存
+ok 29 - 保存混音版本后从服务端刷新列表，不依赖可能失效的本地缓存
+  ---
+  duration_ms: 0.2702
+  type: 'test'
+  ...
+# Subtest: mix timeline draws ruler, clips, peaks and supports move, trim and zoom
+ok 30 - mix timeline draws ruler, clips, peaks and supports move, trim and zoom
+  ---
+  duration_ms: 0.3187
+  type: 'test'
+  ...
+# Subtest: track head exposes mute, solo, ducking, loop, volume, pan and resize
+ok 31 - track head exposes mute, solo, ducking, loop, volume, pan and resize
+  ---
+  duration_ms: 0.2223
+  type: 'test'
+  ...
+# Subtest: clip inspector edits clip, track, bus, assets and revisions
+ok 32 - clip inspector edits clip, track, bus, assets and revisions
+  ---
+  duration_ms: 0.2926
+  type: 'test'
+  ...
+# Subtest: mix store keeps undo history, coalesced saves and virtual dialogue
+ok 33 - mix store keeps undo history, coalesced saves and virtual dialogue
+  ---
+  duration_ms: 0.5434
+  type: 'test'
+  ...
+# Subtest: dubbing session exposes total timeline duration for the mix stage
+ok 34 - dubbing session exposes total timeline duration for the mix stage
+  ---
+  duration_ms: 0.54
+  type: 'test'
+  ...
+# Subtest: multi-track mix keys exist in all four locales
+ok 35 - multi-track mix keys exist in all four locales
+  ---
+  duration_ms: 19.0121
+  type: 'test'
+  ...
+# Subtest: 设置页新增分镜拆分页签，位于规则与智能体之间
+ok 36 - 设置页新增分镜拆分页签，位于规则与智能体之间
+  ---
+  duration_ms: 2.9087
+  type: 'test'
+  ...
+# Subtest: 设置页方案管理只通过 breakdownMethodAPI 调用接口
+ok 37 - 设置页方案管理只通过 breakdownMethodAPI 调用接口
+  ---
+  duration_ms: 0.7676
+  type: 'test'
+  ...
+# Subtest: 方案编辑支持新增、保存、复制、恢复默认与删除确认
+ok 38 - 方案编辑支持新增、保存、复制、恢复默认与删除确认
+  ---
+  duration_ms: 1.128
+  type: 'test'
+  ...
+# Subtest: 未保存标记使用短标签，切换确认沿用完整提示
+ok 39 - 未保存标记使用短标签，切换确认沿用完整提示
+  ---
+  duration_ms: 20.1821
+  type: 'test'
+  ...
+# Subtest: 方案列表标题显示方案数量而非集数
+ok 40 - 方案列表标题显示方案数量而非集数
+  ---
+  duration_ms: 16.2615
+  type: 'test'
+  ...
+# Subtest: 四种语言的页签与管理文案齐全
+ok 41 - 四种语言的页签与管理文案齐全
+  ---
+  duration_ms: 13.7934
+  type: 'test'
+  ...
+# Subtest: 前端跨包导入的 backend 文件都被 Docker 前端构建阶段显式复制
+ok 42 - 前端跨包导入的 backend 文件都被 Docker 前端构建阶段显式复制
+  ---
+  duration_ms: 41.4201
+  type: 'test'
+  ...
+# Subtest: global button system exposes complete button tokens and states
+ok 43 - global button system exposes complete button tokens and states
+  ---
+  duration_ms: 1.7279
+  type: 'test'
+  ...
+# Subtest: button-like controls share focus-visible and active hooks
+ok 44 - button-like controls share focus-visible and active hooks
+  ---
+  duration_ms: 0.4425
+  type: 'test'
+  ...
+# Subtest: custom return buttons use the unified quiet circular surface
+ok 45 - custom return buttons use the unified quiet circular surface
+  ---
+  duration_ms: 0.5903
+  type: 'test'
+  ...
+# Subtest: shared voice card keeps a persistent video-reference sync state
+ok 46 - shared voice card keeps a persistent video-reference sync state
+  ---
+  duration_ms: 2.7728
+  type: 'test'
+  ...
+# Subtest: shared voice card exposes version switching and collapses advanced settings
+ok 47 - shared voice card exposes version switching and collapses advanced settings
+  ---
+  duration_ms: 0.3155
+  type: 'test'
+  ...
+# Subtest: shared voice card states which providers support reference audio
+ok 48 - shared voice card states which providers support reference audio
+  ---
+  duration_ms: 0.2726
+  type: 'test'
+  ...
+# Subtest: asset dialogs render one shared voice card below the sticky preview shell
+ok 49 - asset dialogs render one shared voice card below the sticky preview shell
+  ---
+  duration_ms: 1.6432
+  type: 'test'
+  ...
+# Subtest: shared voice card saves the edited prompt and synthesizes in one click
+ok 50 - shared voice card saves the edited prompt and synthesizes in one click
+  ---
+  duration_ms: 0.4493
+  type: 'test'
+  ...
+# Subtest: direct reference audio upload stays labelled separately inside the card
+ok 51 - direct reference audio upload stays labelled separately inside the card
+  ---
+  duration_ms: 0.2085
+  type: 'test'
+  ...
+# Subtest: shared voice UI keys exist in all four locales
+ok 52 - shared voice UI keys exist in all four locales
+  ---
+  duration_ms: 17.5892
+  type: 'test'
+  ...
+# Subtest: 导出阶段展示交付血缘 stale 对象与恢复动作
+ok 53 - 导出阶段展示交付血缘 stale 对象与恢复动作
+  ---
+  duration_ms: 1.545
+  type: 'test'
+  ...
+# Subtest: 四语言都提供交付血缘、目标、动作与原因文案
+ok 54 - 四语言都提供交付血缘、目标、动作与原因文案
+  ---
+  duration_ms: 0.5613
+  type: 'test'
+  ...
+# Subtest: 导演预览展示动作事件链、事件顺序与覆盖
+ok 55 - 导演预览展示动作事件链、事件顺序与覆盖
+  ---
+  duration_ms: 1.3246
+  type: 'test'
+  ...
+# Subtest: 动作事件展开描述、参与者、走位、前后状态与可剪点
+ok 56 - 动作事件展开描述、参与者、走位、前后状态与可剪点
+  ---
+  duration_ms: 0.4313
+  type: 'test'
+  ...
+# Subtest: 兼容 AI snake_case 动作字段
+ok 57 - 兼容 AI snake_case 动作字段
+  ---
+  duration_ms: 0.3071
+  type: 'test'
+  ...
+# Subtest: 动作覆盖与规则细节进入可核对数据
+ok 58 - 动作覆盖与规则细节进入可核对数据
+  ---
+  duration_ms: 0.9022
+  type: 'test'
+  ...
+# Subtest: 四语言都提供动作事件链文案
+ok 59 - 四语言都提供动作事件链文案
+  ---
+  duration_ms: 0.4746
+  type: 'test'
+  ...
+# Subtest: 警告审批展示具体问题并要求操作者填写非空例外理由
+ok 60 - 警告审批展示具体问题并要求操作者填写非空例外理由
+  ---
+  duration_ms: 2.6712
+  type: 'test'
+  ...
+# Subtest: 景别决定镜头距离：远景比特写更远
+ok 61 - 景别决定镜头距离：远景比特写更远
+  ---
+  duration_ms: 5.5835
+  type: 'test'
+  ...
+# Subtest: screenLeft/screenRight 决定人物左右和朝向
+ok 62 - screenLeft/screenRight 决定人物左右和朝向
+  ---
+  duration_ms: 0.4528
+  type: 'test'
+  ...
+# Subtest: 过肩镜头把前景肩人物放近并偏移机位
+ok 63 - 过肩镜头把前景肩人物放近并偏移机位
+  ---
+  duration_ms: 0.3295
+  type: 'test'
+  ...
+# Subtest: 缺少人物数据时给单个人物占位并标注示意
+ok 64 - 缺少人物数据时给单个人物占位并标注示意
+  ---
+  duration_ms: 0.7759
+  type: 'test'
+  ...
+# Subtest: 镜头元信息输出可读标签，不要求界面解析 coverage JSON
+ok 65 - 镜头元信息输出可读标签，不要求界面解析 coverage JSON
+  ---
+  duration_ms: 1.4779
+  type: 'test'
+  ...
+# Subtest: 关键镜头自己的 cast 优先，场景路人不会混入画面左右
+ok 66 - 关键镜头自己的 cast 优先，场景路人不会混入画面左右
+  ---
+  duration_ms: 1.3543
+  type: 'test'
+  ...
+# Subtest: 缺少 screenLeft/screenRight 时按人物顺序推断左右并标记推断
+ok 67 - 缺少 screenLeft/screenRight 时按人物顺序推断左右并标记推断
+  ---
+  duration_ms: 0.4886
+  type: 'test'
+  ...
+# Subtest: 明确记录的左侧不标记推断，只标记真正推断的右侧
+ok 68 - 明确记录的左侧不标记推断，只标记真正推断的右侧
+  ---
+  duration_ms: 0.3822
+  type: 'test'
+  ...
+# Subtest: 镜头 cast 缺少同场人物时，从调度文字补入实际出场人物
+ok 69 - 镜头 cast 缺少同场人物时，从调度文字补入实际出场人物
+  ---
+  duration_ms: 0.6656
+  type: 'test'
+  ...
+# Subtest: 机位侧视图能显示高度/距离和俯角
+ok 70 - 机位侧视图能显示高度/距离和俯角
+  ---
+  duration_ms: 1.0363
+  type: 'test'
+  ...
+# Subtest: 人物朝向：画面左的人转向画面右，画面右的人转向画面左
+ok 71 - 人物朝向：画面左的人转向画面右，画面右的人转向画面左
+  ---
+  duration_ms: 0.2577
+  type: 'test'
+  ...
+# Subtest: D1 文本 coverage/blocking 能解析成景别、左右和覆盖顺序
+ok 72 - D1 文本 coverage/blocking 能解析成景别、左右和覆盖顺序
+  ---
+  duration_ms: 1.9854
+  type: 'test'
+  ...
+# Subtest: D1 文本能识别低角度、OTS、前景肩和跟拍
+ok 73 - D1 文本能识别低角度、OTS、前景肩和跟拍
+  ---
+  duration_ms: 1.1156
+  type: 'test'
+  ...
+# Subtest: 版本化结构化 coverage 在预演中按序展示并保留逐步机位
+ok 74 - 版本化结构化 coverage 在预演中按序展示并保留逐步机位
+  ---
+  duration_ms: 0.6114
+  type: 'test'
+  ...
+# Subtest: 预演解析统一识别旧文本，并保留逐步来源和轴线字段
+ok 75 - 预演解析统一识别旧文本，并保留逐步来源和轴线字段
+  ---
+  duration_ms: 0.3462
+  type: 'test'
+  ...
+# Subtest: 从调度文字识别人物入场/出场，未写时不伪造
+ok 76 - 从调度文字识别人物入场/出场，未写时不伪造
+  ---
+  duration_ms: 0.5909
+  type: 'test'
+  ...
+# Subtest: 导演预览展示跨镜连续性状态与变化
+ok 77 - 导演预览展示跨镜连续性状态与变化
+  ---
+  duration_ms: 1.3351
+  type: 'test'
+  ...
+# Subtest: 四语言都提供跨镜连续性文案
+ok 78 - 四语言都提供跨镜连续性文案
+  ---
+  duration_ms: 50.8518
+  type: 'test'
+  ...
+# Subtest: 连续性变化可展开事件、理由与来源依据
+ok 79 - 连续性变化可展开事件、理由与来源依据
+  ---
+  duration_ms: 0.4295
+  type: 'test'
+  ...
+# Subtest: 导演预览array格式显示完整入出状态
+ok 80 - 导演预览array格式显示完整入出状态
+  ---
+  duration_ms: 2.6361
+  type: 'test'
+  ...
+# Subtest: 导演预览shots格式显示完整入出状态
+ok 81 - 导演预览shots格式显示完整入出状态
+  ---
+  duration_ms: 0.9337
+  type: 'test'
+  ...
+# Subtest: 导演预览states格式显示完整入出状态
+ok 82 - 导演预览states格式显示完整入出状态
+  ---
+  duration_ms: 0.9363
+  type: 'test'
+  ...
+# Subtest: 旧版continuity.shots也按同一边界解析
+ok 83 - 旧版continuity.shots也按同一边界解析
+  ---
+  duration_ms: 0.9592
+  type: 'test'
+  ...
+# Subtest: 连续性missing不能误报状态稳定
+ok 84 - 连续性missing不能误报状态稳定
+  ---
+  duration_ms: 2.2006
+  type: 'test'
+  ...
+# Subtest: 连续性empty不能误报状态稳定
+ok 85 - 连续性empty不能误报状态稳定
+  ---
+  duration_ms: 2.1265
+  type: 'test'
+  ...
+# Subtest: 连续性invalid不能误报状态稳定
+ok 86 - 连续性invalid不能误报状态稳定
+  ---
+  duration_ms: 3.6548
+  type: 'test'
+  ...
+# Subtest: 连续性incomplete不能误报状态稳定
+ok 87 - 连续性incomplete不能误报状态稳定
+  ---
+  duration_ms: 1.7637
+  type: 'test'
+  ...
+# Subtest: 导演预览展示改写依据（源文→改写结果→理由→目标）
+ok 88 - 导演预览展示改写依据（源文→改写结果→理由→目标）
+  ---
+  duration_ms: 1.3465
+  type: 'test'
+  ...
+# Subtest: 四语言都提供改写依据文案
+ok 89 - 四语言都提供改写依据文案
+  ---
+  duration_ms: 0.5145
+  type: 'test'
+  ...
+# Subtest: 剧本阶段有 D0 入口，视频阶段有 D1 入口
+ok 90 - 剧本阶段有 D0 入口，视频阶段有 D1 入口
+  ---
+  duration_ms: 0.9378
+  type: 'test'
+  ...
+# Subtest: 改写前校验 D0，拆分前校验 D1
+ok 91 - 改写前校验 D0，拆分前校验 D1
+  ---
+  duration_ms: 0.6938
+  type: 'test'
+  ...
+# Subtest: 四语言都有 D0/D1 入口和门禁提示
+ok 92 - 四语言都有 D0/D1 入口和门禁提示
+  ---
+  duration_ms: 18.2494
+  type: 'test'
+  ...
+# Subtest: 没有导演计划时门禁状态为 missing
+ok 93 - 没有导演计划时门禁状态为 missing
+  ---
+  duration_ms: 1.2396
+  type: 'test'
+  ...
+# Subtest: 草案未批准时门禁状态为 draft
+ok 94 - 草案未批准时门禁状态为 draft
+  ---
+  duration_ms: 0.1937
+  type: 'test'
+  ...
+# Subtest: 批准且未过期时门禁通过
+ok 95 - 批准且未过期时门禁通过
+  ---
+  duration_ms: 0.1882
+  type: 'test'
+  ...
+# Subtest: 已过期的计划即使曾批准也不通过
+ok 96 - 已过期的计划即使曾批准也不通过
+  ---
+  duration_ms: 0.1871
+  type: 'test'
+  ...
+# Subtest: 被替代的计划不通过
+ok 97 - 被替代的计划不通过
+  ---
+  duration_ms: 1.4995
+  type: 'test'
+  ...
+# Subtest: 导演预演空态提供旧剧集迁移入口，且走统一 API
+ok 98 - 导演预演空态提供旧剧集迁移入口，且走统一 API
+  ---
+  duration_ms: 5.8593
+  type: 'test'
+  ...
+# Subtest: 四语言包含旧剧集迁移文案
+ok 99 - 四语言包含旧剧集迁移文案
+  ---
+  duration_ms: 20.1231
+  type: 'test'
+  ...
+# Subtest: 导演预演使用单 canvas 的 3D 关键镜头板，不再逐卡创建 WebGL 上下文
+ok 100 - 导演预演使用单 canvas 的 3D 关键镜头板，不再逐卡创建 WebGL 上下文
+  ---
+  duration_ms: 2.7844
+  type: 'test'
+  ...
+# Subtest: 弹窗接入关键镜头板并保留草图/只读说明
+ok 101 - 弹窗接入关键镜头板并保留草图/只读说明
+  ---
+  duration_ms: 2.9973
+  type: 'test'
+  ...
+# Subtest: 角色有3D资产时用GLTFLoader加载，无资产回退内置白模
+ok 102 - 角色有3D资产时用GLTFLoader加载，无资产回退内置白模
+  ---
+  duration_ms: 4.3668
+  type: 'test'
+  ...
+# Subtest: 四语言包含角色3D资产生成文案
+ok 103 - 四语言包含角色3D资产生成文案
+  ---
+  duration_ms: 17.8005
+  type: 'test'
+  ...
+# Subtest: 四语言包含 3D 关键镜头板文案
+ok 104 - 四语言包含 3D 关键镜头板文案
+  ---
+  duration_ms: 15.0861
+  type: 'test'
+  ...
+# Subtest: 草图生成函数支持单个关键镜头，并只提交该镜头
+ok 105 - 草图生成函数支持单个关键镜头，并只提交该镜头
+  ---
+  duration_ms: 1.3402
+  type: 'test'
+  ...
+# Subtest: 草图区域提供单镜选择和逐张重新生成
+ok 106 - 草图区域提供单镜选择和逐张重新生成
+  ---
+  duration_ms: 0.2767
+  type: 'test'
+  ...
+# Subtest: 四语言包含单镜草图文案
+ok 107 - 四语言包含单镜草图文案
+  ---
+  duration_ms: 18.2762
+  type: 'test'
+  ...
+# Subtest: 批准理由使用页内输入，人工修改使用表单而非原始 JSON
+ok 108 - 批准理由使用页内输入，人工修改使用表单而非原始 JSON
+  ---
+  duration_ms: 1.9369
+  type: 'test'
+  ...
+# Subtest: 导演弹窗具备模态语义、焦点圈定和关闭后归还
+ok 109 - 导演弹窗具备模态语义、焦点圈定和关闭后归还
+  ---
+  duration_ms: 0.3749
+  type: 'test'
+  ...
+# Subtest: 导演弹窗粗指针下所有控件满足 44px 命中区
+ok 110 - 导演弹窗粗指针下所有控件满足 44px 命中区
+  ---
+  duration_ms: 0.4318
+  type: 'test'
+  ...
+# Subtest: 导演弹窗批准结束后若焦点丢失则回到弹窗
+ok 111 - 导演弹窗批准结束后若焦点丢失则回到弹窗
+  ---
+  duration_ms: 0.2302
+  type: 'test'
+  ...
+# Subtest: 导演计划版本切换后若焦点丢失则回到弹窗
+ok 112 - 导演计划版本切换后若焦点丢失则回到弹窗
+  ---
+  duration_ms: 0.3108
+  type: 'test'
+  ...
+# Subtest: 导演计划存在阻断错误时禁用批准
+ok 113 - 导演计划存在阻断错误时禁用批准
+  ---
+  duration_ms: 0.3533
+  type: 'test'
+  ...
+# Subtest: D0/D1 弹窗显示阶段说明和各自的专属内容
+ok 114 - D0/D1 弹窗显示阶段说明和各自的专属内容
+  ---
+  duration_ms: 0.2859
+  type: 'test'
+  ...
+# Subtest: D1 生成前先检查已批准 D0
+ok 115 - D1 生成前先检查已批准 D0
+  ---
+  duration_ms: 0.9934
+  type: 'test'
+  ...
+# Subtest: D1 场次缺 beatIds 时提供按关键镜头补全入口
+ok 116 - D1 场次缺 beatIds 时提供按关键镜头补全入口
+  ---
+  duration_ms: 0.6607
+  type: 'test'
+  ...
+# Subtest: 四语言包含阶段差异与草图用途文案
+ok 117 - 四语言包含阶段差异与草图用途文案
+  ---
+  duration_ms: 18.7006
+  type: 'test'
+  ...
+# Subtest: settings page wires DSH bridge status, toggle and endpoint
+ok 118 - settings page wires DSH bridge status, toggle and endpoint
+  ---
+  duration_ms: 1.4819
+  type: 'test'
+  ...
+# Subtest: DSH bridge keys exist in all four locales
+ok 119 - DSH bridge keys exist in all four locales
+  ---
+  duration_ms: 0.4157
+  type: 'test'
+  ...
+# Subtest: 卸载时关闭 AudioContext；start() 之后可重建
+ok 120 - 卸载时关闭 AudioContext；start() 之后可重建
+  ---
+  duration_ms: 3.491
+  type: 'test'
+  ...
+# Subtest: 剪辑页播放时钟契约与回退横幅
+ok 121 - 剪辑页播放时钟契约与回退横幅
+  ---
+  duration_ms: 9.8287
+  type: 'test'
+  ...
+# Subtest: 音频模式基于服务端 state.audio.mode，横幅传到预览
+ok 122 - 音频模式基于服务端 state.audio.mode，横幅传到预览
+  ---
+  duration_ms: 13.2301
+  type: 'test'
+  ...
+# Subtest: 插入、追加、涟漪删除与非涟漪删除
+ok 123 - 插入、追加、涟漪删除与非涟漪删除
+  ---
+  duration_ms: 5.7634
+  type: 'test'
+  ...
+# Subtest: 移动片段保持自身空档并清理不再相邻的转场
+ok 124 - 移动片段保持自身空档并清理不再相邻的转场
+  ---
+  duration_ms: 1.1118
+  type: 'test'
+  ...
+# Subtest: 头部裁剪支持涟漪与非涟漪，且最短片段受限
+ok 125 - 头部裁剪支持涟漪与非涟漪，且最短片段受限
+  ---
+  duration_ms: 0.9502
+  type: 'test'
+  ...
+# Subtest: 尾部裁剪、空档、淡入淡出与变速
+ok 126 - 尾部裁剪、空档、淡入淡出与变速
+  ---
+  duration_ms: 1.8287
+  type: 'test'
+  ...
+# Subtest: 分割片段迁移转场与跟随字幕锚点
+ok 127 - 分割片段迁移转场与跟随字幕锚点
+  ---
+  duration_ms: 1.1597
+  type: 'test'
+  ...
+# Subtest: 转场设置、移除与空档闭合
+ok 128 - 转场设置、移除与空档闭合
+  ---
+  duration_ms: 1.3988
+  type: 'test'
+  ...
+# Subtest: 转场默认 1s、上限 2s，超限收敛并提示
+ok 129 - 转场默认 1s、上限 2s，超限收敛并提示
+  ---
+  duration_ms: 0.6934
+  type: 'test'
+  ...
+# Subtest: 字幕移动解除跟随，文本可修改
+ok 130 - 字幕移动解除跟随，文本可修改
+  ---
+  duration_ms: 0.5825
+  type: 'test'
+  ...
+# Subtest: 撤销历史限制 50 步且丢弃分叉
+ok 131 - 撤销历史限制 50 步且丢弃分叉
+  ---
+  duration_ms: 0.9197
+  type: 'test'
+  ...
+# Subtest: 图片片段最短 1 帧：插入、裁剪、分割放行一帧图片（规范 §6.3）
+ok 132 - 图片片段最短 1 帧：插入、裁剪、分割放行一帧图片（规范 §6.3）
+  ---
+  duration_ms: 0.9689
+  type: 'test'
+  ...
+# Subtest: 视频片段仍保持 3 帧最短时长
+ok 133 - 视频片段仍保持 3 帧最短时长
+  ---
+  duration_ms: 0.3521
+  type: 'test'
+  ...
+# Subtest: 复制片段：原样克隆插入其后并承接指向后段的转场
+ok 134 - 复制片段：原样克隆插入其后并承接指向后段的转场
+  ---
+  duration_ms: 1.7515
+  type: 'test'
+  ...
+# Subtest: 时间线标记：添加、点击定位与删除
+ok 135 - 时间线标记：添加、点击定位与删除
+  ---
+  duration_ms: 0.6866
+  type: 'test'
+  ...
+# Subtest: 画面调整：缩放/位移/旋转/翻转夹取与复原
+ok 136 - 画面调整：缩放/位移/旋转/翻转夹取与复原
+  ---
+  duration_ms: 0.6315
+  type: 'test'
+  ...
+# Subtest: 滤镜预设与强度：设置、夹取与还原原色
+ok 137 - 滤镜预设与强度：设置、夹取与还原原色
+  ---
+  duration_ms: 0.3941
+  type: 'test'
+  ...
+# Subtest: 片段音量 0–2 倍夹取，静音与复原
+ok 138 - 片段音量 0–2 倍夹取，静音与复原
+  ---
+  duration_ms: 0.4378
+  type: 'test'
+  ...
+# Subtest: 独立音频淡入淡出与视频淡入淡出互不影响，各自夹取
+ok 139 - 独立音频淡入淡出与视频淡入淡出互不影响，各自夹取
+  ---
+  duration_ms: 0.6636
+  type: 'test'
+  ...
+# Subtest: 工程级片头片尾音频淡入淡出 0–3000ms 夹取
+ok 140 - 工程级片头片尾音频淡入淡出 0–3000ms 夹取
+  ---
+  duration_ms: 0.3433
+  type: 'test'
+  ...
+# Subtest: 音调升降 −12..+12 半音夹取，特效白名单外回落 none
+ok 141 - 音调升降 −12..+12 半音夹取，特效白名单外回落 none
+  ---
+  duration_ms: 0.5824
+  type: 'test'
+  ...
+# Subtest: 图片片段尾部可拉长到 30 秒上限，视频仍受源长限制
+ok 142 - 图片片段尾部可拉长到 30 秒上限，视频仍受源长限制
+  ---
+  duration_ms: 0.3976
+  type: 'test'
+  ...
+# Subtest: setCueTime 校验起止并保持最短 100ms
+ok 143 - setCueTime 校验起止并保持最短 100ms
+  ---
+  duration_ms: 1.8626
+  type: 'test'
+  ...
+# Subtest: setCueAppearance 写入显式外观且 style 变为 custom
+ok 144 - setCueAppearance 写入显式外观且 style 变为 custom
+  ---
+  duration_ms: 0.52
+  type: 'test'
+  ...
+# Subtest: applyAppearanceToAll 覆盖全部 cue，setSubtitleProjectDefaults 只改工程默认
+ok 145 - applyAppearanceToAll 覆盖全部 cue，setSubtitleProjectDefaults 只改工程默认
+  ---
+  duration_ms: 1.4518
+  type: 'test'
+  ...
+# Subtest: mergeCueWithNext 合并相邻文本并删除后一条
+ok 146 - mergeCueWithNext 合并相邻文本并删除后一条
+  ---
+  duration_ms: 0.3882
+  type: 'test'
+  ...
+# Subtest: mergeCueWithNext 间隔超过 200ms 时拒绝合并并给出 warning
+ok 147 - mergeCueWithNext 间隔超过 200ms 时拒绝合并并给出 warning
+  ---
+  duration_ms: 0.3969
+  type: 'test'
+  ...
+# Subtest: splitCueAt 在中点拆分，addCueAtPlayhead 在播放头新建 2s 字幕
+ok 148 - splitCueAt 在中点拆分，addCueAtPlayhead 在播放头新建 2s 字幕
+  ---
+  duration_ms: 0.7529
+  type: 'test'
+  ...
+# Subtest: splitCueAt 拆分点太靠边时拒绝并给出 warning
+ok 149 - splitCueAt 拆分点太靠边时拒绝并给出 warning
+  ---
+  duration_ms: 0.3847
+  type: 'test'
+  ...
+# Subtest: 导出对话框：降级警告、模式与确认
+ok 150 - 导出对话框：降级警告、模式与确认
+  ---
+  duration_ms: 2.4515
+  type: 'test'
+  ...
+# Subtest: 导出对话框：模态焦点、触控尺寸与取消动作
+ok 151 - 导出对话框：模态焦点、触控尺寸与取消动作
+  ---
+  duration_ms: 2.0773
+  type: 'test'
+  ...
+# Subtest: 导出对话框：字幕单选组有独立名称
+ok 152 - 导出对话框：字幕单选组有独立名称
+  ---
+  duration_ms: 0.7985
+  type: 'test'
+  ...
+# Subtest: 导出完成但带后端警告：展示提示且不自动关闭
+ok 153 - 导出完成但带后端警告：展示提示且不自动关闭
+  ---
+  duration_ms: 0.7226
+  type: 'test'
+  ...
+# Subtest: 导出警告镜像后端编码
+ok 154 - 导出警告镜像后端编码
+  ---
+  duration_ms: 0.5933
+  type: 'test'
+  ...
+# Subtest: 图片与视频选择器：上传、列表与插入
+ok 155 - 图片与视频选择器：上传、列表与插入
+  ---
+  duration_ms: 0.4986
+  type: 'test'
+  ...
+# Subtest: editAPI 新端点与四语言文案
+ok 156 - editAPI 新端点与四语言文案
+  ---
+  duration_ms: 23.168
+  type: 'test'
+  ...
+# Subtest: 可渲染的转场不再误报硬切
+ok 157 - 可渲染的转场不再误报硬切
+  ---
+  duration_ms: 1.6423
+  type: 'test'
+  ...
+# Subtest: 有间隙、失效或不支持的转场仍提示硬切
+ok 158 - 有间隙、失效或不支持的转场仍提示硬切
+  ---
+  duration_ms: 0.4769
+  type: 'test'
+  ...
+# Subtest: 变速 0.25–4× 不再误报夹取，超范围才提示
+ok 159 - 变速 0.25–4× 不再误报夹取，超范围才提示
+  ---
+  duration_ms: 0.4861
+  type: 'test'
+  ...
+# Subtest: 滤镜与画面调整真实导出，不再产生降级警告
+ok 160 - 滤镜与画面调整真实导出，不再产生降级警告
+  ---
+  duration_ms: 0.2904
+  type: 'test'
+  ...
+# Subtest: 左侧主列表为成片，分镜素材库退出剪辑页
+ok 161 - 左侧主列表为成片，分镜素材库退出剪辑页
+  ---
+  duration_ms: 3.7432
+  type: 'test'
+  ...
+# Subtest: 切换成片：先自动保存，失败阻止，成功经 ?film= 重新加载
+ok 162 - 切换成片：先自动保存，失败阻止，成功经 ?film= 重新加载
+  ---
+  duration_ms: 0.8162
+  type: 'test'
+  ...
+# Subtest: editAPI 工程参数与四语言文案
+ok 163 - editAPI 工程参数与四语言文案
+  ---
+  duration_ms: 10.6845
+  type: 'test'
+  ...
+# Subtest: 帧网格：frameMsOf 与 snapToFrame
+ok 164 - 帧网格：frameMsOf 与 snapToFrame
+  ---
+  duration_ms: 2.7918
+  type: 'test'
+  ...
+# Subtest: 帧级删除：片段内部删一帧，时长减一帧、片段数 +1、后续内容前移
+ok 165 - 帧级删除：片段内部删一帧，时长减一帧、片段数 +1、后续内容前移
+  ---
+  duration_ms: 6.715
+  type: 'test'
+  ...
+# Subtest: 帧级删除：speed=2 时删一帧时间线 = 源区间缩 2 帧
+ok 166 - 帧级删除：speed=2 时删一帧时间线 = 源区间缩 2 帧
+  ---
+  duration_ms: 0.6195
+  type: 'test'
+  ...
+# Subtest: 帧级删除：播放头在片段开头且存在前一片段时，裁掉前一片段的最后一帧
+ok 167 - 帧级删除：播放头在片段开头且存在前一片段时，裁掉前一片段的最后一帧
+  ---
+  duration_ms: 0.4306
+  type: 'test'
+  ...
+# Subtest: 帧级删除：时间线起点（无前一片段）时，首片段 sourceInMs 增加一帧
+ok 168 - 帧级删除：时间线起点（无前一片段）时，首片段 sourceInMs 增加一帧
+  ---
+  duration_ms: 0.6922
+  type: 'test'
+  ...
+# Subtest: 帧级删除：片段太短时报 FRAME_DELETE_TOO_SHORT 并返回原计划
+ok 169 - 帧级删除：片段太短时报 FRAME_DELETE_TOO_SHORT 并返回原计划
+  ---
+  duration_ms: 0.2984
+  type: 'test'
+  ...
+# Subtest: 帧级删除：图片片段内部删一帧，时长减一帧
+ok 170 - 帧级删除：图片片段内部删一帧，时长减一帧
+  ---
+  duration_ms: 0.5183
+  type: 'test'
+  ...
+# Subtest: 帧级删除：只剩 1 帧的图片片段再删时报错
+ok 171 - 帧级删除：只剩 1 帧的图片片段再删时报错
+  ---
+  duration_ms: 0.2298
+  type: 'test'
+  ...
+# Subtest: 插入图片片段：在片段中间先分割再插入，默认 3000ms，后续内容后移
+ok 172 - 插入图片片段：在片段中间先分割再插入，默认 3000ms，后续内容后移
+  ---
+  duration_ms: 1.6284
+  type: 'test'
+  ...
+# Subtest: 插入图片片段：时长超出 30 秒或低于下限时被夹取并带 warning
+ok 173 - 插入图片片段：时长超出 30 秒或低于下限时被夹取并带 warning
+  ---
+  duration_ms: 1.2763
+  type: 'test'
+  ...
+# Subtest: 插入视频片段：在片段中间先分割再插入，默认完整素材，后续内容后移
+ok 174 - 插入视频片段：在片段中间先分割再插入，默认完整素材，后续内容后移
+  ---
+  duration_ms: 0.7488
+  type: 'test'
+  ...
+# Subtest: 插入视频片段：播放头在成片末尾时直接追加，不改动已有片段
+ok 175 - 插入视频片段：播放头在成片末尾时直接追加，不改动已有片段
+  ---
+  duration_ms: 0.3076
+  type: 'test'
+  ...
+# Subtest: 插入视频片段：素材短于 3 帧时报 VIDEO_TOO_SHORT 并返回原计划
+ok 176 - 插入视频片段：素材短于 3 帧时报 VIDEO_TOO_SHORT 并返回原计划
+  ---
+  duration_ms: 0.1688
+  type: 'test'
+  ...
+# Subtest: 插入视频片段：指定时长超出素材或低于下限时被夹取并带 warning
+ok 177 - 插入视频片段：指定时长超出素材或低于下限时被夹取并带 warning
+  ---
+  duration_ms: 0.3786
+  type: 'test'
+  ...
+# Subtest: 播放头插入图片是否需要先分割
+ok 178 - 播放头插入图片是否需要先分割
+  ---
+  duration_ms: 1.1116
+  type: 'test'
+  ...
+# Subtest: 时间线右键菜单覆盖帧操作与字幕操作
+ok 179 - 时间线右键菜单覆盖帧操作与字幕操作
+  ---
+  duration_ms: 3.4837
+  type: 'test'
+  ...
+# Subtest: 工具栏可见按钮：帧操作、插入素材、字幕、分割、删除、适应画幅
+ok 180 - 工具栏可见按钮：帧操作、插入素材、字幕、分割、删除、适应画幅
+  ---
+  duration_ms: 0.9061
+  type: 'test'
+  ...
+# Subtest: 工作台接线帧操作与字幕菜单事件
+ok 181 - 工作台接线帧操作与字幕菜单事件
+  ---
+  duration_ms: 0.61
+  type: 'test'
+  ...
+# Subtest: 工作台接线图片与视频选择器（不再提供定格抽帧）
+ok 182 - 工作台接线图片与视频选择器（不再提供定格抽帧）
+  ---
+  duration_ms: 1.8777
+  type: 'test'
+  ...
+# Subtest: Task 22 UI 引用的 edit.* 键在四语言 locale 中存在（键位一致）
+ok 183 - Task 22 UI 引用的 edit.* 键在四语言 locale 中存在（键位一致）
+  ---
+  duration_ms: 20.019
+  type: 'test'
+  ...
+# Subtest: 画中画：默认窗口取素材时长并落在播放头，超主轨截断
+ok 184 - 画中画：默认窗口取素材时长并落在播放头，超主轨截断
+  ---
+  duration_ms: 5.9941
+  type: 'test'
+  ...
+# Subtest: 图片与文字叠加：默认窗口 3 秒 / 2 秒，主轨为空时拒绝
+ok 185 - 图片与文字叠加：默认窗口 3 秒 / 2 秒，主轨为空时拒绝
+  ---
+  duration_ms: 1.1633
+  type: 'test'
+  ...
+# Subtest: 移动与裁剪叠加：主轨范围内收敛，最短一帧
+ok 186 - 移动与裁剪叠加：主轨范围内收敛，最短一帧
+  ---
+  duration_ms: 0.999
+  type: 'test'
+  ...
+# Subtest: 画面调整：缩放 0.1–4、位移 -2..2、旋转翻转强制归零
+ok 187 - 画面调整：缩放 0.1–4、位移 -2..2、旋转翻转强制归零
+  ---
+  duration_ms: 0.5046
+  type: 'test'
+  ...
+# Subtest: 不透明度与淡入淡出：0–1 与窗口夹取
+ok 188 - 不透明度与淡入淡出：0–1 与窗口夹取
+  ---
+  duration_ms: 0.6205
+  type: 'test'
+  ...
+# Subtest: 文字样式：字号/描边/位置夹取，未知预设回退 subtitle
+ok 189 - 文字样式：字号/描边/位置夹取，未知预设回退 subtitle
+  ---
+  duration_ms: 0.6896
+  type: 'test'
+  ...
+# Subtest: 删除叠加：按 ID 移除，其余保留
+ok 190 - 删除叠加：按 ID 移除，其余保留
+  ---
+  duration_ms: 0.4919
+  type: 'test'
+  ...
+# Subtest: 预览0.5倍速只暴露一个原生选中单选项，组有可访问名称
+ok 191 - 预览0.5倍速只暴露一个原生选中单选项，组有可访问名称
+  ---
+  duration_ms: 34.184
+  type: 'test'
+  ...
+# Subtest: 预览1倍速只暴露一个原生选中单选项，组有可访问名称
+ok 192 - 预览1倍速只暴露一个原生选中单选项，组有可访问名称
+  ---
+  duration_ms: 4.9196
+  type: 'test'
+  ...
+# Subtest: 预览1.5倍速只暴露一个原生选中单选项，组有可访问名称
+ok 193 - 预览1.5倍速只暴露一个原生选中单选项，组有可访问名称
+  ---
+  duration_ms: 3.6497
+  type: 'test'
+  ...
+# Subtest: 预览2倍速只暴露一个原生选中单选项，组有可访问名称
+ok 194 - 预览2倍速只暴露一个原生选中单选项，组有可访问名称
+  ---
+  duration_ms: 2.5991
+  type: 'test'
+  ...
+# Subtest: 同源分割边界不重载视频，只按需定位
+ok 195 - 同源分割边界不重载视频，只按需定位
+  ---
+  duration_ms: 1.303
+  type: 'test'
+  ...
+# Subtest: 预览组件：clipKey 变化不调用 video.load()
+ok 196 - 预览组件：clipKey 变化不调用 video.load()
+  ---
+  duration_ms: 0.8668
+  type: 'test'
+  ...
+# Subtest: 转场窗口：重叠区内返回进度，窗口外返回 null
+ok 197 - 转场窗口：重叠区内返回进度，窗口外返回 null
+  ---
+  duration_ms: 1.3289
+  type: 'test'
+  ...
+# Subtest: 无转场或时间不重叠时不做预览
+ok 198 - 无转场或时间不重叠时不做预览
+  ---
+  duration_ms: 0.2684
+  type: 'test'
+  ...
+# Subtest: 入场样式：缩放推近/挤压/裁切二段式，其余类型由快照层承担
+ok 199 - 入场样式：缩放推近/挤压/裁切二段式，其余类型由快照层承担
+  ---
+  duration_ms: 1.247
+  type: 'test'
+  ...
+# Subtest: 出场样式：46 种各有专属退场（位移/裁切/挖孔/缩放/透明度）
+ok 200 - 出场样式：46 种各有专属退场（位移/裁切/挖孔/缩放/透明度）
+  ---
+  duration_ms: 1.1567
+  type: 'test'
+  ...
+# Subtest: 遮罩曲线：白闪/黑场都在中点到达峰值，其他类型恒为 0
+ok 201 - 遮罩曲线：白闪/黑场都在中点到达峰值，其他类型恒为 0
+  ---
+  duration_ms: 0.2987
+  type: 'test'
+  ...
+# Subtest: 300ms 防抖只保存最后一次计划
+ok 202 - 300ms 防抖只保存最后一次计划
+  ---
+  duration_ms: 3.0248
+  type: 'test'
+  ...
+# Subtest: 保存失败调用 onError，后续计划继续保存
+ok 203 - 保存失败调用 onError，后续计划继续保存
+  ---
+  duration_ms: 0.7685
+  type: 'test'
+  ...
+# Subtest: cancel 丢弃尚未执行的计划
+ok 204 - cancel 丢弃尚未执行的计划
+  ---
+  duration_ms: 0.3233
+  type: 'test'
+  ...
+# Subtest: 本地恢复记录可写入、读取、比对与清除
+ok 205 - 本地恢复记录可写入、读取、比对与清除
+  ---
+  duration_ms: 1.0674
+  type: 'test'
+  ...
+# Subtest: 损坏的恢复记录返回 null
+ok 206 - 损坏的恢复记录返回 null
+  ---
+  duration_ms: 0.3303
+  type: 'test'
+  ...
+# Subtest: 剪辑页路由、页面与单预览结构
+ok 207 - 剪辑页路由、页面与单预览结构
+  ---
+  duration_ms: 5.2973
+  type: 'test'
+  ...
+# Subtest: 剪辑 API、分集入口与 zh/en/ja/ko 文案
+ok 208 - 剪辑 API、分集入口与 zh/en/ja/ko 文案
+  ---
+  duration_ms: 22.909
+  type: 'test'
+  ...
+# Subtest: S2 素材库、检查器、版本与冲突组件结构
+ok 209 - S2 素材库、检查器、版本与冲突组件结构
+  ---
+  duration_ms: 16.2922
+  type: 'test'
+  ...
+# Subtest: S2 工作台集成自动保存、撤销、版本、初剪与快捷键
+ok 210 - S2 工作台集成自动保存、撤销、版本、初剪与快捷键
+  ---
+  duration_ms: 1.7004
+  type: 'test'
+  ...
+# Subtest: 版本管理：草稿与版本按工程作用域读写，初始版本可一键回退
+ok 211 - 版本管理：草稿与版本按工程作用域读写，初始版本可一键回退
+  ---
+  duration_ms: 0.7974
+  type: 'test'
+  ...
+# Subtest: 剪辑版本抽屉公开模态语义、圈定键盘焦点并归还到可见触发器
+ok 212 - 剪辑版本抽屉公开模态语义、圈定键盘焦点并归还到可见触发器
+  ---
+  duration_ms: 0.4521
+  type: 'test'
+  ...
+# Subtest: 剪辑版本抽屉的触控输入与操作按钮达到 44px 命中尺寸
+ok 213 - 剪辑版本抽屉的触控输入与操作按钮达到 44px 命中尺寸
+  ---
+  duration_ms: 0.4314
+  type: 'test'
+  ...
+# Subtest: 剪辑模态与抽屉层级高于移动端顶栏，避免点击被穿透
+ok 214 - 剪辑模态与抽屉层级高于移动端顶栏，避免点击被穿透
+  ---
+  duration_ms: 0.9706
+  type: 'test'
+  ...
+# Subtest: 剪辑冲突弹窗公开模态语义、圈定焦点且不允许 Escape 跳过恢复决策
+ok 215 - 剪辑冲突弹窗公开模态语义、圈定焦点且不允许 Escape 跳过恢复决策
+  ---
+  duration_ms: 0.6195
+  type: 'test'
+  ...
+# Subtest: S2 四语文案覆盖新增键
+ok 216 - S2 四语文案覆盖新增键
+  ---
+  duration_ms: 15.7862
+  type: 'test'
+  ...
+# Subtest: 时间线剪辑增强：复制片段、标记与关闭间隙全链路接线
+ok 217 - 时间线剪辑增强：复制片段、标记与关闭间隙全链路接线
+  ---
+  duration_ms: 10.3687
+  type: 'test'
+  ...
+# Subtest: 转场动效：选择、时长、预览与导出接线
+ok 218 - 转场动效：选择、时长、预览与导出接线
+  ---
+  duration_ms: 2.1632
+  type: 'test'
+  ...
+# Subtest: 画面闭环：转场 16 种、画面调整、滤镜、片段音量与预览倍速接线
+ok 219 - 画面闭环：转场 16 种、画面调整、滤镜、片段音量与预览倍速接线
+  ---
+  duration_ms: 16.2572
+  type: 'test'
+  ...
+# Subtest: 音频可视化：时间线真实波形 + 右键快捷静音 + 按源地址取 peaks
+ok 220 - 音频可视化：时间线真实波形 + 右键快捷静音 + 按源地址取 peaks
+  ---
+  duration_ms: 13.9842
+  type: 'test'
+  ...
+# Subtest: 导出预设生效与导出记录导航
+ok 221 - 导出预设生效与导出记录导航
+  ---
+  duration_ms: 16.827
+  type: 'test'
+  ...
+# Subtest: 叠加轨：时间线轨道、检查器、预览合成与工作台接线
+ok 222 - 叠加轨：时间线轨道、检查器、预览合成与工作台接线
+  ---
+  duration_ms: 15.1342
+  type: 'test'
+  ...
+# Subtest: 字幕覆盖层渲染于预览之上且带安全区
+ok 223 - 字幕覆盖层渲染于预览之上且带安全区
+  ---
+  duration_ms: 3.783
+  type: 'test'
+  ...
+# Subtest: 检查器字幕页含样式/位置/批量/操作分区
+ok 224 - 检查器字幕页含样式/位置/批量/操作分区
+  ---
+  duration_ms: 0.67
+  type: 'test'
+  ...
+# Subtest: 字幕抽屉可搜索、定位选中
+ok 225 - 字幕抽屉可搜索、定位选中
+  ---
+  duration_ms: 0.8256
+  type: 'test'
+  ...
+# Subtest: 四语言字幕编辑文案
+ok 226 - 四语言字幕编辑文案
+  ---
+  duration_ms: 10.5866
+  type: 'test'
+  ...
+# Subtest: 本地布局与后端一致：转场重叠、空档与尾段
+ok 227 - 本地布局与后端一致：转场重叠、空档与尾段
+  ---
+  duration_ms: 2.9322
+  type: 'test'
+  ...
+# Subtest: 定位活动片段与源时间，覆盖空档
+ok 228 - 定位活动片段与源时间，覆盖空档
+  ---
+  duration_ms: 0.7292
+  type: 'test'
+  ...
+# Subtest: 精确时间码与帧吸附
+ok 229 - 精确时间码与帧吸附
+  ---
+  duration_ms: 0.4915
+  type: 'test'
+  ...
+# Subtest: 字幕时间 mm:ss.mmm 解析与回写
+ok 230 - 字幕时间 mm:ss.mmm 解析与回写
+  ---
+  duration_ms: 0.4063
+  type: 'test'
+  ...
+# Subtest: 吸附点收集与阈值选择
+ok 231 - 吸附点收集与阈值选择
+  ---
+  duration_ms: 0.8362
+  type: 'test'
+  ...
+# Subtest: 跟随字幕随片段位置重算，手动字幕不动
+ok 232 - 跟随字幕随片段位置重算，手动字幕不动
+  ---
+  duration_ms: 0.5642
+  type: 'test'
+  ...
+# Subtest: 分割迁移锚点，裁剪平移锚点，变速缩放锚点
+ok 233 - 分割迁移锚点，裁剪平移锚点，变速缩放锚点
+  ---
+  duration_ms: 0.5562
+  type: 'test'
+  ...
+# Subtest: episode video mode tabs switch between native and ComfyUI
+ok 234 - episode video mode tabs switch between native and ComfyUI
+  ---
+  duration_ms: 4.0428
+  type: 'test'
+  ...
+# Subtest: video configs follow the active mode and write the matching episode field
+ok 235 - video configs follow the active mode and write the matching episode field
+  ---
+  duration_ms: 0.6555
+  type: 'test'
+  ...
+# Subtest: ComfyUI mode keeps the task list, footer actions and mounts the token-gated monitor
+ok 236 - ComfyUI mode keeps the task list, footer actions and mounts the token-gated monitor
+  ---
+  duration_ms: 0.704
+  type: 'test'
+  ...
+# Subtest: ComfyUI panel previews, submits the whole episode and loads the monitor session
+ok 237 - ComfyUI panel previews, submits the whole episode and loads the monitor session
+  ---
+  duration_ms: 0.6239
+  type: 'test'
+  ...
+# Subtest: ComfyUI polling stops when the episode changes or the page unmounts
+ok 238 - ComfyUI polling stops when the episode changes or the page unmounts
+  ---
+  duration_ms: 2.0513
+  type: 'test'
+  ...
+# Subtest: per-shot generation is blocked in ComfyUI mode
+ok 239 - per-shot generation is blocked in ComfyUI mode
+  ---
+  duration_ms: 0.5828
+  type: 'test'
+  ...
+# Subtest: ComfyUI copy exists in all four locales
+ok 240 - ComfyUI copy exists in all four locales
+  ---
+  duration_ms: 22.2106
+  type: 'test'
+  ...
+# Subtest: add episode dialog asks for a title and a fixed video resolution
+ok 241 - add episode dialog asks for a title and a fixed video resolution
+  ---
+  duration_ms: 2.8003
+  type: 'test'
+  ...
+# Subtest: addEpisode posts drama_id, title and resolution
+ok 242 - addEpisode posts drama_id, title and resolution
+  ---
+  duration_ms: 1.0806
+  type: 'test'
+  ...
+# Subtest: episode card resolution is editable via a dropdown persisted to episodes.resolution
+ok 243 - episode card resolution is editable via a dropdown persisted to episodes.resolution
+  ---
+  duration_ms: 1.1803
+  type: 'test'
+  ...
+# Subtest: add episode dialog only loads video configs for resolution options
+ok 244 - add episode dialog only loads video configs for resolution options
+  ---
+  duration_ms: 2.5379
+  type: 'test'
+  ...
+# Subtest: 剧集页加载中显示状态面板，且与错误面板互斥
+ok 245 - 剧集页加载中显示状态面板，且与错误面板互斥
+  ---
+  duration_ms: 3.9207
+  type: 'test'
+  ...
+# Subtest: zh 提供剧集加载态文案
+ok 246 - zh 提供剧集加载态文案
+  ---
+  duration_ms: 2.8727
+  type: 'test'
+  ...
+# Subtest: en 提供剧集加载态文案
+ok 247 - en 提供剧集加载态文案
+  ---
+  duration_ms: 1.4325
+  type: 'test'
+  ...
+# Subtest: ja 提供剧集加载态文案
+ok 248 - ja 提供剧集加载态文案
+  ---
+  duration_ms: 3.5185
+  type: 'test'
+  ...
+# Subtest: ko 提供剧集加载态文案
+ok 249 - ko 提供剧集加载态文案
+  ---
+  duration_ms: 2.1316
+  type: 'test'
+  ...
+# Subtest: task API exposes episode task center aggregation
+ok 250 - task API exposes episode task center aggregation
+  ---
+  duration_ms: 1.2419
+  type: 'test'
+  ...
+# Subtest: task drawer renders tabs for generation, voices, audio, pipeline and exports
+ok 251 - task drawer renders tabs for generation, voices, audio, pipeline and exports
+  ---
+  duration_ms: 2.2867
+  type: 'test'
+  ...
+# Subtest: task center aggregates every persisted task source
+ok 252 - task center aggregates every persisted task source
+  ---
+  duration_ms: 0.8109
+  type: 'test'
+  ...
+# Subtest: non image/video task kinds have their own labels
+ok 253 - non image/video task kinds have their own labels
+  ---
+  duration_ms: 0.5863
+  type: 'test'
+  ...
+# Subtest: task center copy exists in all four locales
+ok 254 - task center copy exists in all four locales
+  ---
+  duration_ms: 0.5614
+  type: 'test'
+  ...
+# Subtest: task API exposes episode-scoped bulk clear
+ok 255 - task API exposes episode-scoped bulk clear
+  ---
+  duration_ms: 1.26
+  type: 'test'
+  ...
+# Subtest: task drawer only offers clearing finished tasks behind confirmation
+ok 256 - task drawer only offers clearing finished tasks behind confirmation
+  ---
+  duration_ms: 1.0893
+  type: 'test'
+  ...
+# Subtest: clear task copy exists in all four locales
+ok 257 - clear task copy exists in all four locales
+  ---
+  duration_ms: 0.6532
+  type: 'test'
+  ...
+# Subtest: video model selection is scoped to the episode config instead of global storage
+ok 258 - video model selection is scoped to the episode config instead of global storage
+  ---
+  duration_ms: 1.7043
+  type: 'test'
+  ...
+# Subtest: episode load restores the top selection from video_config_id
+ok 259 - episode load restores the top selection from video_config_id
+  ---
+  duration_ms: 0.4924
+  type: 'test'
+  ...
+# Subtest: top video selection writes the owning config back to the matching episode field
+ok 260 - top video selection writes the owning config back to the matching episode field
+  ---
+  duration_ms: 0.6828
+  type: 'test'
+  ...
+# Subtest: resolution options follow the selected video config
+ok 261 - resolution options follow the selected video config
+  ---
+  duration_ms: 0.8079
+  type: 'test'
+  ...
+# Subtest: video config switch toast is translated in all four locales
+ok 262 - video config switch toast is translated in all four locales
+  ---
+  duration_ms: 7.6796
+  type: 'test'
+  ...
+# Subtest: 分镜首尾帧随视频任务下发，尾帧不单独发送
+ok 263 - 分镜首尾帧随视频任务下发，尾帧不单独发送
+  ---
+  duration_ms: 1.6145
+  type: 'test'
+  ...
+# Subtest: 超出模型上限的分镜拒绝生成，不再静默缩短请求时长
+ok 264 - 超出模型上限的分镜拒绝生成，不再静默缩短请求时长
+  ---
+  duration_ms: 0.5406
+  type: 'test'
+  ...
+# Subtest: export API covers checks, start, list, detail and lifecycle actions
+ok 265 - export API covers checks, start, list, detail and lifecycle actions
+  ---
+  duration_ms: 1.3989
+  type: 'test'
+  ...
+# Subtest: export session polls 1.5s while a record is pending or running
+ok 266 - export session polls 1.5s while a record is pending or running
+  ---
+  duration_ms: 0.2456
+  type: 'test'
+  ...
+# Subtest: export session disposes without resurrecting polling
+ok 267 - export session disposes without resurrecting polling
+  ---
+  duration_ms: 0.1775
+  type: 'test'
+  ...
+# Subtest: export stage shows checks, presets and three export entries without editing controls
+ok 268 - export stage shows checks, presets and three export entries without editing controls
+  ---
+  duration_ms: 0.4997
+  type: 'test'
+  ...
+# Subtest: dubbing stage mounts export stage as the only fifth-step surface
+ok 269 - dubbing stage mounts export stage as the only fifth-step surface
+  ---
+  duration_ms: 0.3593
+  type: 'test'
+  ...
+# Subtest: export strings resolve in all four locales
+ok 270 - export strings resolve in all four locales
+  ---
+  duration_ms: 16.6873
+  type: 'test'
+  ...
+# Subtest: settings page exposes an FFmpeg directory card with detection status
+ok 271 - settings page exposes an FFmpeg directory card with detection status
+  ---
+  duration_ms: 1.433
+  type: 'test'
+  ...
+# Subtest: useApi defines media settings endpoints and payload types
+ok 272 - useApi defines media settings endpoints and payload types
+  ---
+  duration_ms: 0.345
+  type: 'test'
+  ...
+# Subtest: FFmpeg directory copy is localized in all four locales
+ok 273 - FFmpeg directory copy is localized in all four locales
+  ---
+  duration_ms: 18.6022
+  type: 'test'
+  ...
+# Subtest: useApi 暴露 filmAPI 与成片动作
+ok 274 - useApi 暴露 filmAPI 与成片动作
+  ---
+  duration_ms: 1.3944
+  type: 'test'
+  ...
+# Subtest: ContextMenu 支持键盘、Teleport 与危险项
+ok 275 - ContextMenu 支持键盘、Teleport 与危险项
+  ---
+  duration_ms: 0.2386
+  type: 'test'
+  ...
+# Subtest: FilmPicker 展示类型、当前、已剪辑与右键菜单
+ok 276 - FilmPicker 展示类型、当前、已剪辑与右键菜单
+  ---
+  duration_ms: 0.1932
+  type: 'test'
+  ...
+# Subtest: 拼接导出页接入成片动作
+ok 277 - 拼接导出页接入成片动作
+  ---
+  duration_ms: 0.4884
+  type: 'test'
+  ...
+# Subtest: 成片卡片按钮独立成行并可换行，不与时间挤同一行
+ok 278 - 成片卡片按钮独立成行并可换行，不与时间挤同一行
+  ---
+  duration_ms: 0.7992
+  type: 'test'
+  ...
+# Subtest: 中文文案包含成片中心 key
+ok 279 - 中文文案包含成片中心 key
+  ---
+  duration_ms: 0.3158
+  type: 'test'
+  ...
+# Subtest: gateway admin url is stored in localStorage and shared
+ok 280 - gateway admin url is stored in localStorage and shared
+  ---
+  duration_ms: 1.2096
+  type: 'test'
+  ...
+# Subtest: gateway admin entry opens a new tab and requires a url
+ok 281 - gateway admin entry opens a new tab and requires a url
+  ---
+  duration_ms: 0.2402
+  type: 'test'
+  ...
+# Subtest: gateway admin entry renders in both gateway mode blocks
+ok 282 - gateway admin entry renders in both gateway mode blocks
+  ---
+  duration_ms: 0.2868
+  type: 'test'
+  ...
+# Subtest: gateway admin locale keys exist in all four languages
+ok 283 - gateway admin locale keys exist in all four languages
+  ---
+  duration_ms: 18.2991
+  type: 'test'
+  ...
+# Subtest: gateway workflow loading unwraps the API envelope
+ok 284 - gateway workflow loading unwraps the API envelope
+  ---
+  duration_ms: 1.2436
+  type: 'test'
+  ...
+# Subtest: gateway workflow selection falls back to the first returned workflow
+ok 285 - gateway workflow selection falls back to the first returned workflow
+  ---
+  duration_ms: 0.2209
+  type: 'test'
+  ...
+# Subtest: gateway config persists slug and drops legacy JSON fields
+ok 286 - gateway config persists slug and drops legacy JSON fields
+  ---
+  duration_ms: 0.3504
+  type: 'test'
+  ...
+# Subtest: LineList 提供按角色筛选的可选 chips
+ok 287 - LineList 提供按角色筛选的可选 chips
+  ---
+  duration_ms: 1.1468
+  type: 'test'
+  ...
+# Subtest: 台词准备与生成两处 LineList 启用角色筛选
+ok 288 - 台词准备与生成两处 LineList 启用角色筛选
+  ---
+  duration_ms: 0.3271
+  type: 'test'
+  ...
+# Subtest: 素材库提供导入音频入口并透传文件
+ok 289 - 素材库提供导入音频入口并透传文件
+  ---
+  duration_ms: 1.4776
+  type: 'test'
+  ...
+# Subtest: MixStage 接入导入流程并提示结果
+ok 290 - MixStage 接入导入流程并提示结果
+  ---
+  duration_ms: 0.3176
+  type: 'test'
+  ...
+# Subtest: 四语言文案包含导入相关词条
+ok 291 - 四语言文案包含导入相关词条
+  ---
+  duration_ms: 18.8303
+  type: 'test'
+  ...
+# Subtest: 生成素材按分类显示名称而不是原始键名
+ok 292 - 生成素材按分类显示名称而不是原始键名
+  ---
+  duration_ms: 0.34
+  type: 'test'
+  ...
+# Subtest: 生成素材行显示提示词摘要便于区分多条素材
+ok 293 - 生成素材行显示提示词摘要便于区分多条素材
+  ---
+  duration_ms: 0.2006
+  type: 'test'
+  ...
+# Subtest: 素材列表分页显示
+ok 294 - 素材列表分页显示
+  ---
+  duration_ms: 0.2677
+  type: 'test'
+  ...
+# Subtest: 四语言文案包含生成素材命名与分页词条
+ok 295 - 四语言文案包含生成素材命名与分页词条
+  ---
+  duration_ms: 13.5709
+  type: 'test'
+  ...
+# Subtest: 时间线右键命中片段与轨道并抛出上下文事件
+ok 296 - 时间线右键命中片段与轨道并抛出上下文事件
+  ---
+  duration_ms: 1.1609
+  type: 'test'
+  ...
+# Subtest: MixStage 挂载 ContextMenu 并组装片段/轨道菜单
+ok 297 - MixStage 挂载 ContextMenu 并组装片段/轨道菜单
+  ---
+  duration_ms: 0.3975
+  type: 'test'
+  ...
+# Subtest: 四语言文案包含右键菜单复制键
+ok 298 - 四语言文案包含右键菜单复制键
+  ---
+  duration_ms: 0.248
+  type: 'test'
+  ...
+# Subtest: 时间线 move 事件携带目标轨道并绘制落点高亮
+ok 299 - 时间线 move 事件携带目标轨道并绘制落点高亮
+  ---
+  duration_ms: 1.1662
+  type: 'test'
+  ...
+# Subtest: useMixStage 支持跨轨移动与复制到轨道
+ok 300 - useMixStage 支持跨轨移动与复制到轨道
+  ---
+  duration_ms: 0.2453
+  type: 'test'
+  ...
+# Subtest: 检查器提供“复制到轨道”菜单并派发事件
+ok 301 - 检查器提供“复制到轨道”菜单并派发事件
+  ---
+  duration_ms: 0.2679
+  type: 'test'
+  ...
+# Subtest: MixStage 接线跨轨移动与复制
+ok 302 - MixStage 接线跨轨移动与复制
+  ---
+  duration_ms: 0.214
+  type: 'test'
+  ...
+# Subtest: 四语言文案包含复制到轨道相关键
+ok 303 - 四语言文案包含复制到轨道相关键
+  ---
+  duration_ms: 0.3489
+  type: 'test'
+  ...
+# Subtest: 检查器按小白顺序排列
+ok 304 - 检查器按小白顺序排列
+  ---
+  duration_ms: 1.3273
+  type: 'test'
+  ...
+# Subtest: 小白文案不再使用专业术语做主标签
+ok 305 - 小白文案不再使用专业术语做主标签
+  ---
+  duration_ms: 1.8119
+  type: 'test'
+  ...
+# Subtest: 整集设置包含三个声音开关与背景声入口
+ok 306 - 整集设置包含三个声音开关与背景声入口
+  ---
+  duration_ms: 0.3236
+  type: 'test'
+  ...
+# Subtest: 声音素材库独立折叠且不再遮挡设置
+ok 307 - 声音素材库独立折叠且不再遮挡设置
+  ---
+  duration_ms: 0.3089
+  type: 'test'
+  ...
+# Subtest: MixStage 不再把分离按钮放在顶栏主操作区
+ok 308 - MixStage 不再把分离按钮放在顶栏主操作区
+  ---
+  duration_ms: 0.1817
+  type: 'test'
+  ...
+# Subtest: resolveMediaUrl keeps absolute URLs and prefixes logical paths
+ok 309 - resolveMediaUrl keeps absolute URLs and prefixes logical paths
+  ---
+  duration_ms: 1.9043
+  type: 'test'
+  ...
+# Subtest: schedules clips at their timeline position with source offsets and gain
+ok 310 - schedules clips at their timeline position with source offsets and gain
+  ---
+  duration_ms: 3.2511
+  type: 'test'
+  ...
+# Subtest: trims into a clip without replaying its fade-in and keeps fade-out at the end
+ok 311 - trims into a clip without replaying its fade-in and keeps fade-out at the end
+  ---
+  duration_ms: 0.9447
+  type: 'test'
+  ...
+# Subtest: loops a short buffer and wraps the source offset
+ok 312 - loops a short buffer and wraps the source offset
+  ---
+  duration_ms: 0.5416
+  type: 'test'
+  ...
+# Subtest: skips unusable and muted clips
+ok 313 - skips unusable and muted clips
+  ---
+  duration_ms: 0.5899
+  type: 'test'
+  ...
+# Subtest: applies bus and track mix changes without rescheduling sources
+ok 314 - applies bus and track mix changes without rescheduling sources
+  ---
+  duration_ms: 0.7941
+  type: 'test'
+  ...
+# Subtest: reports playback position and pauses at the current position
+ok 315 - reports playback position and pauses at the current position
+  ---
+  duration_ms: 0.8284
+  type: 'test'
+  ...
+# Subtest: replays on drift beyond the tolerance and seeks paused playback
+ok 316 - replays on drift beyond the tolerance and seeks paused playback
+  ---
+  duration_ms: 10.0156
+  type: 'test'
+  ...
+# Subtest: surfaces unloadable audio and still plays the remaining clips
+ok 317 - surfaces unloadable audio and still plays the remaining clips
+  ---
+  duration_ms: 2.4875
+  type: 'test'
+  ...
+# Subtest: honors track-level loop for short sources
+ok 318 - honors track-level loop for short sources
+  ---
+  duration_ms: 1.2687
+  type: 'test'
+  ...
+# Subtest: uses equal-power fade curves when the clip requests them
+ok 319 - uses equal-power fade curves when the clip requests them
+  ---
+  duration_ms: 2.4352
+  type: 'test'
+  ...
+# Subtest: pause during buffer loading cancels the pending schedule
+ok 320 - pause during buffer loading cancels the pending schedule
+  ---
+  duration_ms: 3.1608
+  type: 'test'
+  ...
+# Subtest: dispose during buffer loading closes the graph without scheduling
+ok 321 - dispose during buffer loading closes the graph without scheduling
+  ---
+  duration_ms: 0.9774
+  type: 'test'
+  ...
+# Subtest: reset clears decoded buffers so the next play reloads media
+ok 322 - reset clears decoded buffers so the next play reloads media
+  ---
+  duration_ms: 0.8582
+  type: 'test'
+  ...
+# Subtest: realtime engine graphs WebAudio nodes per track and clip
+ok 323 - realtime engine graphs WebAudio nodes per track and clip
+  ---
+  duration_ms: 1.4366
+  type: 'test'
+  ...
+# Subtest: realtime engine resolves logical media paths and keeps render parity
+ok 324 - realtime engine resolves logical media paths and keeps render parity
+  ---
+  duration_ms: 0.2279
+  type: 'test'
+  ...
+# Subtest: mix stage drives realtime monitoring from the video clock
+ok 325 - mix stage drives realtime monitoring from the video clock
+  ---
+  duration_ms: 0.3527
+  type: 'test'
+  ...
+# Subtest: render preview stays available as a labeled final check
+ok 326 - render preview stays available as a labeled final check
+  ---
+  duration_ms: 0.2513
+  type: 'test'
+  ...
+# Subtest: save payload types include virtual track overrides
+ok 327 - save payload types include virtual track overrides
+  ---
+  duration_ms: 1.0199
+  type: 'test'
+  ...
+# Subtest: virtual dialogue clips are retimable while beds stay read-only
+ok 328 - virtual dialogue clips are retimable while beds stay read-only
+  ---
+  duration_ms: 1.8138
+  type: 'test'
+  ...
+# Subtest: mix stage persists retimed dialogue through the line API and refreshes the plan
+ok 329 - mix stage persists retimed dialogue through the line API and refreshes the plan
+  ---
+  duration_ms: 0.4526
+  type: 'test'
+  ...
+# Subtest: generic clip mutations refuse virtual tracks
+ok 330 - generic clip mutations refuse virtual tracks
+  ---
+  duration_ms: 0.3838
+  type: 'test'
+  ...
+# Subtest: drag end commits the new line start and notifies the dubbing phase
+ok 331 - drag end commits the new line start and notifies the dubbing phase
+  ---
+  duration_ms: 0.2591
+  type: 'test'
+  ...
+# Subtest: virtual dialogue track head advertises dragging instead of read-only
+ok 332 - virtual dialogue track head advertises dragging instead of read-only
+  ---
+  duration_ms: 0.7442
+  type: 'test'
+  ...
+# Subtest: virtual dialogue inspector explains dragging and shows read-only timing
+ok 333 - virtual dialogue inspector explains dragging and shows read-only timing
+  ---
+  duration_ms: 0.3322
+  type: 'test'
+  ...
+# Subtest: soloing a muted track overrides its mute and opens its bus
+ok 334 - soloing a muted track overrides its mute and opens its bus
+  ---
+  duration_ms: 1.6525
+  type: 'test'
+  ...
+# Subtest: bus solo isolates that bus without overriding individual track mutes
+ok 335 - bus solo isolates that bus without overriding individual track mutes
+  ---
+  duration_ms: 0.5319
+  type: 'test'
+  ...
+# Subtest: without solo, track and bus mutes are applied normally
+ok 336 - without solo, track and bus mutes are applied normally
+  ---
+  duration_ms: 0.2463
+  type: 'test'
+  ...
+# Subtest: master mute stays effective even while a track is soloed
+ok 337 - master mute stays effective even while a track is soloed
+  ---
+  duration_ms: 0.4358
+  type: 'test'
+  ...
+# Subtest: mix API exposes soundscape types and four endpoints
+ok 338 - mix API exposes soundscape types and four endpoints
+  ---
+  duration_ms: 1.9921
+  type: 'test'
+  ...
+# Subtest: useMixStage owns soundscape polling, cancellation and refresh-before-idle
+ok 339 - useMixStage owns soundscape polling, cancellation and refresh-before-idle
+  ---
+  duration_ms: 0.4343
+  type: 'test'
+  ...
+# Subtest: soundscape polling retries transient failures and cancel always refreshes
+ok 340 - soundscape polling retries transient failures and cancel always refreshes
+  ---
+  duration_ms: 0.4809
+  type: 'test'
+  ...
+# Subtest: soundscape dialog loads scenes and emits preview/start requests
+ok 341 - soundscape dialog loads scenes and emits preview/start requests
+  ---
+  duration_ms: 0.5037
+  type: 'test'
+  ...
+# Subtest: soundscape dialog re-seeds prompt drafts when a retained preview is reshown
+ok 342 - soundscape dialog re-seeds prompt drafts when a retained preview is reshown
+  ---
+  duration_ms: 0.5557
+  type: 'test'
+  ...
+# Subtest: soundscape dialog only sends overrides for user-edited prompts
+ok 343 - soundscape dialog only sends overrides for user-edited prompts
+  ---
+  duration_ms: 0.6867
+  type: 'test'
+  ...
+# Subtest: soundscape dialog duration inputs stay editable before any preview
+ok 344 - soundscape dialog duration inputs stay editable before any preview
+  ---
+  duration_ms: 1.8402
+  type: 'test'
+  ...
+# Subtest: soundscape dialog scrolls start errors into view inside the scrollable body
+ok 345 - soundscape dialog scrolls start errors into view inside the scrollable body
+  ---
+  duration_ms: 0.5639
+  type: 'test'
+  ...
+# Subtest: cancel after completed refreshes assets and only toasts success when cancelled
+ok 346 - cancel after completed refreshes assets and only toasts success when cancelled
+  ---
+  duration_ms: 1.2129
+  type: 'test'
+  ...
+# Subtest: MixStage exposes the soundscape entry, progress, dialog and generation lock
+ok 347 - MixStage exposes the soundscape entry, progress, dialog and generation lock
+  ---
+  duration_ms: 1.0781
+  type: 'test'
+  ...
+# Subtest: AI generated tracks are marked and export waits for generation
+ok 348 - AI generated tracks are marked and export waits for generation
+  ---
+  duration_ms: 0.734
+  type: 'test'
+  ...
+# Subtest: master bus controls are locked during soundscape generation
+ok 349 - master bus controls are locked during soundscape generation
+  ---
+  duration_ms: 0.5499
+  type: 'test'
+  ...
+# Subtest: settings exposes the audio-gen ComfyUI configuration form
+ok 350 - settings exposes the audio-gen ComfyUI configuration form
+  ---
+  duration_ms: 1.2557
+  type: 'test'
+  ...
+# Subtest: soundscape copy exists in all four locales
+ok 351 - soundscape copy exists in all four locales
+  ---
+  duration_ms: 18.7335
+  type: 'test'
+  ...
+# Subtest: soundscape dialog collects per-category descriptions before preview
+ok 352 - soundscape dialog collects per-category descriptions before preview
+  ---
+  duration_ms: 1.1083
+  type: 'test'
+  ...
+# Subtest: soundscape hints copy exists in all four locales
+ok 353 - soundscape hints copy exists in all four locales
+  ---
+  duration_ms: 16.1003
+  type: 'test'
+  ...
+# Subtest: soundscape dialog supports adjustable per-category seconds with defaults
+ok 354 - soundscape dialog supports adjustable per-category seconds with defaults
+  ---
+  duration_ms: 0.7825
+  type: 'test'
+  ...
+# Subtest: soundscape duration copy exists in all four locales
+ok 355 - soundscape duration copy exists in all four locales
+  ---
+  duration_ms: 16.604
+  type: 'test'
+  ...
+# Subtest: mixAPI 支持源成片参数与切换
+ok 356 - mixAPI 支持源成片参数与切换
+  ---
+  duration_ms: 1.5493
+  type: 'test'
+  ...
+# Subtest: useMixStage 暴露源成片与警告
+ok 357 - useMixStage 暴露源成片与警告
+  ---
+  duration_ms: 0.208
+  type: 'test'
+  ...
+# Subtest: MixStage 顶栏接入 FilmPicker 与导出对话框
+ok 358 - MixStage 顶栏接入 FilmPicker 与导出对话框
+  ---
+  duration_ms: 0.2347
+  type: 'test'
+  ...
+# Subtest: 导出对话框包含源成片、字幕复制与设为当前
+ok 359 - 导出对话框包含源成片、字幕复制与设为当前
+  ---
+  duration_ms: 0.2252
+  type: 'test'
+  ...
+# Subtest: 中文文案包含源成片与警告 key
+ok 360 - 中文文案包含源成片与警告 key
+  ---
+  duration_ms: 0.2238
+  type: 'test'
+  ...
+# Subtest: fit zoom uses the full width minus the trailing timeline padding
+ok 361 - fit zoom uses the full width minus the trailing timeline padding
+  ---
+  duration_ms: 3.1198
+  type: 'test'
+  ...
+# Subtest: fit zoom clamps to the supported zoom range
+ok 362 - fit zoom clamps to the supported zoom range
+  ---
+  duration_ms: 0.2915
+  type: 'test'
+  ...
+# Subtest: fitted timeline never overflows the viewport horizontally
+ok 363 - fitted timeline never overflows the viewport horizontally
+  ---
+  duration_ms: 0.319
+  type: 'test'
+  ...
+# Subtest: subtitle preview exposes a headless transport contract
+ok 364 - subtitle preview exposes a headless transport contract
+  ---
+  duration_ms: 1.8466
+  type: 'test'
+  ...
+# Subtest: transport follows video waits and cancels stale render launches
+ok 365 - transport follows video waits and cancels stale render launches
+  ---
+  duration_ms: 0.5062
+  type: 'test'
+  ...
+# Subtest: mix stage owns the single video transport as master clock
+ok 366 - mix stage owns the single video transport as master clock
+  ---
+  duration_ms: 0.4644
+  type: 'test'
+  ...
+# Subtest: dubbing step four has no second player or duplicate transport
+ok 367 - dubbing step four has no second player or duplicate transport
+  ---
+  duration_ms: 0.3025
+  type: 'test'
+  ...
+# Subtest: timeline renders a read-only video lane above audio tracks
+ok 368 - timeline renders a read-only video lane above audio tracks
+  ---
+  duration_ms: 0.3228
+  type: 'test'
+  ...
+# Subtest: virtual tracks expose mute, solo and faders and persist overrides
+ok 369 - virtual tracks expose mute, solo and faders and persist overrides
+  ---
+  duration_ms: 0.3001
+  type: 'test'
+  ...
+# Subtest: add track menu lists every role explicitly
+ok 370 - add track menu lists every role explicitly
+  ---
+  duration_ms: 0.2618
+  type: 'test'
+  ...
+# Subtest: narrow mix stage keeps its toolbar height and scrolls instead of overlapping controls
+ok 371 - narrow mix stage keeps its toolbar height and scrolls instead of overlapping controls
+  ---
+  duration_ms: 0.3954
+  type: 'test'
+  ...
+# Subtest: dubbing step four is one full-height workspace without a duplicate preview panel
+ok 372 - dubbing step four is one full-height workspace without a duplicate preview panel
+  ---
+  duration_ms: 0.6613
+  type: 'test'
+  ...
+# Subtest: mix stage forwards settings into the inspector and toggles it persistently
+ok 373 - mix stage forwards settings into the inspector and toggles it persistently
+  ---
+  duration_ms: 1.0028
+  type: 'test'
+  ...
+# Subtest: mix inspector exposes heading, named ranges, pressed states and coarse touch targets
+ok 374 - mix inspector exposes heading, named ranges, pressed states and coarse touch targets
+  ---
+  duration_ms: 0.6513
+  type: 'test'
+  ...
+# Subtest: episode settings own coarse touch sizing for slotted role controls
+ok 375 - episode settings own coarse touch sizing for slotted role controls
+  ---
+  duration_ms: 0.3027
+  type: 'test'
+  ...
+# Subtest: timeline can show the whole episode, jump to an exact second and pan while dragging
+ok 376 - timeline can show the whole episode, jump to an exact second and pan while dragging
+  ---
+  duration_ms: 0.405
+  type: 'test'
+  ...
+# Subtest: track heads scroll the timeline vertically when the pointer wheel passes over them
+ok 377 - track heads scroll the timeline vertically when the pointer wheel passes over them
+  ---
+  duration_ms: 0.1946
+  type: 'test'
+  ...
+# Subtest: mix labels are localized instead of English abbreviations
+ok 378 - mix labels are localized instead of English abbreviations
+  ---
+  duration_ms: 1.9988
+  type: 'test'
+  ...
+# Subtest: inspector shows the real dirty state, not a stale saved label
+ok 379 - inspector shows the real dirty state, not a stale saved label
+  ---
+  duration_ms: 0.4009
+  type: 'test'
+  ...
+# Subtest: virtual dialogue clips get a compact read-only inspector
+ok 380 - virtual dialogue clips get a compact read-only inspector
+  ---
+  duration_ms: 0.3598
+  type: 'test'
+  ...
+# Subtest: new track card explains role, name and output group before creating
+ok 381 - new track card explains role, name and output group before creating
+  ---
+  duration_ms: 0.3135
+  type: 'test'
+  ...
+# Subtest: timeline localizes take labels
+ok 382 - timeline localizes take labels
+  ---
+  duration_ms: 0.2008
+  type: 'test'
+  ...
+# Subtest: dubbing preview has no duplicate synthesize-all action
+ok 383 - dubbing preview has no duplicate synthesize-all action
+  ---
+  duration_ms: 0.1913
+  type: 'test'
+  ...
+# Subtest: shortcut hint avoids the solo S and names keys in Chinese
+ok 384 - shortcut hint avoids the solo S and names keys in Chinese
+  ---
+  duration_ms: 0.33
+  type: 'test'
+  ...
+# Subtest: all locales carry the new mix labels
+ok 385 - all locales carry the new mix labels
+  ---
+  duration_ms: 0.4927
+  type: 'test'
+  ...
+# Subtest: Chinese copy removes leftover English jargon
+ok 386 - Chinese copy removes leftover English jargon
+  ---
+  duration_ms: 0.5828
+  type: 'test'
+  ...
+# Subtest: workbench offers model selectors for rewrite, image and video generation
+ok 387 - workbench offers model selectors for rewrite, image and video generation
+  ---
+  duration_ms: 1.9463
+  type: 'test'
+  ...
+# Subtest: model select dropdown is a custom designed popover
+ok 388 - model select dropdown is a custom designed popover
+  ---
+  duration_ms: 0.4302
+  type: 'test'
+  ...
+# Subtest: selected models are sent with rewrite, image and video generation requests
+ok 389 - selected models are sent with rewrite, image and video generation requests
+  ---
+  duration_ms: 0.7991
+  type: 'test'
+  ...
+# Subtest: 同名模型的不同配置可区分，且本地 H3 可选择 480p
+ok 390 - 同名模型的不同配置可区分，且本地 H3 可选择 480p
+  ---
+  duration_ms: 0.7115
+  type: 'test'
+  ...
+# Subtest: 本地 H3 前端同步收紧分辨率与时长上限
+ok 391 - 本地 H3 前端同步收紧分辨率与时长上限
+  ---
+  duration_ms: 0.7076
+  type: 'test'
+  ...
+# Subtest: 原生对白与配音重叠时有可见提示
+ok 392 - 原生对白与配音重叠时有可见提示
+  ---
+  duration_ms: 22.9784
+  type: 'test'
+  ...
+# Subtest: filterTimelineEvents supports chapter/all/confirmed scopes
+ok 393 - filterTimelineEvents supports chapter/all/confirmed scopes
+  ---
+  duration_ms: 2.4215
+  type: 'test'
+  ...
+# Subtest: eventPlaceIds returns unique ids for a chapter
+ok 394 - eventPlaceIds returns unique ids for a chapter
+  ---
+  duration_ms: 0.2797
+  type: 'test'
+  ...
+# Subtest: buildMapGraphOption maps places, highlight and routes
+ok 395 - buildMapGraphOption maps places, highlight and routes
+  ---
+  duration_ms: 0.7012
+  type: 'test'
+  ...
+# Subtest: buildMapGraphOption returns empty graph for null map
+ok 396 - buildMapGraphOption returns empty graph for null map
+  ---
+  duration_ms: 0.3083
+  type: 'test'
+  ...
+# Subtest: API 错误携带 HTTP 状态与 data，供 409 冲突读取最新正文
+ok 397 - API 错误携带 HTTP 状态与 data，供 409 冲突读取最新正文
+  ---
+  duration_ms: 2.2262
+  type: 'test'
+  ...
+# Subtest: ChapterWriterPanel 1.5s 防抖保存并带 base_updated_at
+ok 398 - ChapterWriterPanel 1.5s 防抖保存并带 base_updated_at
+  ---
+  duration_ms: 1.6509
+  type: 'test'
+  ...
+# Subtest: 409 冲突提供「保留我的/用最新」
+ok 399 - 409 冲突提供「保留我的/用最新」
+  ---
+  duration_ms: 0.6388
+  type: 'test'
+  ...
+# Subtest: 定稿先保存正文再建 finalize job，并需确认
+ok 400 - 定稿先保存正文再建 finalize job，并需确认
+  ---
+  duration_ms: 0.4344
+  type: 'test'
+  ...
+# Subtest: 编辑已定稿章节首次输入需确认并回 draft
+ok 401 - 编辑已定稿章节首次输入需确认并回 draft
+  ---
+  duration_ms: 0.5323
+  type: 'test'
+  ...
+# Subtest: 四语言自动保存/冲突/定稿文案键对齐
+ok 402 - 四语言自动保存/冲突/定稿文案键对齐
+  ---
+  duration_ms: 31.1647
+  type: 'test'
+  ...
+# Subtest: CompassGraph 懒加载 ECharts、随容器/主题重建并暴露导出
+ok 403 - CompassGraph 懒加载 ECharts、随容器/主题重建并暴露导出
+  ---
+  duration_ms: 1.8861
+  type: 'test'
+  ...
+# Subtest: 罗盘面板接线时间轴、审计面板、侧栏、关系弹层与工具栏
+ok 404 - 罗盘面板接线时间轴、审计面板、侧栏、关系弹层与工具栏
+  ---
+  duration_ms: 0.5932
+  type: 'test'
+  ...
+# Subtest: 罗盘任务启动、恢复与取消走统一任务流
+ok 405 - 罗盘任务启动、恢复与取消走统一任务流
+  ---
+  duration_ms: 0.2911
+  type: 'test'
+  ...
+# Subtest: 删除节点同步全部快照并通过 saveGraph 落库
+ok 406 - 删除节点同步全部快照并通过 saveGraph 落库
+  ---
+  duration_ms: 0.227
+  type: 'test'
+  ...
+# Subtest: 导出 HTML 使用带 SRI 的 ECharts 6.1.0 CDN
+ok 407 - 导出 HTML 使用带 SRI 的 ECharts 6.1.0 CDN
+  ---
+  duration_ms: 0.5408
+  type: 'test'
+  ...
+# Subtest: 图谱 API 与 Pinia store 覆盖读取/保存/四类任务
+ok 408 - 图谱 API 与 Pinia store 覆盖读取/保存/四类任务
+  ---
+  duration_ms: 0.5416
+  type: 'test'
+  ...
+# Subtest: 详情页由小说工坊宿主承载，罗盘归 sidecar
+ok 409 - 详情页由小说工坊宿主承载，罗盘归 sidecar
+  ---
+  duration_ms: 0.5031
+  type: 'test'
+  ...
+# Subtest: 写作面板展示本章关系图并在定稿后自动生成
+ok 410 - 写作面板展示本章关系图并在定稿后自动生成
+  ---
+  duration_ms: 0.2415
+  type: 'test'
+  ...
+# Subtest: 四语言罗盘关键文案键齐全
+ok 411 - 四语言罗盘关键文案键齐全
+  ---
+  duration_ms: 27.4702
+  type: 'test'
+  ...
+# Subtest: novelAPI 提供导出地址并指向 /novels/:id/export
+ok 412 - novelAPI 提供导出地址并指向 /novels/:id/export
+  ---
+  duration_ms: 1.4809
+  type: 'test'
+  ...
+# Subtest: 导出面板提供 TXT/Markdown 下载与进度摘要
+ok 413 - 导出面板提供 TXT/Markdown 下载与进度摘要
+  ---
+  duration_ms: 1.221
+  type: 'test'
+  ...
+# Subtest: 详情页由小说工坊宿主承载，导出归 sidecar
+ok 414 - 详情页由小说工坊宿主承载，导出归 sidecar
+  ---
+  duration_ms: 0.5097
+  type: 'test'
+  ...
+# Subtest: 四语言导出文案键对齐
+ok 415 - 四语言导出文案键对齐
+  ---
+  duration_ms: 27.1217
+  type: 'test'
+  ...
+# Subtest: 小说相关源码中所有字面量 t() 键在四语言均存在
+ok 416 - 小说相关源码中所有字面量 t() 键在四语言均存在
+  ---
+  duration_ms: 13.1393
+  type: 'test'
+  ...
+# Subtest: 动态键族在四语言齐全（tab/状态/同步/架构/罗盘）
+ok 417 - 动态键族在四语言齐全（tab/状态/同步/架构/罗盘）
+  ---
+  duration_ms: 1.443
+  type: 'test'
+  ...
+# Subtest: settings.novel 与 layout.nav 四语言键对齐
+ok 418 - settings.novel 与 layout.nav 四语言键对齐
+  ---
+  duration_ms: 2.6227
+  type: 'test'
+  ...
+# Subtest: 头部入口名称与设计 §13.3 一致（短剧/小说/设置）
+ok 419 - 头部入口名称与设计 §13.3 一致（短剧/小说/设置）
+  ---
+  duration_ms: 0.5246
+  type: 'test'
+  ...
+# Subtest: 语言切换器覆盖四语言且导航入口均有文案
+ok 420 - 语言切换器覆盖四语言且导航入口均有文案
+  ---
+  duration_ms: 0.9753
+  type: 'test'
+  ...
+# Subtest: novelAPI 提供导入预览/列表/提交/删除端点
+ok 421 - novelAPI 提供导入预览/列表/提交/删除端点
+  ---
+  duration_ms: 2.5319
+  type: 'test'
+  ...
+# Subtest: 导入弹窗默认值：16:9、1200 字、含草稿、规则背景、自动动作关闭
+ok 422 - 导入弹窗默认值：16:9、1200 字、含草稿、规则背景、自动动作关闭
+  ---
+  duration_ms: 0.9369
+  type: 'test'
+  ...
+# Subtest: 导入弹窗按服务可用性置灰全自动，并生成 request_id
+ok 423 - 导入弹窗按服务可用性置灰全自动，并生成 request_id
+  ---
+  duration_ms: 1.3542
+  type: 'test'
+  ...
+# Subtest: 导出面板挂载导入入口并在成功后跳转短剧详情
+ok 424 - 导出面板挂载导入入口并在成功后跳转短剧详情
+  ---
+  duration_ms: 0.622
+  type: 'test'
+  ...
+# Subtest: 四语言导入文案键对齐
+ok 425 - 四语言导入文案键对齐
+  ---
+  duration_ms: 26.9662
+  type: 'test'
+  ...
+# Subtest: 故事架构面板采用左卡栏右详情并支持 Markdown 与编辑保存
+ok 426 - 故事架构面板采用左卡栏右详情并支持 Markdown 与编辑保存
+  ---
+  duration_ms: 3.2706
+  type: 'test'
+  ...
+# Subtest: 章节大纲支持分页与显示全部
+ok 427 - 章节大纲支持分页与显示全部
+  ---
+  duration_ms: 0.6066
+  type: 'test'
+  ...
+# Subtest: 写作面板提供阅读/修改模式
+ok 428 - 写作面板提供阅读/修改模式
+  ---
+  duration_ms: 0.487
+  type: 'test'
+  ...
+# Subtest: 详情页由小说工坊宿主承载，概览动作归 sidecar
+ok 429 - 详情页由小说工坊宿主承载，概览动作归 sidecar
+  ---
+  duration_ms: 0.4832
+  type: 'test'
+  ...
+# Subtest: 新增交互文案四语言齐全
+ok 430 - 新增交互文案四语言齐全
+  ---
+  duration_ms: 21.8112
+  type: 'test'
+  ...
+# Subtest: 渲染标题、强调、行内代码与安全链接
+ok 431 - 渲染标题、强调、行内代码与安全链接
+  ---
+  duration_ms: 2.3676
+  type: 'test'
+  ...
+# Subtest: 渲染列表、引用、分隔线与代码块
+ok 432 - 渲染列表、引用、分隔线与代码块
+  ---
+  duration_ms: 0.8922
+  type: 'test'
+  ...
+# Subtest: 转义原始 HTML，不执行脚本或注入标签
+ok 433 - 转义原始 HTML，不执行脚本或注入标签
+  ---
+  duration_ms: 1.671
+  type: 'test'
+  ...
+# Subtest: 拒绝 javascript 链接，仅保留文本
+ok 434 - 拒绝 javascript 链接，仅保留文本
+  ---
+  duration_ms: 0.3155
+  type: 'test'
+  ...
+# Subtest: 空内容返回空字符串
+ok 435 - 空内容返回空字符串
+  ---
+  duration_ms: 0.3014
+  type: 'test'
+  ...
+# Subtest: settingsAPI 提供小说设置读取与保存
+ok 436 - settingsAPI 提供小说设置读取与保存
+  ---
+  duration_ms: 2.3365
+  type: 'test'
+  ...
+# Subtest: 设置页注册小说 tab 并同步 URL
+ok 437 - 设置页注册小说 tab 并同步 URL
+  ---
+  duration_ms: 1.1547
+  type: 'test'
+  ...
+# Subtest: 设置页覆盖文本配置、阶段模型与生成默认值
+ok 438 - 设置页覆盖文本配置、阶段模型与生成默认值
+  ---
+  duration_ms: 1.9446
+  type: 'test'
+  ...
+# Subtest: 设置页管理文风预设与默认文风
+ok 439 - 设置页管理文风预设与默认文风
+  ---
+  duration_ms: 0.7333
+  type: 'test'
+  ...
+# Subtest: 四语言设置页小说文案键对齐
+ok 440 - 四语言设置页小说文案键对齐
+  ---
+  duration_ms: 21.537
+  type: 'test'
+  ...
+# Subtest: story timeline is a controlled editor with grouping and pagination
+ok 441 - story timeline is a controlled editor with grouping and pagination
+  ---
+  duration_ms: 3.0001
+  type: 'test'
+  ...
+# Subtest: world map renders echarts graph with highlight and edit controls
+ok 442 - world map renders echarts graph with highlight and edit controls
+  ---
+  duration_ms: 0.5501
+  type: 'test'
+  ...
+# Subtest: architecture panel exposes seven items and atlas controls
+ok 443 - architecture panel exposes seven items and atlas controls
+  ---
+  duration_ms: 0.3777
+  type: 'test'
+  ...
+# Subtest: architecture panel recovers atlas jobs
+ok 444 - architecture panel recovers atlas jobs
+  ---
+  duration_ms: 0.4091
+  type: 'test'
+  ...
+# Subtest: blueprint panel adds narration column and patch dialog
+ok 445 - blueprint panel adds narration column and patch dialog
+  ---
+  duration_ms: 0.4555
+  type: 'test'
+  ...
+# Subtest: writer panel mounts chapter atlas card and timeline warning
+ok 446 - writer panel mounts chapter atlas card and timeline warning
+  ---
+  duration_ms: 0.4548
+  type: 'test'
+  ...
+# Subtest: compass switches relations/timeline/map and starts atlas job
+ok 447 - compass switches relations/timeline/map and starts atlas job
+  ---
+  duration_ms: 0.4721
+  type: 'test'
+  ...
+# Subtest: create dialog defaults to first person
+ok 448 - create dialog defaults to first person
+  ---
+  duration_ms: 0.3509
+  type: 'test'
+  ...
+# Subtest: novel detail is a novel-studio host; narrative progress lives in the sidecar
+ok 449 - novel detail is a novel-studio host; narrative progress lives in the sidecar
+  ---
+  duration_ms: 0.9167
+  type: 'test'
+  ...
+# Subtest: novelAPI 提供同步预览与提交端点
+ok 450 - novelAPI 提供同步预览与提交端点
+  ---
+  duration_ms: 1.9488
+  type: 'test'
+  ...
+# Subtest: SyncNovelDialog 分类展示、逐条勾选、冲突原因与覆盖/重建二次确认
+ok 451 - SyncNovelDialog 分类展示、逐条勾选、冲突原因与覆盖/重建二次确认
+  ---
+  duration_ms: 1.5305
+  type: 'test'
+  ...
+# Subtest: 导出 tab 展示已导入短剧、上次同步、有更新、打开/同步/再导入
+ok 452 - 导出 tab 展示已导入短剧、上次同步、有更新、打开/同步/再导入
+  ---
+  duration_ms: 0.5421
+  type: 'test'
+  ...
+# Subtest: 小说卡片显示已改编与原著更新红点
+ok 453 - 小说卡片显示已改编与原著更新红点
+  ---
+  duration_ms: 0.3995
+  type: 'test'
+  ...
+# Subtest: 短剧详情显示改编来源与 source_stale 横幅，并可跳回原著
+ok 454 - 短剧详情显示改编来源与 source_stale 横幅，并可跳回原著
+  ---
+  duration_ms: 1.037
+  type: 'test'
+  ...
+# Subtest: 四语言同步与来源文案键对齐
+ok 455 - 四语言同步与来源文案键对齐
+  ---
+  duration_ms: 28.1634
+  type: 'test'
+  ...
+# Subtest: 小说布局复用共享头部并独立滚动
+ok 456 - 小说布局复用共享头部并独立滚动
+  ---
+  duration_ms: 2.9566
+  type: 'test'
+  ...
+# Subtest: AppHeader 提供短剧/小说/设置三入口
+ok 457 - AppHeader 提供短剧/小说/设置三入口
+  ---
+  duration_ms: 0.6111
+  type: 'test'
+  ...
+# Subtest: 小说列表页由小说工坊宿主承载
+ok 458 - 小说列表页由小说工坊宿主承载
+  ---
+  duration_ms: 0.4307
+  type: 'test'
+  ...
+# Subtest: 小说详情路由由小说工坊宿主承载
+ok 459 - 小说详情路由由小说工坊宿主承载
+  ---
+  duration_ms: 0.3749
+  type: 'test'
+  ...
+# Subtest: 小说详情页自适应可用宽度并可独立滚动
+ok 460 - 小说详情页自适应可用宽度并可独立滚动
+  ---
+  duration_ms: 0.4305
+  type: 'test'
+  ...
+# Subtest: 旧链重定向不查 legacy，统一 replace 到 /novels
+ok 461 - 旧链重定向不查 legacy，统一 replace 到 /novels
+  ---
+  duration_ms: 0.6453
+  type: 'test'
+  ...
+# Subtest: Pinia store 与 API 封装覆盖列表/详情/章节/设置
+ok 462 - Pinia store 与 API 封装覆盖列表/详情/章节/设置
+  ---
+  duration_ms: 0.625
+  type: 'test'
+  ...
+# Subtest: 新建与设定弹窗支持题材、背景与文风快照
+ok 463 - 新建与设定弹窗支持题材、背景与文风快照
+  ---
+  duration_ms: 0.6193
+  type: 'test'
+  ...
+# Subtest: 四语言 novels 命名空间键对齐
+ok 464 - 四语言 novels 命名空间键对齐
+  ---
+  duration_ms: 24.972
+  type: 'test'
+  ...
+# Subtest: novel scope 映射品牌强调色并移除紫色
+ok 465 - novel scope 映射品牌强调色并移除紫色
+  ---
+  duration_ms: 3.2803
+  type: 'test'
+  ...
+# Subtest: preflight 关闭后 novel-scope 内有最小 reset
+ok 466 - preflight 关闭后 novel-scope 内有最小 reset
+  ---
+  duration_ms: 0.7313
+  type: 'test'
+  ...
+# Subtest: Naive themeOverrides 使用品牌橙并跟随深色
+ok 467 - Naive themeOverrides 使用品牌橙并跟随深色
+  ---
+  duration_ms: 0.4206
+  type: 'test'
+  ...
+# Subtest: 小说 UI 文件无紫色残留
+ok 468 - 小说 UI 文件无紫色残留
+  ---
+  duration_ms: 3.1348
+  type: 'test'
+  ...
+# Subtest: 小说列表由小说工坊宿主承载，旧短剧基元不再要求
+ok 469 - 小说列表由小说工坊宿主承载，旧短剧基元不再要求
+  ---
+  duration_ms: 1.2603
+  type: 'test'
+  ...
+# Subtest: 小说详情由小说工坊宿主承载，页签归 sidecar
+ok 470 - 小说详情由小说工坊宿主承载，页签归 sidecar
+  ---
+  duration_ms: 0.3652
+  type: 'test'
+  ...
+# Subtest: 小说弹窗复用全局 overlay/dialog
+ok 471 - 小说弹窗复用全局 overlay/dialog
+  ---
+  duration_ms: 0.4959
+  type: 'test'
+  ...
+# Subtest: Tailwind 深色选择器与小说作用域生效
+ok 472 - Tailwind 深色选择器与小说作用域生效
+  ---
+  duration_ms: 0.364
+  type: 'test'
+  ...
+# Subtest: 共享 header 在 743px 以下收为图标并保留 title
+ok 473 - 共享 header 在 743px 以下收为图标并保留 title
+  ---
+  duration_ms: 0.7284
+  type: 'test'
+  ...
+# Subtest: 小说宿主在窄屏下由 iframe 自适应且无整页横溢
+ok 474 - 小说宿主在窄屏下由 iframe 自适应且无整页横溢
+  ---
+  duration_ms: 0.7314
+  type: 'test'
+  ...
+# Subtest: useNovelJobStream 使用 fetch + ReadableStream 并在 3 次重连后降级轮询
+ok 475 - useNovelJobStream 使用 fetch + ReadableStream 并在 3 次重连后降级轮询
+  ---
+  duration_ms: 2.8161
+  type: 'test'
+  ...
+# Subtest: 小说 API 覆盖任务启动、查询、取消与列表
+ok 476 - 小说 API 覆盖任务启动、查询、取消与列表
+  ---
+  duration_ms: 0.5643
+  type: 'test'
+  ...
+# Subtest: ArchitecturePanel 覆盖七步架构与生成/取消
+ok 477 - ArchitecturePanel 覆盖七步架构与生成/取消
+  ---
+  duration_ms: 0.7278
+  type: 'test'
+  ...
+# Subtest: ChapterBlueprintPanel 使用后端解析结果与情感强度/情节张力列
+ok 478 - ChapterBlueprintPanel 使用后端解析结果与情感强度/情节张力列
+  ---
+  duration_ms: 0.507
+  type: 'test'
+  ...
+# Subtest: ChapterWriterPanel 生成中禁止切章并支持实时增量
+ok 479 - ChapterWriterPanel 生成中禁止切章并支持实时增量
+  ---
+  duration_ms: 0.4985
+  type: 'test'
+  ...
+# Subtest: 详情页由小说工坊宿主承载，写作 tab 归 sidecar
+ok 480 - 详情页由小说工坊宿主承载，写作 tab 归 sidecar
+  ---
+  duration_ms: 0.3946
+  type: 'test'
+  ...
+# Subtest: 四语言写作面板文案键对齐
+ok 481 - 四语言写作面板文案键对齐
+  ---
+  duration_ms: 25.4321
+  type: 'test'
+  ...
+# Subtest: settings page exposes official provider templates only
+ok 482 - settings page exposes official provider templates only
+  ---
+  duration_ms: 2.955
+  type: 'test'
+  ...
+# Subtest: settings page offers official default model IDs
+ok 483 - settings page offers official default model IDs
+  ---
+  duration_ms: 1.9121
+  type: 'test'
+  ...
+# Subtest: all service configs expose the connection test button
+ok 484 - all service configs expose the connection test button
+  ---
+  duration_ms: 1.2042
+  type: 'test'
+  ...
+# Subtest: settings page offers the supported official provider presets
+ok 485 - settings page offers the supported official provider presets
+  ---
+  duration_ms: 1.3525
+  type: 'test'
+  ...
+# Subtest: Huobao quick config includes Wan 3.0 through the Qwen gateway route
+ok 486 - Huobao quick config includes Wan 3.0 through the Qwen gateway route
+  ---
+  duration_ms: 0.5473
+  type: 'test'
+  ...
+# Subtest: 剪辑导出后刷新左侧成片并优先采用最新的当前成片标记
+ok 487 - 剪辑导出后刷新左侧成片并优先采用最新的当前成片标记
+  ---
+  duration_ms: 1.4012
+  type: 'test'
+  ...
+# Subtest: 剧集导出阶段在同一工作区展示导出记录与交付血缘
+ok 488 - 剧集导出阶段在同一工作区展示导出记录与交付血缘
+  ---
+  duration_ms: 0.6581
+  type: 'test'
+  ...
+# Subtest: 剪辑导出记录使用本地化类型名称而不是内部键
+ok 489 - 剪辑导出记录使用本地化类型名称而不是内部键
+  ---
+  duration_ms: 10.5741
+  type: 'test'
+  ...
+# Subtest: 时间线片段与字幕可用 Tab 聚焦并用 Enter 或空格选中
+ok 490 - 时间线片段与字幕可用 Tab 聚焦并用 Enter 或空格选中
+  ---
+  duration_ms: 0.5439
+  type: 'test'
+  ...
+# Subtest: 生成任务区分排队、进行中、完成、失败和取消状态
+ok 491 - 生成任务区分排队、进行中、完成、失败和取消状态
+  ---
+  duration_ms: 2.9718
+  type: 'test'
+  ...
+# Subtest: 只有失败的远程视频任务允许恢复，取消或完成任务不展示恢复入口
+ok 492 - 只有失败的远程视频任务允许恢复，取消或完成任务不展示恢复入口
+  ---
+  duration_ms: 0.3169
+  type: 'test'
+  ...
+# Subtest: 任务抽屉进入时聚焦、Tab 圈定、Escape 关闭并归还焦点
+ok 493 - 任务抽屉进入时聚焦、Tab 圈定、Escape 关闭并归还焦点
+  ---
+  duration_ms: 0.3797
+  type: 'test'
+  ...
+# Subtest: 移动端选择步骤后关闭步骤抽屉
+ok 494 - 移动端选择步骤后关闭步骤抽屉
+  ---
+  duration_ms: 0.2739
+  type: 'test'
+  ...
+# Subtest: 导演计划 JSON 错误使用本地化提示，不暴露解析器错误
+ok 495 - 导演计划 JSON 错误使用本地化提示，不暴露解析器错误
+  ---
+  duration_ms: 0.3533
+  type: 'test'
+  ...
+# Subtest: theme exposes the V2 light brand material system
+ok 496 - theme exposes the V2 light brand material system
+  ---
+  duration_ms: 1.8312
+  type: 'test'
+  ...
+# Subtest: project entry is redesigned as a poster card grid
+ok 497 - project entry is redesigned as a poster card grid
+  ---
+  duration_ms: 0.4168
+  type: 'test'
+  ...
+# Subtest: global header uses the frosted glass material
+ok 498 - global header uses the frosted glass material
+  ---
+  duration_ms: 0.2753
+  type: 'test'
+  ...
+# Subtest: workbench keeps the raised production surface and drops legacy panels
+ok 499 - workbench keeps the raised production surface and drops legacy panels
+  ---
+  duration_ms: 0.6284
+  type: 'test'
+  ...
+# Subtest: settings page removes the legacy quick setup recommendation cards
+ok 500 - settings page removes the legacy quick setup recommendation cards
+  ---
+  duration_ms: 0.5739
+  type: 'test'
+  ...
+# Subtest: project episode dialog follows the light brand system
+ok 501 - project episode dialog follows the light brand system
+  ---
+  duration_ms: 0.4207
+  type: 'test'
+  ...
+# Subtest: workbench active navigation uses brand selection tokens
+ok 502 - workbench active navigation uses brand selection tokens
+  ---
+  duration_ms: 1.0527
+  type: 'test'
+  ...
+# Subtest: workbench completed navigation uses quiet success states
+ok 503 - workbench completed navigation uses quiet success states
+  ---
+  duration_ms: 1.2192
+  type: 'test'
+  ...
+# Subtest: project list opens project detail before choosing an episode
+ok 504 - project list opens project detail before choosing an episode
+  ---
+  duration_ms: 1.3341
+  type: 'test'
+  ...
+# Subtest: project status is manually marked, not derived from content
+ok 505 - project status is manually marked, not derived from content
+  ---
+  duration_ms: 0.3298
+  type: 'test'
+  ...
+# Subtest: project launcher keeps controls simple
+ok 506 - project launcher keeps controls simple
+  ---
+  duration_ms: 0.2767
+  type: 'test'
+  ...
+# Subtest: create dialog fixes aspect ratio at project creation
+ok 507 - create dialog fixes aspect ratio at project creation
+  ---
+  duration_ms: 0.2521
+  type: 'test'
+  ...
+# Subtest: global buttons use the brand action palette
+ok 508 - global buttons use the brand action palette
+  ---
+  duration_ms: 0.3119
+  type: 'test'
+  ...
+# Subtest: image and voice triggers stay independent, including adjacent references
+ok 509 - image and voice triggers stay independent, including adjacent references
+  ---
+  duration_ms: 2.2978
+  type: 'test'
+  ...
+# Subtest: highlighting preserves literal text, safely escapes HTML, and prefers complete names
+ok 510 - highlighting preserves literal text, safely escapes HTML, and prefers complete names
+  ---
+  duration_ms: 1.3629
+  type: 'test'
+  ...
+# Subtest: Backspace and Delete remove whole voice tokens without consuming surrounding text
+ok 511 - Backspace and Delete remove whole voice tokens without consuming surrounding text
+  ---
+  duration_ms: 1.8494
+  type: 'test'
+  ...
+# Subtest: typing dialogue immediately after a voice name keeps the menu closed; longer names can still be searched
+ok 512 - typing dialogue immediately after a voice name keeps the menu closed; longer names can still be searched
+  ---
+  duration_ms: 0.4387
+  type: 'test'
+  ...
+# Subtest: previously saved suffix tokens are highlighted and deleted as one mention
+ok 513 - previously saved suffix tokens are highlighted and deleted as one mention
+  ---
+  duration_ms: 0.2795
+  type: 'test'
+  ...
+# Subtest: settings dialog exposes provider-specific fields for cloud and local media
+ok 514 - settings dialog exposes provider-specific fields for cloud and local media
+  ---
+  duration_ms: 1.9473
+  type: 'test'
+  ...
+# Subtest: qwen3-tts exposes 191-compatible timing, chunking and sampling fields
+ok 515 - qwen3-tts exposes 191-compatible timing, chunking and sampling fields
+  ---
+  duration_ms: 0.3827
+  type: 'test'
+  ...
+# Subtest: provider settings are validated and merged on save without dropping unknown keys
+ok 516 - provider settings are validated and merged on save without dropping unknown keys
+  ---
+  duration_ms: 0.6327
+  type: 'test'
+  ...
+# Subtest: shared voice card exposes an external voice ID for cloud TTS providers
+ok 517 - shared voice card exposes an external voice ID for cloud TTS providers
+  ---
+  duration_ms: 0.2167
+  type: 'test'
+  ...
+# Subtest: ComfyUI uses the shared resolution tiers
+ok 518 - ComfyUI uses the shared resolution tiers
+  ---
+  duration_ms: 0.2389
+  type: 'test'
+  ...
+# Subtest: new provider settings and external voice keys exist in all four locales
+ok 519 - new provider settings and external voice keys exist in all four locales
+  ---
+  duration_ms: 19.6708
+  type: 'test'
+  ...
+# Subtest: 行数预算：episode.vue ≤ 9,438（冻结天花板）
+ok 520 - 行数预算：episode.vue ≤ 9,438（冻结天花板）
+  ---
+  duration_ms: 5.1888
+  type: 'test'
+  ...
+# Subtest: 行数预算：settings.vue ≤ 3,000（计划值）
+ok 521 - 行数预算：settings.vue ≤ 3,000（计划值）
+  ---
+  duration_ms: 0.9495
+  type: 'test'
+  ...
+# Subtest: compileScript 守卫：episode.vue 与 settings.vue 零未解析绑定、零编译错误
+ok 522 - compileScript 守卫：episode.vue 与 settings.vue 零未解析绑定、零编译错误
+  ---
+  duration_ms: 664.8778
+  type: 'test'
+  ...
+# Subtest: compileScript 守卫：components/episode/*.vue 零未解析绑定、零编译错误
+ok 523 - compileScript 守卫：components/episode/*.vue 零未解析绑定、零编译错误
+  ---
+  duration_ms: 173.3849
+  type: 'test'
+  ...
+# Subtest: compileScript 守卫：components/settings/*.vue 零未解析绑定、零编译错误
+ok 524 - compileScript 守卫：components/settings/*.vue 零未解析绑定、零编译错误
+  ---
+  duration_ms: 136.5101
+  type: 'test'
+  ...
+# Subtest: 参考素材面板展示项目级素材，并标记是否已关联当前集
+ok 525 - 参考素材面板展示项目级素材，并标记是否已关联当前集
+  ---
+  duration_ms: 2.7414
+  type: 'test'
+  ...
+# Subtest: 场景单选、角色/道具多选在界面有明确提示
+ok 526 - 场景单选、角色/道具多选在界面有明确提示
+  ---
+  duration_ms: 0.5468
+  type: 'test'
+  ...
+# Subtest: 绑定其他集素材时本地同步关联，下一次刷新后仍可见
+ok 527 - 绑定其他集素材时本地同步关联，下一次刷新后仍可见
+  ---
+  duration_ms: 0.6013
+  type: 'test'
+  ...
+# Subtest: 分镜更新按镜头串行合并，避免并发覆盖多选结果
+ok 528 - 分镜更新按镜头串行合并，避免并发覆盖多选结果
+  ---
+  duration_ms: 0.4392
+  type: 'test'
+  ...
+# Subtest: 参考图编号与数字开头素材名之间有分隔，避免被解析成超界编号
+ok 529 - 参考图编号与数字开头素材名之间有分隔，避免被解析成超界编号
+  ---
+  duration_ms: 0.7368
+  type: 'test'
+  ...
+# Subtest: 分镜参考图解析使用项目级素材，跨集素材不会丢失
+ok 530 - 分镜参考图解析使用项目级素材，跨集素材不会丢失
+  ---
+  duration_ms: 2.6298
+  type: 'test'
+  ...
+# Subtest: AI 分镜拆分提示词使用项目级素材
+ok 531 - AI 分镜拆分提示词使用项目级素材
+  ---
+  duration_ms: 0.7995
+  type: 'test'
+  ...
+# Subtest: 四语言文案齐全
+ok 532 - 四语言文案齐全
+  ---
+  duration_ms: 0.3433
+  type: 'test'
+  ...
+# Subtest: useApi 给所有请求注入 X-Client-Id，URL 前缀与既有字段不变
+ok 533 - useApi 给所有请求注入 X-Client-Id，URL 前缀与既有字段不变
+  ---
+  duration_ms: 2.4992
+  type: 'test'
+  ...
+# Subtest: useApi 透传 error_code 并派发访客 401 / 只读 403 事件
+ok 534 - useApi 透传 error_code 并派发访客 401 / 只读 403 事件
+  ---
+  duration_ms: 0.58
+  type: 'test'
+  ...
+# Subtest: clientId 每标签页稳定：sessionStorage 优先，缺失回退内存，不写 localStorage
+ok 535 - clientId 每标签页稳定：sessionStorage 优先，缺失回退内存，不写 localStorage
+  ---
+  duration_ms: 0.3526
+  type: 'test'
+  ...
+# Subtest: 访客 401 只对已配对 guest 生效，主机/服务器模式不跳转
+ok 536 - 访客 401 只对已配对 guest 生效，主机/服务器模式不跳转
+  ---
+  duration_ms: 0.3818
+  type: 'test'
+  ...
+# Subtest: 只读 403 只提示，不跳转配对页
+ok 537 - 只读 403 只提示，不跳转配对页
+  ---
+  duration_ms: 0.5405
+  type: 'test'
+  ...
+# Subtest: 角色只来自会话与 401/404，不通过 UA 判断
+ok 538 - 角色只来自会话与 401/404，不通过 UA 判断
+  ---
+  duration_ms: 0.2505
+  type: 'test'
+  ...
+# Subtest: 不把设备令牌写入 localStorage、sessionStorage 或 URL
+ok 539 - 不把设备令牌写入 localStorage、sessionStorage 或 URL
+  ---
+  duration_ms: 0.4076
+  type: 'test'
+  ...
+# Subtest: next 白名单拒绝外部地址、协议、反斜杠与控制字符
+ok 540 - next 白名单拒绝外部地址、协议、反斜杠与控制字符
+  ---
+  duration_ms: 0.4068
+  type: 'test'
+  ...
+# Subtest: 四语 remote.* 键完全一致且无空文案
+ok 541 - 四语 remote.* 键完全一致且无空文案
+  ---
+  duration_ms: 44.0356
+  type: 'test'
+  ...
+# Subtest: 后端错误码全部映射到四语 local key
+ok 542 - 后端错误码全部映射到四语 local key
+  ---
+  duration_ms: 484.1051
+  type: 'test'
+  ...
+# Subtest: 远程处理代码不硬编码中文，也不直接展示技术错误码
+ok 543 - 远程处理代码不硬编码中文，也不直接展示技术错误码
+  ---
+  duration_ms: 14.35
+  type: 'test'
+  ...
+# Subtest: /pair 是独立页面：不加载主布局与 AppHeader，未配对前不调用业务接口
+ok 544 - /pair 是独立页面：不加载主布局与 AppHeader，未配对前不调用业务接口
+  ---
+  duration_ms: 2.2074
+  type: 'test'
+  ...
+# Subtest: 扫码与短码两种入口：读取 c/next 后立即清理地址栏，配对码只存内存
+ok 545 - 扫码与短码两种入口：读取 c/next 后立即清理地址栏，配对码只存内存
+  ---
+  duration_ms: 0.9578
+  type: 'test'
+  ...
+# Subtest: 公开信息、设备名默认平台分类、40 字符上限与确认/HTTPS 状态
+ok 546 - 公开信息、设备名默认平台分类、40 字符上限与确认/HTTPS 状态
+  ---
+  duration_ms: 0.353
+  type: 'test'
+  ...
+# Subtest: 状态机覆盖 loading/need-code/requesting/pending/claiming/paired/error
+ok 547 - 状态机覆盖 loading/need-code/requesting/pending/claiming/paired/error
+  ---
+  duration_ms: 1.4921
+  type: 'test'
+  ...
+# Subtest: 轮询遵守服务端限流：2.5 秒间隔，已批准立即领取，网络失败最多重试 3 次
+ok 548 - 轮询遵守服务端限流：2.5 秒间隔，已批准立即领取，网络失败最多重试 3 次
+  ---
+  duration_ms: 0.3929
+  type: 'test'
+  ...
+# Subtest: 跳转前再次校验 next：剪辑路径降级到同集详情并附带接力提示
+ok 549 - 跳转前再次校验 next：剪辑路径降级到同集详情并附带接力提示
+  ---
+  duration_ms: 0.5218
+  type: 'test'
+  ...
+# Subtest: 领取 202 视为继续等待，取消与卸载不占用配对名额
+ok 550 - 领取 202 视为继续等待，取消与卸载不占用配对名额
+  ---
+  duration_ms: 0.3281
+  type: 'test'
+  ...
+# Subtest: 页面隐藏时不轮询，恢复可见立即补一次；无第三方资源
+ok 551 - 页面隐藏时不轮询，恢复可见立即补一次；无第三方资源
+  ---
+  duration_ms: 0.6333
+  type: 'test'
+  ...
+# Subtest: 错误状态提供重试或新短码入口，不使用 alert
+ok 552 - 错误状态提供重试或新短码入口，不使用 alert
+  ---
+  duration_ms: 1.0463
+  type: 'test'
+  ...
+# Subtest: 触控目标与状态文本：输入和按钮不小于 44px，错误不只靠颜色
+ok 553 - 触控目标与状态文本：输入和按钮不小于 44px，错误不只靠颜色
+  ---
+  duration_ms: 0.704
+  type: 'test'
+  ...
+# Subtest: 四语 remote.pair 键完整一致，页面无硬编码中文
+ok 554 - 四语 remote.pair 键完整一致，页面无硬编码中文
+  ---
+  duration_ms: 21.6042
+  type: 'test'
+  ...
+# Subtest: 电脑端管理接口齐全，开启桥单次执行并选择第一个私有地址
+ok 555 - 电脑端管理接口齐全，开启桥单次执行并选择第一个私有地址
+  ---
+  duration_ms: 1.8071
+  type: 'test'
+  ...
+# Subtest: 二维码只渲染服务端 SVG，含短码、倒计时、复制与过期重生成
+ok 556 - 二维码只渲染服务端 SVG，含短码、倒计时、复制与过期重生成
+  ---
+  duration_ms: 1.1527
+  type: 'test'
+  ...
+# Subtest: 待确认请求展示掩码 IP，批准可选全量或只读，拒绝可用
+ok 557 - 待确认请求展示掩码 IP，批准可选全量或只读，拒绝可用
+  ---
+  duration_ms: 1.2782
+  type: 'test'
+  ...
+# Subtest: 关闭桥、撤销设备、全部断开都走 ConfirmDialog，不使用 alert
+ok 558 - 关闭桥、撤销设备、全部断开都走 ConfirmDialog，不使用 alert
+  ---
+  duration_ms: 0.5591
+  type: 'test'
+  ...
+# Subtest: 设置项：端口运行中只读，会话天数固定三档，确认不可关闭
+ok 559 - 设置项：端口运行中只读，会话天数固定三档，确认不可关闭
+  ---
+  duration_ms: 0.2966
+  type: 'test'
+  ...
+# Subtest: 设备列表展示名称、平台、范围、在线、最近活跃、当前页面与移除按钮
+ok 560 - 设备列表展示名称、平台、范围、在线、最近活跃、当前页面与移除按钮
+  ---
+  duration_ms: 0.4008
+  type: 'test'
+  ...
+# Subtest: 对话框停止轮询并取消未确认会话，避免占用并发名额
+ok 561 - 对话框停止轮询并取消未确认会话，避免占用并发名额
+  ---
+  duration_ms: 0.3825
+  type: 'test'
+  ...
+# Subtest: 四语 remote.dialog / devices / confirm / platform 键完整一致
+ok 562 - 四语 remote.dialog / devices / confirm / platform 键完整一致
+  ---
+  duration_ms: 21.7194
+  type: 'test'
+  ...
+# Subtest: 新组件不硬编码中文，错误码只经本地化函数展示
+ok 563 - 新组件不硬编码中文，错误码只经本地化函数展示
+  ---
+  duration_ms: 1.6773
+  type: 'test'
+  ...
+# Subtest: 在线状态 20 秒心跳、1 秒防抖、可见性补报与单向启停
+ok 564 - 在线状态 20 秒心跳、1 秒防抖、可见性补报与单向启停
+  ---
+  duration_ms: 2.1785
+  type: 'test'
+  ...
+# Subtest: 在线上下文只含路径、剧集与阶段，不含正文或素材
+ok 565 - 在线上下文只含路径、剧集与阶段，不含正文或素材
+  ---
+  duration_ms: 0.7027
+  type: 'test'
+  ...
+# Subtest: 服务端在线表按角色过滤，访客只看到主机与自己，60 秒过期
+ok 566 - 服务端在线表按角色过滤，访客只看到主机与自己，60 秒过期
+  ---
+  duration_ms: 0.4928
+  type: 'test'
+  ...
+# Subtest: 顶部状态徽标：头栏与剧集顶栏各一处，访客四态文案且无 alert
+ok 567 - 顶部状态徽标：头栏与剧集顶栏各一处，访客四态文案且无 alert
+  ---
+  duration_ms: 0.8298
+  type: 'test'
+  ...
+# Subtest: 只读访客在客户端拦截写请求，保留远程与在线状态通道
+ok 568 - 只读访客在客户端拦截写请求，保留远程与在线状态通道
+  ---
+  duration_ms: 0.4737
+  type: 'test'
+  ...
+# Subtest: 反向接力只接受站内路径，电脑端可跳到手机当前页面
+ok 569 - 反向接力只接受站内路径，电脑端可跳到手机当前页面
+  ---
+  duration_ms: 2.5652
+  type: 'test'
+  ...
+# Subtest: 四语 remote.badge / readonly / devices.openHere 键完整一致
+ok 570 - 四语 remote.badge / readonly / devices.openHere 键完整一致
+  ---
+  duration_ms: 23.4247
+  type: 'test'
+  ...
+# Subtest: 在线与只读组件不硬编码中文
+ok 571 - 在线与只读组件不硬编码中文
+  ---
+  duration_ms: 0.595
+  type: 'test'
+  ...
+# Subtest: 全站只允许一个 EventSource 单例
+ok 572 - 全站只允许一个 EventSource 单例
+  ---
+  duration_ms: 36.7603
+  type: 'test'
+  ...
+# Subtest: 连接条件：访客配对即连，主机需桥运行或有活跃设备，服务器模式不连
+ok 573 - 连接条件：访客配对即连，主机需桥运行或有活跃设备，服务器模式不连
+  ---
+  duration_ms: 0.4399
+  type: 'test'
+  ...
+# Subtest: 重连退避 1/2/5/10/30 秒，3 次失败切 10 秒轮询并每 60 秒重试 SSE
+ok 574 - 重连退避 1/2/5/10/30 秒，3 次失败切 10 秒轮询并每 60 秒重试 SSE
+  ---
+  duration_ms: 1.1012
+  type: 'test'
+  ...
+# Subtest: 忽略本页写事件，但保留其他标签页与设备刷新
+ok 575 - 忽略本页写事件，但保留其他标签页与设备刷新
+  ---
+  duration_ms: 0.6394
+  type: 'test'
+  ...
+# Subtest: 400 毫秒防抖、隐藏只记待刷新、恢复可见执行
+ok 576 - 400 毫秒防抖、隐藏只记待刷新、恢复可见执行
+  ---
+  duration_ms: 0.36
+  type: 'test'
+  ...
+# Subtest: 脏表单只提示不自动刷新，提供刷新/保留两种选择
+ok 577 - 脏表单只提示不自动刷新，提供刷新/保留两种选择
+  ---
+  duration_ms: 0.5277
+  type: 'test'
+  ...
+# Subtest: reset 全量刷新、revoked 清理跳转、401 仅访客停止
+ok 578 - reset 全量刷新、revoked 清理跳转、401 仅访客停止
+  ---
+  duration_ms: 0.3395
+  type: 'test'
+  ...
+# Subtest: 短剧页面与小说写作面板接入同步刷新，小说宿主页不注册页面级同步
+ok 579 - 短剧页面与小说写作面板接入同步刷新，小说宿主页不注册页面级同步
+  ---
+  duration_ms: 4.3087
+  type: 'test'
+  ...
+# Subtest: 剪辑页脏保护交给工作台，保留 reload 与保存态
+ok 580 - 剪辑页脏保护交给工作台，保留 reload 与保存态
+  ---
+  duration_ms: 1.7788
+  type: 'test'
+  ...
+# Subtest: 任务轮询与可见性轮询保持原样，不被实时同步接管
+ok 581 - 任务轮询与可见性轮询保持原样，不被实时同步接管
+  ---
+  duration_ms: 4.8625
+  type: 'test'
+  ...
+# Subtest: 四语 remote.sync 文案齐全且无空值
+ok 582 - 四语 remote.sync 文案齐全且无空值
+  ---
+  duration_ms: 67.3778
+  type: 'test'
+  ...
+# Subtest: 同步逻辑不硬编码中文、不整页 reload、不使用 alert
+ok 583 - 同步逻辑不硬编码中文、不整页 reload、不使用 alert
+  ---
+  duration_ms: 0.8419
+  type: 'test'
+  ...
+# Subtest: 页签顺序：remote 紧跟 general，访客过滤主机级页签
+ok 584 - 页签顺序：remote 紧跟 general，访客过滤主机级页签
+  ---
+  duration_ms: 1.9398
+  type: 'test'
+  ...
+# Subtest: 深链回退：角色就绪后隐藏页签落到第一个可见页签，URL 不保留隐藏页签
+ok 585 - 深链回退：角色就绪后隐藏页签落到第一个可见页签，URL 不保留隐藏页签
+  ---
+  duration_ms: 0.4805
+  type: 'test'
+  ...
+# Subtest: 远程页签：开关注入复用对话框与设备列表，含全部断开与二次确认
+ok 586 - 远程页签：开关注入复用对话框与设备列表，含全部断开与二次确认
+  ---
+  duration_ms: 1.0815
+  type: 'test'
+  ...
+# Subtest: 反向接力只接受站内路径
+ok 587 - 反向接力只接受站内路径
+  ---
+  duration_ms: 0.3654
+  type: 'test'
+  ...
+# Subtest: 访客不发起主机级请求：角色就绪后仅主机加载
+ok 588 - 访客不发起主机级请求：角色就绪后仅主机加载
+  ---
+  duration_ms: 0.8445
+  type: 'test'
+  ...
+# Subtest: 访客保留创作设置；general 仅隐藏媒体，about 更新卡仅主机
+ok 589 - 访客保留创作设置；general 仅隐藏媒体，about 更新卡仅主机
+  ---
+  duration_ms: 0.3605
+  type: 'test'
+  ...
+# Subtest: 只读访客：设置内容 inert 并展示只读原因
+ok 590 - 只读访客：设置内容 inert 并展示只读原因
+  ---
+  duration_ms: 0.6813
+  type: 'test'
+  ...
+# Subtest: 四语：settings.tabs.remote 与 settings.remote.* 键一致且非空
+ok 591 - 四语：settings.tabs.remote 与 settings.remote.* 键一致且非空
+  ---
+  duration_ms: 1.4973
+  type: 'test'
+  ...
+# Subtest: 服务器模式：本机接力管理 404 显示不可用，不当作通用错误
+ok 592 - 服务器模式：本机接力管理 404 显示不可用，不当作通用错误
+  ---
+  duration_ms: 0.6668
+  type: 'test'
+  ...
+# Subtest: 页签与卡片不硬编码中文
+ok 593 - 页签与卡片不硬编码中文
+  ---
+  duration_ms: 0.9987
+  type: 'test'
+  ...
+# Subtest: 窄屏：设置网格单列、操作按钮触控达标、无横向溢出
+ok 594 - 窄屏：设置网格单列、操作按钮触控达标、无横向溢出
+  ---
+  duration_ms: 0.6569
+  type: 'test'
+  ...
+# Subtest: frontend API client keeps legacy TTS endpoints removed and exposes V2 voice profiles
+ok 595 - frontend API client keeps legacy TTS endpoints removed and exposes V2 voice profiles
+  ---
+  duration_ms: 1.4262
+  type: 'test'
+  ...
+# Subtest: episode and project pages do not restore legacy voice assignment controls
+ok 596 - episode and project pages do not restore legacy voice assignment controls
+  ---
+  duration_ms: 1.2726
+  type: 'test'
+  ...
+# Subtest: settings page supports V2 audio service while legacy TTS presets stay removed
+ok 597 - settings page supports V2 audio service while legacy TTS presets stay removed
+  ---
+  duration_ms: 0.364
+  type: 'test'
+  ...
+# Subtest: frontend API client exposes V2 grid endpoints without legacy grid prompt routes
+ok 598 - frontend API client exposes V2 grid endpoints without legacy grid prompt routes
+  ---
+  duration_ms: 3.2286
+  type: 'test'
+  ...
+# Subtest: asset library exposes the V2 grid sheet dialog without the legacy grid tool
+ok 599 - asset library exposes the V2 grid sheet dialog without the legacy grid tool
+  ---
+  duration_ms: 0.5855
+  type: 'test'
+  ...
+# Subtest: settings image prompt agent copy only describes role and scene prompts
+ok 600 - settings image prompt agent copy only describes role and scene prompts
+  ---
+  duration_ms: 0.4639
+  type: 'test'
+  ...
+# Subtest: episodeAPI 提供 rework 端点
+ok 601 - episodeAPI 提供 rework 端点
+  ---
+  duration_ms: 2.3128
+  type: 'test'
+  ...
+# Subtest: 短剧卡片在 source_stale 时提供「按新原文重做」二次确认
+ok 602 - 短剧卡片在 source_stale 时提供「按新原文重做」二次确认
+  ---
+  duration_ms: 0.9096
+  type: 'test'
+  ...
+# Subtest: 四语言重做文案键对齐
+ok 603 - 四语言重做文案键对齐
+  ---
+  duration_ms: 24.2209
+  type: 'test'
+  ...
+# Subtest: script panel renders segmented scene cards with mapped shots
+ok 604 - script panel renders segmented scene cards with mapped shots
+  ---
+  duration_ms: 2.4831
+  type: 'test'
+  ...
+# Subtest: scene and shot selection expose pressed state to assistive technology
+ok 605 - scene and shot selection expose pressed state to assistive technology
+  ---
+  duration_ms: 0.4227
+  type: 'test'
+  ...
+# Subtest: 刷新分段时保留已选中的分段，不卸载分段组件
+ok 606 - 刷新分段时保留已选中的分段，不卸载分段组件
+  ---
+  duration_ms: 0.6018
+  type: 'test'
+  ...
+# Subtest: each scene can be rewritten or edited without touching other scenes
+ok 607 - each scene can be rewritten or edited without touching other scenes
+  ---
+  duration_ms: 0.6938
+  type: 'test'
+  ...
+# Subtest: script segment API and agent extra body are wired
+ok 608 - script segment API and agent extra body are wired
+  ---
+  duration_ms: 0.2313
+  type: 'test'
+  ...
+# Subtest: manual and agent script saves carry the captured version token
+ok 609 - manual and agent script saves carry the captured version token
+  ---
+  duration_ms: 0.8698
+  type: 'test'
+  ...
+# Subtest: segment conflict cancel keeps the stale base and only explicit overwrite rebases
+ok 610 - segment conflict cancel keeps the stale base and only explicit overwrite rebases
+  ---
+  duration_ms: 0.2767
+  type: 'test'
+  ...
+# Subtest: manual conflict overwrite retry reacts immediately and clears after use
+ok 611 - manual conflict overwrite retry reacts immediately and clears after use
+  ---
+  duration_ms: 2.3858
+  type: 'test'
+  ...
+# Subtest: agent conflict listener receives the current episode id
+ok 612 - agent conflict listener receives the current episode id
+  ---
+  duration_ms: 0.524
+  type: 'test'
+  ...
+# Subtest: segment view labels exist in Chinese and English locales
+ok 613 - segment view labels exist in Chinese and English locales
+  ---
+  duration_ms: 0.7579
+  type: 'test'
+  ...
+# Subtest: 连续同镜数任务 done → done 仍刷新并显示新任务完成
+ok 614 - 连续同镜数任务 done → done 仍刷新并显示新任务完成
+  ---
+  duration_ms: 1.9174
+  type: 'test'
+  ...
+# Subtest: 声音阶段 running → done 即使通过镜数不变也刷新最终分段列表
+ok 615 - 声音阶段 running → done 即使通过镜数不变也刷新最终分段列表
+  ---
+  duration_ms: 0.6511
+  type: 'test'
+  ...
+# Subtest: 单段创建响应直接失败时必须显示错误
+ok 616 - 单段创建响应直接失败时必须显示错误
+  ---
+  duration_ms: 0.5323
+  type: 'test'
+  ...
+# Subtest: 剧集静音模式锁定原声选项并强制 mute
+ok 617 - 剧集静音模式锁定原声选项并强制 mute
+  ---
+  duration_ms: 1.1843
+  type: 'test'
+  ...
+# Subtest: Task 11 移除旧混音卡后，静音锁定不再出现在配音工作台（设置收口到整集设置/导出对话框）
+ok 618 - Task 11 移除旧混音卡后，静音锁定不再出现在配音工作台（设置收口到整集设置/导出对话框）
+  ---
+  duration_ms: 0.2382
+  type: 'test'
+  ...
+# Subtest: 四语言提供静音锁定提示
+ok 619 - 四语言提供静音锁定提示
+  ---
+  duration_ms: 20.4592
+  type: 'test'
+  ...
+# Subtest: 刷新后的任务params显示实际硬切和降级原因，不误报无缝完成
+ok 620 - 刷新后的任务params显示实际硬切和降级原因，不误报无缝完成
+  ---
+  duration_ms: 2.5491
+  type: 'test'
+  ...
+# Subtest: 历史任务缺少结果或坏格式时不推断成功；正常无缝如实展示
+ok 621 - 历史任务缺少结果或坏格式时不推断成功；正常无缝如实展示
+  ---
+  duration_ms: 0.3195
+  type: 'test'
+  ...
+# Subtest: 真实预览组件按正在观看的历史版本显示降级，切换正常版本更新文案
+ok 622 - 真实预览组件按正在观看的历史版本显示降级，切换正常版本更新文案
+  ---
+  duration_ms: 449.1342
+  type: 'test'
+  ...
+# Subtest: 设置页注册「分镜流水线」页签，旧「分镜检验」页签下线
+ok 623 - 设置页注册「分镜流水线」页签，旧「分镜检验」页签下线
+  ---
+  duration_ms: 2.6171
+  type: 'test'
+  ...
+# Subtest: 流水线组件提供模板、步骤开关、参数、规则包与知识绑定
+ok 624 - 流水线组件提供模板、步骤开关、参数、规则包与知识绑定
+  ---
+  duration_ms: 0.6203
+  type: 'test'
+  ...
+# Subtest: Agent 配置使用后端统一执行器目录，保留关键知识保护
+ok 625 - Agent 配置使用后端统一执行器目录，保留关键知识保护
+  ---
+  duration_ms: 0.4477
+  type: 'test'
+  ...
+# Subtest: 流水线接口集中在 pipelineChainAPI
+ok 626 - 流水线接口集中在 pipelineChainAPI
+  ---
+  duration_ms: 0.236
+  type: 'test'
+  ...
+# Subtest: 四语言补齐流水线页签与导演文案
+ok 627 - 四语言补齐流水线页签与导演文案
+  ---
+  duration_ms: 0.2677
+  type: 'test'
+  ...
+# Subtest: 旧批量动作检验入口、面板与状态图标已从视频页移除
+ok 628 - 旧批量动作检验入口、面板与状态图标已从视频页移除
+  ---
+  duration_ms: 2.2525
+  type: 'test'
+  ...
+# Subtest: 失败镜使用新的人工处理与步骤追踪入口
+ok 629 - 失败镜使用新的人工处理与步骤追踪入口
+  ---
+  duration_ms: 0.3344
+  type: 'test'
+  ...
+# Subtest: 四语言补齐人工处理文案
+ok 630 - 四语言补齐人工处理文案
+  ---
+  duration_ms: 0.342
+  type: 'test'
+  ...
+# Subtest: 分镜卡片显示数据库镜头号，删除确认不再用列表序号
+ok 631 - 分镜卡片显示数据库镜头号，删除确认不再用列表序号
+  ---
+  duration_ms: 2.978
+  type: 'test'
+  ...
+# Subtest: 分镜卡片提供预置标签、手动增删与自动标签回退
+ok 632 - 分镜卡片提供预置标签、手动增删与自动标签回退
+  ---
+  duration_ms: 1.7345
+  type: 'test'
+  ...
+# Subtest: 列表接口过滤已删除分镜并返回存储标签与自动标签
+ok 633 - 列表接口过滤已删除分镜并返回存储标签与自动标签
+  ---
+  duration_ms: 0.2202
+  type: 'test'
+  ...
+# Subtest: useApi 暴露本集分镜资产接口
+ok 634 - useApi 暴露本集分镜资产接口
+  ---
+  duration_ms: 1.4625
+  type: 'test'
+  ...
+# Subtest: 视频制作页接入分镜资产状态与动作
+ok 635 - 视频制作页接入分镜资产状态与动作
+  ---
+  duration_ms: 3.9362
+  type: 'test'
+  ...
+# Subtest: 抽取末帧按钮只在主视频可抽时出现，并提示作为下一镜参考
+ok 636 - 抽取末帧按钮只在主视频可抽时出现，并提示作为下一镜参考
+  ---
+  duration_ms: 0.5943
+  type: 'test'
+  ...
+# Subtest: 抽取末帧不再自动改写下一镜首帧
+ok 637 - 抽取末帧不再自动改写下一镜首帧
+  ---
+  duration_ms: 0.7593
+  type: 'test'
+  ...
+# Subtest: 上一分镜尾帧作为参考图参与当前镜生成
+ok 638 - 上一分镜尾帧作为参考图参与当前镜生成
+  ---
+  duration_ms: 0.5563
+  type: 'test'
+  ...
+# Subtest: 尾帧引用名取上一分镜编号，与后端资产名一致
+ok 639 - 尾帧引用名取上一分镜编号，与后端资产名一致
+  ---
+  duration_ms: 0.3187
+  type: 'test'
+  ...
+# Subtest: 生成提示词自动加入上一分镜尾帧 @ 引用
+ok 640 - 生成提示词自动加入上一分镜尾帧 @ 引用
+  ---
+  duration_ms: 0.5904
+  type: 'test'
+  ...
+# Subtest: 提示词 @ 候选与提示条展示上一分镜尾帧
+ok 641 - 提示词 @ 候选与提示条展示上一分镜尾帧
+  ---
+  duration_ms: 0.2538
+  type: 'test'
+  ...
+# Subtest: 检查器展示上一镜尾帧及本镜生成候选，可设首帧、清首帧、删资产
+ok 642 - 检查器展示上一镜尾帧及本镜生成候选，可设首帧、清首帧、删资产
+  ---
+  duration_ms: 1.4298
+  type: 'test'
+  ...
+# Subtest: 失败提示不复用成功文案
+ok 643 - 失败提示不复用成功文案
+  ---
+  duration_ms: 0.8138
+  type: 'test'
+  ...
+# Subtest: 四种语言的分镜资产文案齐全
+ok 644 - 四种语言的分镜资产文案齐全
+  ---
+  duration_ms: 21.6201
+  type: 'test'
+  ...
+# Subtest: 含 @ 的文案转义字面量，避免 vue-i18n linked format 报错
+ok 645 - 含 @ 的文案转义字面量，避免 vue-i18n linked format 报错
+  ---
+  duration_ms: 17.2407
+  type: 'test'
+  ...
+# Subtest: 视频制作页使用独立的拆分进度面板，不再用 banner + 空状态重复进度
+ok 646 - 视频制作页使用独立的拆分进度面板，不再用 banner + 空状态重复进度
+  ---
+  duration_ms: 2.5536
+  type: 'test'
+  ...
+# Subtest: 提示词改为固定五分区编辑器，支持 @/\# 资产与时间帧分段
+ok 647 - 提示词改为固定五分区编辑器，支持 @/\# 资产与时间帧分段
+  ---
+  duration_ms: 0.4174
+  type: 'test'
+  ...
+# Subtest: 总时长由分段自动计算，右下角不再手动输入 duration
+ok 648 - 总时长由分段自动计算，右下角不再手动输入 duration
+  ---
+  duration_ms: 0.4348
+  type: 'test'
+  ...
+# Subtest: 旧检验图标已移除，失败镜通过人工处理区块操作
+ok 649 - 旧检验图标已移除，失败镜通过人工处理区块操作
+  ---
+  duration_ms: 0.4101
+  type: 'test'
+  ...
+# Subtest: 四语言补齐拆分暂停与时长自动计算文案
+ok 650 - 四语言补齐拆分暂停与时长自动计算文案
+  ---
+  duration_ms: 0.349
+  type: 'test'
+  ...
+# Subtest: 覆盖板按场景分组，显示覆盖类型/缺口/轴线信息并可打开地理卡
+ok 651 - 覆盖板按场景分组，显示覆盖类型/缺口/轴线信息并可打开地理卡
+  ---
+  duration_ms: 0.1977
+  type: 'test'
+  ...
+# Subtest: 场景地理卡支持布局/地标/机位/轴线编辑并保存到规划 API
+ok 652 - 场景地理卡支持布局/地标/机位/轴线编辑并保存到规划 API
+  ---
+  duration_ms: 0.226
+  type: 'test'
+  ...
+# Subtest: 视频制作页接入覆盖板、地理卡和规划 API，并保留列表切换
+ok 653 - 视频制作页接入覆盖板、地理卡和规划 API，并保留列表切换
+  ---
+  duration_ms: 0.4073
+  type: 'test'
+  ...
+# Subtest: 生成前置门禁：单镜和批量生成前读取最新审计错误并阻断
+ok 654 - 生成前置门禁：单镜和批量生成前读取最新审计错误并阻断
+  ---
+  duration_ms: 2.4173
+  type: 'test'
+  ...
+# Subtest: 首帧只在显式设置时使用；未设置时不再自动使用上一镜末帧
+ok 655 - 首帧只在显式设置时使用；未设置时不再自动使用上一镜末帧
+  ---
+  duration_ms: 1.5933
+  type: 'test'
+  ...
+# Subtest: 提示词显式引用 @镜头N末帧 时作为普通参考图，不自动变首帧
+ok 656 - 提示词显式引用 @镜头N末帧 时作为普通参考图，不自动变首帧
+  ---
+  duration_ms: 1.4101
+  type: 'test'
+  ...
+# Subtest: 声音设计抽屉支持单条 cue 生成、试听、下载和加入音轨
+ok 657 - 声音设计抽屉支持单条 cue 生成、试听、下载和加入音轨
+  ---
+  duration_ms: 1.2052
+  type: 'test'
+  ...
+# Subtest: 覆盖板刷新计划后同步镜头合同，旧分镜也能参与成对校验
+ok 658 - 覆盖板刷新计划后同步镜头合同，旧分镜也能参与成对校验
+  ---
+  duration_ms: 0.2686
+  type: 'test'
+  ...
+# Subtest: 覆盖板可直接修改覆盖类型并保存本场计划
+ok 659 - 覆盖板可直接修改覆盖类型并保存本场计划
+  ---
+  duration_ms: 0.1699
+  type: 'test'
+  ...
+# Subtest: 视频页显示原剧本摘录与计划台词，衔接转场移出折叠区
+ok 660 - 视频页显示原剧本摘录与计划台词，衔接转场移出折叠区
+  ---
+  duration_ms: 0.4655
+  type: 'test'
+  ...
+# Subtest: 四语言画面描述提示禁止镜头编号
+ok 661 - 四语言画面描述提示禁止镜头编号
+  ---
+  duration_ms: 0.3711
+  type: 'test'
+  ...
+# Subtest: 拆分面板可手动收起展开，完成态带问题分镜也能收起
+ok 662 - 拆分面板可手动收起展开，完成态带问题分镜也能收起
+  ---
+  duration_ms: 0.5837
+  type: 'test'
+  ...
+# Subtest: 步骤追踪使用本地化步骤名、状态、范围与定位
+ok 663 - 步骤追踪使用本地化步骤名、状态、范围与定位
+  ---
+  duration_ms: 0.8328
+  type: 'test'
+  ...
+# Subtest: 拆分面板支持失败自动跳过，问题显示在最终提示词下方
+ok 664 - 拆分面板支持失败自动跳过，问题显示在最终提示词下方
+  ---
+  duration_ms: 0.5162
+  type: 'test'
+  ...
+# Subtest: 旁白形态双轨制：项目设置切换形态，拆分工具栏显示形态，最终提示词下方可按旁白重算时长
+ok 665 - 旁白形态双轨制：项目设置切换形态，拆分工具栏显示形态，最终提示词下方可按旁白重算时长
+  ---
+  duration_ms: 1.3699
+  type: 'test'
+  ...
+# Subtest: 声音计划抽屉可只重跑声音设计
+ok 666 - 声音计划抽屉可只重跑声音设计
+  ---
+  duration_ms: 0.5056
+  type: 'test'
+  ...
+# Subtest: 每个分镜提供优化按钮，按第二步修补与第三步校验重跑
+ok 667 - 每个分镜提供优化按钮，按第二步修补与第三步校验重跑
+  ---
+  duration_ms: 0.8186
+  type: 'test'
+  ...
+# Subtest: 最终提示词预览可编辑，生成使用覆盖值，上游变化单向刷新
+ok 668 - 最终提示词预览可编辑，生成使用覆盖值，上游变化单向刷新
+  ---
+  duration_ms: 0.7979
+  type: 'test'
+  ...
+# Subtest: 视频提示词分区自动保存：文字防抖、失焦立即存、分段/时长操作立即存
+ok 669 - 视频提示词分区自动保存：文字防抖、失焦立即存、分段/时长操作立即存
+  ---
+  duration_ms: 0.3478
+  type: 'test'
+  ...
+# Subtest: 本地 H3 首帧占 Picture1，场景复用首帧，人物参考从 Picture2 起
+ok 670 - 本地 H3 首帧占 Picture1，场景复用首帧，人物参考从 Picture2 起
+  ---
+  duration_ms: 1.0573
+  type: 'test'
+  ...
+# Subtest: 生成视频时可开关声音设计写入提示词
+ok 671 - 生成视频时可开关声音设计写入提示词
+  ---
+  duration_ms: 0.3024
+  type: 'test'
+  ...
+# Subtest: 链式流水线 API：创建、最近运行、trace、暂停与继续
+ok 672 - 链式流水线 API：创建、最近运行、trace、暂停与继续
+  ---
+  duration_ms: 1.2841
+  type: 'test'
+  ...
+# Subtest: 制作页改用链式流水线接口拆分，不再走超长同步请求
+ok 673 - 制作页改用链式流水线接口拆分，不再走超长同步请求
+  ---
+  duration_ms: 1.0444
+  type: 'test'
+  ...
+# Subtest: 分块拆分文案四语言齐全且占位符一致
+ok 674 - 分块拆分文案四语言齐全且占位符一致
+  ---
+  duration_ms: 22.3628
+  type: 'test'
+  ...
+# Subtest: 失败镜提供人工处理入口：定位编辑 + 保存后继续校验
+ok 675 - 失败镜提供人工处理入口：定位编辑 + 保存后继续校验
+  ---
+  duration_ms: 16.0264
+  type: 'test'
+  ...
+# Subtest: 制作页通过 Vue SFC 编译：纯 JS script setup 不得混入类型标注
+ok 676 - 制作页通过 Vue SFC 编译：纯 JS script setup 不得混入类型标注
+  ---
+  duration_ms: 501.1376
+  type: 'test'
+  ...
+# Subtest: 请求失败后保留补丁，并优先采用期间产生的新改动
+ok 677 - 请求失败后保留补丁，并优先采用期间产生的新改动
+  ---
+  duration_ms: 320.6157
+  type: 'test'
+  ...
+# Subtest: 重试达到上限后回滚界面并只提示一次
+ok 678 - 重试达到上限后回滚界面并只提示一次
+  ---
+  duration_ms: 929.0778
+  type: 'test'
+  ...
+# Subtest: 页面离开前提示未保存改动，并在卸载时继续冲刷待发补丁
+ok 679 - 页面离开前提示未保存改动，并在卸载时继续冲刷待发补丁
+  ---
+  duration_ms: 0.7707
+  type: 'test'
+  ...
+# Subtest: project creation dialog only asks for title and visual style
+ok 680 - project creation dialog only asks for title and visual style
+  ---
+  duration_ms: 1.8601
+  type: 'test'
+  ...
+# Subtest: useApi exposes style preset endpoints
+ok 681 - useApi exposes style preset endpoints
+  ---
+  duration_ms: 0.8948
+  type: 'test'
+  ...
+# Subtest: settings page manages style presets in a base tab
+ok 682 - settings page manages style presets in a base tab
+  ---
+  duration_ms: 1.9083
+  type: 'test'
+  ...
+# Subtest: 轮询封装：可见性工厂、卸载必停与 5 个迁移点均无裸 setInterval
+ok 683 - 轮询封装：可见性工厂、卸载必停与 5 个迁移点均无裸 setInterval
+  ---
+  duration_ms: 12.724
+  type: 'test'
+  ...
+# Subtest: 轮询行为（真实调用 createVisibilityPolling）：隐藏停表、恢复补一次、in-flight 不重入、stop 静默、immediate
+ok 684 - 轮询行为（真实调用 createVisibilityPolling）：隐藏停表、恢复补一次、in-flight 不重入、stop 静默、immediate
+  ---
+  duration_ms: 6.0744
+  type: 'test'
+  ...
+# Subtest: 预算常量与部署文档：330KB / 420KB / 105% 对照 P0 基线 310KB / 380KB / 3.8MB
+ok 685 - 预算常量与部署文档：330KB / 420KB / 105% 对照 P0 基线 310KB / 380KB / 3.8MB
+  ---
+  duration_ms: 1.7186
+  type: 'test'
+  ...
+# Subtest: 验收章节与测试矩阵：四节齐全，13 个视口与 iPad Safari / 安卓 Chrome 在列
+ok 686 - 验收章节与测试矩阵：四节齐全，13 个视口与 iPad Safari / 安卓 Chrome 在列
+  ---
+  duration_ms: 0.741
+  type: 'test'
+  ...
+# Subtest: 部署前置验收：MIME、根路径、缓存、Range/206、SSE、访问控制与 5679 检查项齐全
+ok 687 - 部署前置验收：MIME、根路径、缓存、Range/206、SSE、访问控制与 5679 检查项齐全
+  ---
+  duration_ms: 0.7105
+  type: 'test'
+  ...
+# Subtest: 生成前置验收：PUBLIC_BASE_URL 三态、/static 上游、访问控制不得关闭、真实生成失败即阻塞
+ok 688 - 生成前置验收：PUBLIC_BASE_URL 三态、/static 上游、访问控制不得关闭、真实生成失败即阻塞
+  ---
+  duration_ms: 0.5745
+  type: 'test'
+  ...
+# Subtest: 首屏预取审计：index.html 仅 1 条 modulepreload 指向入口，prefetch 脚本不含 episode/edit/mix
+ok 689 - 首屏预取审计：index.html 仅 1 条 modulepreload 指向入口，prefetch 脚本不含 episode/edit/mix
+  ---
+  duration_ms: 1.3527
+  type: 'test'
+  ...
+# Subtest: 遗留清理：抽屉 128px、粗指针 44px 兜底、栈感知 Escape、焦点 preventScroll、弹窗拦截与媒体控件选择器
+ok 690 - 遗留清理：抽屉 128px、粗指针 44px 兜底、栈感知 Escape、焦点 preventScroll、弹窗拦截与媒体控件选择器
+  ---
+  duration_ms: 4.9933
+  type: 'test'
+  ...
+# Subtest: 依赖集合仅新增 Three.js 预演依赖；轮询封装只依赖 vue 且不进入后端
+ok 691 - 依赖集合仅新增 Three.js 预演依赖；轮询封装只依赖 vue 且不进入后端
+  ---
+  duration_ms: 78.955
+  type: 'test'
+  ...
+# Subtest: 首页栅格：1180 自适应、900 两列、743 单列；小说列表由宿主承载
+ok 692 - 首页栅格：1180 自适应、900 两列、743 单列；小说列表由宿主承载
+  ---
+  duration_ms: 1.9874
+  type: 'test'
+  ...
+# Subtest: 首页 743 断点保留原窄屏规则
+ok 693 - 首页 743 断点保留原窄屏规则
+  ---
+  duration_ms: 0.3942
+  type: 'test'
+  ...
+# Subtest: 小说列表 743 断点由 iframe 宿主自适应
+ok 694 - 小说列表 743 断点由 iframe 宿主自适应
+  ---
+  duration_ms: 0.2122
+  type: 'test'
+  ...
+# Subtest: 剧集详情：1180/900 断点、卡片高度与元数据换行
+ok 695 - 剧集详情：1180/900 断点、卡片高度与元数据换行
+  ---
+  duration_ms: 0.8297
+  type: 'test'
+  ...
+# Subtest: 剧集详情：底部粘性主操作栏只在 ≤900 出现
+ok 696 - 剧集详情：底部粘性主操作栏只在 ≤900 出现
+  ---
+  duration_ms: 0.741
+  type: 'test'
+  ...
+# Subtest: 剧集详情：粗指针下行尾操作满足 44px 命中区
+ok 697 - 剧集详情：粗指针下行尾操作满足 44px 命中区
+  ---
+  duration_ms: 0.558
+  type: 'test'
+  ...
+# Subtest: 小说详情由 iframe 宿主撑满 390/1024/1440，旧页内断点不再要求
+ok 698 - 小说详情由 iframe 宿主撑满 390/1024/1440，旧页内断点不再要求
+  ---
+  duration_ms: 0.3619
+  type: 'test'
+  ...
+# Subtest: studio.css：弹窗高度、滚链、16px 触控输入与覆盖层锁滚动
+ok 699 - studio.css：弹窗高度、滚链、16px 触控输入与覆盖层锁滚动
+  ---
+  duration_ms: 0.4407
+  type: 'test'
+  ...
+# Subtest: useOverlayHistory：模块级单例监听与状态标记
+ok 700 - useOverlayHistory：模块级单例监听与状态标记
+  ---
+  duration_ms: 0.6378
+  type: 'test'
+  ...
+# Subtest: useOverlayHistory：主动回退吞掉 popstate，且只关栈顶一层
+ok 701 - useOverlayHistory：主动回退吞掉 popstate，且只关栈顶一层
+  ---
+  duration_ms: 0.5457
+  type: 'test'
+  ...
+# Subtest: useOverlayHistory：初始化清理硬刷新遗留的覆盖层标记
+ok 702 - useOverlayHistory：初始化清理硬刷新遗留的覆盖层标记
+  ---
+  duration_ms: 98.26
+  type: 'test'
+  ...
+# Subtest: useOverlayHistory：残留标记清理后打开与关闭恢复正常历史回退
+ok 703 - useOverlayHistory：残留标记清理后打开与关闭恢复正常历史回退
+  ---
+  duration_ms: 23.331
+  type: 'test'
+  ...
+# Subtest: 弹窗接线：创建项目、剧本导入、删除确认、导入同步、剧集创建
+ok 704 - 弹窗接线：创建项目、剧本导入、删除确认、导入同步、剧集创建
+  ---
+  duration_ms: 2.5476
+  type: 'test'
+  ...
+# Subtest: 自动引导：≤900 不自动播放且不写已看过标记，浮层不超出视口
+ok 705 - 自动引导：≤900 不自动播放且不写已看过标记，浮层不超出视口
+  ---
+  duration_ms: 0.3703
+  type: 'test'
+  ...
+# Subtest: 触控可见：项目卡片操作在粗指针下常驻
+ok 706 - 触控可见：项目卡片操作在粗指针下常驻
+  ---
+  duration_ms: 0.7646
+  type: 'test'
+  ...
+# Subtest: 新增视频与远程配对页，既有业务路由不受影响
+ok 707 - 新增视频与远程配对页，既有业务路由不受影响
+  ---
+  duration_ms: 1.1315
+  type: 'test'
+  ...
+# Subtest: 四份 locale 的 tablet 键集合一致且新增文案复用既有键
+ok 708 - 四份 locale 的 tablet 键集合一致且新增文案复用既有键
+  ---
+  duration_ms: 21.6501
+  type: 'test'
+  ...
+# Subtest: 配音检查器不再隐藏：1100 块删除，混音台最小高度原文保留
+ok 709 - 配音检查器不再隐藏：1100 块删除，混音台最小高度原文保留
+  ---
+  duration_ms: 2.1251
+  type: 'test'
+  ...
+# Subtest: 步骤条横向滚动：1180 块 nowrap + overflow-x，选中步骤居中滚动
+ok 710 - 步骤条横向滚动：1180 块 nowrap + overflow-x，选中步骤居中滚动
+  ---
+  duration_ms: 0.5966
+  type: 'test'
+  ...
+# Subtest: 检查器抽屉：完整模态语义 + 返回层 + 焦点陷阱 + 参数按钮
+ok 711 - 检查器抽屉：完整模态语义 + 返回层 + 焦点陷阱 + 参数按钮
+  ---
+  duration_ms: 1.007
+  type: 'test'
+  ...
+# Subtest: 没有第二套面板：LineList 三处顺序不变，TakeInspector 与播放器各一处
+ok 712 - 没有第二套面板：LineList 三处顺序不变，TakeInspector 与播放器各一处
+  ---
+  duration_ms: 0.3674
+  type: 'test'
+  ...
+# Subtest: 抽屉布局：1180 右侧抽屉、900 底部抽屉，断点顺序 1180 在 900 前
+ok 713 - 抽屉布局：1180 右侧抽屉、900 底部抽屉，断点顺序 1180 在 900 前
+  ---
+  duration_ms: 0.6169
+  type: 'test'
+  ...
+# Subtest: LineList 行高：粗指针 132px，桌面 104px 不变
+ok 714 - LineList 行高：粗指针 132px，桌面 104px 不变
+  ---
+  duration_ms: 0.4078
+  type: 'test'
+  ...
+# Subtest: 快速预览面板：模态语义 + 返回层 + 焦点归还
+ok 715 - 快速预览面板：模态语义 + 返回层 + 焦点归还
+  ---
+  duration_ms: 1.2342
+  type: 'test'
+  ...
+# Subtest: 设置导航语义：tablist / tab / roving tabindex / 方向键
+ok 716 - 设置导航语义：tablist / tab / roving tabindex / 方向键
+  ---
+  duration_ms: 0.5303
+  type: 'test'
+  ...
+# Subtest: 14 个常驻 tabpanel（新增流水线，旧检验面板已删除）：v-else-if 全部拆成 v-if，id/aria/hidden 精确
+ok 717 - 14 个常驻 tabpanel（新增流水线，旧检验面板已删除）：v-else-if 全部拆成 v-if，id/aria/hidden 精确
+  ---
+  duration_ms: 1.6844
+  type: 'test'
+  ...
+# Subtest: 窄屏布局：900 导航横排、1180 导航 180px，四文件无 min-width 媒体查询
+ok 718 - 窄屏布局：900 导航横排、1180 导航 180px，四文件无 min-width 媒体查询
+  ---
+  duration_ms: 1.5205
+  type: 'test'
+  ...
+# Subtest: ≤900 Agents 高度链：主区在 tabpanel 内滚动，不被 settings-content 裁剪
+ok 719 - ≤900 Agents 高度链：主区在 tabpanel 内滚动，不被 settings-content 裁剪
+  ---
+  duration_ms: 0.6251
+  type: 'test'
+  ...
+# Subtest: 长列表容器：三处 settings-table-scroll，900 内横向滚动
+ok 720 - 长列表容器：三处 settings-table-scroll，900 内横向滚动
+  ---
+  duration_ms: 0.6777
+  type: 'test'
+  ...
+# Subtest: 设置弹窗契约：6 个 aria-labelledby / aria-modal / 返回层 / 焦点陷阱
+ok 721 - 设置弹窗契约：6 个 aria-labelledby / aria-modal / 返回层 / 焦点陷阱
+  ---
+  duration_ms: 1.5299
+  type: 'test'
+  ...
+# Subtest: 桌面桥接与服务器文案：分支与既有键保留
+ok 722 - 桌面桥接与服务器文案：分支与既有键保留
+  ---
+  duration_ms: 0.3293
+  type: 'test'
+  ...
+# Subtest: 四语文案键：抽屉/关闭/14 个页签非空且集合一致
+ok 723 - 四语文案键：抽屉/关闭/14 个页签非空且集合一致
+  ---
+  duration_ms: 1.5209
+  type: 'test'
+  ...
+# Subtest: edit-panel 抽屉状态机：互斥切换、判开与检查器高度收敛
+ok 724 - edit-panel 抽屉状态机：互斥切换、判开与检查器高度收敛
+  ---
+  duration_ms: 1.9404
+  type: 'test'
+  ...
+# Subtest: edit-zoom 保留 0.25–8 域并给出焦点锚定滚动公式
+ok 725 - edit-zoom 保留 0.25–8 域并给出焦点锚定滚动公式
+  ---
+  duration_ms: 0.8795
+  type: 'test'
+  ...
+# Subtest: 工作台三抽屉共用一个历史层，切换只改名不重开
+ok 726 - 工作台三抽屉共用一个历史层，切换只改名不重开
+  ---
+  duration_ms: 0.8311
+  type: 'test'
+  ...
+# Subtest: 工作台布局：桌面三列、901–1180 窄三列可折叠、≤900 单列与遮罩层级
+ok 727 - 工作台布局：桌面三列、901–1180 窄三列可折叠、≤900 单列与遮罩层级
+  ---
+  duration_ms: 0.6164
+  type: 'test'
+  ...
+# Subtest: 抽屉不销毁预览与时间线，检查器横竖屏形态只在 ≤900 生效
+ok 728 - 抽屉不销毁预览与时间线，检查器横竖屏形态只在 ≤900 生效
+  ---
+  duration_ms: 0.8842
+  type: 'test'
+  ...
+# Subtest: 顶栏 ≤900 两行：行 1 状态、行 2 主操作，「更多」收纳次级操作
+ok 729 - 顶栏 ≤900 两行：行 1 状态、行 2 主操作，「更多」收纳次级操作
+  ---
+  duration_ms: 0.8273
+  type: 'test'
+  ...
+# Subtest: 顶栏事件接线：媒体/检查器/字幕与次级面板先收抽屉
+ok 730 - 顶栏事件接线：媒体/检查器/字幕与次级面板先收抽屉
+  ---
+  duration_ms: 1.0689
+  type: 'test'
+  ...
+# Subtest: 时间线 ≤900 几何：视频轨 62px、轨道顺延、转场随轨道下移
+ok 731 - 时间线 ≤900 几何：视频轨 62px、轨道顺延、转场随轨道下移
+  ---
+  duration_ms: 0.4139
+  type: 'test'
+  ...
+# Subtest: 时间线粗指针：播放头 44px 命中区与双指缩放期间禁用原生手势
+ok 732 - 时间线粗指针：播放头 44px 命中区与双指缩放期间禁用原生手势
+  ---
+  duration_ms: 1.9594
+  type: 'test'
+  ...
+# Subtest: 时间线双指缩放：焦点锚定、pinching 早退与清理
+ok 733 - 时间线双指缩放：焦点锚定、pinching 早退与清理
+  ---
+  duration_ms: 1.5842
+  type: 'test'
+  ...
+# Subtest: M7：只读触控只选中，不建立挂起拖拽且不阻断默认行为
+ok 734 - M7：只读触控只选中，不建立挂起拖拽且不阻断默认行为
+  ---
+  duration_ms: 0.4793
+  type: 'test'
+  ...
+# Subtest: 检查器抽屉：手柄拖动收敛、四个时间码数字键盘、粗指针字号与单列
+ok 735 - 检查器抽屉：手柄拖动收敛、四个时间码数字键盘、粗指针字号与单列
+  ---
+  duration_ms: 0.5475
+  type: 'test'
+  ...
+# Subtest: 字幕抽屉与转场库：右全高抽屉、安全区与两列卡片
+ok 736 - 字幕抽屉与转场库：右全高抽屉、安全区与两列卡片
+  ---
+  duration_ms: 0.2967
+  type: 'test'
+  ...
+# Subtest: 不新增文案键、不出现 min-width 媒体查询与硬编码中文
+ok 737 - 不新增文案键、不出现 min-width 媒体查询与硬编码中文
+  ---
+  duration_ms: 29.0059
+  type: 'test'
+  ...
+# Subtest: 既有契约不回退：关键字面量与时间线工具入口保留
+ok 738 - 既有契约不回退：关键字面量与时间线工具入口保留
+  ---
+  duration_ms: 0.4591
+  type: 'test'
+  ...
+# Subtest: 三页签与 ARIA：tablist、三个 tab、roving tabindex、方向键与三个面板
+ok 739 - 三页签与 ARIA：tablist、三个 tab、roving tabindex、方向键与三个面板
+  ---
+  duration_ms: 6.101
+  type: 'test'
+  ...
+# Subtest: 唯一播放器：class 只出现一次、面板用 v-show、<video> 数量不变
+ok 740 - 唯一播放器：class 只出现一次、面板用 v-show、<video> 数量不变
+  ---
+  duration_ms: 8.5651
+  type: 'test'
+  ...
+# Subtest: 断点：1180/1080/900/744 齐备，且无 860/760 与 min-width 媒体查询
+ok 741 - 断点：1180/1080/900/744 齐备，且无 860/760 与 min-width 媒体查询
+  ---
+  duration_ms: 4.3064
+  type: 'test'
+  ...
+# Subtest: 1180 顶栏分行：窄桌面与平板横屏不再把主区挤成 0 宽、按钮裁出屏幕
+ok 742 - 1180 顶栏分行：窄桌面与平板横屏不再把主区挤成 0 宽、按钮裁出屏幕
+  ---
+  duration_ms: 2.9414
+  type: 'test'
+  ...
+# Subtest: 1081–1180 侧栏 180px；1080 横向步骤条且隐藏折叠/进度，唯一 pipeline
+ok 743 - 1081–1180 侧栏 180px；1080 横向步骤条且隐藏折叠/进度，唯一 pipeline
+  ---
+  duration_ms: 4.1593
+  type: 'test'
+  ...
+# Subtest: ≤744 步骤抽屉：scrim、dialog 语义、历史桥接、聚焦、Tab 循环与复位
+ok 744 - ≤744 步骤抽屉：scrim、dialog 语义、历史桥接、聚焦、Tab 循环与复位
+  ---
+  duration_ms: 3.7801
+  type: 'test'
+  ...
+# Subtest: 列宽：按档位限制/默认、可用宽度夹取、两个存储键、只从拖动与重置写入
+ok 745 - 列宽：按档位限制/默认、可用宽度夹取、两个存储键、只从拖动与重置写入
+  ---
+  duration_ms: 5.3109
+  type: 'test'
+  ...
+# Subtest: 触控镜头行：≤1180 粗指针 96×54、44px 操作、隐藏删除
+ok 746 - 触控镜头行：≤1180 粗指针 96×54、44px 操作、隐藏删除
+  ---
+  duration_ms: 2.9892
+  type: 'test'
+  ...
+# Subtest: 栅格与导出：1180 资产 240、导出两列；900 资产单列；744 导出单列
+ok 747 - 栅格与导出：1180 资产 240、导出两列；900 资产单列；744 导出单列
+  ---
+  duration_ms: 7.1371
+  type: 'test'
+  ...
+# Subtest: 弹窗：查看器与资产详情按可视视口收敛、头部 sticky、关闭入口保留
+ok 748 - 弹窗：查看器与资产详情按可视视口收敛、头部 sticky、关闭入口保留
+  ---
+  duration_ms: 11.1612
+  type: 'test'
+  ...
+# Subtest: 底部操作栏：--app-vvh、安全区、三个入口与保存直通队列
+ok 749 - 底部操作栏：--app-vvh、安全区、三个入口与保存直通队列
+  ---
+  duration_ms: 4.8715
+  type: 'test'
+  ...
+# Subtest: 暂停契约：切预览暂停缩略、离开预览与开抽屉暂停主播放器
+ok 750 - 暂停契约：切预览暂停缩略、离开预览与开抽屉暂停主播放器
+  ---
+  duration_ms: 2.7796
+  type: 'test'
+  ...
+# Subtest: ComfyUI 模式下镜头列表始终可见且点击行不切页签
+ok 751 - ComfyUI 模式下镜头列表始终可见且点击行不切页签
+  ---
+  duration_ms: 2.5275
+  type: 'test'
+  ...
+# Subtest: ≤744 任意面板都能从顶栏打开步骤抽屉
+ok 752 - ≤744 任意面板都能从顶栏打开步骤抽屉
+  ---
+  duration_ms: 2.722
+  type: 'test'
+  ...
+# Subtest: 引导：帮助按钮走 startEpisodeTour，窄屏先开抽屉、紧凑先回镜头页
+ok 753 - 引导：帮助按钮走 startEpisodeTour，窄屏先开抽屉、紧凑先回镜头页
+  ---
+  duration_ms: 2.6748
+  type: 'test'
+  ...
+# Subtest: useApi 导入清单与当前基线一致且无 fetch(
+ok 754 - useApi 导入清单与当前基线一致且无 fetch(
+  ---
+  duration_ms: 3.8079
+  type: 'test'
+  ...
+# Subtest: locale：四份 tablet 键一致，编辑页签文案按语言就位
+ok 755 - locale：四份 tablet 键一致，编辑页签文案按语言就位
+  ---
+  duration_ms: 23.3834
+  type: 'test'
+  ...
+# Subtest: 审片层两个 <video> 保留原生控件且移除 autoplay，横屏提示接线完整
+ok 756 - 审片层两个 <video> 保留原生控件且移除 autoplay，横屏提示接线完整
+  ---
+  duration_ms: 3.7289
+  type: 'test'
+  ...
+# Subtest: 三个覆盖层各自登记历史，模板关闭按钮与遮罩走包装函数
+ok 757 - 三个覆盖层各自登记历史，模板关闭按钮与遮罩走包装函数
+  ---
+  duration_ms: 3.3965
+  type: 'test'
+  ...
+# Subtest: 字幕 1180 内抬高并放大，桌面 13px / bottom 8% 保留
+ok 758 - 字幕 1180 内抬高并放大，桌面 13px / bottom 8% 保留
+  ---
+  duration_ms: 0.5317
+  type: 'test'
+  ...
+# Subtest: 导出 1180 两列 / 744 单列保留，粘性栏与反选只影响平板
+ok 759 - 导出 1180 两列 / 744 单列保留，粘性栏与反选只影响平板
+  ---
+  duration_ms: 3.8569
+  type: 'test'
+  ...
+# Subtest: 合并状态卡读取 status/error_msg 且不伪造百分比，轮询 3s 并在卸载/刷新时收敛
+ok 760 - 合并状态卡读取 status/error_msg 且不伪造百分比，轮询 3s 并在卸载/刷新时收敛
+  ---
+  duration_ms: 1.6619
+  type: 'test'
+  ...
+# Subtest: decideShareMode 覆盖无分享/不可分享/小文件/100MB 边界/超限/尺寸未知
+ok 761 - decideShareMode 覆盖无分享/不可分享/小文件/100MB 边界/超限/尺寸未知
+  ---
+  duration_ms: 0.3589
+  type: 'test'
+  ...
+# Subtest: probeCanShareFiles 以 1 字节 File 探测，缺失/抛错一律 false
+ok 762 - probeCanShareFiles 以 1 字节 File 探测，缺失/抛错一律 false
+  ---
+  duration_ms: 1.0063
+  type: 'test'
+  ...
+# Subtest: shareUrlOrFile：无分享打开链接、链接成功、文件成功、取消静默、文件失败回退链接
+ok 763 - shareUrlOrFile：无分享打开链接、链接成功、文件成功、取消静默、文件失败回退链接
+  ---
+  duration_ms: 3.4199
+  type: 'test'
+  ...
+# Subtest: withObjectUrl 成功与抛错都释放对象 URL
+ok 764 - withObjectUrl 成功与抛错都释放对象 URL
+  ---
+  duration_ms: 1.3351
+  type: 'test'
+  ...
+# Subtest: checkUploadFile：HEIC/HEIF 优先拒绝，格式与大小边界逐条生效
+ok 765 - checkUploadFile：HEIC/HEIF 优先拒绝，格式与大小边界逐条生效
+  ---
+  duration_ms: 1.3776
+  type: 'test'
+  ...
+# Subtest: 所有上传入口接入预检，Edit picker 具备进度与取消
+ok 766 - 所有上传入口接入预检，Edit picker 具备进度与取消
+  ---
+  duration_ms: 1.193
+  type: 'test'
+  ...
+# Subtest: ExportStage 平板分享入口、尺寸、离线守卫与保存提示
+ok 767 - ExportStage 平板分享入口、尺寸、离线守卫与保存提示
+  ---
+  duration_ms: 0.5192
+  type: 'test'
+  ...
+# Subtest: 四语言新增键齐备、文案逐字一致且 tablet 键集合相同
+ok 768 - 四语言新增键齐备、文案逐字一致且 tablet 键集合相同
+  ---
+  duration_ms: 60.4818
+  type: 'test'
+  ...
+# Subtest: useApi 导入行与当前基线一致、无 fetch(、上传路径未增减、<video> 仍为 12
+ok 769 - useApi 导入行与当前基线一致、无 fetch(、上传路径未增减、<video> 仍为 12
+  ---
+  duration_ms: 27.1867
+  type: 'test'
+  ...
+# Subtest: tablet-layout 导出全部常量且数值逐字匹配
+ok 770 - tablet-layout 导出全部常量且数值逐字匹配
+  ---
+  duration_ms: 1.8883
+  type: 'test'
+  ...
+# Subtest: 断点边界由常量自然产生：743/744/745、900/901、1180/1181
+ok 771 - 断点边界由常量自然产生：743/744/745、900/901、1180/1181
+  ---
+  duration_ms: 0.9793
+  type: 'test'
+  ...
+# Subtest: useViewport 暴露只读视口状态并安全清理监听
+ok 772 - useViewport 暴露只读视口状态并安全清理监听
+  ---
+  duration_ms: 1.0816
+  type: 'test'
+  ...
+# Subtest: nuxt.config 使用 viewport-fit=cover 并提供默认 theme-color
+ok 773 - nuxt.config 使用 viewport-fit=cover 并提供默认 theme-color
+  ---
+  duration_ms: 0.2292
+  type: 'test'
+  ...
+# Subtest: useTheme 同步 data-theme 与 theme-color meta
+ok 774 - useTheme 同步 data-theme 与 theme-color meta
+  ---
+  duration_ms: 0.4063
+  type: 'test'
+  ...
+# Subtest: studio.css 提供安全区令牌、触控工具类与粗指针输入字号
+ok 775 - studio.css 提供安全区令牌、触控工具类与粗指针输入字号
+  ---
+  duration_ms: 0.5871
+  type: 'test'
+  ...
+# Subtest: stripMediaBlocks 自检：剥离 @media 后只保留基础规则
+ok 776 - stripMediaBlocks 自检：剥离 @media 后只保留基础规则
+  ---
+  duration_ms: 1.9638
+  type: 'test'
+  ...
+# Subtest: 三个布局根双声明高度并承担安全区，工作台壳阻止滚动外溢
+ok 777 - 三个布局根双声明高度并承担安全区，工作台壳阻止滚动外溢
+  ---
+  duration_ms: 0.7006
+  type: 'test'
+  ...
+# Subtest: 工作台 .studio 高度改为百分比，安全区交给 studio 布局
+ok 778 - 工作台 .studio 高度改为百分比，安全区交给 studio 布局
+  ---
+  duration_ms: 0.9095
+  type: 'test'
+  ...
+# Subtest: AppHeader 断点为 743/900/1180，744-1180 单行且入口可点
+ok 779 - AppHeader 断点为 743/900/1180，744-1180 单行且入口可点
+  ---
+  duration_ms: 0.7633
+  type: 'test'
+  ...
+# Subtest: 新增媒体查询宽度仅来自 1180/900/744/743，且无容器查询
+ok 780 - 新增媒体查询宽度仅来自 1180/900/744/743，且无容器查询
+  ---
+  duration_ms: 0.7666
+  type: 'test'
+  ...
+# Subtest: 12 个 video 全部补齐 playsinline 与 webkit-playsinline
+ok 781 - 12 个 video 全部补齐 playsinline 与 webkit-playsinline
+  ---
+  duration_ms: 4.7583
+  type: 'test'
+  ...
+# Subtest: 读取失败时给出明确断言失败而不是静默跳过
+ok 782 - 读取失败时给出明确断言失败而不是静默跳过
+  ---
+  duration_ms: 0.9288
+  type: 'test'
+  ...
+# Subtest: mix-layout 纯函数：短横屏、容器抽屉、边缘命中、DPR 与锚点滚动
+ok 783 - mix-layout 纯函数：短横屏、容器抽屉、边缘命中、DPR 与锚点滚动
+  ---
+  duration_ms: 2.2061
+  type: 'test'
+  ...
+# Subtest: 布局顺序：1180 三栏 → 960 两栏 → 900 容器抽屉，桌面网格原文保留
+ok 784 - 布局顺序：1180 三栏 → 960 两栏 → 900 容器抽屉，桌面网格原文保留
+  ---
+  duration_ms: 1.1227
+  type: 'test'
+  ...
+# Subtest: 桌面隔离：≥1181 不进入抽屉，自动打开只发生在容器 ≤900
+ok 785 - 桌面隔离：≥1181 不进入抽屉，自动打开只发生在容器 ≤900
+  ---
+  duration_ms: 0.6413
+  type: 'test'
+  ...
+# Subtest: 检查器抽屉：共用返回层，关闭不丢选中，桌面取反仍持久化
+ok 786 - 检查器抽屉：共用返回层，关闭不丢选中，桌面取反仍持久化
+  ---
+  duration_ms: 1.0837
+  type: 'test'
+  ...
+# Subtest: 轨道头折叠：compactHeads 才渲染折叠按钮，只影响渲染不改轨道数据
+ok 787 - 轨道头折叠：compactHeads 才渲染折叠按钮，只影响渲染不改轨道数据
+  ---
+  duration_ms: 0.7262
+  type: 'test'
+  ...
+# Subtest: 短横屏：压缩监听区与走带，1181 以上不受影响
+ok 788 - 短横屏：压缩监听区与走带，1181 以上不受影响
+  ---
+  duration_ms: 3.6631
+  type: 'test'
+  ...
+# Subtest: 触控尺寸：走带输入 44px/16px、主音量 140px、折叠态 M/S 44px
+ok 789 - 触控尺寸：走带输入 44px/16px、主音量 140px、折叠态 M/S 44px
+  ---
+  duration_ms: 0.9383
+  type: 'test'
+  ...
+# Subtest: 时间线：锚点恢复、粗指针边缘命中与平板 DPR 封顶，双指接线原文保留
+ok 790 - 时间线：锚点恢复、粗指针边缘命中与平板 DPR 封顶，双指接线原文保留
+  ---
+  duration_ms: 0.7132
+  type: 'test'
+  ...
+# Subtest: 首次播放解锁：suspended + unlock 只做加法，提示只弹一次且四语齐备
+ok 791 - 首次播放解锁：suspended + unlock 只做加法，提示只弹一次且四语齐备
+  ---
+  duration_ms: 1.7454
+  type: 'test'
+  ...
+# Subtest: 弹窗：音景限宽限高、导出底部动作固定，底部按钮不进滚动区
+ok 792 - 弹窗：音景限宽限高、导出底部动作固定，底部按钮不进滚动区
+  ---
+  duration_ms: 1.0123
+  type: 'test'
+  ...
+# Subtest: 单一工作台：时间线、走带与隐藏预览音频各只有一处
+ok 793 - 单一工作台：时间线、走带与隐藏预览音频各只有一处
+  ---
+  duration_ms: 0.5853
+  type: 'test'
+  ...
+# Subtest: manifest 字段与三个图标逐字匹配任务书
+ok 794 - manifest 字段与三个图标逐字匹配任务书
+  ---
+  duration_ms: 4.2928
+  type: 'test'
+  ...
+# Subtest: 四张 PNG 通过 IHDR 验证尺寸，且 maskable 四周留白不少于 10%
+ok 795 - 四张 PNG 通过 IHDR 验证尺寸，且 maskable 四周留白不少于 10%
+  ---
+  duration_ms: 50.2473
+  type: 'test'
+  ...
+# Subtest: nuxt.config 增加 manifest 链接、180 apple-touch-icon 与四个 iOS meta
+ok 796 - nuxt.config 增加 manifest 链接、180 apple-touch-icon 与四个 iOS meta
+  ---
+  duration_ms: 0.5213
+  type: 'test'
+  ...
+# Subtest: sw.js 常量、同源 GET 限制与放行规则逐字生效
+ok 797 - sw.js 常量、同源 GET 限制与放行规则逐字生效
+  ---
+  duration_ms: 0.5001
+  type: 'test'
+  ...
+# Subtest: sw.js 安装缓存清单完整、单资源失败可容忍，激活只清理旧外壳缓存
+ok 798 - sw.js 安装缓存清单完整、单资源失败可容忍，激活只清理旧外壳缓存
+  ---
+  duration_ms: 5.4703
+  type: 'test'
+  ...
+# Subtest: pwa.client.ts 在启动阶段接线，SW 注册受四条件约束
+ok 799 - pwa.client.ts 在启动阶段接线，SW 注册受四条件约束
+  ---
+  duration_ms: 0.3491
+  type: 'test'
+  ...
+# Subtest: pwa.client 补跟踪注册前已存在的 installing worker，首次安装不误报更新
+ok 800 - pwa.client 补跟踪注册前已存在的 installing worker，首次安装不误报更新
+  ---
+  duration_ms: 0.3348
+  type: 'test'
+  ...
+# Subtest: usePwa.ts 用健康检查判定离线，连续失败 2 次才置离线
+ok 801 - usePwa.ts 用健康检查判定离线，连续失败 2 次才置离线
+  ---
+  duration_ms: 0.3566
+  type: 'test'
+  ...
+# Subtest: usePwa 离线期间每 15 秒复测，恢复在线即停表，页面可见立即复测
+ok 802 - usePwa 离线期间每 15 秒复测，恢复在线即停表，页面可见立即复测
+  ---
+  duration_ms: 0.6415
+  type: 'test'
+  ...
+# Subtest: usePwa 暴露状态与动作，安装提示只提示不刷新
+ok 803 - usePwa 暴露状态与动作，安装提示只提示不刷新
+  ---
+  duration_ms: 1.1666
+  type: 'test'
+  ...
+# Subtest: AppHeader 安装入口与 iOS 说明符合契约，桌面不可安装时不出现
+ok 804 - AppHeader 安装入口与 iOS 说明符合契约，桌面不可安装时不出现
+  ---
+  duration_ms: 0.7542
+  type: 'test'
+  ...
+# Subtest: PwaStatus 全局提示：离线优先、aria-live、顶部安全区与 44px 关闭按钮
+ok 805 - PwaStatus 全局提示：离线优先、aria-live、顶部安全区与 44px 关闭按钮
+  ---
+  duration_ms: 0.2938
+  type: 'test'
+  ...
+# Subtest: useApi 仅在网络级失败时派发 huobao:network-error，不改变其它行为
+ok 806 - useApi 仅在网络级失败时派发 huobao:network-error，不改变其它行为
+  ---
+  duration_ms: 0.2723
+  type: 'test'
+  ...
+# Subtest: 四份 locale 的 tablet 键集合一致，新增 installHint 与更新文案齐备
+ok 807 - 四份 locale 的 tablet 键集合一致，新增 installHint 与更新文案齐备
+  ---
+  duration_ms: 21.4846
+  type: 'test'
+  ...
+# Subtest: 依赖中没有 PWA 构建插件，新增 PWA 文件不引入 npm 依赖
+ok 808 - 依赖中没有 PWA 构建插件，新增 PWA 文件不引入 npm 依赖
+  ---
+  duration_ms: 0.4598
+  type: 'test'
+  ...
+# Subtest: 部署文档覆盖 HTTPS、反代、缓存、验收与禁止事项
+ok 809 - 部署文档覆盖 HTTPS、反代、缓存、验收与禁止事项
+  ---
+  duration_ms: 0.6086
+  type: 'test'
+  ...
+# Subtest: touch.ts 从 tablet-layout 复用长按常量且不依赖 DOM
+ok 810 - touch.ts 从 tablet-layout 复用长按常量且不依赖 DOM
+  ---
+  duration_ms: 1.9405
+  type: 'test'
+  ...
+# Subtest: 长按 500ms 与 8px 边界逐字生效
+ok 811 - 长按 500ms 与 8px 边界逐字生效
+  ---
+  duration_ms: 0.318
+  type: 'test'
+  ...
+# Subtest: isInteractiveTarget 覆盖选择器与标签/可编辑回退
+ok 812 - isInteractiveTarget 覆盖选择器与标签/可编辑回退
+  ---
+  duration_ms: 0.2539
+  type: 'test'
+  ...
+# Subtest: 距离、双指比例与缩放夹取
+ok 813 - 距离、双指比例与缩放夹取
+  ---
+  duration_ms: 0.2081
+  type: 'test'
+  ...
+# Subtest: useLongPress 只响应触控、不阻断滚动并在卸载时清理
+ok 814 - useLongPress 只响应触控、不阻断滚动并在卸载时清理
+  ---
+  duration_ms: 0.5733
+  type: 'test'
+  ...
+# Subtest: useLongPress 的 onContextMenu 仅在触控长按期间拦截
+ok 815 - useLongPress 的 onContextMenu 仅在触控长按期间拦截
+  ---
+  duration_ms: 0.2185
+  type: 'test'
+  ...
+# Subtest: useLongPress 只吞掉落在长按表面内部的下一次 click
+ok 816 - useLongPress 只吞掉落在长按表面内部的下一次 click
+  ---
+  duration_ms: 0.3422
+  type: 'test'
+  ...
+# Subtest: useLongPress 的 contextmenu 拦截仅限本轮长按窗口
+ok 817 - useLongPress 的 contextmenu 拦截仅限本轮长按窗口
+  ---
+  duration_ms: 0.3083
+  type: 'test'
+  ...
+# Subtest: usePinchZoom 只用 Pointer Events 并正确结束手势
+ok 818 - usePinchZoom 只用 Pointer Events 并正确结束手势
+  ---
+  duration_ms: 0.5264
+  type: 'test'
+  ...
+# Subtest: 新增触控文件与四类接入组件都不使用 touch 事件
+ok 819 - 新增触控文件与四类接入组件都不使用 touch 事件
+  ---
+  duration_ms: 1.1552
+  type: 'test'
+  ...
+# Subtest: 四类长按入口都带 data-long-press 与「更多」入口
+ok 820 - 四类长按入口都带 data-long-press 与「更多」入口
+  ---
+  duration_ms: 1.4849
+  type: 'test'
+  ...
+# Subtest: 「更多」按钮默认隐藏，只在粗指针查询内显示
+ok 821 - 「更多」按钮默认隐藏，只在粗指针查询内显示
+  ---
+  duration_ms: 4.4037
+  type: 'test'
+  ...
+# Subtest: ContextMenu 粗指针下限制高度、内部滚动并放大菜单项
+ok 822 - ContextMenu 粗指针下限制高度、内部滚动并放大菜单项
+  ---
+  duration_ms: 0.694
+  type: 'test'
+  ...
+# Subtest: EditTimeline 按 pointerId 记录指针捕获并在抬起/取消/失焦/卸载时释放
+ok 823 - EditTimeline 按 pointerId 记录指针捕获并在抬起/取消/失焦/卸载时释放
+  ---
+  duration_ms: 0.6147
+  type: 'test'
+  ...
+# Subtest: EditTimeline 触控作用域与粗指针命中区符合任务书
+ok 824 - EditTimeline 触控作用域与粗指针命中区符合任务书
+  ---
+  duration_ms: 1.7305
+  type: 'test'
+  ...
+# Subtest: EditTimeline 触控片段按下只挂起拖拽，超过 8px 才建立拖拽
+ok 825 - EditTimeline 触控片段按下只挂起拖拽，超过 8px 才建立拖拽
+  ---
+  duration_ms: 0.8091
+  type: 'test'
+  ...
+# Subtest: MixTimeline 双指缩放复用现有 pendingAnchor 锚点恢复
+ok 826 - MixTimeline 双指缩放复用现有 pendingAnchor 锚点恢复
+  ---
+  duration_ms: 0.394
+  type: 'test'
+  ...
+# Subtest: MixTimeline 空白轨道触控平移与片段拖拽互斥
+ok 827 - MixTimeline 空白轨道触控平移与片段拖拽互斥
+  ---
+  duration_ms: 0.5319
+  type: 'test'
+  ...
+# Subtest: MixTimeline 长按片段、触控阈值与 pinch 期间暂停重绘
+ok 828 - MixTimeline 长按片段、触控阈值与 pinch 期间暂停重绘
+  ---
+  duration_ms: 0.3987
+  type: 'test'
+  ...
+# Subtest: MixTimeline 每根触控手指显式捕获且 pinching 可自愈
+ok 829 - MixTimeline 每根触控手指显式捕获且 pinching 可自愈
+  ---
+  duration_ms: 0.5094
+  type: 'test'
+  ...
+# Subtest: episode 多选模式下长按不打开镜头菜单
+ok 830 - episode 多选模式下长按不打开镜头菜单
+  ---
+  duration_ms: 0.2405
+  type: 'test'
+  ...
+# Subtest: studio.css 提供长按表面规则与粗指针命中区
+ok 831 - studio.css 提供长按表面规则与粗指针命中区
+  ---
+  duration_ms: 0.342
+  type: 'test'
+  ...
+# Subtest: 四份 locale 的 tablet 键集合完全一致且必填键齐备
+ok 832 - 四份 locale 的 tablet 键集合完全一致且必填键齐备
+  ---
+  duration_ms: 26.3608
+  type: 'test'
+  ...
+# Subtest: 断点行内提示词编辑器复用合片弹窗，不新增独立页面
+ok 833 - 断点行内提示词编辑器复用合片弹窗，不新增独立页面
+  ---
+  duration_ms: 2.8331
+  type: 'test'
+  ...
+# Subtest: 分析、保存、按提示词重生成均带当前文本模型
+ok 834 - 分析、保存、按提示词重生成均带当前文本模型
+  ---
+  duration_ms: 0.9476
+  type: 'test'
+  ...
+# Subtest: 提示词来源在界面可见，视觉回退有说明
+ok 835 - 提示词来源在界面可见，视觉回退有说明
+  ---
+  duration_ms: 0.2987
+  type: 'test'
+  ...
+# Subtest: API 暴露分析与保存提示词接口
+ok 836 - API 暴露分析与保存提示词接口
+  ---
+  duration_ms: 0.402
+  type: 'test'
+  ...
+# Subtest: 准备结果按失败断点提示，不把全失败当成功
+ok 837 - 准备结果按失败断点提示，不把全失败当成功
+  ---
+  duration_ms: 0.6886
+  type: 'test'
+  ...
+# Subtest: 重试与重生成都携带当前文本模型
+ok 838 - 重试与重生成都携带当前文本模型
+  ---
+  duration_ms: 0.3326
+  type: 'test'
+  ...
+# Subtest: 提示词草稿按脏状态同步，避免旧草稿覆盖新提示词
+ok 839 - 提示词草稿按脏状态同步，避免旧草稿覆盖新提示词
+  ---
+  duration_ms: 0.3794
+  type: 'test'
+  ...
+# Subtest: 分析成功后本地来源立即切换为 AI 分析
+ok 840 - 分析成功后本地来源立即切换为 AI 分析
+  ---
+  duration_ms: 0.3543
+  type: 'test'
+  ...
+# Subtest: 跳过的断点提供重新生成入口
+ok 841 - 跳过的断点提供重新生成入口
+  ---
+  duration_ms: 0.6689
+  type: 'test'
+  ...
+# Subtest: 过渡列表只应用最新请求结果，离页后不再重启轮询
+ok 842 - 过渡列表只应用最新请求结果，离页后不再重启轮询
+  ---
+  duration_ms: 1.5058
+  type: 'test'
+  ...
+# Subtest: 过渡加载失败有可见提示
+ok 843 - 过渡加载失败有可见提示
+  ---
+  duration_ms: 0.4476
+  type: 'test'
+  ...
+# Subtest: 准备过渡按当前目标断点数量确认，不用全局计数
+ok 844 - 准备过渡按当前目标断点数量确认，不用全局计数
+  ---
+  duration_ms: 0.4219
+  type: 'test'
+  ...
+# Subtest: 分析结果不覆盖请求期间用户新写的草稿
+ok 845 - 分析结果不覆盖请求期间用户新写的草稿
+  ---
+  duration_ms: 0.4147
+  type: 'test'
+  ...
+# Subtest: 提示词提交中禁用输入，输入框有无障碍标签
+ok 846 - 提示词提交中禁用输入，输入框有无障碍标签
+  ---
+  duration_ms: 0.2709
+  type: 'test'
+  ...
+# Subtest: 合片弹窗异步加载不会覆盖用户手动切换的过渡开关
+ok 847 - 合片弹窗异步加载不会覆盖用户手动切换的过渡开关
+  ---
+  duration_ms: 0.3769
+  type: 'test'
+  ...
+# Subtest: 过渡任务运行中禁用批量生成按钮
+ok 848 - 过渡任务运行中禁用批量生成按钮
+  ---
+  duration_ms: 0.2142
+  type: 'test'
+  ...
+# Subtest: 拼接弹窗加宽，断点列表带复选框且只提交勾选断点
+ok 849 - 拼接弹窗加宽，断点列表带复选框且只提交勾选断点
+  ---
+  duration_ms: 0.8025
+  type: 'test'
+  ...
+# Subtest: 断点按勾选镜头的相邻顺序生成，非连续选择也能匹配历史片段
+ok 850 - 断点按勾选镜头的相邻顺序生成，非连续选择也能匹配历史片段
+  ---
+  duration_ms: 0.4492
+  type: 'test'
+  ...
+# Subtest: 镜头素材下方提供过渡镜头卡片与详情弹窗
+ok 851 - 镜头素材下方提供过渡镜头卡片与详情弹窗
+  ---
+  duration_ms: 0.5971
+  type: 'test'
+  ...
+# Subtest: 过渡详情支持删除并清理后端文件
+ok 852 - 过渡详情支持删除并清理后端文件
+  ---
+  duration_ms: 3.5471
+  type: 'test'
+  ...
+# Subtest: 四语言都包含勾选、卡片与删除文案
+ok 853 - 四语言都包含勾选、卡片与删除文案
+  ---
+  duration_ms: 0.8148
+  type: 'test'
+  ...
+# Subtest: 四语言都包含部分失败文案
+ok 854 - 四语言都包含部分失败文案
+  ---
+  duration_ms: 0.199
+  type: 'test'
+  ...
+# Subtest: 四语言都包含提示词编辑器文案
+ok 855 - 四语言都包含提示词编辑器文案
+  ---
+  duration_ms: 0.3052
+  type: 'test'
+  ...
+# Subtest: API 暴露参考图保存接口（槽位上传 + 追加列表）
+ok 856 - API 暴露参考图保存接口（槽位上传 + 追加列表）
+  ---
+  duration_ms: 1.8418
+  type: 'test'
+  ...
+# Subtest: 详情弹窗生效帧上传优先，支持槽位上传与恢复默认
+ok 857 - 详情弹窗生效帧上传优先，支持槽位上传与恢复默认
+  ---
+  duration_ms: 1.0283
+  type: 'test'
+  ...
+# Subtest: 追加参考图列表可添加与移除，受模型上限约束
+ok 858 - 追加参考图列表可添加与移除，受模型上限约束
+  ---
+  duration_ms: 0.7649
+  type: 'test'
+  ...
+# Subtest: 模型不支持首尾帧与参考图混用时给出降级提示
+ok 859 - 模型不支持首尾帧与参考图混用时给出降级提示
+  ---
+  duration_ms: 2.4961
+  type: 'test'
+  ...
+# Subtest: 断点兜底对象包含参考图三字段，缺失断点不再丢字段
+ok 860 - 断点兜底对象包含参考图三字段，缺失断点不再丢字段
+  ---
+  duration_ms: 0.481
+  type: 'test'
+  ...
+# Subtest: 拼接弹窗断点行显示参考图计数
+ok 861 - 拼接弹窗断点行显示参考图计数
+  ---
+  duration_ms: 0.2884
+  type: 'test'
+  ...
+# Subtest: 过渡卡片缩略图与详情优先用上传槽位图
+ok 862 - 过渡卡片缩略图与详情优先用上传槽位图
+  ---
+  duration_ms: 0.2373
+  type: 'test'
+  ...
+# Subtest: 四语言都包含槽位与参考图文案
+ok 863 - 四语言都包含槽位与参考图文案
+  ---
+  duration_ms: 0.5102
+  type: 'test'
+  ...
+# Subtest: 应用根节点语言随界面语言更新
+ok 864 - 应用根节点语言随界面语言更新
+  ---
+  duration_ms: 3.6672
+  type: 'test'
+  ...
+# Subtest: 语言按钮的可访问名称包含可见语言和操作说明
+ok 865 - 语言按钮的可访问名称包含可见语言和操作说明
+  ---
+  duration_ms: 0.3901
+  type: 'test'
+  ...
+# Subtest: 剧本视图切换使用带选中态的按钮组，不伪装成不完整 tab
+ok 866 - 剧本视图切换使用带选中态的按钮组，不伪装成不完整 tab
+  ---
+  duration_ms: 0.5461
+  type: 'test'
+  ...
+# Subtest: 可键盘调整的三栏分隔条公开当前百分比与范围
+ok 867 - 可键盘调整的三栏分隔条公开当前百分比与范围
+  ---
+  duration_ms: 0.8305
+  type: 'test'
+  ...
+# Subtest: 分镜详情标题与分区形成连续标题层级
+ok 868 - 分镜详情标题与分区形成连续标题层级
+  ---
+  duration_ms: 0.482
+  type: 'test'
+  ...
+# Subtest: 粗指针下时间帧步进按钮满足 44px 命中宽度
+ok 869 - 粗指针下时间帧步进按钮满足 44px 命中宽度
+  ---
+  duration_ms: 1.9715
+  type: 'test'
+  ...
+# Subtest: 粗指针下共享下拉触发器满足 44px 命中高度
+ok 870 - 粗指针下共享下拉触发器满足 44px 命中高度
+  ---
+  duration_ms: 0.3157
+  type: 'test'
+  ...
+# Subtest: 粗指针下台词操作按钮与音色下拉满足 44px 命中宽度
+ok 871 - 粗指针下台词操作按钮与音色下拉满足 44px 命中宽度
+  ---
+  duration_ms: 0.2275
+  type: 'test'
+  ...
+# Subtest: 配音主区空间不足时保留至少一行台词并由主区滚动
+ok 872 - 配音主区空间不足时保留至少一行台词并由主区滚动
+  ---
+  duration_ms: 0.591
+  type: 'test'
+  ...
+# Subtest: 手机竖屏混音台为时间线主体保留高度并由外层滚动
+ok 873 - 手机竖屏混音台为时间线主体保留高度并由外层滚动
+  ---
+  duration_ms: 0.7578
+  type: 'test'
+  ...
+# Subtest: 混音轨道开关公开 pressed 状态且粗指针命中宽度达标
+ok 874 - 混音轨道开关公开 pressed 状态且粗指针命中宽度达标
+  ---
+  duration_ms: 0.3645
+  type: 'test'
+  ...
+# Subtest: 混音轨道头在粗指针窄屏下使用真实 44px 控件并留足头列宽度
+ok 875 - 混音轨道头在粗指针窄屏下使用真实 44px 控件并留足头列宽度
+  ---
+  duration_ms: 0.3428
+  type: 'test'
+  ...
+# Subtest: 导出操作在粗指针下满足 44px 最小命中宽度
+ok 876 - 导出操作在粗指针下满足 44px 最小命中宽度
+  ---
+  duration_ms: 0.2018
+  type: 'test'
+  ...
+# Subtest: 剪辑预览运输与倍速控件在粗指针下满足 44px 命中尺寸
+ok 877 - 剪辑预览运输与倍速控件在粗指针下满足 44px 命中尺寸
+  ---
+  duration_ms: 0.2238
+  type: 'test'
+  ...
+# Subtest: 共享确认弹窗圈定键盘焦点并归还到可见触发器
+ok 878 - 共享确认弹窗圈定键盘焦点并归还到可见触发器
+  ---
+  duration_ms: 0.2585
+  type: 'test'
+  ...
+# Subtest: 剪辑快捷键弹窗公开模态语义并圈定、归还键盘焦点
+ok 879 - 剪辑快捷键弹窗公开模态语义并圈定、归还键盘焦点
+  ---
+  duration_ms: 0.3415
+  type: 'test'
+  ...
+# Subtest: 剪辑快捷键关闭时只回退到当前可见的触发按钮
+ok 880 - 剪辑快捷键关闭时只回退到当前可见的触发按钮
+  ---
+  duration_ms: 0.2636
+  type: 'test'
+  ...
+# Subtest: 混音时间输入公开实际总时长上限
+ok 881 - 混音时间输入公开实际总时长上限
+  ---
+  duration_ms: 0.2186
+  type: 'test'
+  ...
+# Subtest: every app file calling useI18n imports it explicitly
+ok 882 - every app file calling useI18n imports it explicitly
+  ---
+  duration_ms: 37.9317
+  type: 'test'
+  ...
+# Subtest: 批量视频 API：创建、查询、停止走剧集接口
+ok 883 - 批量视频 API：创建、查询、停止走剧集接口
+  ---
+  duration_ms: 1.5162
+  type: 'test'
+  ...
+# Subtest: 确认弹窗提供并发数选择（1-5，默认 1，本地记住）
+ok 884 - 确认弹窗提供并发数选择（1-5，默认 1，本地记住）
+  ---
+  duration_ms: 0.6491
+  type: 'test'
+  ...
+# Subtest: 开始批量改为后端持久批次，不再逐个直接发起
+ok 885 - 开始批量改为后端持久批次，不再逐个直接发起
+  ---
+  duration_ms: 1.2498
+  type: 'test'
+  ...
+# Subtest: 批次进度轮询：可见时 3 秒刷新、结束自动停、停止后续按钮
+ok 886 - 批次进度轮询：可见时 3 秒刷新、结束自动停、停止后续按钮
+  ---
+  duration_ms: 0.8603
+  type: 'test'
+  ...
+# Subtest: 进入页面恢复运行中批次并把在途项标为生成中
+ok 887 - 进入页面恢复运行中批次并把在途项标为生成中
+  ---
+  duration_ms: 0.9885
+  type: 'test'
+  ...
+# Subtest: 四语言包含批量并发与进度文案
+ok 888 - 四语言包含批量并发与进度文案
+  ---
+  duration_ms: 19.1076
+  type: 'test'
+  ...
+# Subtest: video presets default to direct Seedance 2.0 generation
+ok 889 - video presets default to direct Seedance 2.0 generation
+  ---
+  duration_ms: 1.9927
+  type: 'test'
+  ...
+# Subtest: video presets use official provider endpoints
+ok 890 - video presets use official provider endpoints
+  ---
+  duration_ms: 0.5769
+  type: 'test'
+  ...
+# Subtest: Wan 3.0 quick preset targets the Qwen gateway namespace
+ok 891 - Wan 3.0 quick preset targets the Qwen gateway namespace
+  ---
+  duration_ms: 0.4909
+  type: 'test'
+  ...
+# Subtest: 视频制作页加载拆分方案并同步当前剧集选择
+ok 892 - 视频制作页加载拆分方案并同步当前剧集选择
+  ---
+  duration_ms: 3.0148
+  type: 'test'
+  ...
+# Subtest: 顶部栏拆分方式下拉随运行/保存禁用并可保存到剧集
+ok 893 - 顶部栏拆分方式下拉随运行/保存禁用并可保存到剧集
+  ---
+  duration_ms: 0.4518
+  type: 'test'
+  ...
+# Subtest: 拆分方式标签组不换行，下拉不再继承 input 的 100% 宽度
+ok 894 - 拆分方式标签组不换行，下拉不再继承 input 的 100% 宽度
+  ---
+  duration_ms: 0.7387
+  type: 'test'
+  ...
+# Subtest: 重新拆分与空态提示使用当前方案名
+ok 895 - 重新拆分与空态提示使用当前方案名
+  ---
+  duration_ms: 0.2553
+  type: 'test'
+  ...
+# Subtest: 视频任务列表提供新增镜头并继承源镜头绑定
+ok 896 - 视频任务列表提供新增镜头并继承源镜头绑定
+  ---
+  duration_ms: 0.7777
+  type: 'test'
+  ...
+# Subtest: 视频任务行提供删除入口与确认弹窗
+ok 897 - 视频任务行提供删除入口与确认弹窗
+  ---
+  duration_ms: 0.5358
+  type: 'test'
+  ...
+# Subtest: 四语言包含删除镜头文案
+ok 898 - 四语言包含删除镜头文案
+  ---
+  duration_ms: 19.4208
+  type: 'test'
+  ...
+# Subtest: 四语言包含新增镜头文案
+ok 899 - 四语言包含新增镜头文案
+  ---
+  duration_ms: 13.2375
+  type: 'test'
+  ...
+# Subtest: 四语言包含拆分方式选择文案
+ok 900 - 四语言包含拆分方式选择文案
+  ---
+  duration_ms: 13.786
+  type: 'test'
+  ...
+# Subtest: video module routes, nav and API are wired
+ok 901 - video module routes, nav and API are wired
+  ---
+  duration_ms: 5.5283
+  type: 'test'
+  ...
+# Subtest: video-swap settings include gateway fields and thresholds
+ok 902 - video-swap settings include gateway fields and thresholds
+  ---
+  duration_ms: 1.7117
+  type: 'test'
+  ...
+# Subtest: video locale keys stay consistent across four languages
+ok 903 - video locale keys stay consistent across four languages
+  ---
+  duration_ms: 21.7105
+  type: 'test'
+  ...
+# Subtest: 视频检查器提供生成前预检与生成后验收入口
+ok 904 - 视频检查器提供生成前预检与生成后验收入口
+  ---
+  duration_ms: 1.5946
+  type: 'test'
+  ...
+# Subtest: 预检/验收 API 走分镜子资源，不在页面里拼裸路径
+ok 905 - 预检/验收 API 走分镜子资源，不在页面里拼裸路径
+  ---
+  duration_ms: 0.3588
+  type: 'test'
+  ...
+# Subtest: 四语言补齐视觉预检/验收文案
+ok 906 - 四语言补齐视觉预检/验收文案
+  ---
+  duration_ms: 0.4994
+  type: 'test'
+  ...
+# Subtest: production area no longer exposes a standalone voice tab
+ok 907 - production area no longer exposes a standalone voice tab
+  ---
+  duration_ms: 2.5637
+  type: 'test'
+  ...
+# Subtest: dubbing voice assignment step mounts the shared voice profile card
+ok 908 - dubbing voice assignment step mounts the shared voice profile card
+  ---
+  duration_ms: 0.1951
+  type: 'test'
+  ...
+# Subtest: shared card edits profile, version, sync and reference audio in one place
+ok 909 - shared card edits profile, version, sync and reference audio in one place
+  ---
+  duration_ms: 0.2893
+  type: 'test'
+  ...
+# Subtest: shared store owns every voice API call used by all entries
+ok 910 - shared store owns every voice API call used by all entries
+  ---
+  duration_ms: 1.4452
+  type: 'test'
+  ...
+# Subtest: voice fields edit prompt, design instruct, external id and metadata
+ok 911 - voice fields edit prompt, design instruct, external id and metadata
+  ---
+  duration_ms: 0.2268
+  type: 'test'
+  ...
+# Subtest: line list assigns a voice per line with cross-character warning
+ok 912 - line list assigns a voice per line with cross-character warning
+  ---
+  duration_ms: 0.2285
+  type: 'test'
+  ...
+# Subtest: dubbing stage offers batch voice assignment over selected lines
+ok 913 - dubbing stage offers batch voice assignment over selected lines
+  ---
+  duration_ms: 0.2246
+  type: 'test'
+  ...
+# Subtest: dubbing session consumes the shared voice store instead of owning voice state
+ok 914 - dubbing session consumes the shared voice store instead of owning voice state
+  ---
+  duration_ms: 0.2123
+  type: 'test'
+  ...
+# Subtest: generate step can regenerate all lines with their current voices
+ok 915 - generate step can regenerate all lines with their current voices
+  ---
+  duration_ms: 0.5675
+  type: 'test'
+  ...
+# Subtest: voice cards, shared editor and line assignment keys exist in all four locales
+ok 916 - voice cards, shared editor and line assignment keys exist in all four locales
+  ---
+  duration_ms: 16.9647
+  type: 'test'
+  ...
+1..916
+# tests 916
+# suites 0
+# pass 916
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2551.4171

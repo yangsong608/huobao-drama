@@ -1,14 +1,14 @@
 <template>
   <Teleport to="body">
     <div v-if="open" class="overlay" @click.self="emit('cancel')">
-      <div class="dialog confirm-dialog" role="alertdialog" aria-modal="true" :aria-label="effectiveTitle">
+      <div ref="dialogRef" class="dialog confirm-dialog" role="alertdialog" aria-modal="true" :aria-label="effectiveTitle" :aria-busy="loading" @keydown="onKeydown">
         <div class="confirm-icon">
           <Trash2 :size="20" :stroke-width="1.8" />
         </div>
         <h2 class="confirm-title">{{ effectiveTitle }}</h2>
         <p class="confirm-message">{{ message }}</p>
         <div class="confirm-actions">
-          <button type="button" class="btn" :disabled="loading" @click="emit('cancel')">{{ t('common.cancel') }}</button>
+          <button ref="cancelRef" type="button" class="btn" :disabled="loading" @click="emit('cancel')">{{ t('common.cancel') }}</button>
           <button type="button" class="btn confirm-danger-btn" :disabled="loading" @click="emit('confirm')">
             <Loader2 v-if="loading" :size="13" class="animate-spin" />
             {{ loading ? effectiveLoadingText : effectiveConfirmText }}
@@ -41,6 +41,9 @@ const emit = defineEmits(['confirm', 'cancel'])
 const effectiveTitle = computed(() => props.title || t('components.confirmDialog.title'))
 const effectiveConfirmText = computed(() => props.confirmText || t('common.delete'))
 const effectiveLoadingText = computed(() => props.loadingText || t('common.deleteLoading'))
+const dialogRef = ref(null)
+const cancelRef = ref(null)
+const returnFocus = ref(null)
 
 // 返回键 / 返回手势先关弹窗，关闭后焦点回到触发元素（不回滚页面）
 function cancel() {
@@ -49,27 +52,39 @@ function cancel() {
 const overlay = useOverlayHistory(cancel)
 
 function onKeydown(e) {
-  // Escape 与 useOverlayHistory 的全局监听可能同时命中：先处理者 preventDefault，
-  // 另一方直接返回，保证同一次按键只引发一次 cancel；叠加弹窗只有栈顶响应键盘
   if (e.defaultPrevented || !isTopOverlay(cancel)) return
   if (e.key === 'Escape') {
     e.preventDefault()
+    e.stopPropagation()
     cancel()
+    return
   }
-  if (e.key === 'Enter') emit('confirm')
+  if (e.key !== 'Tab') return
+  const focusable = [...dialogRef.value.querySelectorAll('button:not([disabled])')]
+    .filter((element) => element.getClientRects().length)
+  if (!focusable.length) return
+  e.preventDefault()
+  const current = focusable.indexOf(document.activeElement)
+  const next = current < 0
+    ? (e.shiftKey ? focusable.length - 1 : 0)
+    : (current + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length
+  focusable[next].focus()
 }
 
-watch(() => props.open, (v) => {
-  if (v) {
-    window.addEventListener('keydown', onKeydown)
+watch(() => props.open, async (open) => {
+  if (open) {
+    returnFocus.value = document.activeElement
     overlay.open()
-  } else {
-    window.removeEventListener('keydown', onKeydown)
-    overlay.close()
+    await nextTick()
+    cancelRef.value?.focus()
+    return
   }
+  overlay.close()
+  await nextTick()
+  const canRestore = returnFocus.value?.isConnected
+    && returnFocus.value.getClientRects().length
+  if (canRestore) returnFocus.value.focus()
 })
-
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <style scoped>

@@ -1,0 +1,13 @@
+{
+  "root": "C:/Users/Administrator/AppData/Local/Temp/huobao-p05am-y4O3bm",
+  "shot": {
+    "first_frame_image": null,
+    "first_frame_revision": 2
+  },
+  "work": {
+    "status": "rejected",
+    "revision": 13,
+    "reserved_attempts": 2
+  },
+  "verified": "legacy selection did not mutate frame or work"
+}

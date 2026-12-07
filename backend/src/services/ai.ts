@@ -16,6 +16,7 @@ export interface AIConfig {
   baseUrl: string
   apiKey: string
   model: string
+  models?: string[]
   /** 采样温度，null 表示不设置（跟随服务商默认）。存于 ai_service_configs.settings JSON */
   temperature?: number | null
   /** Provider 专属配置（语音、ComfyUI 工作流、资源 ID 等），透传给适配器 */
@@ -112,6 +113,7 @@ export async function getActiveConfig(serviceType: ServiceType): Promise<AIConfi
     baseUrl: active.baseUrl,
     apiKey: active.apiKey,
     model: models[0] || '',
+    models,
     temperature: parseConfigTemperature(active.settings),
     settings: parseConfigSettings(active.settings),
   }
@@ -136,8 +138,12 @@ export async function getActiveConfigId(serviceType: ServiceType): Promise<numbe
 }
 
 export async function getConfigById(id: number): Promise<AIConfig | null> {
-  const [row] = await db.select().from(schema.aiServiceConfigs)
-    .where(eq(schema.aiServiceConfigs.id, id))
+  return getConfigByIdSnapshot(id)
+}
+
+export function getConfigByIdSnapshot(id: number): AIConfig | null {
+  const row = db.select().from(schema.aiServiceConfigs)
+    .where(eq(schema.aiServiceConfigs.id, id)).get()
   if (!row || !row.isActive) {
     logTaskWarn('AIConfig', 'config-by-id-missing', { configId: id })
     return null
@@ -168,6 +174,7 @@ export async function getConfigById(id: number): Promise<AIConfig | null> {
     baseUrl: row.baseUrl,
     apiKey: row.apiKey,
     model: models[0] || '',
+    models,
     temperature: parseConfigTemperature(row.settings),
     settings: parseConfigSettings(row.settings),
   }

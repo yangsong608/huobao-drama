@@ -46,7 +46,6 @@ function pairIssue(
     message,
     evidence,
     suggestion,
-    repairable: false,
     status: 'open',
   }
 }
@@ -230,7 +229,6 @@ export async function evaluateCoverageGapIssues(
       message: `场景覆盖计划有缺口：${gaps.map(gap => GAP_LABELS[gap] || gap).join('、')}。`,
       evidence: `覆盖计划 v${plan.version}；缺口=${gaps.join('、')}`,
       suggestion: '在覆盖板补建立/双人/反应/插入镜头，再重新生成覆盖计划。',
-      repairable: false,
       status: 'open',
     })
   }

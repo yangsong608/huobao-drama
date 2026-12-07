@@ -2,18 +2,18 @@
   <section class="character-voice" :aria-label="t('characterVoice.forCharacter', { name: character.name })" @click.stop @keydown.stop>
     <div class="voice-heading">
       <div class="voice-label"><AudioLines :size="14" /><span>{{ t('characterVoice.sampleTitle') }}</span></div>
-      <button type="button" class="btn btn-sm" :disabled="busy" @click="fileInput?.click()">
+      <button type="button" class="btn btn-sm" :disabled="busy || readonly" @click="fileInput?.click()">
         <Loader2 v-if="busy" :size="12" class="animate-spin" />
         <Upload v-else :size="12" />
         {{ busy ? t('characterVoice.saving') : voiceUrl ? t('characterVoice.replace') : t('characterVoice.upload') }}
       </button>
-      <input ref="fileInput" class="voice-file-input" type="file" accept=".mp3,.wav,.m4a,.aac,audio/mpeg,audio/wav,audio/mp4,audio/aac" :disabled="busy" :aria-label="t('characterVoice.upload')" @change="upload" />
+      <input ref="fileInput" class="voice-file-input" type="file" accept=".mp3,.wav,.m4a,.aac,audio/mpeg,audio/wav,audio/mp4,audio/aac" :disabled="busy || readonly" :aria-label="t('characterVoice.upload')" @change="upload" />
     </div>
     <p class="voice-direct-hint">{{ t('characterVoice.directHint') }}</p>
     <template v-if="voiceUrl">
       <div class="voice-file-row">
         <span class="voice-filename" :title="voiceName">{{ voiceName }}</span>
-        <button type="button" class="voice-remove" :disabled="busy" @click="remove">{{ t('characterVoice.remove') }}</button>
+        <button type="button" class="voice-remove" :disabled="busy || readonly" @click="remove">{{ t('characterVoice.remove') }}</button>
       </div>
       <audio :key="voiceUrl" :src="voiceUrl" controls preload="none" data-character-voice :aria-label="t('characterVoice.preview', { name: character.name })" @play="onPlay" @error="playbackError = true" />
       <p v-if="playbackError" class="voice-error" role="alert">{{ t('characterVoice.playbackError') }}</p>
@@ -39,6 +39,7 @@ const props = defineProps<{
     voiceAudioUrl?: string | null
     voiceAudioName?: string | null
   }
+  readonly?: boolean
 }>()
 const emit = defineEmits<{ updated: [id: number, voice: CharacterVoice] }>()
 const { t } = useI18n()

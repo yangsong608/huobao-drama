@@ -29,6 +29,7 @@ export function useComfyEpisode({
   loadGenTasks,
   refresh,
   sleep,
+  requireWorkflowAction,
 }) {
   const { t } = useI18n()
 
@@ -123,6 +124,7 @@ export function useComfyEpisode({
   }
 
   async function runComfyEpisode() {
+    if (!requireWorkflowAction('storyboard', 'storyboard.videos')) return
     if (comfyRunning.value || !epId.value) return
     const segments = comfyPreview.value?.timeline?.segments?.length || sbs.value.length
     if (!window.confirm(t('episode.comfy.runConfirm', { n: segments }))) return

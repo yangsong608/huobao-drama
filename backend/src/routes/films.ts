@@ -1,17 +1,28 @@
 import { Hono } from 'hono'
 import type { Context } from 'hono'
+import { episodeDeliveryHandoff } from '../services/delivery-handoff.js'
 import { badRequest, serverError, success } from '../utils/response.js'
 import {
   FilmError,
   deleteFilm,
   getFilmDetail,
+  getFilmRow,
   listFilms,
   projectFilmFromExport,
   renameFilm,
   setCurrentFilm,
 } from '../services/film-hub.js'
+import { workflowGate } from '../utils/workflow-gate.js'
 
 const app = new Hono()
+app.get('/episodes/:id/delivery-handoff', c => {
+  try { return success(c, episodeDeliveryHandoff(Number(c.req.param('id')))) }
+  catch (error) { return badRequest(c, error instanceof Error ? error.message : String(error)) }
+})
+app.all('/episodes/:id/films/:filmId/legacy-review', c => c.json({
+  success: false,
+  error: { code: 'GONE', message: '历史成片人工审核已退役；请从正式导出记录和实际用户确认恢复交付' },
+}, 410))
 
 function parseId(raw: string | undefined): number | null {
   const id = Number(raw)
@@ -46,10 +57,12 @@ app.get('/films/:filmId', async (c) => {
   }
 })
 
-app.post('/episodes/:id/films/:filmId/current', (c) => {
+app.post('/episodes/:id/films/:filmId/current', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   const filmId = parseId(c.req.param('filmId'))
   if (!episodeId || !filmId) return badRequest(c, '编号无效')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.export')
+  if (workflowBlocked) return workflowBlocked
   try {
     return success(c, setCurrentFilm(episodeId, filmId))
   } catch (error) {
@@ -57,10 +70,15 @@ app.post('/episodes/:id/films/:filmId/current', (c) => {
   }
 })
 
-app.delete('/films/:filmId', (c) => {
+app.delete('/films/:filmId', async (c) => {
   const filmId = parseId(c.req.param('filmId'))
   if (!filmId) return badRequest(c, '成片编号无效')
   try {
+    const film = getFilmRow(filmId)
+    if (film.episodeId) {
+      const workflowBlocked = await workflowGate(c, film.episodeId, 'storyboard.export')
+      if (workflowBlocked) return workflowBlocked
+    }
     return success(c, deleteFilm(filmId))
   } catch (error) {
     return handleFilmError(c, error)
@@ -70,18 +88,25 @@ app.delete('/films/:filmId', (c) => {
 app.patch('/films/:filmId', async (c) => {
   const filmId = parseId(c.req.param('filmId'))
   if (!filmId) return badRequest(c, '成片编号无效')
-  const raw = await c.req.json().catch(() => ({}))
   try {
+    const film = getFilmRow(filmId)
+    if (film.episodeId) {
+      const workflowBlocked = await workflowGate(c, film.episodeId, 'storyboard.export')
+      if (workflowBlocked) return workflowBlocked
+    }
+    const raw = await c.req.json().catch(() => ({}))
     return success(c, renameFilm(filmId, (raw as Record<string, unknown>).title))
   } catch (error) {
     return handleFilmError(c, error)
   }
 })
 
-app.post('/episodes/:id/exports/:exportId/project-film', (c) => {
+app.post('/episodes/:id/exports/:exportId/project-film', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   const exportId = parseId(c.req.param('exportId'))
   if (!episodeId || !exportId) return badRequest(c, '编号无效')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.export')
+  if (workflowBlocked) return workflowBlocked
   try {
     const filmId = projectFilmFromExport(exportId, episodeId)
     return success(c, { film_id: filmId })

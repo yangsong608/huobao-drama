@@ -28,6 +28,7 @@ export interface ExportExpectation {
   requireSubtitleStream?: boolean
   targetLufs?: number
   maxTruePeak?: number
+  silentVideo?: boolean
 }
 
 export interface ExportValidation {
@@ -190,7 +191,9 @@ export async function validateExport(
     }
   }
 
-  if (!probe.audio) {
+  if (expected.silentVideo && expected.kind === 'video') {
+    if (probe.audio) errors.push('静音交付不应包含音频流')
+  } else if (!probe.audio) {
     errors.push('缺少音频流')
   } else {
     if (probe.audio.sampleRate !== 48000) {
@@ -213,7 +216,7 @@ export async function validateExport(
   }
 
   let loudness: LoudnessReport | null = null
-  if (options.measureLoudness !== false) {
+  if (options.measureLoudness !== false && !expected.silentVideo) {
     try {
       loudness = await measureLoudness(file, options)
     } catch (error) {

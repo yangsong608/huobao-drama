@@ -1,6 +1,6 @@
 # 短剧模块待完成事项：分阶段执行计划
 
-日期：2026-11-23。依据：[九项核查报告](2026-11-23-short-drama-review.md)。适用范围：短剧单集、同集剪辑、配音、混音与导出。执行计划 §1.1 的六张任务卡均已实施（含 T09.2、T08.1）；其余任务保持待完成。当前进度、验证和边界见 §1.3–§1.5；三项此前未归属的闭环任务见 §1.6（S0.1 基线产物、T13 小说结构测试迁移、T14 语义审计缺口处置），均为待完成，不视为已验收。
+日期：2026-11-23；更新：2026-11-26。当前入口：[2026-11-25 主干收尾复核](2026-11-25-main-closeout.md)（Windows 依赖恢复后自动化/构建门禁已全绿；剩余人工证据见 §1.16）。依据：[九项核查报告](2026-11-23-short-drama-review.md)。适用范围：短剧单集、同集剪辑、配音、混音与导出。执行计划 §1.1 的六张任务卡均已实施；S0.1/T01/T04/T06/T09.3 仅可表述为代码与自动化完成，父任务是否关闭仍取决于真实请求捕获、真实 runner、听审或视觉质量证据。T08.2 已记录核心矩阵、导出弹窗及非语音 live 子范围，并修复 §1.13 已发现的制作/剪辑/导出缺陷（§1.14）；AI 剧本的保存边界、全文/单段冲突与显式覆盖已在隔离环境完成自动化及 live 验收（§1.15），但完整键盘、实际读屏、实体设备、语音状态和真实模型改写质量仍未关闭。T10 的隔离 E2E 已补入剪辑真实渲染/导出及派生成片血缘；真实视觉与模型验收仍归 T11。T07/T14 未完成听审前不关闭，T12 保持未关闭。最终全量门禁与页面复验见 §1.15。
 
 ## 1. 执行原则与依赖
 
@@ -41,20 +41,20 @@ S0 基线、样例与事实表（S0.1）
 
 | 任务 | 开始条件 / 修改入口 | 具体执行与验收 / 交付产物 |
 |---|---|---|
-| S0.1 | §2 S0；建议落在 `docs/audits/2026-11-23-short-drama-review/evidence/s0/` | 产出字段真值表（源稿→…→export/current film 的 ID/版本/hash/失效动作）和 A–G 固定样例的预期事实/允许创意变化；与现有 seed/fixture 对齐；T01/T10 必须引用同一事实表。未产出前 T01/T10 不得标完成；无生产凭据。 |
-| T01 | S0.1事实表；`script-adaptation.ts`、`director-plan-derivations.ts`、`director-plan-context.ts` | 固定A/B/G源稿和必保事实，经过改编、局部编辑、重拆；逐条比较引用及含义；复用 `script-adaptation.test.ts`、`script-segments.test.ts`、`storyboard-v3-segment.test.ts`，输出事实覆盖表和stale前后记录 |
-| T03.2 | T03.1；DirectorPreviewDialog/DirectorShotBoard | 展开动作原文、17项entry/exit和变化依据；对比后端JSON→DOM→示意；推断项有标记；截图/DOM必须来自新构建 |
-| T04 | T02/T05.1；`director-plan-continuity.ts`→`director-shot-map.ts`→`storyboard-plan-apply.ts`→`video-prompts.ts`/`storyboard-tools.ts` | 先以“左手持破碗、右袖湿、比分1:0”作唯一哨兵事实，捕获落库行及批量提示词/单镜优化实际请求；明确在哪层丢失，再补按镜头版本化快照。新建合同传播测试；非法更手/改比分阻断，合法事件变化可通过；不可仅搜源码即结案 |
-| T05.2 | T02/T05.1；coverage-contract/map、editorial-plan、storyboard-continuity | A/B/E逐步检查step.beatIds与目标shot.beatIds；加入“第一步B1、第二步B3但相邻目标是B2”的负例；错配应重分配或明确阻断。眼线、视点、反应、轴线例外另做人工镜序表，不以固定角度阈值代替审阅 |
-| T06 | T04/T05；`pipeline-shot-ops.ts::optimizeStoryboardShot`、`video-prompts.ts`、Agent tools、现有优化UI | 先跑现有 `POST /storyboards/:id/optimize`，确认V3镜头能找到skeleton且仅改目标；再实现事件镜组和提示词差异。批量提示词已有选择ID入口，不重复建系统。C/D/F比较动作/比分/人物/对白hash，违反冻结事实不得应用；新增镜组API须另写schema和契约测试 |
-| T07 | T04快照；sound-plan-generation、line-takes、dubbing、acceptance-audio-review、mix-plan | G每句对白有文本/说话人/时间/来源；配置原声+TTS替换负例检查重声；用合成信号测时序，用真实音频判语义。复用 `sound-plan-generation-e2e.test.ts`、`pipeline-dubbing-tts-e2e.test.ts`、`acceptance-audio-review.test.ts`；交付逐cue表、听审及测量报告 |
-| T08.2 | F05已修；前端新构建、隔离服务；`useRemotePairing.ts`/remote调用入口 | 按第7节状态矩阵逐项记录通过/失败/未测；O01后端404约定已定位，仅复验服务器模式前端体验，禁止解除host guard来消除日志；美观结论保留具体页面/状态/截图 |
-| T09.3 | T09.1/.2、T07；edit/mix/export/delivery-lineage | 对同一film依次改Take、字幕、剪辑版本，查询 `/episodes/:id/delivery-lineage` 和 `/export-checks`；on保存/预览/导出，readonly写入被拒，off不可用。复用 edit-draft-route/edit-revision-route/edit-export/mix-source/delivery-lineage 测试，记录版本ID与媒体探测 |
-| T10 | T01–T07、T09关键合同已过；S0.1事实表；既有分段pipeline测试 | 新建 `backend/tests/pipeline-full-short-drama-e2e.test.ts`：同一episode串联所有站；fake provider记录每次请求并校验仅本机；每站保存ID/hash，不能预插全部下游行冒充流程执行；输出站点覆盖表和恢复轨迹 |
-| T11 | T10通过；有获授权真实素材或真实生成预算 | 按第8节逐镜逐轨复盘，交付带时间码的问题表；缺真实素材标“未验证”，不关闭质量任务；不因mock160条通过判为真实成片通过 |
-| T12 | T11有明确结论；T13全绿或批准白名单；T14闭环；S0.1已产出 | 检查代码、构建、页面和媒体版本一致；新建关闭记录表，包含提交/工作树摘要与证据路径；历史审计仅追加当前状态，保留原日期记录 |
-| T13 | 可与 T08.2 并行；T12 前关闭；`frontend/tests/novel-*-structure.test.mjs`、`tablet-browse.test.mjs`、`remote-realtime-sync.test.mjs`；`NovelStudioFrame.vue` | 逐条处理16条已知失败：改为 iframe/宿主合同断言或运行时组件测试；移入 sidecar 的行为在 sidecar 建等价合同测试，不静默删除；输出旧断言→新断言/归属映射表。验收：16/16通过，前端全量 `npm test` 退出0（或更新后的全量计数全绿）；不得改回小说页面迎合旧测试；无法等价覆盖的项进入有到期日的已知失败白名单。 |
-| T14 | 决策可立即开始；实施依赖 T04/T05/T06 或 T11；`storyboard-generation-gate.ts` 的 `semantic_audit_unavailable` | 先写决策记录：A 恢复语义审计引擎（必须有输出消费者、测试、不得空烧 token）或 B 正式接受警告并建立补偿控制（门禁/UI显式提示 + T11人工语义复核清单）；再实施并更新发布条件。验收：决策记录归档；A 有可执行审计与消费链，B 有显式警告、人工复核证据和发布说明；任何情况下不得宣称“语义审计已通过”。 |
+| S0.1 | §2 S0；产物见 [字段真值表](2026-11-23-short-drama-review/evidence/s0/field-truth-table.md)、[A–G 样例矩阵](2026-11-23-short-drama-review/evidence/s0/sample-matrix.md)、[fixture manifest](2026-11-23-short-drama-review/evidence/s0/fixture-manifest.json) | 字段真值表（源稿→…→export/current film 的 ID/版本/hash/失效动作）、A–G 预期事实/允许变化/禁止增造、隔离 fixture 媒体与 hash 已产出；T01/T10 必须引用同一事实表。无生产凭据。 |
+| T01（已完成代码/自动化 2026-11-23） | S0.1事实表；`script-adaptation.ts`、`director-plan-derivations.ts`、`director-plan-context.ts` | 固定A/B/G源稿和必保事实，经过改编、局部编辑、重拆；逐条比较引用及含义；复用 `script-adaptation.test.ts`、`script-segments.test.ts`、`storyboard-v3-segment.test.ts`，输出事实覆盖表和stale前后记录 |
+| T03.2（完成 live DOM 2026-11-23） | T03.1；DirectorPreviewDialog/DirectorShotBoard | 动作原文/17项entry-exit/覆盖/推断标记已在隔离服务 live DOM 验证（1440 与 329 窄视口）；变化依据由单元测试覆盖；见 [T03.2 证据](2026-11-23-short-drama-review/evidence/t03-2-live-dom.md) |
+| T04（代码/自动化完成，父任务未关闭） | T02/T05.1；`director-plan-continuity.ts`→`director-shot-map.ts`→`storyboard-plan-apply.ts`→`video-prompts.ts`/`storyboard-tools.ts` | 先以“左手持破碗、右袖湿、比分1:0”作唯一哨兵事实，捕获落库行及批量提示词/单镜优化实际请求；明确在哪层丢失，再补按镜头版本化快照。新建合同传播测试；非法更手/改比分阻断，合法事件变化可通过；不可仅搜源码即结案 |
+| T05.2（完成 A/B/E 合同 2026-11-23；影像质量 T11） | T02/T05.1；coverage-contract/map、editorial-plan、storyboard-continuity | A/B 样例保留配对/切点理由/左右轴线/插入覆盖，E 越轴例外与无理由阻断由既有 P4 测试覆盖；D1-MAP-14 正负例 20/20；见 [T05.2 镜像](2026-11-23-short-drama-review/evidence/t05-coverage-language-mirror.md) |
+| T06（代码/自动化完成，父任务未关闭） | T04/T05；`pipeline-shot-ops.ts::optimizeStoryboardShot`、`video-prompts.ts`、Agent tools、现有优化UI | 先跑现有 `POST /storyboards/:id/optimize`，确认V3镜头能找到skeleton且仅改目标；再实现事件镜组和提示词差异。批量提示词已有选择ID入口，不重复建系统。C/D/F比较动作/比分/人物/对白hash，违反冻结事实不得应用；新增镜组API须另写schema和契约测试 |
+| T07（自动化完成，听审未关闭） | T04快照；sound-plan-generation、line-takes、dubbing、acceptance-audio-review、mix-plan | G每句对白有文本/说话人/时间/来源；配置原声+TTS替换负例检查重声；用合成信号测时序，用真实音频判语义。复用 `sound-plan-generation-e2e.test.ts`、`pipeline-dubbing-tts-e2e.test.ts`、`acceptance-audio-review.test.ts`；交付逐cue表、听审及测量报告。声音域 87/87；真实听审待 T11 |
+| T08.2（核心矩阵/导出弹窗/非语音 live 已记录；保存边界已验收，剩余键盘/实际读屏未关闭） | F05已修；前端新构建、隔离服务；`useRemotePairing.ts`/remote调用入口、`EditExportDialog.vue`/edit render API | 6 路由 × 390/1024/1440 无整页横溢；D1 弹窗 329/1024/1440 可用；O01 live 显示服务器模式不可用；平板/加载 153/153；导出弹窗键盘/焦点/取消/重试/触控尺寸已隔离 live 验证（§1.12）；AI/D0/D1/制作/剪辑/导出非语音状态已补验（§1.13）；任务抽屉、移动抽屉、空字幕键盘、current film、导出记录/血缘和剪辑类型标签已最终构建 live 复验（§1.14）；全文/单段保存冲突、取消不重基、刷新和显式覆盖已完成 fake-Agent/API/live 验收（§1.15）。剩余完整键盘、真实模型改写质量、实际读屏和实体设备未测，见 [T08.2 矩阵](2026-11-23-short-drama-review/evidence/t08-2-ui-matrix.md)、[状态矩阵](2026-11-23-short-drama-review/evidence/t08-2-ui-state-matrix.md) |
+| T09.3（自动化完成 2026-11-23；真实交接 T11） | T09.1/.2、T07；edit/mix/export/delivery-lineage | Take/字幕/BGM/剪辑来源 stale、on/readonly/off、export-checks、film/mix/edit/export 版本 ID 与 T10 全链均有证据，相关 54/54 + T10 1/1；见 [T09.3 证据](2026-11-23-short-drama-review/evidence/t09-3-handoff-evidence.md) |
+| T10（隔离全链自动化完成，真实验收未关闭） | T01–T07、T09关键合同已过；S0.1事实表；既有分段pipeline测试 | `pipeline-full-short-drama-e2e.test.ts`：同一episode串联 D0→改编→D1→V3确认/落镜→假视频生成→TTS→合片→混音→剪辑→真实 FFmpeg 渲染→成片/current film→导出→血缘，1/1；真实视觉验收与真实模型仍待 T11 |
+| T11（待授权/素材） | T10通过；有获授权真实素材或真实生成预算 | 按第8节逐镜逐轨复盘；执行包见 [T11 真实视听执行包](2026-11-23-T11-真实视听执行包.md)。A 使用现有项目媒体 / B 授权真实生成预算 / C 暂不启动；缺素材标“未验证”，不关闭质量任务 |
+| T12（台账已建，未关闭） | T11有明确结论；T13全绿；T14闭环；S0.1已产出 | 检查代码、构建、页面和媒体版本一致；关闭记录见 [T12 收尾台账](2026-11-23-T12-收尾台账.md)；历史审计仅追加当前状态，保留原日期记录 |
+| T13（完成 2026-11-23） | 可与 T08.2 并行；T12 前关闭；`frontend/tests/novel-*-structure.test.mjs`、`tablet-browse.test.mjs`、`remote-realtime-sync.test.mjs`；`NovelStudioFrame.vue` | 16 条旧断言已迁到 [宿主合同](../../frontend/tests/novel-host-contract.mjs)与 [T13 映射表](2026-11-23-short-drama-review/evidence/t13-novel-test-migration.md)；9 文件 80/80，前端最终全量 908/908；sidecar 内部行为不由宿主测试冒充。 |
+| T14（决策完成，视觉补偿部分完成，音频补偿未关闭） | 决策可立即开始；实施依赖 T04/T05/T06 或 T11；`storyboard-generation-gate.ts` 的 `semantic_audit_unavailable` | 选择 B：接受警告 + 人工复核补偿。决策见 [语义审计缺口决策](2026-11-23-语义审计缺口决策.md)；`semantic-audit-policy.ts` 固定警告码/补偿/发布条件，门禁与前端提醒保留显式警告；T11 清单证据未完成前不关闭质量任务。 |
 
 接口表中的路径均省略公共前缀 `/api/v1`；D0/D1与计划接口另有 `/storyboard-v2` 前缀。任何新增或调整接口均先对照实际路由schema，不照文档猜请求体。
 
@@ -97,15 +97,211 @@ S0 基线、样例与事实表（S0.1）
 
 ## 1.6 三项未归属项的补录（2026-11-23）
 
-本节只补计划，不代表已实施、已修复或已验收。以下三项在核查报告中已有证据或明确缺口，但此前的 T01–T12 没有独立任务、负责人或关闭条件；现补录为 **S0.1、T13、T14**，均保持未完成。核查报告 §7 的勾选状态在 T12 收尾时同步；在此之前以本节和 §1.2 为准。
+本节只补计划，不代表未完成项已实施或已验收。以下三项在核查报告中已有证据或明确缺口，但此前的 T01–T12 没有独立任务、负责人或关闭条件；现补录为 **S0.1、T13、T14**。**S0.1 已于 2026-11-23 完成**；T13/T14 仍待完成。核查报告 §7 已同步本轮的代码/自动化状态；最终勾选仍在 T12 收尾时确认。
 
 | ID | 为什么补录 | 开始条件 / 入口 | 失败断言或决策问题 | 完成条件 / 停止条件 |
 |---|---|---|---|---|
-| S0.1 基线产物 | T01/T10 依赖 S0 事实表，但 `docs/audits` 下没有字段真值表和 A–G 样例预期事实的产物 | §2 S0；建议落在 `docs/audits/2026-11-23-short-drama-review/evidence/s0/` | T01 无法证明“关键事实零遗漏”；T10 无法判断串联断言是否符合预期事实 | 字段真值表、A–G 样例矩阵、fixture manifest 和失效动作表已产出并被 T01/T10 引用；无生产凭据；未产出前 T01/T10 不得标完成 |
+| S0.1 基线产物 | T01/T10 依赖 S0 事实表，但 `docs/audits` 下没有字段真值表和 A–G 样例预期事实的产物 | §2 S0；产物见 [s0](2026-11-23-short-drama-review/evidence/s0/) | T01 无法证明“关键事实零遗漏”；T10 无法判断串联断言是否符合预期事实 | **已完成 2026-11-23**：字段真值表、A–G 样例矩阵、fixture manifest 和失效动作表已产出并被 T01/T10 引用；无生产凭据 |
 | T13 小说结构测试迁移 | 16 条前端失败是当前全量门禁的红项，但没有任务负责关闭 | `frontend/tests/novel-*-structure.test.mjs`、`tablet-browse.test.mjs`、`remote-realtime-sync.test.mjs`、`NovelStudioFrame.vue` | 先跑全量记录16条失败；旧断言仍在搜索已迁走的页内组件/样式/刷新调用 | 16/16通过；前端全量 `npm test` 退出0；输出旧断言→新断言/归属映射；无法等价覆盖的项进入有到期日的白名单并阻止 T12 |
 | T14 语义审计缺口处置 | `semantic_audit_unavailable` 被记录为警告，但没有任务决定恢复还是正式接受；确定性门禁不能冒充语义复核 | `storyboard-generation-gate.ts`；T04/T05/T06；T11 | 决策问题：A 恢复语义审计并接入消费者，还是 B 接受警告并建立人工复核补偿 | A：有可执行审计、输出消费者和测试，不得空烧 token；B：门禁/UI显式提示，T11人工语义复核清单和发布说明；无论 A/B 都不得宣称“语义审计已通过” |
 
 **执行顺序：** S0.1 应在 T01/T10 的新增工作前完成；T13 可与 T08.2 并行，但必须在 T12 前全绿或有批准的到期白名单；T14 的决策记录可立即开始，A/B 实施分别依赖 T04/T05/T06 或 T11。三项都不改变已完成的六张任务卡结论，也不改变现有 16 条失败和“真实视听未验证”的事实。
+
+## 1.7 第二批四项执行记录（2026-11-23）
+
+| 任务 | 实际实现 | 验证 | 仍未覆盖 |
+|---|---|---|---|
+| S0.1 | [字段真值表](2026-11-23-short-drama-review/evidence/s0/field-truth-table.md)、[A–G 样例矩阵](2026-11-23-short-drama-review/evidence/s0/sample-matrix.md)、[fixture manifest](2026-11-23-short-drama-review/evidence/s0/fixture-manifest.json) | JSON/路径校验通过；隔离 seed 生成 4s 视频、1.04s 音频并记录 SHA-256 | A–G 实际规划跑通仍属 T10/T11 |
+| T01 | `script-adaptation.ts` 新增 `coverage.facts`、`SC-FACT`/`SC-FACT-TARGET`；动作/揭示/关系/逐句对白事实级覆盖；`scriptHash` stale 回归 | `tests/script-adaptation.test.ts` 6/6；后端全量 2014/2014 | A/B/G 固定样例的规划器实跑仍属 T10 |
+| T04 | [director-continuity-snapshot.ts](../../backend/src/services/director-continuity-snapshot.ts)：planId/version/hash + 逐镜 entry/exit/changes；进入 `video-prompts`、`storyboard-tools`、`storyboard-acceptance` | `t04-continuity-snapshot.test.ts` 3/3；相关 32/32；T04/T06 管线 50/50 | 真实批量提示词请求捕获与真实模型仍属 T10/T11 |
+| T06 | [action-shot-optimization.ts](../../backend/src/services/action-shot-optimization.ts)：动作事件→coverage→VFX/SFX、锁定 facts/hash、镜组、未解析 VFX 阻断；`optimize-group`/`optimize-undo` 路由；修复提示词注入；前端单镜撤回 | `t06-action-optimization.test.ts` 3/3；管线 50/50；前端 26/26 UI；后端全量 2014/2014 | 镜组真实 runner、C/D 样例真实生成与“炫酷”评价仍属 T11 |
+
+**本批门禁：** 后端 2014/2014；前端 858 条、842 通过、16 失败（全部为 T13 小说结构）；typecheck 0；structure 72/72；drift 123 PASS/0 FAIL；Nuxt generate 退出 0。四项均未改变 T13/T14/T11/T12 的未完成状态。
+
+## 1.8 当前状态总表（2026-11-23 核查后；更新：2026-11-25）
+
+| 任务 | 代码/自动化 | 人工/真实素材 | 当前结论 |
+|---|---|---|---|
+| S0.1 | 完成 | 无需 | 三份基线产物已产出 |
+| T01 | 完成 | A/B/G 实跑待 T10 | facts/stale 已覆盖，不冒充真实规划 |
+| T03.2 | 完成 | 真实影像质量 T11 | live DOM 1440/329，动作链+17字段+推断标记 |
+| T04 | 代码/自动化完成；父任务未关闭 | 实际批量提示词请求捕获/真实模型待 T10/T11 | 快照已进入 prompt/tools/acceptance；不得把合同测试写成真实消费验收 |
+| T05.2 | 完成 | 真实影像质量 T11 | A/B/E 合同 + D1-MAP-14 20/20 |
+| T06 | 代码/自动化完成；父任务未关闭 | 镜组真实 runner/质量待 T11 | context/镜组/撤回 API 与单镜 UI 撤回；未宣称真实生成质量 |
+| T07 | 自动化完成；未关闭 | 真实听审待 T11 | 声音域 87/87；听审为 0/4，不以合成信号代替语义 |
+| T08.2 | 部分完成 | 完整键盘、实际读屏/实体设备未测；真实模型改写质量未测 | 核心矩阵、D1 弹窗、O01、导出弹窗及非语音 live 已记录；§1.13 缺陷已修复并 live 复验（§1.14）；全文/单段保存冲突、取消不重基与显式覆盖已完成 fake-Agent/API/隔离 live 验收（§1.15） |
+| T09.3 | 自动化完成；真实交接未关闭 | 真实后期交接待 T11 | 54/54 + T10 1/1 |
+| T10 | 隔离全链自动化完成；真实验收未关闭 | 真实视觉/模型待 T11 | 已补真实 FFmpeg 剪辑渲染、edit 成片/current film 投影及导出血缘；派生成片不再污染 canonical source hash |
+| T11 | 生成/技术复盘完成；质量未关闭 | 音频人工听审、四镜真实复验 | 4/4 已生成；视觉语义已看，音频未听，不能关闭质量任务 |
+| T12 | 台账已建 | 依赖 T08/T11/T14 补偿证据与最终门禁 | 未关闭 |
+| T13 | 完成 | sidecar 内部不由宿主测试冒充 | 前端最终全量 908/908 |
+| T14 | 决策完成；补偿部分完成 | 视觉需四镜复验，音频待听审 | 选 B，警告保留；未宣称语义审计通过 |
+
+**当前证据口径（2026-11-25）：** 最终源码状态后端全量 2041/2041、前端全量 908/908、后端 typecheck 退出 0、structure 72/72、drift 123 PASS/0 WARN/0 FAIL、Node22 Nuxt generate 退出 0；保存冲突的新构建隔离浏览器复验见 §1.15。`episode.vue` 为 9436 行，保持冻结上限 9438；未删除功能或放宽守卫。
+
+## 1.9 第三批四项执行记录（2026-11-23）
+
+| 任务 | 实际实现 | 验证 | 仍未覆盖 |
+|---|---|---|---|
+| T07 | 声音域现有覆盖：原声/虚拟轨去重、TTS、room tone/群演、混音/响度、听审快照 | 87/87（mix-plan、audio-mix、mix-render、soundscape、dubbing-tts、acceptance-audio-review、sound-plan-e2e） | 真实样片听审归 T11 |
+| T10 | [pipeline-full-short-drama-e2e.test.ts](../../backend/tests/pipeline-full-short-drama-e2e.test.ts)：D0→改编→D1→V3确认/落镜→假视频生成→TTS→合片→混音→剪辑→导出→血缘 | 1/1；真实 FFmpeg/SQLite，本地假视频/TTS | 真实视觉验收与真实模型归 T11 |
+| T13 | [novel-host-contract.mjs](../../frontend/tests/novel-host-contract.mjs) + 9 个结构测试迁移；旧→新映射见 [T13 证据](2026-11-23-short-drama-review/evidence/t13-novel-test-migration.md) | 迁移文件 80/80；**前端全量 858/858** | sidecar 内部行为由 sidecar/T11 负责，不用宿主测试冒充 |
+| T14 | [语义审计缺口决策](2026-11-23-语义审计缺口决策.md) 选 B；`semantic-audit-policy.ts` 固定警告码/补偿/发布条件；门禁/前端提醒保留显式警告 | `t14-semantic-audit-policy.test.ts` 3/3 | T11 人工语义复核证据未完成前不关闭质量任务 |
+
+**本批门禁：** 后端 **2018/2018**；前端 **858/858**；typecheck 0；structure 72/72；drift 123 PASS/0 FAIL；Nuxt generate 上一轮通过（本批无前端应用改动，仅测试/文档）。
+
+## 1.10 第四批四项验收记录（2026-11-23）
+
+| 任务 | 证据 | 结论 | 仍未覆盖 |
+|---|---|---|---|
+| T03.2 | 隔离服务 `127.0.0.1:5791`：D1 弹窗 1440/329 视口实际显示动作链、5 覆盖、17 项 entry/exit、推断标记；[证据](2026-11-23-short-drama-review/evidence/t03-2-live-dom.md) | live DOM 完成 | 真实影像质量 T11；变化依据仅单元测试覆盖 |
+| T05.2 | A/B 配对/切点/左右/插入与 E 越轴测试；D1-MAP-14 正负例；[镜像表](2026-11-23-short-drama-review/evidence/t05-coverage-language-mirror.md) | 合同与映射完成（20/20） | 真实影像质量 T11 |
+| T08.2 | 6 路由×390/1024/1440 无整页横溢；D1 弹窗 3 视口可用；O01 live；平板/加载 153/153；[矩阵](2026-11-23-short-drama-review/evidence/t08-2-ui-matrix.md)；导出弹窗补验见 §1.12；其余非语音页面见 §1.13 | 核心矩阵、导出弹窗及非语音页面隔离 live 子范围已记录 | 当轮发现缺陷的代码修复见 §1.14，但 live 复验、剩余键盘、AI 改写/保存冲突、实际读屏和实体设备触摸未关闭 |
+| T09.3 | Take/字幕/BGM/剪辑来源 stale、on/readonly/off、export-checks、版本血缘 54/54 + T10 全链 1/1；[证据](2026-11-23-short-drama-review/evidence/t09-3-handoff-evidence.md) | 自动化完成 | 真实后期素材与渲染差异 T11 |
+
+**本批门禁：** 后端 **2019/2019**；前端 **858/858**；typecheck 0；structure 72/72；drift 123 PASS/0 FAIL；Nuxt generate 上轮通过（本批无前端应用改动）。
+
+## 1.11 剩余任务状态（2026-11-23；更新：2026-11-25）
+
+| 任务 | 当前 | 证据/阻塞 |
+|---|---|---|
+| T08.2 | 核心宽度矩阵、D1 弹窗、O01、平板/加载、导出弹窗及非语音 live 已记录；§1.13 缺陷已修复并 live 复验；全文/单段保存冲突、取消不重基与显式覆盖已完成 fake-Agent/API/live 验收；完整键盘、实际读屏/实体设备、真实模型改写质量未关闭 | [状态矩阵](2026-11-23-short-drama-review/evidence/t08-2-ui-state-matrix.md)、§1.12、§1.13、§1.14、§1.15；Chromium AX/布局证据不等于 VoiceOver 或实体设备通过 |
+| T11 | 4/4 真实生成完成；F01 定性为样例未绑资产，F02 画幅继承、F03 尾帧补齐/近削波阻断、F04 结构化视觉事实合同与验收门禁已修；音频人工听审仍挂起 | [T11 复盘](2026-11-23-T11-真实视听复盘.md)：F01–F03 相关 mock/真实 FFmpeg 回归 34/34；F04 相关回归 49/49；真实画面复验与音频语义未完成，不以代码修复代替真实复验 |
+| T12 | 台账已建，未关闭 | [T12 收尾台账](2026-11-23-T12-收尾台账.md)；依赖 T11 音频听审/T14 补偿 |
+| T14 | 决策 B 完成；视觉语义 4 镜已看，音频语义未验证 | 警告保留；音频补偿前不关闭 |
+
+**门禁状态（2026-11-25 最终源码）：** 后端全量 2041/2041、前端全量 908/908、后端 typecheck 退出 0、structure 72/72、drift 123 PASS/0 WARN/0 FAIL、Node22 Nuxt generate 退出 0。定向 `edit-export.test.ts` 7/7、T10 全链 1/1、血缘回归 8/8、前端 T08.2 导航 26/26、剪辑/导出/键盘 4/4、剧本冲突结构 10/10（各集合有重叠，不相加）。保存冲突隔离浏览器复验见 §1.15；T11/T14 的音频人工结论未取得前，T12 不关闭。
+
+**2026-11-26 注：** §1.15 的计数为 macOS 历史结果。同日 Windows **首轮**复核（依赖未恢复）得到前端 908/908、后端 typecheck 0、structure 72/72、纯逻辑守卫 10/10 + 3/3，后端全量/DB/drift/generate 被 macOS 原生依赖阻断；**同日后续经授权恢复 Windows 依赖后已全部复跑通过**（后端 2041/2041、drift 123 PASS、generate 9 路由、隔离启动健康检查），详见 §1.16 与 [主干收尾复核](2026-11-25-main-closeout.md)。
+
+## 1.12 导出弹窗完成记录（2026-11-24）
+
+**范围：** 补齐剪辑导出弹窗的模态语义、初始焦点、Tab/Shift+Tab 圈定、Escape/浏览器返回关闭、关闭后焦点归还、字幕单选组名称、运行中取消、取消后重试、四语言取消文案及粗指针 44px 触控尺寸。主要入口为 [EditExportDialog.vue](../../frontend/app/components/edit/EditExportDialog.vue)、[EditWorkbench.vue](../../frontend/app/components/edit/EditWorkbench.vue)、[useApi.ts](../../frontend/app/composables/useApi.ts)、[edit.ts](../../backend/src/routes/edit.ts)、[edit-export-service.ts](../../backend/src/services/edit-export-service.ts) 和 [edit-render-plan.ts](../../backend/src/services/edit-render-plan.ts)。
+
+**行为验收：**
+
+- 隔离浏览器 `390×844` 下，对话框可访问名称为“导出剪辑成片”，初始焦点为“开始导出”；AX 树存在 `radiogroup "字幕方式"` 及三个具名单选按钮。
+- Escape 与浏览器返回均关闭弹窗并归还焦点；覆盖层根标记清除。关闭、选择器、开始按钮实测为 44×44、208×44、82×44。
+- 运行中取消将台账置为 `cancelled`、清理输出且不登记 `video_merges`；弹窗保留并显示“导出已取消”，焦点回到“开始导出”。
+- 开始接口返回 `draft_version`，取消后重试使用新版本，隔离 live 未再出现 `EDIT_VERSION_CONFLICT`。重试后夹具媒体仍触发已知的“导出时长偏差超过 1 帧”，只证明重试被受理，不宣称该夹具渲染质量通过。
+- 后端取消经 `AbortController` 传递到 FFmpeg/FFprobe 子进程；真实 FFmpeg 回归确认取消后无输出文件。
+
+**最终验证：**
+
+| 检查 | 结果 |
+|---|---|
+| Node22 `tests/edit-export.test.ts` + `tests/edit-render-plan.test.ts` | 35/35 |
+| Node24 完整前端测试 | 退出 0；其中 `edit-export-ui.test.mjs` 7/7 |
+| Node22 `npm run generate` | 退出 0；仅既有重复导入和大分包警告 |
+| `git diff --check` | 通过 |
+| 隔离数据/浏览器恢复 | 草稿 version 8、revision 7 为 current、1 个片段/2.667s；测试导出行与目录已清理；后端仍只打开 `/tmp/huobao-t082-ui.wLRAks/huobao.sqlite3` |
+
+**仍未关闭：** 实际 VoiceOver/屏幕阅读器、实体移动设备逐控件触摸、运行中 Escape/返回、开始请求返回前取消及完整逐控件 Tab 遍历未单独实测。因此只关闭“导出弹窗代码与隔离 live 子范围”，T08.2 父任务保持进行中。本轮未调用真实模型、未改生产数据、未提交或推送。
+
+## 1.13 T08.2 其余页面非语音 live 验收（2026-11-24）
+
+**范围：** 按用户“继续 T08.2 其余页面验收，先不要验收语音”，本轮只验 AI 剧本、D0/D1、制作、剪辑和导出的非语音状态。配音、混音、语音和音频状态全部挂起，不用既有自动化冒充本轮通过。
+
+**隔离环境：** `/tmp/huobao-t082-ui.wLRAks/huobao.sqlite3`、`static` 与 `127.0.0.1:5791`；`SQLITE_PATH` 显式指定，`EDIT_WORKSPACE=on`；Chromium `390×844×3,mobile,touch`。readonly/off 使用临时 5792 服务验证后停止。主后端 PID 53034 的 `lsof` 仅显示隔离 SQLite/小说库和 5791 监听。
+
+**已执行：**
+
+| 页面 | live 证据 |
+|---|---|
+| AI 剧本 | 空稿/长稿、全文/分段切换、空段保护、资产绑定/解绑、跳转制作；局部/全文改写落稿和并发保存冲突仍 UNTESTED |
+| D0/D1 | 草稿/通过/批准/stale/警告/错误、历史差异、例外理由、合同展开、异常取消、焦点圈定、Escape/返回/焦点归还；畸形计划仍暴露内部 JSON 解析错误 |
+| 制作 | 排队/运行/完成/取消/失败状态与恢复入口、提示词自动保存、缺计划禁止优化、缺视频禁止验收、stale/缺媒体预检；状态文案和任务抽屉缺陷保留 |
+| 剪辑 | on/readonly/off；播放/定位/逐帧、裁剪/变速/字幕/叠加/拆分/转场及撤销；断网失败与自动重连；冲突 v29/v30 的刷新丢弃和覆盖持久化；空计划与缺媒体提示 |
+| 导出 | 缺失来源/stale 阻断；运行取消、返回新 `draft_version` 重试；本地 FFmpeg 导出 #8 完成并投影成片 #2，带 source/edit/export 血缘；API current film 切到 #2，交付血缘当时 film/edit/export 均非 stale；空计划和缺媒体阻断/提示 |
+
+**验收发现（11-24 当轮未修复；后续修复见 §1.14）：**
+
+- 导出成功后 API 的 current film 已更新，侧栏“当前”仍留在旧成片。根因是 `loadFilms()` 只更新局部 `films`，`currentFilmId` 仍读未更新的 `topState.films` 并回退到 `source_merge_id`（[EditWorkbench.vue:421](../../frontend/app/components/edit/EditWorkbench.vue#L421)、[EditWorkbench.vue:1092](../../frontend/app/components/edit/EditWorkbench.vue#L1092)）。
+- “查看导出记录/新建拼接成片”跳到 `panel=export`，但面板没有导出任务或血缘列表，只有成片/镜头/转场媒体（[EditWorkbench.vue:485](../../frontend/app/components/edit/EditWorkbench.vue#L485)）。
+- 移动端步骤抽屉选择后不关闭，`goSubStep()` 各分支未处理抽屉状态（[episode.vue:4362](../../frontend/app/views/drama/episode.vue#L4362)）。
+- 制作任务 `queued`/`cancelled` 显示“生成中”，已取消且残留 `task_id` 可显示“恢复视频”；任务抽屉缺焦点进入/圈定/Escape 归还，关闭图标按钮无可访问名称（[TaskCenterDrawer.vue:4](../../frontend/app/components/episode/TaskCenterDrawer.vue#L4)、[TaskCenterDrawer.vue:19](../../frontend/app/components/episode/TaskCenterDrawer.vue#L19)）。
+- 时间线片段与字幕块不能通过键盘聚焦；实际 VoiceOver/屏幕阅读器和实体移动设备未验证。
+
+**夹具恢复：** 仅保留原成片 #1、剪辑项目 #1/#2；episode 指向 project #1/revision #7，草稿 version 33、plan hash `16ffdc0becd11bce363af3edd132c4f7`、edit sync hash `3d27344c05f895c7bdf2abdc32cb8872`、1 片段/2667ms、speed 1.5；`edit_renders=0`，仅 fixture 导出行 #1–#4，临时导出目录 #8 已删除。恢复后 delivery-lineage 的 edit/mix 非 stale；current film #1/export #4 因 fixture 既有 `shots_changed`/`source_video_changed` 标 stale，未改写成通过。
+
+**结论：** 本轮完成非语音页面的隔离 live 验收并记录缺陷，不实施修复；剩余键盘、AI 改写/保存冲突、实际读屏、实体设备和语音状态未完成，T08.2 父任务保持进行中。未调用真实模型、未修改四段真实媒体、未改生产数据、未提交或推送。
+
+## 1.14 审计修订与 T08.2/T10 后续修复（2026-11-24–25）
+
+**范围：** 按“按建议处理”先修复阻断后续验证的问题，再校正任务状态。没有把真实模型复验、音频听审、安装、提交或推送纳入本轮。
+
+**已实施：**
+
+| 问题 | 修复 | 证据边界 |
+|---|---|---|
+| 剪辑导出返回类型缺失，后端 typecheck 失败 | [edit-export-service.ts](../../backend/src/services/edit-export-service.ts) 的 `startEditExport` 返回类型补齐 `{ exportId, draftVersion }`，与路由消费一致 | 类型检查退出 0；`edit-export.test.ts` 7/7 |
+| T10 原“剪辑→导出”只在 UI 层描述，没有实际启动剪辑渲染 | [pipeline-full-short-drama-e2e.test.ts](../../backend/tests/pipeline-full-short-drama-e2e.test.ts) 在同一隔离 episode 中调用 `startEditExport`、等待终态、校验输出文件、edit 成片投影、current film 和交付血缘 | 真实 FFmpeg/SQLite、本地假视频/TTS；全链 1/1；不是真实模型或浏览器 E2E |
+| edit 成片成为最新 merge 后污染 canonical source hash | [export-service.ts](../../backend/src/services/export-service.ts) 的 source hash 选择排除派生 `mix`/`edit` 成片 | 原 mix 导出不再被误判 `source_video_changed`；血缘回归 8/8 |
+| 制作任务 queued/cancelled 文案错误，取消任务可误显示“恢复视频” | [useTaskCenter.js](../../frontend/app/composables/useTaskCenter.js) 区分排队、运行、完成、取消和失败；恢复入口仅允许符合条件的 failed remote video | 定向 26/26；新构建 live 复验 queued/cancelled/completed/failed 文案和恢复边界 |
+| 任务抽屉缺焦点生命周期和关闭按钮名称 | [TaskCenterDrawer.vue](../../frontend/app/components/episode/TaskCenterDrawer.vue) 复用 `useOverlayHistory`，补对话框语义、初始焦点、Tab 圈定、Escape/返回和焦点归还 | 新构建 live 复验对话框名称、关闭名称、首尾 Tab 圈定、Escape 与 history 返回、焦点归还；不等于 VoiceOver 或实体设备通过 |
+| 移动端步骤抽屉选择后不关闭 | [episode.vue](../../frontend/app/views/drama/episode.vue) 的 `goSubStep()` 在窄屏先关闭抽屉再切换目标 | 390×844 live 复验“视频制作”“拼接导出”选择后抽屉关闭并切换阶段 |
+| 导出后侧栏“当前”停留在旧成片 | [EditWorkbench.vue](../../frontend/app/components/edit/EditWorkbench.vue) 的 `currentFilmId` 优先读取刷新后的 `films`，再回退初始状态 | 两次真实本地 FFmpeg 导出 live 复验：未勾选时保留旧当前，勾选后新剪辑成片显示“当前” |
+| “查看导出记录/新建拼接成片”没有任务或血缘 | 同一 episode 导出工作区挂载既有 [ExportStage.vue](../../frontend/app/components/ExportStage.vue)，复用其检查项、导出记录、进度、取消/重试和交付血缘；检查动作显式映射到原字幕/制作/预览/生成子步骤 | 新构建 live 显示检查、记录 #1/#2 和 `stale 0 项 · 正常 4 项`；没有新增平行导出页 |
+| 时间线片段和字幕块键盘不可达，空字幕按钮无名 | [EditTimeline.vue](../../frontend/app/components/edit/EditTimeline.vue) 使用 button 语义、Tab 焦点、Enter/Space、可见焦点；空字幕使用“未命名 · 时间码”名称 | 新构建 live：名称 `未命名 · 00:00.000`、Tab 可达、2px 焦点环、Enter/Space 更新 `aria-pressed`；完整时间线键盘路径仍待实测 |
+| 剪辑导出记录显示内部键 `export.kind.edit` | [zh.json](../../frontend/app/locales/zh.json)/[en.json](../../frontend/app/locales/en.json) 补 `export.kind.edit` 为“剪辑”/“Edit” | 先红后绿 4/4；最终构建 live 两条 edit 记录均显示“剪辑”，无内部键 |
+
+**§1.14 当轮门禁（2026-11-25；后续数量见 §1.15）：** 后端全量 2035/2035、前端全量 903/903、后端 typecheck 退出 0、structure 72/72、drift 123 PASS/0 WARN/0 FAIL、Node22 Nuxt generate 退出 0。定向 `edit-export.test.ts` 7/7、T10 全链 1/1、血缘回归 8/8、前端 T08.2 导航 26/26、剪辑/导出/键盘 4/4；集合之间存在重叠，不累计成总通过数。
+
+**隔离浏览器复验：** 使用 `/tmp/huobao-t082-final.su89Wa` 与 `127.0.0.1:5791` 的最终构建，复验任务抽屉、390×844 移动步骤抽屉、时间线空字幕键盘、两次本地 FFmpeg 剪辑导出后的 current film，以及 ExportStage 检查/记录/血缘。导出记录两条 `kind=edit` 均显示“剪辑”，交付血缘为 `stale 0 项 · 正常 4 项`。本轮只有 Chromium AX/DOM/布局与行为证据，未保存规范截图；`history.back()` 可关闭任务抽屉，但物理键盘返回未验证。
+
+**§1.14 当轮仍未关闭：** 完整逐控件键盘路径；AI 局部/全文改写落稿与并发保存冲突；实际 VoiceOver/屏幕阅读器；实体移动设备；语音、配音、混音和音频状态；T11 四镜真实复验与人工听审；T14 音频语义补偿。其中 AI 保存边界已在 §1.15 完成，真实模型改写质量仍不属于自动化完成。所有后续改动保持未提交。
+
+## 1.15 AI 剧本保存冲突与隔离复验（2026-11-25）
+
+**范围：** 完成全文/单段保存的版本边界、并发冲突恢复、fake-Agent 落稿和隔离浏览器行为验收。本轮没有调用真实模型；fake-Agent 只证明真实保存工具及路由边界，不证明模型改写质量。
+
+**实现：**
+
+| 层 | 变更 | 行为 |
+|---|---|---|
+| 保存服务 | [script-adaptation.ts](../../backend/src/services/script-adaptation.ts) 以 `script_adaptations.version` 作为单集单调版本；`baseVersion` 可选并在既有 D0/格式校验之后检查 | 冲突抛 `SCRIPT_VERSION_CONFLICT`，返回服务端当前版本和剧本；episode 与 adaptation 仍在同一事务中写入 |
+| 手动接口 | [episodes.ts](../../backend/src/routes/episodes.ts) 单集/场次 GET 返回 `script_version`；PUT 接收可选 `base_version` | 传 token 时 stale 写入返回 HTTP 409；全文 stale 写入不会部分更新标题或其他字段 |
+| Agent | [context.ts](../../backend/src/agents/context.ts)、[script-tools.ts](../../backend/src/agents/tools/script-tools.ts)、[agent.ts](../../backend/src/routes/agent.ts) 在模型执行前捕获或校验版本，并注入全文/单段保存工具 | 单段强制 `save_script_segment`；全文工具保存或后端自动提取落稿均使用同一版本；冲突结构化返回 409 |
+| 前端保存 | [useApi.ts](../../frontend/app/composables/useApi.ts)、[ScriptSegmentView.vue](../../frontend/app/components/ScriptSegmentView.vue)、[episode.vue](../../frontend/app/views/drama/episode.vue) 保存时携带版本 | 取消冲突保留旧 token 和草稿；普通保存继续 409；只有明确“覆盖保存”才使用冲突响应中的版本重试 |
+| 冲突界面 | [useScriptVersionConflict.js](../../frontend/app/composables/useScriptVersionConflict.js)、[ScriptConflictDialog.vue](../../frontend/app/components/ScriptConflictDialog.vue) | `alertdialog` 提供刷新或手动覆盖；Agent 冲突只提供刷新；初始焦点、Tab/Shift+Tab 圈定、Escape 和焦点归还已验证 |
+| Agent 事件 | [useAgent.ts](../../frontend/app/composables/useAgent.ts) 发送 `huobao:script-version-conflict` | 隔离页面用合成事件验证了订阅和 Agent 文案/按钮；不等于真实 Agent 请求或真实模型验收 |
+
+**自动化证据：** 后端 `script-adaptation`、`script-segments-routes` 和新增 `script-agent-save` 覆盖服务 stale、单场 stale、全文 stale 无部分更新、fake-Agent 全文自动保存竞争和两个保存工具的版本注入；定向测试通过。前端 `script-segments-structure.test.mjs` 10/10，其中两项先红后绿地捕获“取消后静默重基”和点击事件被当作覆盖参数的问题。后端全量 **2041/2041**，前端全量 **908/908**，typecheck 退出 0，structure **72/72**，drift **123 PASS/0 WARN/0 FAIL**，Node22 Nuxt generate 退出 0；构建仅有既有重复导入和大分包警告。
+
+**隔离 live 证据：** 显式设置 `SQLITE_PATH`、`HUOBAO_DATA_DIR`、`STORAGE_PATH`、`WORKSPACE_PATH`，服务仅绑定 `127.0.0.1:5791`。有效全文保存和单段保存均只更新目标内容；stale 全文/单段显示保存时版本与最新版本；刷新拉取最新稿；明确覆盖写入草稿。最新单段序列为 UI 持有 v9、并发端写 v10、取消后普通保存再次出现 9/10 冲突、点击“覆盖保存”后服务端到 v11，最终包含草稿且不包含并发内容。冲突弹窗初始焦点为“取消”，Tab/Shift+Tab 始终圈定，Escape 关闭并归还“保存全文”焦点，`:focus-visible` 与 `box-shadow` 焦点环可见；AX 树中分段视图、S01 和 #01 暴露 `aria-pressed`，未选项不标记选中。
+
+**边界与残留：** 未完成整页 45 个可见可聚焦控件的前后向遍历，后续键盘工具调用被拒绝后没有重试；实际 VoiceOver/屏幕阅读器和实体设备仍未验证。手动 REST 接口仍允许省略 `base_version` 的兼容写入，当前 UI 始终传 token，Agent 在模型执行前固定 token；若要求所有无 token API 调用 fail-closed，需要另改手动路由与 MCP `update_episode` 并补测。真实模型全文/单段改写质量、语音状态、T11/T14 音频结论仍开放。隔离浏览器页已关闭、后端已停止、`/tmp/huobao-t082-keyboard.yuWHZK` 已删除；未写生产数据、未调用真实模型、未修改四段真实媒体、未提交、推送或安装。
+
+## 1.16 主干 Windows 收尾复核（2026-11-26）
+
+**验收更正：** 本节 Windows 后端 2041/2041 使用仓库外清理辅助程序，不能作为标准 `npm test` 通过的记录。辅助程序会延迟递归删除错误；测试数据库关闭、后台任务结束及临时文件清理仍待无辅助复跑。前端、构建、结构及 drift 的通过结果不依赖该辅助程序。本文顶部“全部通过/全绿”仅在此条件下成立，完整限制见主干收尾复核 §2.4。
+
+**当前入口：** [2026-11-25 主干收尾复核](2026-11-25-main-closeout.md)。本节只追加现状；§1.1–§1.15 的历史记录（macOS）保留，不折算为 Windows 新结果。
+
+**首轮（依赖未恢复，保留为历史）——已实测通过（win32 x64，Node 22.23.2）：**
+
+- 后端：typecheck 退出 0；structure 72/72；冻结预算守卫 10/10；T14 策略 3/3。
+- 前端：全量 **908/908**（修复 1 项 Windows 路径分隔符断言）；导航 5/5、剪辑/导出键盘 4/4、可访问性 18/18、剧本冲突 10/10、导出弹窗 7/7、导演连续性 11/11、平板 17/17、前端预算守卫 5/5。
+- 代码/测试改动（首轮）：`frontend/tests/remote-realtime-sync.test.mjs` 将 `path.relative()` 结果统一为 `/`，断言强度不变。
+
+**首轮环境阻塞（保留为历史；同日后续已解除）：**
+
+- `better-sqlite3`、`sharp`、`ffmpeg-static`、`esbuild`、`rollup`、`oxc-parser` 均为 macOS arm64 二进制，Windows 无法加载；首轮未安装、未重编、未覆盖依赖。
+- 后端 280 个 TS 测试、drift 数据库契约、`nuxt generate`、后端启动均因此未成功；drift 唯一 FAIL 为 `spawnSync npx ENOENT`。
+- 无浏览器 MCP 工具；T08.2 浏览器矩阵、实际读屏、实体设备未执行。
+
+**依赖恢复后复跑（同日后续，已授权）：**
+
+- 原 `backend/node_modules` / `frontend/node_modules` 备份为 `node_modules.macos-backup-20261126` 后，`npm.cmd ci` 两者均退出 0（262 / 779 packages）；清单与锁文件未改；原生二进制均为 PE32+ win32-x64。
+- 后端：typecheck 0、structure 72/72、drift **123 PASS/0 WARN/0 FAIL**、全量 **2041/2041**（0 fail）。
+- 前端：全量 **908/908**；`nuxt generate` 退出 0，9 路由预渲染。
+- 隔离 `127.0.0.1:5799` 启动：`/api/v1/health` = ok，`/api/v1/dramas` 返回 seed 样例；随后停止，无监听。
+- 修复的 Windows 真实缺陷：ASS 盘符路径转义；concat `-copyts` 消除 AAC priming 造成的 ~21ms 视频偏移；drift 改用 `process.execPath` + 本地 tsx 并支持显式 `SQLITE_PATH`；5 个测试夹具跨平台化（断言不变）。
+- 后端全量收尾使用仓库外测试 shim，仅延迟 Windows 临时目录 EBUSY 清理（模拟 POSIX 可删除已打开文件），不改应用清理语义、不改 124 个测试文件、不放宽断言。
+
+**T11/T14：** 仅用 `ffprobe-static` 的 win32 x64 对 `tmp/t11-real.PgdFw2/static/videos/task-1022..1025.mp4` 做只读核验：4/4 可解码，141 帧/24fps/5.875s，1376×768，AAC 32kHz 立体声；再次确认 F02（非 9:16）。人工听审、音频语义补偿与真实重生质量仍未完成，T11/T14/T12 不关闭。
+
+**下一步：** 自动化/构建门禁已无平台阻塞；剩余工作为 T11 听审与真实重生质量、T14 音频补偿、T08.2 完整键盘/实际读屏/实体设备/真实模型改写；证据齐全后再更新 T12。
 
 ## 2. S0：基线与验收样例
 
@@ -127,12 +323,12 @@ S0 基线、样例与事实表（S0.1）
 
 4. 隔离 DB、文件和 mock provider；真实媒体时长与 fixture 声明一致。本轮UI fixture的“12s声明/4s色块”仅供布局，不能用于同步质量验收。
 
-### S0.1 基线产物（新增，待完成）
+### S0.1 基线产物（已完成 2026-11-23）
 
-- 字段真值表：源稿、剧本、D0/D1、Beat、Shot、generation slice、台词、Take、sound cue、film、mix revision、edit revision、export/current film 的 ID、版本/hash、引用关系和失效动作。
-- A–G 样例矩阵：每个样例的源稿、预期动作/台词/场次、必保事实、允许创意变化和禁止增造项；先写预期事实，再运行规划器。
-- fixture manifest：样例媒体、数据库种子、provider 替身的路径/版本/时长/校验和；声明时长必须与实际媒体一致。
-- 产物落在稳定的 evidence 路径并在本计划 T01/T10 中引用；未产出前 T01/T10 不得标完成。
+- [字段真值表](2026-11-23-short-drama-review/evidence/s0/field-truth-table.md)：源稿、剧本、D0/D1、Beat、Shot、generation slice、台词、Take、sound cue、film、mix revision、edit revision、export/current film 的 ID、版本/hash、引用关系和失效动作。
+- [A–G 样例矩阵](2026-11-23-short-drama-review/evidence/s0/sample-matrix.md)：每个样例的源稿、预期动作/台词/场次、必保事实、允许创意变化和禁止增造项；先写预期事实，再运行规划器。
+- [fixture manifest](2026-11-23-short-drama-review/evidence/s0/fixture-manifest.json)：隔离 seed 生成的占位媒体、时长、SHA-256、行数与安全边界；声明 12s/实际 4s 的口径已记录，不能用于同步验收。
+- T01/T10 必须引用以上同一事实表；未产出前它们不得标完成。
 
 ### 验收
 
@@ -440,3 +636,20 @@ HUOBAO_DATA_DIR="$HUOBAO_T081_ROOT" SQLITE_PATH="$HUOBAO_T081_ROOT/huobao.sqlite
 
   记录16条旧断言的逐项去向；全量退出0或按批准的到期白名单记录，不能用“定向通过”替代全量。
 - **T14**：先产出决策记录（A 恢复语义审计 / B 接受警告并补偿），再执行对应回归。A 的后端定向测试复用 §9.3；B 的人工语义复核证据并入 T11。任何情况下都不得以确定性门禁通过代替语义审计结论。
+
+### 9.8 导出弹窗验证入口（2026-11-24 已执行）
+
+后端使用 Node22（better-sqlite3 ABI），前端行为测试使用 Node24，生产构建使用 Node22：
+
+```sh
+cd /Volumes/软件目录/comfyui/工具/huobao-drama/backend
+PATH="/Users/ysmac/.nvm/versions/node/v22.16.0/bin:$PWD/node_modules/.bin:$PATH" node --import tsx --test tests/edit-export.test.ts tests/edit-render-plan.test.ts
+cd ../frontend
+node --test tests/edit-export-ui.test.mjs
+node --test --test-reporter=dot tests/*.test.mjs
+PATH="/Users/ysmac/.nvm/versions/node/v22.16.0/bin:$PWD/node_modules/.bin:$PATH" npm run generate
+cd ..
+git diff --check
+```
+
+隔离 live 使用 `/tmp/huobao-t082-ui.wLRAks` 的临时 SQLite/媒体和 `127.0.0.1:5791`，同时显式设置 `SQLITE_PATH`；仅设置 `HUOBAO_DATA_DIR` 不足以隔离数据库。复跑前须核对 `lsof`/启动参数，避免误开生产库。取消/重试会生成测试导出行与目录，结束后必须恢复草稿/版本/剧集指针并删除测试产物；本轮恢复结果见 §1.12、§1.13。其余非语音页面 live 只使用同一隔离库，语音状态按用户要求挂起。

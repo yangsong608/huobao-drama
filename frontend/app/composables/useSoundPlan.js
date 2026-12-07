@@ -1,24 +1,19 @@
 /**
  * 分镜页第四步声音计划域：只读时间线展示、单条/批量 cue 生成轮询、试听、下载与加入音轨。
  *
- * - 从 episode.vue 抽出（计划点 8）：函数体平移 + 依赖显式入参，不重命名、不改时序、不改 API 调用顺序。
- * - 只读依赖经参数注入：epId、splitJob / splitRunning（只读）、applySplitJob / startSplitPolling
- *   （写操作仍在主文件的拆分域，此处仅以句柄调用），composable 内不写任何页面共享状态。
+ * - 正式声音计划必须由 V3 分镜计划号定位，不能读取“该集最新声音计划”后串用其他计划版本。
  * - 轮询自包含：pollSoundPlanGeneration 以 soundPlanPollToken 代际令牌失活旧轮询；
  *   新增 onUnmounted 清理（停轮询 + 停试听音频），不影响正常路径的 API 调用序列。
  */
 import { computed, onUnmounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { storyboardAPI, soundPlanAPI, pipelineChainAPI } from './useApi'
+import { storyboardAPI, soundPlanAPI } from './useApi'
 import { toastError } from './useToast'
 
 export function useSoundPlan({
   epId,
-  splitJob,
-  splitRunning,
-  applySplitJob,
-  startSplitPolling,
+  soundPlanId,
   sleep,
 }) {
   const { t } = useI18n()
@@ -37,7 +32,6 @@ export function useSoundPlan({
   const soundPlanJob = ref(null)
   const soundPlanPollToken = ref(0)
   let soundPreviewAudio = null
-  const soundRerunBusy = ref(false)
   const soundPlanBusy = computed(() => soundPlanJob.value?.status === 'running'
     || (soundPlanPanel.value.cues || []).some(cue => cue.generation_status === 'running'))
   const soundPlanMissingCues = computed(() => (soundPlanPanel.value.cues || [])
@@ -98,7 +92,7 @@ export function useSoundPlan({
     })
   }
   async function loadSoundPlanData() {
-    const result = await storyboardAPI.soundPlan(epId.value)
+    const result = await storyboardAPI.soundPlan(epId.value, Number(soundPlanId.value) || undefined)
     soundPlanPanel.value.plan = result?.plan || null
     soundPlanPanel.value.cues = result?.cues || []
     soundPlanPanel.value.audioConfigReady = Boolean(result?.audio_config_ready)
@@ -269,24 +263,15 @@ export function useSoundPlan({
       soundPlanAttachingCueId.value = null
     }
   }
-  async function rerunSoundDesign() {
-    const job = splitJob.value
-    if (!job?.id || soundRerunBusy.value || splitRunning.value) return
-    if (!window.confirm(t('episode.soundPanel.rerunConfirm'))) return
-    soundRerunBusy.value = true
-    try {
-      const result = await pipelineChainAPI.rerunSound(job.id)
-      if (result?.job) applySplitJob(result.job)
-      closeSoundPlan()
-      toast.success(t('episode.soundPanel.rerunStarted'))
-      if (splitRunning.value) startSplitPolling()
-    } catch (e) {
-      toastError(e, { fallback: 'episode.soundPanel.rerunFailed' })
-    } finally {
-      soundRerunBusy.value = false
-    }
+  async function retireSoundCue(cue, reason) {
+    const result = await soundPlanAPI.retire(epId.value, cue.id, {
+      expected_plan_id: soundPlanPanel.value.plan.id,
+      reason,
+    })
+    stopSoundCuePreview()
+    await loadSoundPlanData()
+    return result
   }
-
   onUnmounted(() => {
     soundPlanPollToken.value += 1
     stopSoundCuePreview()
@@ -299,7 +284,6 @@ export function useSoundPlan({
     soundPreviewCueId,
     soundPlanAttachingCueId,
     soundPlanJob,
-    soundRerunBusy,
     // 派生
     soundPlanBusy,
     soundPlanMissingCues,
@@ -319,6 +303,6 @@ export function useSoundPlan({
     toggleSoundCuePreview,
     downloadSoundCue,
     attachSoundCueToMix,
-    rerunSoundDesign,
+    retireSoundCue,
   }
 }

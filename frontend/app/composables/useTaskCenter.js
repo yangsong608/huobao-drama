@@ -84,7 +84,7 @@ export function useTaskCenter({
   }
 
   const genTaskActiveCount = computed(() =>
-    genTasks.value.filter(t => t.status === 'processing').length +
+    genTasks.value.filter(t => t.status === 'processing' || (['crew_photography', 'crew_visual_review'].includes(t.stage) && t.status === 'queued')).length +
     genMerges.value.filter(m => m.status === 'processing' || m.status === 'pending').length
   )
   const genTaskDoneCount = computed(() =>
@@ -105,7 +105,7 @@ export function useTaskCenter({
   const taskCenterFailedCount = computed(() => taskCenterRows.value.filter(row => row.statusClass === 'failed').length)
   // 清空范围只含 sys_task 的已完成/失败记录；成片版本与进行中任务保留
   const genTaskClearableCount = computed(() =>
-    genTasks.value.filter(t => t.status === 'completed' || t.status === 'failed').length
+    genTasks.value.filter(t => t.stage !== 'tts.submission_unknown' && (t.status === 'completed' || t.status === 'failed')).length
   )
 
   async function confirmClearGenTasks() {
@@ -138,6 +138,8 @@ export function useTaskCenter({
       kind: t.type || 'other', // image | video | text | audio
       category: 'tasks',
       id: t.id,
+      ttsUnknown: t.type === 'audio' && t.stage === 'tts.submission_unknown',
+      updatedAt: t.updated_at || '',
       targetLabel: genTaskTargetLabel(t),
       provider: t.provider || '',
       model: t.model || '',
@@ -148,7 +150,7 @@ export function useTaskCenter({
       errorMsg: t.error_msg || '',
       storyboardId: t.storyboard_id,
       transitionId: t.transition_id || null,
-      recoverable: t.type === 'video' && t.error_code !== 'generation_failed' && !!(t.task_id || t.result_url),
+      recoverable: t.type === 'video' && t.status === 'failed' && t.error_code !== 'generation_failed' && !!(t.task_id || t.result_url),
       previewUrl: t.local_path || t.result_url || '',
       previewType: t.type === 'video' ? 'video' : t.type === 'image' ? 'image' : 'none',
       detail: '',
@@ -417,15 +419,19 @@ export function useTaskCenter({
   }
 
   function genTaskStatusLabel(status) {
-    if (status === 'completed') return t('episode.status.done')
+    if (status === 'completed' || status === 'ready' || status === 'done' || status === 'succeeded') return t('episode.status.done')
+    if (status === 'cancelled') return t('episode.tasks.statusCancelled')
     if (status === 'failed') return t('episode.status.failed')
-    return t('episode.status.generating')
+    if (status === 'pending' || status === 'queued') return t('episode.tasks.statusQueued')
+    if (status === 'running' || status === 'processing' || status === 'generating') return t('episode.tasks.statusRunning')
+    return status || t('episode.status.generating')
   }
 
   // 映射到现有 video-task-status 的样式类:is-done / is-pending / is-failed
   function genTaskStateClass(status) {
-    if (status === 'completed') return 'done'
-    if (status === 'failed') return 'failed'
+    if (status === 'completed' || status === 'ready' || status === 'done' || status === 'succeeded') return 'done'
+    if (status === 'failed' || status === 'cancelled') return 'failed'
+    if (status === 'queued') return 'pending'
     return 'pending'
   }
 

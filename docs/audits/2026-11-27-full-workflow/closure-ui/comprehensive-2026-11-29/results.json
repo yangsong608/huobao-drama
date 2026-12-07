@@ -1,0 +1,82 @@
+{
+  "isolated": true,
+  "providerAccessDisabled": true,
+  "results": [
+    {
+      "name": "settings",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "textLength": 1068
+    },
+    {
+      "name": "episode",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "textLength": 289
+    },
+    {
+      "name": "assets",
+      "width": 1440,
+      "overflow": false,
+      "textLength": 388
+    },
+    {
+      "name": "videos",
+      "width": 1440,
+      "overflow": false,
+      "textLength": 1837
+    },
+    {
+      "name": "export",
+      "width": 1440,
+      "overflow": false,
+      "textLength": 862
+    },
+    {
+      "name": "settings",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "textLength": 1034
+    },
+    {
+      "name": "episode",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "textLength": 182
+    },
+    {
+      "name": "assets",
+      "width": 390,
+      "overflow": false,
+      "textLength": 282
+    },
+    {
+      "name": "videos",
+      "width": 390,
+      "overflow": false,
+      "textLength": 363
+    },
+    {
+      "name": "export",
+      "width": 390,
+      "overflow": false,
+      "textLength": 759
+    },
+    {
+      "action": "save-controlled-review",
+      "status": 200,
+      "persisted": true,
+      "inputHash": "34d65cd6e36b2cf1ea89889310a4249b09030bc967a671fb87acb6ae10f3b811"
+    },
+    {
+      "action": "settings-download-preview-restore",
+      "status": 200,
+      "workspaceFiles": 82
+    }
+  ],
+  "errors": []
+}

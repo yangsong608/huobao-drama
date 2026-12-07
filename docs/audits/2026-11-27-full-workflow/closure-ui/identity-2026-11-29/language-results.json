@@ -1,0 +1,68 @@
+{
+  "controlled": true,
+  "views": [
+    {
+      "locale": "zh",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "locale": "zh",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "locale": "zh",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "locale": "en",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "locale": "en",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "locale": "ja",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "locale": "ja",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "locale": "ja",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "locale": "ko",
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "locale": "ko",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "locale": "ko",
+      "width": 390,
+      "overflow": false
+    }
+  ],
+  "errors": [],
+  "cancelRequests": 0,
+  "cancelPassed": true
+}

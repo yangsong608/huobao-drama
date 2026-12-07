@@ -1,0 +1,10 @@
+[
+  {
+    "agent": "script_rewriter",
+    "runtimeMode": "legacy_live"
+  },
+  {
+    "agent": "photography",
+    "runtimeMode": "published_snapshot"
+  }
+]

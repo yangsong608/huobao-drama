@@ -19,6 +19,8 @@ import {
   type SoundscapeCategory,
 } from './soundscape-compiler.js'
 import type { TimelineCue, TimelineResult } from './timeline.js'
+import { getPlanDocument } from './storyboard-plan-document.js'
+import { healSoundPlanForRead } from './sound-plan-crowd.js'
 
 export type CueAudioKind = 'bgm' | 'ambience' | 'crowd' | 'sfx'
 export type CueTimeSource = 'timeline' | 'planned' | 'stored'
@@ -61,10 +63,12 @@ export interface SoundPlanViewCue {
   unit_key: string
   unit_label: string
   kind: string
+  plan_shot_id: string | null
+  to_plan_shot_id: string | null
   from_shot_number: number | null
   to_shot_number: number | null
-  from_shot_id: number
-  to_shot_id: number
+  from_shot_id: number | null
+  to_shot_id: number | null
   description: string
   intensity: string
   entry: string
@@ -136,6 +140,50 @@ function plannedTimeline(storyboards: Array<typeof schema.storyboards.$inferSele
   return result
 }
 
+export function soundCueScopeError(
+  cue: typeof schema.soundCues.$inferSelect,
+  storyboards: Array<typeof schema.storyboards.$inferSelect>,
+): string | null {
+  const ids = new Set(storyboards.map(shot => shot.id))
+  if (cue.fromShotId && cue.toShotId && ids.has(cue.fromShotId) && ids.has(cue.toShotId)) return null
+  if (cue.planShotId && cue.toPlanShotId) {
+    const plan = soundPlanDocument(cue.planId)
+    const planShotIds = new Set(plan?.document.layers.shotPlan.shots.map(shot => shot.shotId) || [])
+    if (planShotIds.has(cue.planShotId) && planShotIds.has(cue.toPlanShotId)) return null
+  }
+  return `声音线索 #${cue.id} 的计划镜或真实分镜来源已失效，不能按旧编号自动关联；请重新设计声音或确认来源后迁移。`
+}
+
+function soundPlanDocument(soundPlanId: number) {
+  const row = db.select().from(schema.soundPlans).where(eq(schema.soundPlans.id, soundPlanId)).get()
+  if (!row?.planJson) return null
+  try {
+    const parsed = JSON.parse(row.planJson) as { planId?: number }
+    return Number(parsed.planId) > 0 ? getPlanDocument(Number(parsed.planId)) : null
+  } catch {
+    return null
+  }
+}
+
+function planShotRange(
+  cue: typeof schema.soundCues.$inferSelect,
+): {
+  fromIndex: number
+  toIndex: number
+  fromShot: NonNullable<ReturnType<typeof getPlanDocument>>['document']['layers']['shotPlan']['shots'][number]
+  toShot: NonNullable<ReturnType<typeof getPlanDocument>>['document']['layers']['shotPlan']['shots'][number]
+  shots: NonNullable<ReturnType<typeof getPlanDocument>>['document']['layers']['shotPlan']['shots']
+} | null {
+  if (!cue.planShotId || !cue.toPlanShotId) return null
+  const plan = soundPlanDocument(cue.planId)
+  if (!plan) return null
+  const shots = plan.document.layers.shotPlan.shots
+  const fromIndex = shots.findIndex(shot => shot.shotId === cue.planShotId)
+  const toIndex = shots.findIndex(shot => shot.shotId === cue.toPlanShotId)
+  if (fromIndex < 0 || toIndex < 0 || fromIndex > toIndex) return null
+  return { fromIndex, toIndex, fromShot: shots[fromIndex], toShot: shots[toIndex], shots }
+}
+
 function resolveShotRange(
   cue: typeof schema.soundCues.$inferSelect,
   storyboards: Array<typeof schema.storyboards.$inferSelect>,
@@ -144,28 +192,15 @@ function resolveShotRange(
   to: typeof schema.storyboards.$inferSelect | undefined
   range: Array<typeof schema.storyboards.$inferSelect>
 } {
-  const fromNumber = Number(cue.fromShotNumber) || 0
-  const toNumber = Number(cue.toShotNumber) || 0
-  if (fromNumber > 0 && toNumber > 0) {
-    const range = storyboards.filter(shot => {
-      const number = Number(shot.storyboardNumber) || 0
-      return number >= fromNumber && number <= toNumber
-    })
-    if (range.length) {
-      return { from: range[0], to: range[range.length - 1], range }
-    }
-  }
   const byId = new Map(storyboards.map(shot => [shot.id, shot]))
-  const from = byId.get(cue.fromShotId)
-  const to = byId.get(cue.toShotId)
-  if (!from || !to) return { from, to, range: [] }
-  const low = Math.min(from.storyboardNumber ?? from.id, to.storyboardNumber ?? to.id)
-  const high = Math.max(from.storyboardNumber ?? from.id, to.storyboardNumber ?? to.id)
-  const range = storyboards.filter(shot => {
-    const number = Number(shot.storyboardNumber) || shot.id
-    return number >= low && number <= high
-  })
-  return { from, to, range: range.length ? range : [from, to] }
+  const from = cue.fromShotId == null ? undefined : byId.get(cue.fromShotId)
+  const to = cue.toShotId == null ? undefined : byId.get(cue.toShotId)
+  if (from && to) {
+    const low = Math.min(from.storyboardNumber, to.storyboardNumber)
+    const high = Math.max(from.storyboardNumber, to.storyboardNumber)
+    return { from, to, range: storyboards.filter(shot => shot.storyboardNumber >= low && shot.storyboardNumber <= high) }
+  }
+  return { from: undefined, to: undefined, range: [] }
 }
 
 export function resolveCueTiming(
@@ -196,6 +231,26 @@ export function resolveCueTiming(
     }
   }
 
+  const planRange = planShotRange(cue)
+  if (planRange) {
+    let planCursor = 0
+    const planTimes = new Map<string, { startMs: number; endMs: number }>()
+    for (const shot of planRange.shots) {
+      const durationMs = Math.max(500, Math.round(Number(shot.durationIntent || 5) * 1000))
+      planTimes.set(shot.shotId, { startMs: planCursor, endMs: planCursor + durationMs })
+      planCursor += durationMs
+    }
+    const plannedFromShot = planTimes.get(planRange.fromShot.shotId)
+    const plannedToShot = planTimes.get(planRange.toShot.shotId)
+    if (plannedFromShot && plannedToShot) {
+      return {
+        startMs: plannedFromShot.startMs,
+        endMs: plannedToShot.endMs,
+        timeSource: 'planned',
+      }
+    }
+  }
+
   const fallbackStart = Number(cue.startMs)
   const fallbackEnd = Number(cue.endMs)
   return {
@@ -223,20 +278,44 @@ export interface LoadedSoundPlan {
   storyboards: Array<typeof schema.storyboards.$inferSelect>
   scenes: Map<number, typeof schema.scenes.$inferSelect>
   timeline: TimelineResult
+  /** 读取期自愈留痕：无依据 crowd 移除、越权对白声明改写。 */
+  healNotes: string[]
+  /** 自愈后的 summary；与库内原文的差异只在展示与审核输入侧生效。 */
+  summary: string
 }
 
-export async function loadLatestSoundPlan(episodeId: number, dramaId: number): Promise<LoadedSoundPlan> {
-  const plan = db.select().from(schema.soundPlans)
-    .where(eq(schema.soundPlans.episodeId, episodeId))
-    .orderBy(desc(schema.soundPlans.id))
-    .limit(1)
-    .get() ?? null
-  const cues = plan
+export async function loadLatestSoundPlan(
+  episodeId: number,
+  dramaId: number,
+  soundPlanId?: number,
+): Promise<LoadedSoundPlan> {
+  const plan = soundPlanId
+    ? db.select().from(schema.soundPlans)
+      .where(and(
+        eq(schema.soundPlans.id, soundPlanId),
+        eq(schema.soundPlans.episodeId, episodeId),
+      ))
+      .get() ?? null
+    : db.select().from(schema.soundPlans)
+      .where(eq(schema.soundPlans.episodeId, episodeId))
+      .orderBy(desc(schema.soundPlans.id))
+      .limit(1)
+      .get() ?? null
+  const rawCues = plan
     ? db.select().from(schema.soundCues)
       .where(eq(schema.soundCues.planId, plan.id))
       .orderBy(asc(schema.soundCues.sortOrder))
       .all()
     : []
+  // 读取期自愈：无群众在场依据的 crowd 不进入展示、提示词编译与素材生成。
+  const summary = (() => {
+    try { return String(JSON.parse(plan?.planJson || '{}').summary || '') } catch { return '' }
+  })()
+  const planId = (() => {
+    try { return Number(JSON.parse(plan?.planJson || '{}').planId) || null } catch { return null }
+  })()
+  const healed = healSoundPlanForRead({ planId, summary, cues: rawCues })
+  const cues = healed.cues
   const storyboards = db.select().from(schema.storyboards)
     .where(and(eq(schema.storyboards.episodeId, episodeId), isNull(schema.storyboards.deletedAt)))
     .orderBy(asc(schema.storyboards.storyboardNumber))
@@ -252,6 +331,8 @@ export async function loadLatestSoundPlan(episodeId: number, dramaId: number): P
     storyboards,
     scenes: new Map(scenes.map(scene => [scene.id, scene])),
     timeline,
+    healNotes: healed.notes,
+    summary: healed.summary,
   }
 }
 
@@ -268,10 +349,16 @@ export function cueContexts(
     const category = cueCategory(cue.kind)
     if (!category) continue
 
+    const scopeError = soundCueScopeError(cue, loaded.storyboards)
+    if (scopeError) {
+      warnings.push(scopeError)
+      continue
+    }
+
     const timing = resolveCueTiming(cue, loaded.storyboards, loaded.timeline)
-    const fromNumber = Number(cue.fromShotNumber) || 0
-    const toNumber = Number(cue.toShotNumber) || 0
-    const { range } = resolveShotRange(cue, loaded.storyboards)
+    const { from, to, range } = resolveShotRange(cue, loaded.storyboards)
+    const fromNumber = from?.storyboardNumber || Number(cue.fromShotNumber) || 0
+    const toNumber = to?.storyboardNumber || Number(cue.toShotNumber) || 0
     const sceneRows = range
       .map(shot => (shot.sceneId == null ? null : loaded.scenes.get(shot.sceneId)))
       .filter((scene): scene is typeof schema.scenes.$inferSelect => Boolean(scene))
@@ -481,9 +568,9 @@ export async function compileCuePrompts(
 export async function describeSoundPlan(
   episodeId: number,
   dramaId: number,
-  options: { audioConfigReady?: boolean } = {},
+  options: { audioConfigReady?: boolean; soundPlanId?: number } = {},
 ): Promise<SoundPlanView> {
-  const loaded = await loadLatestSoundPlan(episodeId, dramaId)
+  const loaded = await loadLatestSoundPlan(episodeId, dramaId, options.soundPlanId)
   if (!loaded.plan) {
     return { plan: null, cues: [], warnings: [], audio_config_ready: Boolean(options.audioConfigReady) }
   }
@@ -513,6 +600,8 @@ export async function describeSoundPlan(
     : [])
 
   const cues: SoundPlanViewCue[] = loaded.cues.map(cue => {
+    const scopeError = soundCueScopeError(cue, loaded.storyboards)
+    const resolved = resolveShotRange(cue, loaded.storyboards)
     const context = byCue.get(cue.id)
     const asset = cue.assetId ? assetsById.get(cue.assetId) : undefined
     const assetInfo = asset && asset.url
@@ -530,10 +619,12 @@ export async function describeSoundPlan(
       unit_key: cue.unitKey,
       unit_label: cue.unitLabel || '',
       kind: cue.kind,
-      from_shot_number: cue.fromShotNumber ?? null,
-      to_shot_number: cue.toShotNumber ?? null,
-      from_shot_id: cue.fromShotId,
-      to_shot_id: cue.toShotId,
+      plan_shot_id: cue.planShotId ?? null,
+      to_plan_shot_id: cue.toPlanShotId ?? null,
+      from_shot_number: resolved.from?.storyboardNumber ?? cue.fromShotNumber ?? null,
+      to_shot_number: resolved.to?.storyboardNumber ?? cue.toShotNumber ?? null,
+      from_shot_id: cue.fromShotId ?? null,
+      to_shot_id: cue.toShotId ?? null,
       description: cue.description,
       intensity: cue.intensity || '',
       entry: cue.entry || '',
@@ -548,10 +639,10 @@ export async function describeSoundPlan(
       source_summary: context?.sourceSummary || '',
       asset: assetInfo,
       generation_status: assetInfo ? 'ready' : (cue.generationStatus || 'idle'),
-      generation_error: cue.generationError || '',
+      generation_error: scopeError || cue.generationError || '',
       generated_at: cue.generatedAt ?? null,
-      can_generate: cueCategory(cue.kind) != null && audioReady,
-      can_attach: Boolean(assetInfo) && context?.timeSource === 'timeline',
+      can_generate: !scopeError && cueCategory(cue.kind) != null && audioReady,
+      can_attach: !scopeError && Boolean(assetInfo) && context?.timeSource === 'timeline',
       attached: attachedCueIds.has(cue.id),
     }
   })
@@ -564,13 +655,11 @@ export async function describeSoundPlan(
       delivery: (() => {
         try { return JSON.parse(loaded.plan.planJson || '{}').delivery || 'native' } catch { return 'native' }
       })(),
-      summary: (() => {
-        try { return JSON.parse(loaded.plan.planJson || '{}').summary || '' } catch { return '' }
-      })(),
+      summary: loaded.summary,
       created_at: loaded.plan.createdAt,
     },
     cues,
-    warnings,
+    warnings: [...loaded.healNotes, ...warnings],
     audio_config_ready: audioReady,
   }
 }

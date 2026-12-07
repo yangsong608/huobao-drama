@@ -14,6 +14,7 @@
  */
 import { eq } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
+import { normalizeGlobalLook, type GlobalLook } from './global-look.js'
 
 /** 背景拼进提示词的字符上限：过长会挤占图片/视频模型的有效提示词预算 */
 export const MAX_BACKGROUND_PROMPT_CHARS = 400
@@ -54,6 +55,26 @@ export async function getDramaVisualBackground(dramaId: number | null | undefine
     return normalizeBackground(row?.visualBackground)
   } catch {
     return ''
+  }
+}
+
+/**
+ * 读取项目全局光影色调（存 dramas.metadata.globalLook，不改表结构）。
+ * 不在词库里的值一律丢弃；未选定返回全空对象。
+ */
+export async function getDramaGlobalLook(dramaId: number | null | undefined): Promise<GlobalLook> {
+  const empty: GlobalLook = { tone: '', texture: '', direction: '', effects: [] }
+  if (!dramaId) return empty
+  try {
+    const row = db.select({ metadata: schema.dramas.metadata })
+      .from(schema.dramas)
+      .where(eq(schema.dramas.id, dramaId))
+      .get()
+    if (!row?.metadata) return empty
+    const parsed = JSON.parse(String(row.metadata))
+    return normalizeGlobalLook(parsed?.globalLook)
+  } catch {
+    return empty
   }
 }
 

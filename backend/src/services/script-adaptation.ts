@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto'
 import { and, desc, eq, isNull } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
 import { now } from '../utils/response.js'
-import { validateFormattedScript } from './script-format.js'
+import { scriptFormatIssues, validateFormattedScript } from './script-format.js'
+import { resolveScriptStyle, validateScriptStyle } from './script-style-presets.js'
 import { parseScriptSegments } from './script-segments.js'
 import { getApprovedDirectorPlan, type DirectorPlanView } from './director-plan.js'
 
@@ -28,16 +29,31 @@ export interface ScriptKeyCoverage {
   covered: boolean
 }
 
+export type ScriptFactKind = 'action' | 'reveal' | 'relationship' | 'dialogue'
+
+export interface ScriptFactCoverage {
+  id: string
+  kind: ScriptFactKind
+  label: string
+  sourceEvidence: string
+  mappedTo: Record<string, string>
+  covered: boolean
+  reason: string
+}
+
 export interface ScriptCoverage {
   scenes: ScriptSceneCoverage[]
   keyBeats: ScriptKeyCoverage[]
   keyShots: ScriptKeyCoverage[]
+  facts: ScriptFactCoverage[]
   sceneCount: number
   coveredSceneCount: number
   keyBeatCount: number
   coveredKeyBeatCount: number
   keyShotCount: number
   coveredKeyShotCount: number
+  factCount: number
+  coveredFactCount: number
 }
 
 export interface ScriptAdaptation {
@@ -77,6 +93,10 @@ function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex')
 }
 
+export function scriptContentFingerprint(script: string): string {
+  return sha256(String(script || '').trim())
+}
+
 function normalize(value: unknown): string {
   return String(value || '')
     .toLowerCase()
@@ -114,6 +134,30 @@ function containsEvidence(script: string, evidence: string): boolean {
   return source.length >= 8 && haystack.includes(source.slice(0, 30))
 }
 
+function factKindOf(item: Record<string, any>): ScriptFactKind {
+  const raw = text(item.kind || item.type || item.category).toLowerCase()
+  if (['reveal', 'information', 'info', 'information_reveal'].includes(raw)) return 'reveal'
+  if (['relationship', 'relation', 'relationship_change'].includes(raw)) return 'relationship'
+  if (['dialogue', 'line', 'speech'].includes(raw)) return 'dialogue'
+  return 'action'
+}
+
+function targetOf(item: Record<string, any>): Record<string, string> {
+  const target = record(item.target) || {}
+  return {
+    sceneKey: text(target.sceneKey || target.scene_key || item.sceneKey || item.scene_key),
+    beatId: text(target.beatId || target.beat_id || item.beatId || item.beat_id),
+    directorShotId: text(target.directorShotId || target.director_shot_id || item.directorShotId || item.director_shot_id),
+  }
+}
+
+function targetExistsInPlan(target: Record<string, string>, plan: Record<string, any>): boolean {
+  if (target.sceneKey) return array(plan.scenes).some(item => text(record(item)?.sceneKey) === target.sceneKey)
+  if (target.beatId) return array(plan.keyBeats).some(item => text(record(item)?.beatId || record(item)?.id) === target.beatId)
+  if (target.directorShotId) return array(plan.keyShots).some(item => text(record(item)?.directorShotId || record(item)?.shotId) === target.directorShotId)
+  return false
+}
+
 function countGate(issues: ScriptAdaptationIssue[]) {
   const errorCount = issues.filter(issue => issue.severity === 'error').length
   const warningCount = issues.filter(issue => issue.severity === 'warning').length
@@ -130,7 +174,19 @@ export function buildScriptAdaptation(
   }
   const source = String(script || '').trim()
   const formatErrors = validateFormattedScript(source)
-  for (const error of formatErrors) add('SC-FORMAT', 'error', error, '剧本格式', '按格式化剧本规则修正后重试')
+  for (const issue of scriptFormatIssues(formatErrors)) {
+    issues.push(issue)
+  }
+  // 风格档位：只有项目显式选择或题材命中预设时才校验；默认不注入，保持既有行为不变。
+  const dramaStyle = db.select({
+    genre: schema.dramas.genre,
+    style: schema.dramas.style,
+    metadata: schema.dramas.metadata,
+  }).from(schema.dramas).where(eq(schema.dramas.id, d0.drama_id)).get()
+  const styleResolved = resolveScriptStyle(dramaStyle || null)
+  if (styleResolved.main) {
+    issues.push(...validateScriptStyle(source, styleResolved))
+  }
   const segments = parseScriptSegments(source)
   const plan = record(d0.document.plan) || {}
   const d0Scenes = array(plan.scenes)
@@ -207,16 +263,66 @@ const keyBeats = array(plan.keyBeats)
     return { id, label: text(shot?.purpose) || id, covered }
   })
 
+  const factCoverage: ScriptFactCoverage[] = []
+  const derivations = array(plan.derivations)
+  for (const [index, raw] of derivations.entries()) {
+    const item = record(raw) || {}
+    const id = text(item.id) || `derivation-${index + 1}`
+    const evidence = evidenceOf(raw)
+    const target = targetOf(item)
+    const hasTarget = Boolean(target.sceneKey || target.beatId || target.directorShotId)
+    const targetExists = hasTarget && targetExistsInPlan(target, plan)
+    const covered = containsEvidence(source, evidence) && targetExists
+    if (!containsEvidence(source, evidence)) {
+      add('SC-FACT', 'warning', `关键事实 ${id} 没有找到可验证的剧本证据`, evidence || id, '补回该事实，或回 D0 说明合并/删除理由')
+    }
+    if (!hasTarget || !targetExists) {
+      add('SC-FACT-TARGET', 'warning', `关键事实 ${id} 没有可定位的 D0/Beat/Shot 目标`, JSON.stringify(target), '把事实绑定到已批准的场次、Beat 或关键镜头')
+    }
+    factCoverage.push({
+      id,
+      kind: factKindOf(item),
+      label: text(item.result || item.label || item.text) || id,
+      sourceEvidence: evidence,
+      mappedTo: Object.fromEntries(Object.entries(target).filter(([, value]) => value)),
+      covered,
+      reason: text(item.reason),
+    })
+  }
+
+  let dialogueNo = 0
+  for (const line of source.split(/\r?\n/)) {
+    const match = line.match(speakerRe)
+    if (!match) continue
+    const speaker = text(match[1])
+    const content = line.slice(match[0].length).trim()
+    if (!speaker || !content) continue
+    dialogueNo += 1
+    const segment = segments.find(item => item.text.includes(line.trim()))
+    factCoverage.push({
+      id: `dialogue-${dialogueNo}`,
+      kind: 'dialogue',
+      label: `${speaker}：${content.slice(0, 40)}`,
+      sourceEvidence: content,
+      mappedTo: segment ? { sceneKey: segment.key } : {},
+      covered: Boolean(content),
+      reason: '逐句对白',
+    })
+  }
+
   const coverage: ScriptCoverage = {
     scenes: sceneCoverage,
     keyBeats: beatCoverage,
     keyShots: shotCoverage,
+    facts: factCoverage,
     sceneCount: sceneCoverage.length,
     coveredSceneCount: sceneCoverage.filter(item => item.covered).length,
     keyBeatCount: beatCoverage.length,
     coveredKeyBeatCount: beatCoverage.filter(item => item.covered).length,
     keyShotCount: shotCoverage.length,
     coveredKeyShotCount: shotCoverage.filter(item => item.covered).length,
+    factCount: factCoverage.length,
+    coveredFactCount: factCoverage.filter(item => item.covered).length,
   }
   return {
     coverage,
@@ -226,7 +332,7 @@ const keyBeats = array(plan.keyBeats)
     d0PlanVersion: d0.version,
     d0Hash: d0.plan_hash,
     sourceHash: d0.source_hash || null,
-    scriptHash: sha256(source),
+    scriptHash: scriptContentFingerprint(source),
   }
 }
 
@@ -271,28 +377,73 @@ export function getScriptAdaptation(id: number): ScriptAdaptationView | null {
   return row ? adaptationView(row) : null
 }
 
+/** The only script version a downstream stage may consume. */
+export function currentApprovedScriptAdaptation(episodeId: number): ScriptAdaptationView | null {
+  const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
+  if (!episode || episode.deletedAt) return null
+  const d0 = getApprovedDirectorPlan(episodeId, 'preproduction')
+  const adaptation = getLatestScriptAdaptation(episodeId)
+  if (!d0 || !adaptation || adaptation.status !== 'approved') return null
+  if (adaptation.d0_plan_id !== d0.id || adaptation.d0_hash !== d0.plan_hash) return null
+  if (adaptation.script_hash !== scriptContentFingerprint(episode.scriptContent || '')) return null
+  return adaptation
+}
+
+export class ScriptVersionConflict extends Error {
+  readonly status = 409
+  readonly code = 'SCRIPT_VERSION_CONFLICT'
+  constructor(public data: { current_version: number; current_script: string }) {
+    super('此集剧本已在另一个窗口修改')
+  }
+}
+
+export function scriptRewriteInputFingerprint(episodeId: number): string {
+  const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
+  if (!episode || episode.deletedAt) throw new Error('剧集不存在')
+  const d0 = getApprovedDirectorPlan(episodeId, 'preproduction')
+  return sha256(JSON.stringify({ content: episode.content, script: episode.scriptContent,
+    d0: d0 ? { id: d0.id, version: d0.version, hash: d0.plan_hash, source: d0.source_hash } : null }))
+}
+
 export function saveScriptForEpisode(input: {
   episodeId: number
   script: string
   createdBy?: string
+  baseVersion?: number
+  inputFingerprint?: string
 }): { scriptContent: string; adaptation: ScriptAdaptationView } {
   const episodeId = Number(input.episodeId)
+  return db.transaction(() => {
   const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
   if (!episode || episode.deletedAt) throw new Error('剧集不存在')
   const d0 = getApprovedDirectorPlan(episodeId, 'preproduction')
-  if (!d0) throw new Error('剧本改编前必须先预览并批准 D0 剧本导演预演')
+  if (!d0 || d0.stale) throw new Error('剧本改编前必须先预览并批准当前输入的 D0 剧本导演预演')
   const script = String(input.script || '').trim()
   const adaptation = buildScriptAdaptation(script, d0)
   if (!adaptation.gate.passed) {
-    const first = adaptation.issues.find(issue => issue.severity === 'error')
-    throw new Error(`剧本没有覆盖已批准 D0：${first?.ruleId || ''} ${first?.message || ''}`.trim())
+    const errors = adaptation.issues.filter(issue => issue.severity === 'error')
+    throw Object.assign(new Error(`剧本改编存在结构错误，不能保存：${errors.map(issue => issue.message).join('；')}`), {
+      code: 'SCRIPT_ADAPTATION_BLOCKED',
+      status: 422,
+      data: { issues: errors },
+    })
   }
   const latest = db.select({ version: schema.scriptAdaptations.version })
     .from(schema.scriptAdaptations)
     .where(eq(schema.scriptAdaptations.episodeId, episodeId))
     .orderBy(desc(schema.scriptAdaptations.version))
     .get()
-  const version = Number(latest?.version || 0) + 1
+  const currentVersion = Number(latest?.version || 0)
+  if (input.baseVersion !== undefined && Number(input.baseVersion) !== currentVersion) {
+    throw new ScriptVersionConflict({
+      current_version: currentVersion,
+      current_script: String(episode.scriptContent || ''),
+    })
+  }
+  const version = currentVersion + 1
+  if (input.inputFingerprint !== undefined && scriptRewriteInputFingerprint(episodeId) !== input.inputFingerprint) {
+    throw new Error('编剧输入依据已变化：原文、剧本或批准D0已更新，请重新发起改写')
+  }
   const ts = now()
   db.transaction((tx) => {
     tx.update(schema.episodes)
@@ -318,6 +469,7 @@ export function saveScriptForEpisode(input: {
   })
   const record = getLatestScriptAdaptation(episodeId)!
   return { scriptContent: script, adaptation: record }
+  })
 }
 
 export function approveScriptAdaptation(

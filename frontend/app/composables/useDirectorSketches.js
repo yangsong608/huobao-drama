@@ -4,12 +4,19 @@ import { directorPlanAPI } from '~/composables/useApi'
 
 const ACTIVE_SKETCH_STATUSES = ['pending', 'generating']
 
-export function useDirectorSketches({ directorPreview, directorKeyShots, remoteReadonly, loadDirectorSketches }) {
+export function useDirectorSketches({
+  directorPreview,
+  directorKeyShots,
+  remoteReadonly,
+  loadDirectorSketches,
+  requireWorkflowAction,
+}) {
   const { t } = useI18n()
 
   async function generateDirectorSketches(directorShotId) {
     const view = directorPreview.view
     if (!view || directorPreview.sketching || remoteReadonly.value) return
+    if (requireWorkflowAction && !requireWorkflowAction()) return
     const single = typeof directorShotId === 'string' ? directorShotId.trim() : ''
     const ids = single
       ? [single]

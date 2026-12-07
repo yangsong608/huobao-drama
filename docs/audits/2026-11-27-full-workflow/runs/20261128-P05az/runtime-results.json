@@ -1,0 +1,13 @@
+{
+  "workId": 2,
+  "revision": 15,
+  "status": "failed",
+  "taskId": 8,
+  "taskStatus": "failed",
+  "error": "场记任务模型配置已变化或缺少快照，请核对后重新派发",
+  "configId": 1,
+  "provider": "openai",
+  "model": "gpt-4o",
+  "modelFingerprint": "eac02ee4b9c5ae5ebc37915b2b75e3499e485a259427ceda7f4e7cccee1fde1f",
+  "evidenceMode": "controlled-worker-config-drift-before-provider-call"
+}

@@ -120,6 +120,7 @@ export const remotePairingAPI = {
 
 interface RemotePairingStore {
   ready: boolean
+  managementAvailable: boolean
   status: RemoteStatus | null
   pairing: RemotePairingResult | null
   pairingView: RemotePairingSessionView | null
@@ -135,6 +136,7 @@ interface RemotePairingStore {
 
 const state = reactive<RemotePairingStore>({
   ready: false,
+  managementAvailable: true,
   status: null,
   pairing: null,
   pairingView: null,
@@ -165,6 +167,7 @@ function errorCodeOf(error: unknown): string {
 function applyStatus(next: RemoteStatus): void {
   state.status = next
   state.ready = true
+  state.managementAvailable = true
   if (!next.running) {
     state.pairing = null
     state.pairingView = null
@@ -192,6 +195,13 @@ export function refreshRemoteStatus(): Promise<RemoteStatus | null> {
       state.actionError = null
       return next
     } catch (error) {
+      if ((error as { status?: number } | null)?.status === 404) {
+        state.ready = true
+        state.managementAvailable = false
+        state.actionError = null
+        return null
+      }
+      state.managementAvailable = true
       state.actionError = errorCodeOf(error)
       return null
     } finally {
@@ -500,6 +510,7 @@ export function useRemotePairing() {
 export function __resetRemotePairingForTests(): void {
   stopRemotePolling()
   state.ready = false
+  state.managementAvailable = true
   state.status = null
   state.pairing = null
   state.pairingView = null

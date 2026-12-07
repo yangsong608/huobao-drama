@@ -1,0 +1,114 @@
+{
+  "at": "2026-11-29T20:00:50.783Z",
+  "backup": "F:\\work\\huobao\\huobao-drama\\tmp\\crew-auto-preinstall-2026-11-30",
+  "installed": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\HuobaoDrama",
+  "snapshot": {
+    "dramas": {
+      "rows": 2,
+      "hash": "db0b291825079057d58691140619f499687d933aa23bec9bdef478f2204baadc"
+    },
+    "episodes": {
+      "rows": 4,
+      "hash": "4b9d9e2d56d6e8428c16a38800e19461ea3731cbddb2008b78baf09441df93d5"
+    },
+    "characters": {
+      "rows": 3,
+      "hash": "b2f3370e0757dbde93740819433f3bef1092e1096da44d33355f72995b84405c"
+    },
+    "scenes": {
+      "rows": 3,
+      "hash": "07fae5d28554616633cec9b597e8975ed2f834d1d0a831cce7d8a5a93c6d4900"
+    },
+    "props": {
+      "rows": 15,
+      "hash": "7f962d1db22215fb31041190e57ca24c055299b1be0e6f74f6472fd196c2e0a1"
+    },
+    "storyboards": {
+      "rows": 70,
+      "hash": "fc430564664d3e8a9c150ed52f8bd1eebde25a32f08e1d1bd7e607131c20710e"
+    },
+    "storyboard_lines": {
+      "rows": 92,
+      "hash": "9b9cc14968b2cbcbf147fcb42d09529eb4be01d947aee68002c7e846ffca670d"
+    },
+    "ai_service_configs": {
+      "rows": 17,
+      "hash": "937382db8465f0f1c918df59639564ef3ced2c92ed6c0e89258a7fac357ea356"
+    }
+  },
+  "businessDataUnchanged": true,
+  "changedWorkspace": [
+    "knowledge\\index.json"
+  ],
+  "addedKnowledge": [
+    "production-coordination",
+    "sound-production",
+    "editing-production"
+  ],
+  "existingWorkspacePreserved": true,
+  "candidateHash": "34d8fab930bb7db81ecd5ed825badacd2d56f4adf29f142c4d8bae6ac5e3ff85",
+  "installedHash": "34d8fab930bb7db81ecd5ed825badacd2d56f4adf29f142c4d8bae6ac5e3ff85",
+  "installerHash": "ffb962743ee6fbe0f05191d3500b45246411d6bafee69bdd18d6f0abe84917e8",
+  "publishedRoles": [
+    {
+      "agent_type": "action_director",
+      "version_id": 11
+    },
+    {
+      "agent_type": "director_planner",
+      "version_id": 5
+    },
+    {
+      "agent_type": "editor",
+      "version_id": 15
+    },
+    {
+      "agent_type": "effects_director",
+      "version_id": 12
+    },
+    {
+      "agent_type": "extractor",
+      "version_id": 6
+    },
+    {
+      "agent_type": "photography",
+      "version_id": 2
+    },
+    {
+      "agent_type": "producer",
+      "version_id": 13
+    },
+    {
+      "agent_type": "prompt_generator",
+      "version_id": 1
+    },
+    {
+      "agent_type": "script_rewriter",
+      "version_id": 4
+    },
+    {
+      "agent_type": "script_supervisor",
+      "version_id": 3
+    },
+    {
+      "agent_type": "sound_designer",
+      "version_id": 14
+    },
+    {
+      "agent_type": "storyboard_auditor",
+      "version_id": 10
+    },
+    {
+      "agent_type": "storyboard_breaker",
+      "version_id": 7
+    },
+    {
+      "agent_type": "storyboard_director",
+      "version_id": 8
+    },
+    {
+      "agent_type": "voice_designer",
+      "version_id": 9
+    }
+  ]
+}

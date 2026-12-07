@@ -11,7 +11,8 @@ async function boot(mode = 'pending', options = {}) {
   const windows = [], errors = [], logs = [], timers = new Map()
   let requests = 0, forks = 0, now = 0, timerId = 0, forkArgs = null
   const app = new EventEmitter()
-  Object.assign(app, { isPackaged: true, getPath: () => '/mock/user', setPath() {}, getVersion: () => 'test', requestSingleInstanceLock: () => true, whenReady: () => Promise.resolve(), quit() { app.emit('before-quit') } })
+  const appPaths = new Map()
+  Object.assign(app, { isPackaged: true, getPath: key => appPaths.get(key) || '/mock/user', setPath: (key, value) => appPaths.set(key, value), getVersion: () => 'test', requestSingleInstanceLock: () => true, whenReady: () => Promise.resolve(), quit() { app.emit('before-quit') } })
   class Window extends EventEmitter {
     constructor(options) {
       super(); this.visible = options.show !== false; this.options = options; this.destroyed = false
@@ -31,9 +32,9 @@ async function boot(mode = 'pending', options = {}) {
       ? callback(null, options.shortPath, '')
       : callback(new Error('short path unavailable'), '', ''))
   } }
-  const filesystem = { existsSync: p => !/storage-config|template-version|startup.log/.test(p), readFileSync: () => Buffer.from(''), mkdirSync() {}, cpSync() {}, writeFileSync() {}, appendFileSync: (_p, s) => logs.push(s) }
+  const filesystem = { existsSync: p => !/storage-config|template-version|startup.log|pending-restore|template-fingerprints/.test(p), readFileSync: (_p, encoding) => encoding ? '' : Buffer.from(''), readdirSync: () => [], lstatSync: () => ({ isSymbolicLink: () => false }), mkdirSync() {}, cpSync() {}, copyFileSync() {}, writeFileSync() {}, appendFileSync: (_p, s) => logs.push(s) }
   const fakeProcess = new EventEmitter()
-  Object.assign(fakeProcess, { platform: 'win32', arch: 'x64', env: {}, versions: { electron: '37.10.3' }, pid: 123, resourcesPath: options.resourcesPath || '/mock/resources', stdout: new EventEmitter(), stderr: new EventEmitter() })
+  Object.assign(fakeProcess, { platform: 'win32', arch: 'x64', execPath: '/mock/HuobaoDrama.exe', env: options.env || {}, versions: { electron: '37.10.3' }, pid: 123, resourcesPath: options.resourcesPath || '/mock/resources', stdout: new EventEmitter(), stderr: new EventEmitter() })
   fakeProcess.stdout.write = fakeProcess.stderr.write = () => true
   const net = { createServer() { const s = new EventEmitter(); s.listen = (_p, _h, fn) => fn(); s.address = () => ({port: 43210}); s.close = fn => fn(); return s } }
   const http = { get(_opts, callback) {
@@ -92,4 +93,11 @@ test('non-ASCII Windows install resources use one short path for backend and med
 })
 test('closing while backend starts cancels silently', async () => {
   const p=await boot(); p.app.quit(); await p.expireHealth(); assert.equal(p.errors.length,0)
+})
+test('explicit isolated user data is passed through to backend database and workspace', async () => {
+  const isolated = 'C:\\isolated-acceptance\\profile'
+  const p = await boot('healthy', { env: { HUOBAO_USER_DATA_DIR: isolated } })
+  assert.ok(p.logs.some(line => line.includes(`userData=${isolated}`)))
+  assert.ok(p.forkArgs()[2].env.SQLITE_PATH.startsWith(isolated))
+  assert.ok(p.forkArgs()[2].env.WORKSPACE_PATH.startsWith(isolated))
 })

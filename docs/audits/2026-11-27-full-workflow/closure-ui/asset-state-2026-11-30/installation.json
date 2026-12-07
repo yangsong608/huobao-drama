@@ -1,0 +1,23 @@
+{
+  "at": "2026-11-30T03:57:15.025Z",
+  "backup": "F:\\work\\huobao\\huobao-drama\\tmp\\asset-state-preinstall-2026-11-30",
+  "installed": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\HuobaoDrama",
+  "originalBusinessDataPreserved": true,
+  "userWorkspacePreserved": true,
+  "migrated": {
+    "characters": {
+      "total": 4,
+      "associated": 4
+    },
+    "scenes": {
+      "total": 6,
+      "associated": 6
+    },
+    "props": {
+      "total": 15,
+      "associated": 15
+    }
+  },
+  "candidateHash": "e5cee51d60b928d4cef4acce4c1f588a0eabf904a0685814abaa55aa2e8dc2b3",
+  "installerHash": "f6ae55c6089111b614858c6d9815b3af88c4ad3ed22bbe566e780c1ba275809a"
+}

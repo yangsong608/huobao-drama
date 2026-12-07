@@ -1,0 +1,32 @@
+{
+  "packagedBackend": true,
+  "installedApplication": false,
+  "port": 5697,
+  "results": [
+    {
+      "width": 1440,
+      "view": "/",
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "view": "/settings",
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "view": "/",
+      "status": 200,
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "view": "/settings",
+      "status": 200,
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

@@ -34,6 +34,7 @@ export function audioAcceptanceVerdict(
 ): 'pass' | 'warn' | 'fail' | 'skipped' {
   if (audio.error) return 'warn'
   if (!audio.hasAudio) return hasDialogue ? 'fail' : 'skipped'
+  if (audio.maxVolumeDb != null && audio.maxVolumeDb >= -1) return 'fail'
   if (!hasDialogue) return 'pass'
   if (audio.allSpeechSilent) return 'fail'
   return 'warn'
@@ -144,6 +145,9 @@ export function formatAudioAnalysis(audio: VideoAudioAnalysis, hasDialogue: bool
     audio.meanVolumeDb != null ? `平均 ${audio.meanVolumeDb.toFixed(1)} dB` : '',
     audio.maxVolumeDb != null ? `峰值 ${audio.maxVolumeDb.toFixed(1)} dB` : '',
   ].filter(Boolean).join('，')
+  if (audio.maxVolumeDb != null && audio.maxVolumeDb >= -1) {
+    return `峰值过高：${audio.maxVolumeDb.toFixed(1)} dB，存在削波风险${volume ? `（${volume}）` : ''}；交付前需限幅并复测`
+  }
   if (!hasDialogue) return `有音轨${volume ? `（${volume}）` : ''}；本镜无台词`
   const silent = audio.speechWindows.filter(window => window.silentRatio >= 0.8)
   if (silent.length) {

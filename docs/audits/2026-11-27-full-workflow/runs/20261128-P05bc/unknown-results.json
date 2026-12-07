@@ -1,0 +1,19 @@
+{
+  "workId": 2,
+  "revision": 15,
+  "status": "submission_unknown",
+  "controls": [
+    {
+      "enabled": true,
+      "reason": "user",
+      "maxRepairRounds": 2
+    },
+    {
+      "enabled": false,
+      "reason": "status:submission_unknown",
+      "maxRepairRounds": 2
+    }
+  ],
+  "providerCalls": 0,
+  "mode": "independent-restart-unknown-submission-fixture"
+}

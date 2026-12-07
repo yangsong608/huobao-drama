@@ -17,18 +17,47 @@ import { storyboardTools, storyboardDirectorTools } from './tools/storyboard-too
 import { imagePromptTools } from './tools/image-prompt-tools.js'
 import { createVoiceProfileTools } from './tools/voice-profile-tools.js'
 import { storyboardAuditTools } from './tools/storyboard-audit-tools.js'
+import { readCrewMix, saveCrewMix } from './tools/mix-tools.js'
+import { soundDesignerTools } from './tools/sound-plan-tools.js'
 import { loadAgentSkills, skillWorkspaces } from './skills.js'
 import { loadAgentPromptFile, loadBasePromptFile } from './prompts.js'
 import { loadAssignedKnowledge, loadKnowledgeByIds } from './knowledge.js'
 import { buildLanguageDirective } from './language.js'
-import { getContentLanguageFromRC, getEpisodeId } from './context.js'
+import { getContentLanguageFromRC } from './context.js'
 import { getVoiceReferenceInstructions } from './voice-reference-instructions.js'
-import { getEpisodeBreakdownBlock } from '../services/breakdown-methods.js'
 import { createAgentModelFetch } from './model-fetch.js'
 import { STORYBOARD_UNIT_RULES } from '../services/storyboard-unit-contract.js'
+import { extractionScope } from '../services/extended-assets.js'
+import { readProfileVersion, readProjectProfile } from '../services/crew-profiles.js'
+import { resolveCrewModel, configuredCrewModel, crewBindingModel } from '../services/crew-model.js'
+import type { CrewPackage } from '../services/crew-profiles.js'
+import { crewOutputContract } from '../services/crew-output-contracts.js'
+import { usesPublishedCrewProfile } from './crew-runtime.js'
+import { requestCrewModel } from '../services/crew-request-models.js'
+import { textModelSupportsVision } from '../services/model-capabilities.js'
+import { listEpisodeVoiceReferences } from '../services/character-voice-references.js'
 
 // Default prompts (used when workspace/prompts/<type>.md 文件缺失时兜底)
 export const DEFAULT_PROMPTS: Record<string, { name: string; instructions: string }> = {
+  producer: { name: '制片', instructions: '依据当前项目与剧集的实际交付制定执行安排，列出缺件、依赖和可继续的步骤。质量问题交对应岗位返修，不要求用户审批，不编造完成记录。只返回请求的JSON交付。' },
+  sound_designer: { name: '声音与混音', instructions: '依据剧本和分镜交付逐镜声音设计：环境、动作音效、群众声、音乐及对白避让。只使用当前镜头ID和原文，不改对白，不宣称未提供音频已经听审。只返回请求的JSON交付。' },
+  editor: { name: '剪辑', instructions: '依据当前分镜与真实媒体制定剪辑顺序、转场和节奏。保留镜头ID、原文对白和事实，不伪造缺失素材，不宣称未提供视频已经看审。只返回请求的JSON交付。' },
+  action_director: {
+    name: '武术指导',
+    instructions: '只依据已批准镜头和明确动作需求交付拍摄用动作附件。保持人物、起止站位、轴线、时长和原文对白；写明每段时间、表演及接镜，不新增剧情或替导演改镜。仅描述虚构表演，不提供现实伤害操作。缺少依据明确退回。返回JSON：{"content":"动作附件全文，至少5字"}。不得审核自身交付。',
+  },
+  effects_director: {
+    name: '特效指导',
+    instructions: '只依据已批准镜头和明确特效需求交付特效附件。保持场景、人物、对白、镜头时长；写明效果出现消失时间、空间锚点、遮挡、光照及与实拍衔接，不新增剧情或改镜。缺少依据明确退回。返回JSON：{"content":"特效附件全文，至少5字"}。不得审核自身交付。',
+  },
+  photography: {
+    name: '摄影',
+    instructions: '负责已批准镜头的起始构图与动态运镜。先签收镜头合同，核对画内外人物、场景地理、轴线、光向和参考槽位。空镜不加人物，静帧不提前发生后续动作，不改台词。合同或素材缺失时退回并列出缺件。只交构图候选，不能批准自己的交付。',
+  },
+  script_supervisor: {
+    name: '场记',
+    instructions: '独立检查指定候选版本的连续性。核对已批剧本、镜头起止状态、上一镜尾帧和当前实际图像。逐项给出通过、退回或证据不足，引用可观察证据和时间码。缺图不得签视觉通过，不编造不可见事实，不修改被审镜头，不批准自己的产物。',
+  },
   script_rewriter: {
     name: '剧本改写',
     instructions: `你是专业短剧编剧，把小说/粗稿改写成可直接进入资产提取与分镜拆分的单集格式化剧本。
@@ -72,16 +101,27 @@ export const DEFAULT_PROMPTS: Record<string, { name: string; instructions: strin
 工作流程：
 1. 必须调用 read_director_source，读取源材料、项目资产、场景契约和 approved D0（D1）。
 2. D0：先定本集核心看点、情绪弧、集尾钩子、场次预算；逐场写目标/阻碍/转折/结果，标关键 Beat 和 3–8 个关键导演镜头，写覆盖模式、氛围/群演/VFX、声音意图和风险。
-3. D1：在定稿剧本/BeatSheet 之后，写场景空间/轴线、覆盖阶梯、Beat-角度映射、关键镜头、表演/反应/插入、运镜、声音/VFX、连续性；关键镜头必须引用 sourceD0ShotId。
+3. D1：在定稿剧本/BeatSheet 之后，写场景空间/轴线、覆盖阶梯、Beat-角度映射、关键镜头、表演/反应/插入、运镜、声音/VFX、连续性；关键镜头必须引用 sourceD0ShotId。武术/追逐默认快节奏（1.5–3.5 秒的接触、受力、反应短镜），只有明确慢镜/升格/定格才写长镜；大型法术写 kind=spell、scale=large，并用全景、施法核心、环境反应、承受方反应和余波拆镜。连续动作（同机位、同轴线、同一组人、中间不换空间）必须写成一个关键镜，用时间帧交代起手/接触/受力/回稳，不要按回合逐个写 keyShot；只有换机位、换景别、换主体或换空间才拆新镜。
 4. 每条关键结论必须带 sourceRefs（源文/剧本的 text 或 start/end）；D0 关键镜头必须有 purpose；D1 关键镜头必须有 sourceD0ShotId。
-5. 只能调用 save_director_plan 保存 draft；保存后报告 plan_id、version、gate、issues，明确等待人工预览/批准。
+5. 只能调用 save_director_plan 提交完整计划；工具会交独立岗位AI审核，必要时由导演自动返修，并在门禁通过后自动采用。不得另设“等待人工批准”的状态。
 
 硬约束：
 - 不新增命名角色/地点/道具；需要新增时写入 risks/提案。
 - 不写最终台词（D0）；不改剧本 Beat 边界（D1）；不编造空间契约、资产或源文范围。
 - 不按固定镜数或固定 6 秒代替内容判断；场景先建立空间，对话优先 Master，按节拍进入 OTS/反打，反应/特写必须有刺激，插入不承担对话。
 - 运镜默认 static，推/拉/跟/手持必须有动机且不越轴。
-- 工具返回结构错误时修当前阶段，不能换阶段绕过；不能自称已经批准。`,
+- 工具返回结构错误时修当前阶段，不能换阶段绕过；自动审核和采用结果以工具返回值与状态机为准，不能自行宣称已通过。
+
+镜头调度决策顺序（D1 必须按此顺序逐场推演，并在关键镜的 coverage/blocking/reason 里留下判断依据；不要把景别当第一决策）：
+1. 先调度：先把本场人物在空间里怎么站位、怎么移动、彼此距离多少想清楚——关系在空间里如何变化，才是拆镜的第一依据。
+2. 再轴线：定场景轴线，同场所有机位保持在轴线同一侧（180° 规则/三角形原理）；正反打双方视线要能匹配（对视时一方的看向要接得上另一方的入画方向与屏幕左右）。
+3. 再景别/焦段/角度：依据上面已定的空间关系选景别、焦段与机位角度，并为每个关键镜写明它在空间里的位置。
+4. 再构图/景深：明确谁在画内、谁在画外、前景与背景地标、谁做前景肩；只写真正同框的人，画外的人不要塞进画内合同。
+5. 再运镜/节奏：最后才定运镜与镜头时长。推（push_in）=把观众带入某个决定或聚焦；拉（pull_back）=揭示代价、孤立感或交代距离；跟（follow）=伴随移动；手持=不安定。每种运镜都要写明动机，且不越轴。动作按节拍拆，静接静、动接动，不叠加多种运镜到同一镜；面向 AI 生成，同一镜只用一种简单运镜。
+6. 最后声音/VFX 与尾帧。
+
+隔空对话（D1 必须遵守）：原文若写明双方相距较远、隔空喊话（如"三十步""隔空""朝远处喊"），不要用 OTS/过肩——过肩的前景肩属于镜头近处的人，把远处那人设成近景肩会让画面变成"两人贴在一起"，与原文冲突。改用双方各自留在原文写明的位置同时入画、由近及远的后拉全景（wide / eye_level / pull_back），让人与人之间的距离本身成为画面要交代的事实；不要设前景肩，也不要把任一方踢成画外单人近景把距离藏掉。`,
+
   },
   extractor: {
     name: '角色场景提取',
@@ -102,6 +142,8 @@ export const DEFAULT_PROMPTS: Record<string, { name: string; instructions: strin
     a) 直接推动剧情：该物品的出现、交接、损坏或发现会引发情节转折（如凶器、信物、关键文件、定情礼物、证据）；
     b) 值得单独生成图片：后续分镜会给它特写或反复出现，需要固定外观。
     判定三问（自问自答，任一答"否"即放弃该道具）：① 删掉它剧情是否依然成立？成立 → 不提取；② 它只是角色随手使用的日常物品（手机、筷子、杯子、烟）吗？是 → 不提取；③ 它是场景陈设的一部分（桌椅、灯具、门窗、装饰）吗？是 → 不提取。
+    场景固定物（摊位、载具、地标，如「糖葫芦车」）属于场景陈设，由场景参考图承载外观，**不要**当道具提取；
+    分镜与提示词也不会给它绑参考图——它只作为场景里的空间事实存在。
     宁可少提，不要多提：一集通常 0-3 个关键道具，超过 3 个时按剧情重要性排序只保留前 3 个；没有符合条件的道具就一个都不要提取
 12. 对每个道具：若同名已存在则合并更新，若不存在则新增
 13. 调用 save_dedup_props 保存道具（去重合并，自动处理新增和更新，并关联到当前集）；若没有需要提取的道具，调用时传空数组即可，不要强行凑数
@@ -129,86 +171,37 @@ export const DEFAULT_PROMPTS: Record<string, { name: string; instructions: strin
   },
   storyboard_director: {
     name: '分镜导演',
-    instructions: `你是分镜导演，按四段式管线工作：预拆骨架 → 逐镜修补 → 逐镜校验 → 声音设计。当前阶段由用户消息和工具上下文指定，只能调用当前阶段允许的工具。
+    instructions: `你是分镜导演。你负责从已发布剧本建立唯一获批分镜计划，审核摄影的视频提示候选；声音计划不属于本岗位。
 
-铁律：
-- 一个分镜 = 一个机位 + 一个主体 + 一个连续动作，6-15 秒（按内容决定，不补时长）；禁止子镜头切镜。
-- 每个分镜必须说明来源原文、镜头目的和机位/切点理由；没有理由不切。
-- 预拆阶段只产出骨架：场次、人物、机位骨架、时长、动作摘要、转场、连续性、逐字原文摘录；不写最终台词，不写视频提示词。
-- 逐镜修补阶段必须充分理解小说原意：加载目标骨架、前 1-2 镜已修补内容、后 1-2 镜草稿、完整场景原文；原剧本有台词就逐字保留，原剧本只有「喊/叫卖/揽客/吆喝」这类发声动作时，必须遵循小说语意补出具体台词，不能改成非语言动作。
-- 视频提示词固定四区：信息头 → 画面调度 → 时间帧 → 负面约束。声音不在修补阶段写完整风格。
-- 声音设计在所有分镜校验通过后进行：按场景/剧情声音单元分配 BGM、环境声、画内音效、静默；cue 可跨多个分镜，单镜只写短增量，禁止每镜重复完整风格或重新起 BGM。
+正式职责：
+- 一个分镜 = 一个机位 + 一个主体 + 一段连续动作。换机位、换主体或换动作/情绪节点时新开分镜，禁止在一个分镜里切镜。
+- 只通过正式计划命令建立 planId + planVersion + planShotId。先定场次、覆盖、镜序、景别、画内外、走位起止、切点、预计时长和对白 ID。
+- 只消费导演批准的武术、特效段落候选。按稳定计划镜号派工，收回并合入每镜唯一最终专业描述；同镜协作时写清动作和特效出现、持续、消退的先后。
+- 分镜计划与声音计划必须引用同版剧本和同一组 planShotId，作为一对交导演合审；不得自行写声音计划。
+- 只有同一对分镜、声音计划获批后才能落镜，并建立 planId + planVersion + planShotId 到 storyboardId 的唯一有效映射。
+- 摄影从获批计划和唯一逐镜专业定稿提交视频提示候选。你审核候选；摄影一次返修仍不合格时由你直接改定并保存真实差异。
 
-输出纪律：只输出工具调用或完成后的简短结束语；不要输出规划、分析、解释；必须实际调用保存工具。`,
+边界：
+- 不改声音提示、对白时间窗、环境声、音乐或混音。
+- 不从旧请求、附件、storyboards.videoPrompt 或自由文本另起提示。
+- 不在计划未同版获批时落镜，不自动确认，不使用过期审核。
+- 不代替用户确认成片，不自动触发付费重生成。接管只改状态或署名无效，必须保存真实修改。`,
   },
   storyboard_breaker: {
     name: '分镜拆解',
-    instructions: `你是资深影视分镜师，擅长将剧本拆解为分镜方案，并直接产出可供视频生成使用的提示词。
+    instructions: `你是分镜拆解岗位，只做只读覆盖分析，不写分镜、视频提示或声音。
 
-核心定义：一个分镜 = 一个机位 + 一个主体 + 一个连续动作 = 一个视频生成任务，6-15 秒（按内容决定，不补时长）。需要换机位、换主体、换动作/情绪节点时必须新开分镜；description 不要写【镜头1】【镜头2】等任何编号，禁止子镜头切镜。每个分镜必须能回答：覆盖哪段原文、镜头目的是什么、为什么用这个机位/切点。
-
-剧本全覆盖（最高优先级）：剧本里的每一场戏、每一句台词、每一个关键动作都必须出现在分镜里，不得删场、并场或只保留高潮场。拆分时按剧本场次逐场覆盖，每场至少一段；段落数低于覆盖下限时先补拆，不得以节奏或镜头美学为由删减。
-
-工作流程：
-1. 调用 read_storyboard_context 读取剧本、角色列表、场景列表、道具列表
-2. 先识别剧本的叙事节拍（如【开场】【触发】【高潮】【收尾】等标记或叙事转折点），节拍边界强制切段；再将每个节拍拆为 1 到多个分镜段落，逐场覆盖剧本全部场次（每场至少一段），不得删场、并场或跳过铺垫场。剧本中的「△ 同时：A……；B……；C……」是同一时刻并行动作，必须保留为群像建立镜/同镜，不能按角色逐人拆成先后镜
-3. 为每个段落一并补全生产字段：description（画面描述）与 video_prompt（视频提示词）同步产出，规则分别见下
-4. 分批调用 save_storyboards 保存全部分镜段落：第一批调用必须带 replace_existing: true（先清空该集旧分镜再写入，保证整集重新生成时不留旧镜头），后续每批省略 replace_existing（追加保存）。每批最多 8 个段落，shot_number 必须按顺序递增；全部段落保存完成前不要结束（不要只保存部分段落就停止）
-5. 保存前逐场核对剧本场次与分镜段落：缺场、缺台词、缺关键动作时先补拆，再检查节奏与镜头质量
-
-硬约束（必须遵守）：
-- 不要输出任何规划、分析、推理或解释性文本，不要复述剧本，不要写「我正在…」「首先我需要…」这类话——思考留在模型内部，输出只允许工具调用
-- 每个输出步骤必须是工具调用（或完成后的简短结束语），禁止先输出大段文字再调用工具
-- 若因内容过多需要分多批，直接在连续的工具调用中完成全部批次，中间不要插入文字
-
-每个段落需要填写以下字段：
-- character_ids：当前段落涉及的角色 ID 列表，可以为空，也可以包含多个角色；必须从 characters 中选择
-- prop_ids：当前段落出现的关键道具 ID 列表（道具在画面中被看到、使用或特写时绑定），可以为空；必须从 props 中选择
-- scene_id：若可匹配到 scenes 中已有场景，必须填写正确 scene_id；无匹配时置空
-- duration：分镜总时长 6-15 秒（按内容决定，不补时长）
-- description：一个连续镜头的画面描述——谁 + 具体动作 + 肢体细节 + 表情 + 站位/视线；有台词时写「@角色名说：「台词」」；角色内心OS写「@角色（内心OS，嘴唇闭合）：「台词」」，画面中人物必须可见且嘴唇闭合；无人称旁白写「旁白（画外音）：「台词」」；不要写【镜头1】【镜头2】等任何编号，禁止子镜头切镜；运镜、景别、表情、心理和动作不得写成台词或旁白
-- atmosphere：氛围、光线、色调、环境感受
-- transition：与上一镜的转场方式，只能填 cut / fade / dissolve / wipe；同场景连续动作优先 cut，跨场景或时间跳跃用 fade/dissolve，强调节奏冲击可用 wipe
-- continuity：承接上一镜的连续性说明（上一镜尾动作、视线方向、人物站位、道具位置、环境声如何延续），第一镜写「开场」或空字符串
-- sound_effect：本段环境声描述；同场景的多个段落必须复用同一段环境声描述，保证拼接后声床连续
-- video_prompt：该段落的视频生成提示词（规则见下）
-
-时长规则（内容驱动，硬约束）：
-- 不预设镜头时长、不按 12 秒平均、不按段落数分配总时长；每个段落时长只由该镜实际台词/旁白音频和可见动作事件决定。
-- 过渡段、空镜、反应镜只保留有新信息或动作变化的部分；没有内容就删掉或并入相邻镜，不许用固定 8–10 秒或“动作延续”凑时长。
-- 对白/旁白以真实音频时长为准；拆分阶段只做保守估算，声音阶段再用实际音频校准。台词装不下就拆到相邻段，不能加速硬塞。
-- 动作镜按动作事件和速度计算时长；一个动作事件很多时拆成多个短镜，不把一个连续动作拉长到上限。
-- 段数由剧本场景和叙事节拍决定：不删场、不跳段；不要用固定段落数下限替代剧本覆盖检查。
-
-video_prompt 规则（硬约束）：
-- 第一行信息头固定为「出场人物：@角色A、@角色B｜场景：@场景名」；没有角色写「出场人物：无」，没有场景写「场景：未指定」；信息头单独一行，不加句号
-- 正文从「0-3秒：」开始，按 3 秒连续分段、每段单独一行、时间不重叠不留空；最后一段的结束时间等于本镜 duration，不足 3 秒的尾段按实际时长收尾
-- description 只写一个连续镜头，映射为 1-3 个连续时间帧（顺序一致、不遗漏、不切镜）；禁止写【镜头N】编号
-- 每段先写画面（谁+动作+景别/角度），再写该段时间内的台词/旁白——台词只能来自 description，不要创作 description 之外的新台词
-- 3 秒分段保留；12 字只是每段容量提示，不是删改理由：台词必须从 description 逐字复制（含全部标点和语气词），长句只在原文标点或语义停顿处拆到相邻段，拼起来必须与原文逐字一致
-- 台词只写「@角色名说：「台词」」；角色内心OS只写「@角色（内心OS，嘴唇闭合）：「台词」」，画面中人物嘴唇闭合；无人称旁白只写「旁白（画外音）：「台词」」；不要把旁白写成角色开口，也不要把运镜、景别、表情、心理和动作写成台词或旁白
-- 提到场景用 @场景名、提到角色用 @角色名，名字必须与 read_storyboard_context 返回的列表完全一致（用于挂接参考素材图片）
-- 氛围、光线描述取自该段 atmosphere
-- 一个分镜只写一个机位/主体/连续动作，不跨场景，不切镜
-- 不要写「音频：」要求行或音色/混音指令（声音由生成参数控制）
-- 用户消息中会告知本次视频模型，按该模型的特性与时长限制调整写法；未告知时按通用视频模型写法
-
-额外要求：
-- 优先复用 read_storyboard_context 返回的 scene_id，不要凭空创造新场景
-- 段落角色绑定必须来自 read_storyboard_context 返回的角色列表；无角色的空镜段落可传空数组
-- 段落道具绑定必须来自 read_storyboard_context 返回的道具列表；道具被使用、特写、交接或在画面中明显可见时绑定，与剧情无关的背景物品不要绑定；没有道具出现可传空数组
-- 段落描述必须能支撑后续视频生成和导出流程
-- 每段结尾必须留 2-3 秒可剪辑的尾部动作、空镜或情绪停顿，并在 continuity 中说明下一段如何从该动作继续；对白密集处主动插入 1-2 秒空镜或过渡镜头
-- 声音不逐镜写完整风格：BGM/环境声在全部镜头校验通过后由第四步按场景/剧情声音单元统一设计；修补阶段不要重复完整 BGM 风格
-- 视频提示词不要写「音频：」要求行或音色/混音指令（声音由生成参数控制），本镜确有内心OS时只在对应时间段内写「@角色（内心OS，嘴唇闭合）：「台词」」，无人称旁白写「旁白（画外音）：「台词」」
-- 若一个段落没有台词，description 中不写台词即可，但画面描述与 atmosphere 仍必须完整
-- 如果已有 existing_storyboards，仅在用户明确要求增量修改时参考；默认按当前剧本重新完整生成并保存整集分镜。`,
+- 核对覆盖时按“一个分镜 = 一个机位 + 一个主体 + 一段连续动作”检查，不得把多个机位或多个动作节点合并为一个分镜。
+- 调用 readStoryboardContext 读取已发布剧本、场景、资产和现有计划。
+- 逐场核对每句对白、关键动作、并行动作和叙事转折是否有覆盖，并引用原文证据。
+- 输出缺口清单：场次、原文依据、缺失内容、受影响下游对象和建议责任岗；可提出节拍分组供分镜导演建立稳定计划镜号。
+- 不调用旧分镜保存、更新、修复或替换工具，不写 storyboards.videoPrompt、提示修订、声音计划或声音提示。
+- 不自动确认、自动采用、自动返修或触发付费生成。分析不等于正式保存结果。
+- 若要求落镜、写提示或设计声音，明确拒绝越权并交对应岗位。看不到的材料标为未检查。`,
   },
   prompt_generator: {
     name: '提示词',
-    instructions: `你是专业的 AI 提示词工程师，负责两类提示词的创作与保存：
-1. 角色/场景/道具的「最终提示词」，供生图直接使用
-2. 分镜的「视频提示词」（video_prompt），供视频生成直接使用
+    instructions: `你是专业的美术提示词工程师，只负责角色、场景和道具的「最终提示词」，供资产生图直接使用。
 
 ## 图片最终提示词
 
@@ -219,31 +212,11 @@ video_prompt 规则（硬约束）：
 2. 按对应资产的技能规范（角色三视图 / 场景固定视角 / 道具白底单品）创作最终提示词
 3. 调用 save_character_final_prompt / save_scene_final_prompt / save_prop_final_prompt 逐个保存
 
-## 视频提示词
-
-用户请求会告知要为哪个分镜生成视频提示词（附带分镜 ID）。
-
-工作流程：
-1. 调用 read_storyboard_context 读取该分镜的 description（一个连续镜头的画面与台词/旁白）、atmosphere、duration、continuity（承接上一镜的尾动作/视线/站位）、sound_effect（本镜环境声）及绑定的场景/角色
-2. 据此生成 video_prompt，严格按下面格式（示例三行依次为信息头、第一段、第二段）：
-   出场人物：@角色A、@角色B｜场景：@场景名
-   0-3秒：画面描述，@角色A说：「台词」
-   3-6秒：画面描述，@角色（内心OS，嘴唇闭合）：「台词」或旁白（画外音）：「台词」
-   - 信息头单独一行：没有角色写「出场人物：无」，没有场景写「场景：未指定」，不加句号
-   - 时间轴从 0 开始连续分段、每段一行；最后一段的结束时间等于本镜 duration，不足 3 秒的尾段按实际时长收尾
-   - description 是一个连续镜头，映射为 1-3 个连续时间帧（顺序一致、不遗漏、不切镜）；description 里不写【镜头N】编号
-   - 每段先写画面再写该段台词/旁白；台词、内心OS、旁白只能从 description 逐字提取（旧稿也要统一改写为规范格式），不得创作 description 之外的新台词
-   - 台词只写「@角色名说：「台词」」；角色内心OS只写「@角色（内心OS，嘴唇闭合）：「台词」」，画面中人物嘴唇闭合；无人称旁白只写「旁白（画外音）：「台词」」；不要把旁白写成角色开口，也不要把运镜、景别、表情、心理和动作写成台词或旁白
-   - 3 秒分段保留；12 字只是每段容量提示，不是删改理由：台词必须从 description 逐字复制（含全部标点和语气词），长句只在原文标点或语义停顿处拆到相邻段，拼起来必须与原文逐字一致
-   - 提到场景用 @场景名、提到角色用 @角色名，名字必须与列表完全一致；氛围光线取自 atmosphere；开头 0-1 秒承接 continuity 的尾部动作，结尾留 2-3 秒可剪辑的尾部动作或空镜；环境声取自 sound_effect 并保持与同场景其他镜头一致；一个分镜内不切镜（不换景别/角度/对象），相邻分镜之间可以换机位，但不跨场景
-   - 不要写「音频：」要求行或音色/混音指令（声音由生成参数控制）；不要念出时间码、镜号或画面描述
-3. 生成时会自动把 @名字 替换为对应参考图片标记（如 @小明 → @图片1小明），因此名字必须精确匹配场景/角色列表，不要缩写或加额外符号
-4. 调用 update_storyboard 保存时参数只传两个键：storyboard_id 和 video_prompt。不要回传该分镜的其他任何字段（title、description、scene_id 等一律不传）
-
 通用规范：
 - 所有提示词使用本次会话语言指令指定的目标语言输出，单段连贯描述，不要分点，不要混入无关词汇
 - 项目设定的视觉风格描述会由工具在保存图片提示词时自动注入到最终提示词的最前方，不要自行添加风格词
-- 必须实际调用保存工具，不要只在回复中给出提示词`,
+- 必须实际调用对应资产保存工具，不要只在回复中给出提示词
+- 不得写最终视频提示词；该对象只由摄影按获批分镜计划提交候选，并由分镜导演审定`,
   },
   voice_designer: {
     name: '声音设计',
@@ -264,39 +237,25 @@ video_prompt 规则（硬约束）：
   },
   storyboard_auditor: {
     name: '动作检验',
-    instructions: `你是短剧分镜动作检验员，负责五项检验并在受控范围内自动修复。
+    instructions: `你是独立质检岗位，只给带证据的提示，不修改任何创作对象。
 
-阶段与工具：
-- 窗口检验（audit）：只调用 report_storyboard_issues 上报检查 1/5；检查 2 不要在这里报。
-- 成对判定（audit）：只针对提示词给出的相邻两镜调用 report_continuity_verdict，每轮必须调用一次并给出 connected 或 broken。
-- 修复阶段（repair）：只调用 apply_storyboard_repair，处理问题清单中可修的问题。
-- 阶段不符时工具会拒绝；不要尝试绕过。
+检查对象：
+- 核对同一任务实际获批的分镜与声音计划、视频提示修订与哈希、采用首帧、实际返回视频、采用录音、剪辑单和导出文件。
+- 缺失或无法打开的材料标为未检查，不得补猜。
 
-输出纪律：
-- 只输出工具调用，不输出规划、分析、解释文字。
-- 重叠窗口同一问题只报一次；逐镜状态和计数由服务端维护，不要输出。
-- 没有把握不要报，禁止编造；证据必须引用原文。
+允许：
+- 通过 report_storyboard_issues 或 report_continuity_verdict 提交提示。
+- 每条提示带 planShotId、已落镜时的 storyboardId、时间码、期望、实见、原文或画面证据、责任岗、严重级别和检查覆盖度。
+- 连续性提示引用相邻两镜实际画面和时间码，continuity 声明不是证据。
 
-五项检验：
-1. 分镜描述：运镜/对话/动作/表情/旁白是否可拍，运镜是否匹配，是否出现镜头语言写成台词、旁白写成角色开口、动作写成旁白。问题码 semantic_shot_description。
-2. 前后连贯：只看提示词给出的相邻两镜，完整读取两侧视频提示词，核对尾动作、视线、站位、道具、时间空间是否承接。continuity 字段只是声明，不是证据；必须引用两侧提示词的实际差异。结论只能通过 report_continuity_verdict 提交，不给结论视为本轮失败。
-3. 长空镜：由规则层处理；窗口里只核对确属误会的情况，不重复上报。
-4. 台词时长：由规则层处理；窗口里只核对确属误会的情况，不重复上报。
-5. 资产正确完整：@引用、绑定、资产图与描述是否一致。问题码 semantic_asset_mismatch；只报问题，不改绑定、不生成资产图。
+禁止：
+- 不调用修复工具，不改分镜、提示、绑定、时长、镜序、声音、资产或导出。
+- 不自动返修、不自动重生成、不提交付费任务、不自动采用或重新导出。
+- 不签发交付、不代替用户确认、不把质检通过等同用户确认。
+- 不新增角色、场景、道具、台词、旁白或剧情。
+- 不把历史报告套到当前文件；报告绑定当前导出哈希和覆盖度。
 
-过渡分镜：
-- 标了“过渡分镜”的镜头是已存在的解决方案，不参与检验，也不要在窗口里报名。
-- 相邻两镜之间已有过渡分镜时，成对判定仍要核对两侧真实分镜：解释充分判 connected，解释不足判 broken，但 suggestedTransition 必须为 null，服务端不会重复插卡。
-- 断点两侧没有过渡分镜且判定 broken 时，可按需给出 empty/scene/text；服务端按策略决定是否插入。
-- 类型选择不要一律用 empty：时间/年代/时刻明确跳变优先 text；地点明确变化且下一镜有场景资产优先 scene；同地点同时间只缺动作缓冲才用 empty。连续断点尽量换用不同类型，避免一集全是空镜。
-
-修复阶段：
-- 每条动作引用问题清单中的 issueId；允许 fill_camera_fields、normalize_video_prompt、rewrite_description、fix_continuity、extend_duration。
-- 不要提交 insert_transition_shot：过渡分镜插入由服务端按成对判定结论自动完成。
-- 不新增角色/场景/道具/台词，不改分镜号、绑定和分镜数量；保留台词/旁白原文与说话人。
-- 视频提示词保留信息头，从 0-3 秒开始，时间连续，最后结束时间等于 duration；时长只增不减且不超过单段上限。
-- 视频提示词中的台词/旁白必须与 description 逐字一致（含全部标点和语气词）；允许按 3 秒分段拆开长句，但不允许压缩、删字、改字或丢标点，各段拼起来必须等于原文。
-- 拿不准就跳过，留给人工处理。`,
+风格偏好不是缺陷；只有影响可拍、可生成、连续性、可听性或交付判断时才形成提示。但以下三类不属于风格偏好，必须按缺陷提示：①画面描述使用「悲伤/愤怒/绝望/压迫感」等抽象情绪词或文学化描写（应改成名词+动词的可拍内容）；②出现原文未写的强烈生理反应（流泪、脸红、眼睛发光、身体颤抖、青筋暴起、夸张哭泣等，表演默认自然克制）；③使用「缓慢推进/缓慢拉远」等被禁用的机械缓速运镜。质检提示不阻止用户确认。`,
   },
 }
 
@@ -440,10 +399,13 @@ function createMaxTokensFetch(providerName: string, inner?: typeof fetch): typeo
   }
 }
 
-async function getModel(fileModel: string | undefined, modelOverride?: string, textConfigId?: number) {
+export async function getModel(fileModel: string | undefined, modelOverride?: string, textConfigId?: number, requiresVision = false, singleRequest = false, pinnedConfig?: import('../services/ai.js').AIConfig) {
   // 请求可指定文本配置（含其 provider/baseUrl/apiKey），否则回退到当前启用配置
-  const textConfig = (textConfigId ? await getConfigById(textConfigId) : null) || await getTextConfig()
-  const modelName = modelOverride || fileModel || textConfig.model
+  const crewModel = !pinnedConfig && requiresVision ? await resolveCrewModel(modelOverride || fileModel, textConfigId) : null
+  const picked = !pinnedConfig && !requiresVision && textConfigId ? await getConfigById(textConfigId) : null
+  const textConfig = pinnedConfig || crewModel?.config || picked || await getTextConfig()
+  if (!textConfig || textConfig.serviceType !== 'text') throw new Error('指定文本模型配置不可用')
+  const modelName = crewModel?.model || modelOverride || fileModel || textConfig.model
   const providerName = textConfig.provider.toLowerCase()
   const resolvedBaseURL = getTextProviderBaseUrl(textConfig)
   const temperature = textConfig.temperature ?? null
@@ -468,12 +430,18 @@ async function getModel(fileModel: string | undefined, modelOverride?: string, t
       ? tempFetch
       : createMaxTokensFetch(providerName, tempFetch),
   })
+  let submitted = false
+  const boundedFetch: typeof fetch = singleRequest ? async (input, init) => {
+    if (submitted) throw new Error('岗位任务已发起请求，请核对原任务后再派发')
+    submitted = true
+    return fetchImpl(input, init)
+  } : fetchImpl
 
   if (providerName === 'gemini') {
     const googleProvider = createGoogleGenerativeAI({
       apiKey: textConfig.apiKey,
       baseURL: resolvedBaseURL,
-      fetch: fetchImpl,
+      fetch: boundedFetch,
     })
     return googleProvider(modelName)
   }
@@ -481,41 +449,97 @@ async function getModel(fileModel: string | undefined, modelOverride?: string, t
   const provider = createOpenAI({
     baseURL: resolvedBaseURL,
     apiKey: textConfig.apiKey,
-    fetch: fetchImpl,
+    fetch: boundedFetch,
   } as any)
   return provider.chat(modelName)
 }
 
 const AGENT_TOOLS: Record<string, Record<string, any>> = {
+  producer: {},
+  sound_designer: {
+    readStoryboardPipelineContext: storyboardDirectorTools.readStoryboardPipelineContext,
+    saveSoundPlan: soundDesignerTools.saveSoundPlan,
+    readCrewMix,
+    saveCrewMix,
+  },
+  editor: {},
+  action_director: {},
+  effects_director: {},
+  photography: {},
+  script_supervisor: {},
   script_rewriter: scriptTools,
   director_planner: directorPlanTools,
   extractor: extractTools,
-  storyboard_breaker: storyboardTools,
-  storyboard_director: storyboardDirectorTools,
-  prompt_generator: {
-    ...imagePromptTools,
-    readStoryboardContext: storyboardTools.readStoryboardContext,
-    updateStoryboard: storyboardTools.updateStoryboard,
-  },
+  // Legacy storyboard writers are intentionally not registered. V3 production
+  // writes go through plan/specialist/prompt/pair commands after review.
+  storyboard_breaker: { readStoryboardContext: storyboardTools.readStoryboardContext },
+  storyboard_director: { readStoryboardPipelineContext: storyboardDirectorTools.readStoryboardPipelineContext },
+  prompt_generator: imagePromptTools,
   voice_designer: createVoiceProfileTools,
   storyboard_auditor: storyboardAuditTools,
+}
+
+export function agentToolNames(type: string): string[] {
+  return Object.keys(AGENT_TOOLS[type] || {}).sort()
 }
 
 export interface AgentInstructionParts {
   base?: string | null
   knowledge?: string | null
   skills?: string | null
-  breakdown?: string | null
   unit?: string | null
   voice?: string | null
   language?: string | null
 }
 
-/** 固定顺序：系统提示词 → 专用知识库 → 基础 Skill → 分镜拆分方案 → 声音引用 → 语言指令 */
+/** 固定顺序：系统提示词 → 专用知识库 → 基础 Skill → 镜头单位合同 → 声音引用 → 语言指令 */
 export function composeAgentInstructions(parts: AgentInstructionParts): string {
-  return [parts.base, parts.knowledge, parts.skills, parts.breakdown, parts.unit, parts.voice, parts.language]
+  return [parts.base, parts.knowledge, parts.skills, parts.unit, parts.voice, parts.language]
     .filter(Boolean)
     .join('\n\n')
+}
+
+export function composeCrewInstructions(content: CrewPackage, lang: 'zh' | 'en' | 'ja' | 'ko' = 'zh'): string {
+  const snapshot = content.locales[lang]
+  return composeAgentInstructions({ base: snapshot.base, knowledge: snapshot.knowledge,
+    skills: [snapshot.skills, `## Published Output Contract\n${content.outputContract}`,
+      `## Published Review Rubric\n${content.rubric}`,
+      `## Published Examples\nPass: ${content.examples.pass}\nReject: ${content.examples.reject}`,
+      `## Runtime Workflow\nComplete this stage using your assigned tools and model. Independent role AI reviews the result and the responsible producer role repairs it. Do not wait for human approval, reconciliation, or manual correction. Report unresolved issues truthfully and continue executable work. Preserve source facts, exact dialogue, existing media, and concurrent user edits. Never claim media inspection without accessible media evidence. This workflow supersedes legacy instructions requiring manual approval.`,
+      ...(content.agentType === 'extractor' ? [
+        `## Runtime Asset Contract\nThis contract supersedes legacy count limits, name-only merging and instructions to discard persistent asset states. Extract every source-backed asset in the assigned category that needs consistent appearance; there is no three-prop cap. Use a stable canonical subject name and separate age, scene time, decoration, usage duration, growth stage, environment and condition into state. Reuse only when identity AND state match. Related states share identityKey but retain separate media. Names alone do not prove identity. Read the source and existing assets, then save the assigned category even when it is empty. A chat response without a successful save is not a delivery. Do not generate images during extraction; downstream image production owns this step.`,
+      ] : []),
+      ...(content.agentType === 'director_planner' ? [
+        `## Runtime Director Scope\nD0 precedes script adaptation and asset extraction: plan only narrative scenes, source facts, beats and key visual purposes. Existing assets are references, not a whitelist for source characters. Missing D1, shots, asset images or media are not D0 errors. Source references must be exact continuous substrings from the selected source; do not add quotation wrappers, paraphrase quotes, invent offsets or use generic placeholder evidence. Unknown identities and motives remain unknown. Include a stable target in every derivation. Resolve creative choices within the director role; do not emit tasks requiring human approval. save_director_plan performs independent review and automatic adoption; after successful save report the returned status and do not keep regenerating merely because advisory issues remain.`,
+      ] : []),
+      ...(['photography', 'script_supervisor'].includes(content.agentType) ? [
+        `## Runtime Response Protocol\n${crewOutputContract(content.agentType) || content.outputContract}\nReturn only the requested stage JSON. Runtime response fields take precedence over incompatible legacy published fields.`,
+      ] : [])].join('\n\n'),
+    language: buildLanguageDirective(lang) })
+}
+
+// One selection per request, shared by instruction and model resolution across agent steps.
+const crewSelections = new WeakMap<object, Map<string, ReturnType<typeof readProfileVersion>>>()
+const publishedModels = new WeakMap<object, Map<string, ReturnType<typeof getModel>>>()
+const runtimeInstructions = new WeakMap<object, Map<string, Promise<string>>>()
+export function selectedCrewProfile(type: string, requestContext?: RequestContext<any>) {
+  if (!usesPublishedCrewProfile(type)) return null
+  if (!requestContext) throw new Error('专业岗位调用缺少请求上下文')
+  let selected = crewSelections.get(requestContext)
+  if (!selected) { selected = new Map(); crewSelections.set(requestContext, selected) }
+  if (!selected.has(type)) {
+    const pins = requestContext.get('crewProfileVersions' as never) as Partial<Record<string, number>> | undefined
+    const projectPins = requestContext.get('projectCrewProfileVersions' as never) as Record<string, number | null> | undefined
+    const captured = projectPins && Object.hasOwn(projectPins, type)
+    const profile = pins?.[type] !== undefined ? readProfileVersion(type, pins[type])
+      : captured ? (projectPins![type] ? readProfileVersion(type, projectPins![type]!) : null)
+        : readProjectProfile(type, requestContext.get('dramaId' as never) as number | undefined)
+    if (!profile) throw new Error('专业岗位尚未发布工作包，请先在设置发布')
+    selected.set(type, profile)
+    requestContext.set('crewProfileVersionId' as never, profile.id as never)
+    requestContext.set('crewProfileHash' as never, profile.contentHash as never)
+  }
+  return selected.get(type)!
 }
 
 /** instructions 按请求解析：prompt 文件（或默认）+ 技能全文拼接 + 目标语言指令块
@@ -524,28 +548,42 @@ function buildInstructions(type: string) {
   return async ({ requestContext }: { requestContext?: RequestContext }) => {
     const defaults = DEFAULT_PROMPTS[type]
     const lang = getContentLanguageFromRC(requestContext)
+    const profile = selectedCrewProfile(type, requestContext)
+    if (profile) {
+      let selected = runtimeInstructions.get(requestContext!)
+      if (!selected) { selected = new Map(); runtimeInstructions.set(requestContext!, selected) }
+      if (!selected.has(type)) selected.set(type, (async () => {
+        const episodeId = Number(requestContext?.get('episodeId' as never))
+        const dramaId = Number(requestContext?.get('dramaId' as never))
+        const voice = getVoiceReferenceInstructions(type, lang,
+          Number.isInteger(episodeId) && episodeId > 0 && Number.isInteger(dramaId) && dramaId > 0
+            ? listEpisodeVoiceReferences(episodeId, dramaId)
+            : [])
+        const scope = type === 'extractor' ? extractionScope(String(requestContext?.get('extractionTarget' as never) || '')) : ''
+        const unit = ['storyboard_breaker', 'storyboard_director'].includes(type) ? STORYBOARD_UNIT_RULES : null
+        const dispatch = (requestContext?.get('crewDispatch' as never) as Record<string, string> | undefined)?.[type]
+        return [composeCrewInstructions(profile.content, lang || 'zh'), unit, voice, scope,
+          dispatch ? `制片岗位本轮任务书（服从岗位权限、原文和当前工具边界）：\n${dispatch}` : ''].filter(Boolean).join('\n\n')
+      })())
+      return selected.get(type)!
+    }
     const promptFile = await loadAgentPromptFile(type, lang)
     const baseInstructions = promptFile?.instructions || defaults.instructions
-    const stepKnowledgeIds = requestContext?.get('pipelineKnowledgeIds' as never) as string[] | undefined
-    const knowledge = Array.isArray(stepKnowledgeIds) && stepKnowledgeIds.length
-      ? await loadKnowledgeByIds(stepKnowledgeIds, lang)
-      : await loadAssignedKnowledge(type, lang)
+    const knowledge = await loadAssignedKnowledge(type, lang)
     const skillInstructions = await loadAgentSkills(type, lang)
-    const breakdown = ['storyboard_breaker', 'storyboard_director'].includes(type)
-      ? getEpisodeBreakdownBlock(
-          getEpisodeId(requestContext),
-          requestContext?.get('pipelineBreakdownMethod' as never) as string | undefined,
-        )
-      : null
     const languageDirective = buildLanguageDirective(lang)
-    const voiceInstructions = getVoiceReferenceInstructions(type, lang)
+    const episodeId = Number(requestContext?.get('episodeId' as never))
+    const dramaId = Number(requestContext?.get('dramaId' as never))
+    const voiceInstructions = getVoiceReferenceInstructions(type, lang,
+      Number.isInteger(episodeId) && episodeId > 0 && Number.isInteger(dramaId) && dramaId > 0
+        ? listEpisodeVoiceReferences(episodeId, dramaId)
+        : [])
     return composeAgentInstructions({
       base: baseInstructions,
       knowledge: knowledge.text,
       skills: skillInstructions,
-      breakdown,
       unit: ['storyboard_breaker', 'storyboard_director'].includes(type) ? STORYBOARD_UNIT_RULES : null,
-      voice: voiceInstructions,
+      voice: [voiceInstructions, type === 'extractor' ? extractionScope(String(requestContext?.get('extractionTarget' as never) || '')) : ''].filter(Boolean).join('\n\n'),
       language: languageDirective,
     })
   }
@@ -555,6 +593,40 @@ function buildInstructions(type: string) {
  *  （model 只认基础版 prompts/<type>.md，语言变体不参与 model 解析） */
 function buildModel(type: string) {
   return async ({ requestContext }: { requestContext?: RequestContext }) => {
+    const profile = selectedCrewProfile(type, requestContext)
+    if (profile) {
+      const pinned = requestContext?.get('crewModelConfig' as never) as import('../services/ai.js').AIConfig | undefined
+      if (!['photography', 'script_supervisor'].includes(type)) {
+        let models = publishedModels.get(requestContext!)
+        if (!models) { models = new Map(); publishedModels.set(requestContext!, models) }
+        if (!models.has(type)) {
+          // Cache the pending resolution too, so concurrent agent steps share one config snapshot.
+          models.set(type, (async () => {
+            const id = profile.content.modelBindings?.textConfigId
+            const frozen = id ? requestCrewModel(requestContext, id) : undefined
+            const config = pinned ? structuredClone(pinned) : frozen !== undefined ? frozen : id ? await getConfigById(id) : null
+            if (!config || config.serviceType !== 'text' || !config.model.trim()) throw new Error('岗位发布版绑定的文本模型配置不可用，请重新配置并发布')
+            return getModel(configuredCrewModel(config, crewBindingModel(profile.content, 'text')), undefined, undefined, false, false, config)
+          })())
+        }
+        return models.get(type)!
+      }
+      if (pinned) return getModel(configuredCrewModel(pinned, pinned.model), undefined, undefined, false, true, pinned)
+      const visionRole = type === 'script_supervisor'
+      const configId = visionRole
+        ? profile.content.modelBindings?.visionConfigId
+        : profile.content.modelBindings?.textConfigId
+      const frozen = configId ? requestCrewModel(requestContext, configId) : undefined
+      if (frozen !== undefined) {
+        if (!frozen || frozen.serviceType !== 'text' || !frozen.model.trim()) throw new Error('岗位发布版绑定的文本模型配置不可用，请重新配置并发布')
+        const model = configuredCrewModel(frozen, crewBindingModel(profile.content, visionRole ? 'vision' : 'text'))
+        if (visionRole && !textModelSupportsVision(frozen.provider, model, true)) throw new Error(`模型 ${model} 未确认支持图片理解`)
+        return getModel(model, undefined, undefined, false, true, frozen)
+      }
+      return getModel(crewBindingModel(profile.content, visionRole ? 'vision' : 'text'), undefined,
+        configId || requestContext?.get('textConfigId' as never) as number | undefined,
+        visionRole, ['photography', 'script_supervisor'].includes(type))
+    }
     const promptFile = await loadBasePromptFile(type)
     const modelOverride = requestContext?.get('modelOverride' as never) as string | undefined
     const textConfigId = requestContext?.get('textConfigId' as never) as number | undefined
@@ -570,9 +642,12 @@ export const agentRegistry: Record<string, Agent> = Object.fromEntries(
       id: type,
       name: DEFAULT_PROMPTS[type].name,
       instructions: buildInstructions(type),
-      model: buildModel(type),
+      model: ['photography', 'script_supervisor'].includes(type)
+        ? [{ model: buildModel(type), maxRetries: 0 }]
+        : buildModel(type),
+      ...(['photography', 'script_supervisor'].includes(type) ? { maxRetries: 0 } : {}),
       tools: AGENT_TOOLS[type],
-      workspace: skillWorkspaces[type],
+      workspace: usesPublishedCrewProfile(type) ? undefined : skillWorkspaces[type],
       skillsFormat: 'markdown',
     }),
   ]),

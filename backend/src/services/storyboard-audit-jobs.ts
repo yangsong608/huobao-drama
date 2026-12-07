@@ -1,14 +1,13 @@
 /**
  * 分镜动作检验任务 — 只读视图、互斥、中断/恢复与判定记录
  *
- * 旧批量审计引擎已于 2026-11-21 下线（决策二：断触发+删引擎）：
+ * 旧批量审计与自动返修引擎均已下线：
  * 生产入口 POST /agent/storyboard_auditor/audit-jobs 固定 410，
  * 分镜拆分完成不再自动触发审计。保留：
  * - 只读视图 getStoryboardAuditJob / getLatestStoryboardAuditJob
- * - 互斥 hasActiveStoryboardAudit（merge/pipeline/transition 引用）
  * - 中断 interruptStoryboardAuditForEpisode 与恢复 recoverInterruptedStoryboardAuditJobs
  * - 判定记录 recordAuditContinuityVerdict / recordAuditWindowIssues（语义复检复用面）
- * - 修复钩子 registerAuditRepairHooks 与语义分类 classifyAuditSemanticIssue
+ * 质检只记录有证据的提示，不修改分镜、不插入过渡、不触发付费任务或代签。
  */
 import { and, desc, eq } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
@@ -48,7 +47,6 @@ export type StoryboardAuditSemanticStatus =
   | 'disabled'
   | 'failed'
   | 'truncated'
-export type StoryboardAuditRepairStatus = 'none' | 'running' | 'done' | 'partial' | 'skipped' | 'rolled_back' | 'failed'
 export type StoryboardAuditShotStatus = 'pending' | 'running' | 'done' | 'failed'
 export type StoryboardAuditTrigger = 'manual' | 'split' | 'automation'
 export type AuditWindowStatus = 'pending' | 'running' | 'done' | 'failed'
@@ -119,13 +117,6 @@ export interface StoryboardAuditSummary {
   truncated?: boolean
   truncatedWindows?: number
   ruleOnlyShots?: number
-  repairStatus?: StoryboardAuditRepairStatus
-  repairApplied?: number
-  repairedShotIds?: number[]
-  errorCountBefore?: number
-  errorCountAfter?: number
-  recheck?: 'skipped' | 'passed' | 'failed' | 'rolled_back'
-  recheckFailed?: boolean
   [key: string]: unknown
 }
 
@@ -143,20 +134,13 @@ export interface StoryboardAuditJobView {
   error_count: number
   warning_count: number
   info_count: number
-  repairable_count: number
-  fixed_count: number
-  manual_count: number
   semantic_status: StoryboardAuditSemanticStatus
-  repair_status: StoryboardAuditRepairStatus
-  rollback: boolean
   model: string | null
   config_id: number | null
   issues: AuditIssue[]
   windows: AuditWindowRecord[]
   shot_status: Record<string, AuditShotStatusView>
   summary: StoryboardAuditSummary | null
-  repair_log: unknown[]
-  can_undo: boolean
   stale: boolean
   running: boolean
   error_msg: string | null
@@ -186,20 +170,11 @@ export interface RecordAuditIssuesResult {
   truncated: boolean
 }
 
-export interface AuditRepairHooks {
-  onInterrupt?: (jobId: number, episodeId: number, reason: string) => void | Promise<void>
-}
-
 type JobRow = typeof schema.storyboardAuditJobs.$inferSelect
 
-const ACTIVE_STATUSES: StoryboardAuditJobStatus[] = ['pending', 'preparing', 'auditing', 'repairing', 'rechecking']
-const RUNNING_STATUSES: StoryboardAuditJobStatus[] = ['preparing', 'auditing', 'repairing', 'rechecking']
+const LEGACY_ACTIVE_STATUSES: StoryboardAuditJobStatus[] = ['preparing', 'auditing', 'repairing', 'rechecking']
+const RUNNING_STATUSES: StoryboardAuditJobStatus[] = ['preparing', 'auditing']
 const stagedIssues = new Map<string, AuditIssueDraft[]>()
-let repairHooks: AuditRepairHooks = {}
-
-export function registerAuditRepairHooks(hooks: AuditRepairHooks): void {
-  repairHooks = { ...repairHooks, ...hooks }
-}
 
 function parseJson<T>(raw: string | null | undefined, fallback: T): T {
   if (!raw) return fallback
@@ -218,49 +193,6 @@ export function resolveJobPolicy(row: JobRow): StoryboardAuditPolicy {
     : getStoryboardAuditPolicy()
 }
 
-export interface AuditSemanticClassification {
-  repairable: boolean
-  repairAction: string | null
-}
-
-/**
- * 语义问题的可修复资格由服务端按任务策略判定，不信任模型自报的 repairable：
- * 检查 1 仅在证据与建议齐全时重写描述；检查 2 仅在给出过渡类型时插入过渡分镜。
- */
-export function classifyAuditSemanticIssue(
-  draft: Pick<AuditIssueDraft, 'check' | 'code' | 'evidence' | 'suggestion' | 'suggestedTransition'>,
-  policy: StoryboardAuditPolicy,
-): AuditSemanticClassification {
-  const auto = policy.autoRepair
-  if (!auto.enabled) return { repairable: false, repairAction: null }
-  if (
-    draft.check === 1
-    && policy.checks.shot
-    && auto.semanticFix
-    && draft.code === 'semantic_shot_description'
-    && Boolean((draft.evidence || '').trim())
-    && Boolean((draft.suggestion || '').trim())
-  ) {
-    return { repairable: true, repairAction: 'rewrite_description' }
-  }
-  if (
-    draft.check === 2
-    && policy.checks.continuity
-    && auto.semanticFix
-    && auto.autoInsertTransition
-    && draft.code === 'semantic_continuity_break'
-    && draft.suggestedTransition != null
-  ) {
-    return { repairable: true, repairAction: 'insert_transition_shot' }
-  }
-  return { repairable: false, repairAction: null }
-}
-
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
 function getJobRow(jobId: number): JobRow | null {
   if (!Number.isFinite(jobId) || jobId <= 0) return null
   return db.select().from(schema.storyboardAuditJobs)
@@ -274,10 +206,6 @@ function getLatestRow(episodeId: number): JobRow | null {
     .where(eq(schema.storyboardAuditJobs.episodeId, episodeId))
     .orderBy(desc(schema.storyboardAuditJobs.id))
     .all()[0] ?? null
-}
-
-function isActiveStatus(status: string | null | undefined): boolean {
-  return ACTIVE_STATUSES.includes(status as StoryboardAuditJobStatus)
 }
 
 function pendingEntry(updatedAt = now()): AuditShotStatusEntry {
@@ -373,7 +301,6 @@ function staleDecoratedStatuses(row: JobRow, statuses: Record<string, AuditShotS
 function toView(row: JobRow): StoryboardAuditJobView {
   const statuses = normalizeStatusMap(parseJson(row.shotStatusJson, {}))
   const decorated = staleDecoratedStatuses(row, statuses)
-  const snapshot = parseJson<Record<string, unknown> | null>(row.snapshotJson, null)
   const summary = parseJson<StoryboardAuditSummary | null>(row.summaryJson, null)
   return {
     id: row.id,
@@ -389,20 +316,13 @@ function toView(row: JobRow): StoryboardAuditJobView {
     error_count: row.errorCount,
     warning_count: row.warningCount,
     info_count: row.infoCount,
-    repairable_count: row.repairableCount,
-    fixed_count: row.fixedCount,
-    manual_count: row.manualCount,
     semantic_status: row.semanticStatus as StoryboardAuditSemanticStatus,
-    repair_status: row.repairStatus as StoryboardAuditRepairStatus,
-    rollback: Boolean(row.rollback),
     model: row.model,
     config_id: row.configId,
     issues: parseJson<AuditIssue[]>(row.issuesJson, []),
     windows: parseJson<AuditWindowRecord[]>(row.windowsJson, []),
     shot_status: decorated.shot_status,
     summary,
-    repair_log: parseJson<unknown[]>(row.repairLogJson, []),
-    can_undo: Boolean(snapshot && row.repairStatus !== 'none' && row.repairStatus !== 'running' && !row.rollback),
     stale: decorated.stale,
     running: RUNNING_STATUSES.includes(row.status as StoryboardAuditJobStatus),
     error_msg: row.errorMsg,
@@ -421,15 +341,6 @@ export function getStoryboardAuditJob(jobId: number): StoryboardAuditJobView | n
 export function getLatestStoryboardAuditJob(episodeId: number): StoryboardAuditJobView | null {
   const row = getLatestRow(episodeId)
   return row ? toView(row) : null
-}
-
-/** 过渡镜头等互斥入口使用：该集是否有正在运行的检验任务 */
-export async function hasActiveStoryboardAudit(episodeId: number): Promise<boolean> {
-  const rows = await db.select({ status: schema.storyboardAuditJobs.status })
-    .from(schema.storyboardAuditJobs)
-    .where(eq(schema.storyboardAuditJobs.episodeId, episodeId))
-    .all()
-  return rows.some((row) => isActiveStatus(row.status))
 }
 
 function persistJob(jobId: number, patch: Record<string, unknown>) {
@@ -477,8 +388,8 @@ export function recordAuditContinuityVerdict(
 ): RecordAuditVerdictResult {
   const rejected = (reason: string): RecordAuditVerdictResult => ({ accepted: false, broken: false, reason })
   const row = getJobRow(jobId)
-  if (!row || !['auditing', 'rechecking'].includes(row.status)) return rejected('检验任务不在检验或复查阶段')
-  if (row.phase !== 'semantic' && row.phase !== 'recheck') return rejected('当前不在语义检验或复查阶段')
+  if (!row || row.status !== 'auditing') return rejected('检验任务不在检查阶段')
+  if (row.phase !== 'semantic') return rejected('当前不在语义检查阶段')
   const key = (pairKey || '').trim()
   if (!key) return rejected('缺少成对判定配对键')
   const windows = parseJson<AuditWindowRecord[]>(row.windowsJson, [])
@@ -489,16 +400,16 @@ export function recordAuditContinuityVerdict(
   const policy = resolveJobPolicy(row)
   if (!policy.checks.continuity) return rejected('策略已关闭检查 2')
   if (input.verdict !== 'connected' && input.verdict !== 'broken') return rejected('结论必须为 connected 或 broken')
+  if (input.verdict === 'broken' && !String(input.evidence || '').trim()) {
+    return rejected('判为 broken 时必须提供两侧提示词的具体实见证据')
+  }
 
   const severity = input.severity === 'error' || input.severity === 'info' ? input.severity : 'warning'
   const rawTransition = input.suggestedTransition
   const validTransition = rawTransition === 'empty' || rawTransition === 'scene' || rawTransition === 'text'
     ? rawTransition
     : null
-  const autoInsert = policy.autoRepair.enabled
-    && policy.autoRepair.semanticFix
-    && policy.autoRepair.autoInsertTransition
-  const suggestedTransition = input.verdict === 'broken' && !pair.crossCard && autoInsert
+  const suggestedTransition = input.verdict === 'broken' && !pair.crossCard
     ? validTransition
     : null
   stagedVerdicts.set(verdictKey(jobId, windowIndex, key), {
@@ -520,12 +431,11 @@ function clampText(value: unknown, max: number): string | undefined {
 
 export type AuditWindowIssueInput = Omit<
   AuditIssueDraft,
-  'storyboardId' | 'storyboardNumber' | 'repairable'
+  'storyboardId' | 'storyboardNumber'
 > & {
   storyboardId?: number
   storyboardNumber?: number
   relatedStoryboardNumbers?: number[]
-  repairable?: boolean
 }
 
 export function recordAuditWindowIssues(
@@ -535,12 +445,12 @@ export function recordAuditWindowIssues(
 ): RecordAuditIssuesResult {
   const rejected: string[] = []
   const row = getJobRow(jobId)
-  if (!row || !['auditing', 'rechecking'].includes(row.status)) {
-    const reason = '检验任务不在语义检查或复查阶段'
+  if (!row || row.status !== 'auditing') {
+    const reason = '检验任务不在检查阶段'
     return { accepted: 0, rejected: drafts.map(() => reason), truncated: false }
   }
-  if (row.phase !== 'semantic' && row.phase !== 'recheck') {
-    const reason = '检验任务不在语义检查或复查阶段'
+  if (row.phase !== 'semantic') {
+    const reason = '检验任务不在语义检查阶段'
     return { accepted: 0, rejected: drafts.map(() => reason), truncated: false }
   }
   const windows = parseJson<AuditWindowRecord[]>(row.windowsJson, [])
@@ -551,12 +461,18 @@ export function recordAuditWindowIssues(
   }
   const targets = new Set(window.targetIds)
   const episodeShots = db
-    .select({ id: schema.storyboards.id, storyboardNumber: schema.storyboards.storyboardNumber })
+    .select({
+      id: schema.storyboards.id,
+      storyboardNumber: schema.storyboards.storyboardNumber,
+      planShotId: schema.storyboards.planUnitId,
+      duration: schema.storyboards.duration,
+    })
     .from(schema.storyboards)
     .where(eq(schema.storyboards.episodeId, row.episodeId))
     .all()
   const shotNumberById = new Map(episodeShots.map((item) => [item.id, item.storyboardNumber] as const))
   const shotIdByNumber = new Map(episodeShots.map((item) => [item.storyboardNumber, item.id] as const))
+  const shotById = new Map(episodeShots.map((item) => [item.id, item] as const))
   const key = stageKey(jobId, windowIndex)
   const existing = stagedIssues.get(key) || []
   const accepted: AuditIssueDraft[] = []
@@ -600,21 +516,28 @@ export function recordAuditWindowIssues(
       .filter((value): value is number => value != null)
     const relatedStoryboardIds = [...new Set([...relatedFromNumbers, ...relatedFromIds])]
     const { relatedStoryboardNumbers: _ignoredNumbers, ...rest } = raw
+    const targetShot = shotById.get(target)
     const draft: AuditIssueDraft = {
       ...rest,
       storyboardId: target,
       storyboardNumber: shotNumberById.get(target) ?? target,
+      planShotId: targetShot?.planShotId ?? null,
       relatedStoryboardIds: relatedStoryboardIds.length ? relatedStoryboardIds : undefined,
-      repairable: Boolean(raw.repairable),
       windowIndex,
       status: 'open',
       evidence: clampText(raw.evidence, 500),
       suggestion: clampText(raw.suggestion, 300),
       message: clampText(raw.message, 500) || '语义问题',
+      expected: clampText(raw.suggestion, 300) ?? null,
+      observed: clampText(raw.evidence, 500) ?? clampText(raw.message, 500) ?? null,
+      responsibleRole: Number(raw.check) === 5 ? 'production' : 'storyboard',
+      timecode: {
+        startSeconds: 0,
+        endSeconds: Number(targetShot?.duration) || 0,
+      },
+      checkedCoverage: [Number(raw.check) === 5 ? 'semantic_asset_match' : 'semantic_shot_description'],
+      uncheckedCoverage: [],
     }
-    const classification = classifyAuditSemanticIssue(draft, resolveJobPolicy(row))
-    draft.repairable = classification.repairable
-    draft.repairAction = classification.repairAction
     const problems = validateAuditIssueDraft(draft)
     if (problems.length) {
       rejected.push(problems.join('；'))
@@ -641,7 +564,9 @@ export function recordAuditWindowIssues(
 }
 
 async function interruptJobRow(row: JobRow, reason: string): Promise<{ interrupted: boolean; taskIds: number[] }> {
-  if (!isActiveStatus(row.status)) return { interrupted: false, taskIds: [] }
+  if (!LEGACY_ACTIVE_STATUSES.includes(row.status as StoryboardAuditJobStatus)) {
+    return { interrupted: false, taskIds: [] }
+  }
   const statuses = normalizeStatusMap(parseJson(row.shotStatusJson, {}))
   for (const entry of Object.values(statuses)) {
     if (entry.status === 'running') {
@@ -657,12 +582,6 @@ async function interruptJobRow(row: JobRow, reason: string): Promise<{ interrupt
       window.finishedAt = now()
     }
   }
-  try {
-    await repairHooks.onInterrupt?.(row.id, row.episodeId, reason)
-  } catch (error) {
-    logTaskWarn('StoryboardAudit', 'repair-hook-failed', { jobId: row.id, error: messageOf(error) })
-  }
-
   persistJob(row.id, {
     status: 'interrupted',
     errorMsg: reason,
@@ -704,7 +623,7 @@ export async function interruptStoryboardAuditForEpisode(episodeId: number, reas
 
 export async function recoverInterruptedStoryboardAuditJobs(): Promise<{ jobs: number; tasks: number }> {
   const rows = db.select().from(schema.storyboardAuditJobs).all()
-    .filter((row) => isActiveStatus(row.status))
+    .filter((row) => LEGACY_ACTIVE_STATUSES.includes(row.status as StoryboardAuditJobStatus))
   const taskIds = new Set<number>()
   let jobs = 0
   for (const row of rows) {

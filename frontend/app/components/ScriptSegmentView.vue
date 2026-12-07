@@ -3,20 +3,19 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import {
-  AlertTriangle, Check, ChevronDown, ChevronUp, Film, Loader2, Pencil, Sparkles, Split, X, Boxes,
+  AlertTriangle, Check, ChevronDown, ChevronUp, Film, Loader2, Pencil, Sparkles, X, Boxes,
 } from 'lucide-vue-next'
-import { episodeAPI, storyboardAPI } from '~/composables/useApi'
+import { episodeAPI } from '~/composables/useApi'
 import { toastError } from '~/composables/useToast'
-import PromptSectionEditor from '~/components/PromptSectionEditor.vue'
 
 const props = defineProps({
   episodeId: { type: Number, required: true },
+  scriptVersion: { type: Number, default: 0 },
   segments: { type: Array, default: () => [] },
   storyboards: { type: Array, default: () => [] },
   unassignedShots: { type: Array, default: () => [] },
   busy: { type: Boolean, default: false },
   busyKey: { type: String, default: '' },
-  splitBusyKey: { type: String, default: '' },
   extractingKey: { type: String, default: '' },
   readonly: { type: Boolean, default: false },
   bindableAssets: { type: Array, default: () => [] },
@@ -24,8 +23,8 @@ const props = defineProps({
   videoSupported: { type: Boolean, default: true },
 })
 const emit = defineEmits([
-  'rewrite-segment', 'split-segment', 'extract-assets', 'saved', 'open-shot', 'shot-updated', 'editing-change',
-  'toggle-shot-asset', 'generate-asset', 'generate-video',
+  'rewrite-segment', 'extract-assets', 'saved', 'conflict', 'open-shot', 'editing-change',
+  'generate-asset', 'generate-video',
 ])
 const { t } = useI18n()
 
@@ -71,9 +70,8 @@ const expanded = ref(false)
 const editingKey = ref('')
 const draft = ref('')
 const savingKey = ref('')
-const shotSaving = ref(false)
-const promptDuration = ref(10)
-let pendingPromptSave = null
+const saveBaseVersion = ref(Number(props.scriptVersion) || 0)
+watch(() => props.scriptVersion, value => { saveBaseVersion.value = Number(value) || 0 })
 
 const selectedSegment = computed(() => props.segments.find(segment => segment.key === selectedKey.value) || null)
 const selectedBlocks = computed(() => parseBody(selectedSegment.value?.body || ''))
@@ -203,11 +201,6 @@ function mediaUrl(value) {
 function selectShot(shot) {
   selectedShotId.value = Number(shot?.storyboard_id ?? shot?.id) || null
 }
-function toggleShotAsset(asset) {
-  const shot = selectedShot.value
-  if (props.readonly || !shot || !asset) return
-  emit('toggle-shot-asset', { storyboardId: shot.id || shot.storyboard_id, asset })
-}
 function generateShotAsset(asset) {
   if (props.readonly || !asset || asset.pending) return
   emit('generate-asset', { asset })
@@ -217,44 +210,6 @@ function generateSelectedShotVideo() {
   if (props.readonly || !shot || selectedShotVideoPending.value) return
   emit('generate-video', shot)
 }
-watch(selectedShot, (shot) => {
-  promptDuration.value = Number(shot?.duration) || 10
-}, { immediate: true })
-
-function updatePromptDuration(value) {
-  promptDuration.value = Number(value) || Number(selectedShot.value?.duration) || 10
-}
-
-async function persistShotPrompt(shotId, value, duration) {
-  shotSaving.value = true
-  try {
-    const fields = {
-      video_prompt: value,
-      duration: Number(duration) || 10,
-    }
-    await storyboardAPI.update(Number(shotId), fields)
-    emit('shot-updated', { id: Number(shotId), fields })
-  } catch (error) {
-    toastError(error)
-  } finally {
-    shotSaving.value = false
-    const next = pendingPromptSave
-    pendingPromptSave = null
-    if (next) void persistShotPrompt(next.shotId, next.value, next.duration)
-  }
-}
-
-async function saveShotPrompt(value) {
-  const shot = selectedShot.value
-  if (!shot?.id || props.readonly) return
-  const duration = Number(promptDuration.value) || Number(shot.duration) || 10
-  if (shotSaving.value) {
-    pendingPromptSave = { shotId: Number(shot.id), value, duration }
-    return
-  }
-  await persistShotPrompt(shot.id, value, duration)
-}
-
 const shellEl = ref(null)
 const leftWidth = ref(readPaneWidth('left', 280))
 const rightWidth = ref(readPaneWidth('right', 400))
@@ -328,6 +283,8 @@ function nudgePane(side, delta) {
   else rightWidth.value = clampWidth('right', rightWidth.value - delta, leftWidth.value)
   persistPaneWidths()
 }
+const leftPanePercent = computed(() => Math.round(leftWidth.value / Math.max(1, shellEl.value?.clientWidth || 1) * 100))
+const rightPanePercent = computed(() => Math.round(rightWidth.value / Math.max(1, shellEl.value?.clientWidth || 1) * 100))
 const shellStyle = computed(() => ({
   '--script-left-w': `${leftWidth.value}px`,
   '--script-right-w': `${rightWidth.value}px`,
@@ -377,7 +334,7 @@ function selectSegment(key) {
   selectedKey.value = key
 }
 function startEdit() {
-  if (props.readonly || props.splitBusyKey || !selectedSegment.value) return
+  if (props.readonly || !selectedSegment.value) return
   editingKey.value = selectedSegment.value.key
   draft.value = selectedSegment.value.text
   plainMode.value = false
@@ -389,34 +346,36 @@ function cancelEdit() {
   draft.value = ''
   if (wasEditing) emit('editing-change', false)
 }
-async function saveEdit() {
+async function saveEdit(overwrite = false, overwriteVersion = 0) {
   const segment = selectedSegment.value
-  if (props.readonly || props.splitBusyKey || savingKey.value || !segment) return
+  if (props.readonly || savingKey.value || !segment) return
   if (!String(draft.value || '').trim()) {
     toast.warning(t('episode.script.segmentEmptyContent'))
     return
   }
+  const baseVersion = overwrite ? overwriteVersion : saveBaseVersion.value
   savingKey.value = segment.key
   try {
-    const result = await episodeAPI.updateScriptSegment(props.episodeId, segment.key, draft.value)
+    const result = await episodeAPI.updateScriptSegment(props.episodeId, segment.key, draft.value, baseVersion)
     toast.success(t('episode.script.segmentSaved'))
     editingKey.value = ''
     draft.value = ''
     emit('editing-change', false)
     emit('saved', result)
   } catch (error) {
-    toastError(error)
+    if (error?.errorCode === 'SCRIPT_VERSION_CONFLICT' || error?.status === 409) {
+      const currentVersion = Number(error.data?.current_version || 0)
+      emit('conflict', { ...error.data, base_version: baseVersion }, () => saveEdit(true, currentVersion))
+    } else {
+      toastError(error)
+    }
   } finally {
     savingKey.value = ''
   }
 }
 function rewriteSegment() {
-  if (props.readonly || props.busy || props.splitBusyKey || editingKey.value || !selectedSegment.value) return
+  if (props.readonly || props.busy || editingKey.value || !selectedSegment.value) return
   emit('rewrite-segment', selectedSegment.value)
-}
-function splitSegment() {
-  if (props.readonly || props.busy || props.splitBusyKey || editingKey.value || !selectedSegment.value) return
-  emit('split-segment', selectedSegment.value)
 }
 onMounted(() => {
   fitPaneWidths()
@@ -429,7 +388,7 @@ onBeforeUnmount(() => {
 })
 
 function extractAssets() {
-  if (props.readonly || props.busy || props.extractingKey || props.splitBusyKey || editingKey.value || !selectedSegment.value) return
+  if (props.readonly || props.busy || props.extractingKey || editingKey.value || !selectedSegment.value) return
   emit('extract-assets', selectedSegment.value)
 }
 </script>
@@ -452,6 +411,7 @@ function extractAssets() {
           :key="segment.key"
           type="button"
           :class="['script-segment-list-card', { active: segment.key === selectedKey, stale: segment.stale }]"
+          :aria-pressed="segment.key === selectedKey"
           @click="selectSegment(segment.key)"
         >
           <span class="script-segment-list-top">
@@ -471,6 +431,9 @@ function extractAssets() {
         class="script-pane-resizer is-left"
         role="separator"
         aria-orientation="vertical"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :aria-valuenow="leftPanePercent"
         tabindex="0"
         :aria-label="t('episode.script.resizePanes')"
         @pointerdown="startResize('left', $event)"
@@ -497,7 +460,7 @@ function extractAssets() {
             <button
               type="button"
               class="btn btn-sm"
-              :disabled="readonly || busy || Boolean(busyKey) || Boolean(splitBusyKey) || Boolean(editingKey)"
+              :disabled="readonly || busy || Boolean(busyKey) || Boolean(editingKey)"
               :title="readonly ? t('remote.readonly.notice') : t('episode.script.rewriteSegmentHint')"
               @click="rewriteSegment"
             >
@@ -509,7 +472,7 @@ function extractAssets() {
               v-if="editingKey !== selectedSegment.key"
               type="button"
               class="btn btn-sm"
-              :disabled="readonly || Boolean(busyKey) || Boolean(splitBusyKey)"
+              :disabled="readonly || Boolean(busyKey)"
               @click="startEdit"
             >
               <Pencil :size="11" />
@@ -518,18 +481,7 @@ function extractAssets() {
             <button
               type="button"
               class="btn btn-sm"
-              :disabled="readonly || busy || Boolean(splitBusyKey) || Boolean(busyKey) || Boolean(editingKey)"
-              :title="t('episode.script.splitSegmentHint')"
-              @click="splitSegment"
-            >
-              <Loader2 v-if="splitBusyKey === selectedSegment.key" :size="11" class="animate-spin" />
-              <Split v-else :size="11" />
-              {{ splitBusyKey === selectedSegment.key ? t('episode.script.splittingSegment') : t('episode.script.splitSegment') }}
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm"
-              :disabled="readonly || busy || Boolean(extractingKey) || Boolean(splitBusyKey) || Boolean(editingKey)"
+              :disabled="readonly || busy || Boolean(extractingKey) || Boolean(editingKey)"
               :title="t('episode.script.extractAssetsHint')"
               @click="extractAssets"
             >
@@ -546,11 +498,11 @@ function extractAssets() {
         </div>
 
         <div class="script-segment-detail-toolbar">
-          <div class="script-view-toggle" role="tablist">
-            <button type="button" :class="{ active: !plainMode }" @click="plainMode = false">
+          <div class="script-view-toggle" role="group">
+            <button type="button" :class="{ active: !plainMode }" :aria-pressed="!plainMode" @click="plainMode = false">
               {{ t('episode.script.formattedText') }}
             </button>
-            <button type="button" :class="{ active: plainMode }" @click="plainMode = true">
+            <button type="button" :class="{ active: plainMode }" :aria-pressed="plainMode" @click="plainMode = true">
               {{ t('episode.script.plainText') }}
             </button>
           </div>
@@ -581,7 +533,7 @@ function extractAssets() {
                 type="button"
                 class="btn btn-primary btn-sm"
                 :disabled="savingKey === selectedSegment.key || !draft.trim()"
-                @click="saveEdit"
+                @click="saveEdit()"
               >
                 <Loader2 v-if="savingKey === selectedSegment.key" :size="11" class="animate-spin" />
                 <Check v-else :size="11" />
@@ -627,6 +579,7 @@ function extractAssets() {
               :key="shot.storyboard_id"
               type="button"
               :class="['script-segment-shot-row', `is-${shotState(shot)}`, { active: Number(shot.storyboard_id) === Number(selectedShotId) }]"
+              :aria-pressed="Number(shot.storyboard_id) === Number(selectedShotId)"
               :title="shotTitle(shot)"
               @click="selectShot(shot)"
             >
@@ -653,20 +606,15 @@ function extractAssets() {
           <div v-if="bindableAssets.length" class="script-selected-assets">
             <span class="script-selected-label">{{ t('episode.script.selectedAssets') }}</span>
             <div v-if="selectedShotAssets.length" class="script-selected-chips">
-              <button
+              <span
                 v-for="asset in selectedShotAssets"
                 :key="asset.key"
-                type="button"
                 class="script-asset-chip"
-                :title="t('episode.script.removeAsset')"
-                :disabled="readonly"
-                @click="toggleShotAsset(asset)"
               >
                 <img v-if="asset.thumb" :src="asset.thumb" alt="" loading="lazy" />
                 <span v-else class="script-asset-chip-initial">{{ String(asset.name || '?').slice(0, 1) }}</span>
                 <span>{{ asset.name }}</span>
-                <X :size="9" />
-              </button>
+              </span>
             </div>
             <span v-else class="script-selected-empty">{{ t('episode.script.noSelectedAssets') }}</span>
           </div>
@@ -683,7 +631,7 @@ function extractAssets() {
                   :key="asset.key"
                   :class="['script-asset-row', { selected: isAssetBound(asset) }]"
                 >
-                  <button type="button" class="script-asset-main" :disabled="readonly" @click="toggleShotAsset(asset)">
+                  <div class="script-asset-main">
                     <span class="script-asset-check"><Check v-if="isAssetBound(asset)" :size="9" /></span>
                     <span class="script-asset-thumb">
                       <img v-if="asset.thumb" :src="asset.thumb" alt="" loading="lazy" />
@@ -693,7 +641,7 @@ function extractAssets() {
                       <b :title="asset.name">{{ asset.name }}</b>
                       <small>{{ asset.ready ? t('episode.asset.ready') : t('episode.asset.todo') }}</small>
                     </span>
-                  </button>
+                  </div>
                   <button
                     type="button"
                     class="btn btn-sm script-asset-generate"
@@ -718,6 +666,9 @@ function extractAssets() {
         class="script-pane-resizer is-right"
         role="separator"
         aria-orientation="vertical"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :aria-valuenow="rightPanePercent"
         tabindex="0"
         :aria-label="t('episode.script.resizePanes')"
         @pointerdown="startResize('right', $event)"
@@ -728,10 +679,10 @@ function extractAssets() {
       <aside class="script-shot-inspector" :aria-label="t('episode.script.shotInspector')">
         <template v-if="selectedShot">
           <header class="script-shot-inspector-head">
-            <div class="script-shot-inspector-title">
+            <h2 class="script-shot-inspector-title">
               <span class="script-segment-shot-number">#{{ shotNumber(selectedShot) }}</span>
               <span class="script-shot-inspector-name">{{ selectedShot.title || selectedShot.description || '—' }}</span>
-            </div>
+            </h2>
             <div class="script-shot-inspector-actions">
               <button
                 v-if="videoSupported"
@@ -775,31 +726,20 @@ function extractAssets() {
               </template>
             </div>
             <section class="script-shot-inspector-section">
-              <h4>{{ t('episode.script.shotDescription') }}</h4>
+              <h3>{{ t('episode.script.shotDescription') }}</h3>
               <p>{{ selectedShot.description || '—' }}</p>
             </section>
             <section v-if="selectedShotCharacters" class="script-shot-inspector-section">
-              <h4>{{ t('episode.script.shotCharacters') }}</h4>
+              <h3>{{ t('episode.script.shotCharacters') }}</h3>
               <p>{{ selectedShotCharacters }}</p>
             </section>
             <section v-if="selectedShot.source_excerpt" class="script-shot-inspector-section">
-              <h4>{{ t('episode.script.shotSource') }}</h4>
+              <h3>{{ t('episode.script.shotSource') }}</h3>
               <p>{{ selectedShot.source_excerpt }}</p>
             </section>
             <section class="script-shot-inspector-section script-shot-prompt-section">
-              <PromptSectionEditor
-                v-if="!readonly"
-                :key="selectedShot.id || selectedShot.storyboard_id"
-                :model-value="selectedShot.video_prompt || selectedShot.videoPrompt || ''"
-                :options="selectedShotPromptOptions"
-                :duration="Number(selectedShot.duration) || 10"
-                @commit="saveShotPrompt"
-                @duration="updatePromptDuration"
-              />
-              <template v-else>
-                <h4>{{ t('episode.script.shotVideoPrompt') }}</h4>
-                <pre>{{ selectedShot.video_prompt || selectedShot.videoPrompt }}</pre>
-              </template>
+              <h3>{{ t('episode.script.shotVideoPrompt') }}</h3>
+              <pre>{{ selectedShot.video_prompt || t('episode.sb.formalPromptPending') }}</pre>
             </section>
           </div>
         </template>
@@ -818,6 +758,7 @@ function extractAssets() {
           :key="shot.storyboard_id"
           type="button"
           :class="['script-segment-shot', `is-${shotState(shot)}`, { active: Number(shot.storyboard_id) === Number(selectedShotId) }]"
+          :aria-pressed="Number(shot.storyboard_id) === Number(selectedShotId)"
           :title="shotTitle(shot)"
           @click="selectShot(shot)"
         >
@@ -1242,6 +1183,7 @@ function extractAssets() {
   align-items: center;
   gap: 7px;
   min-width: 0;
+  margin: 0;
 }
 .script-shot-inspector-actions {
   display: flex;
@@ -1406,7 +1348,7 @@ function extractAssets() {
   background: var(--accent-bg);
   color: var(--accent-text);
   font-size: 10px;
-  cursor: pointer;
+  cursor: default;
 }
 .script-asset-chip img,
 .script-asset-chip-initial {
@@ -1480,9 +1422,8 @@ function extractAssets() {
   background: transparent;
   color: var(--text-1);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
-.script-asset-main:disabled { cursor: default; opacity: 0.7; }
 .script-asset-check {
   width: 14px;
   height: 14px;

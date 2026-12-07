@@ -1,0 +1,22 @@
+{
+  "source": "normal-source-ui",
+  "installed": false,
+  "externalProviders": false,
+  "apiBase": "http://127.0.0.1:5682",
+  "projectId": 20,
+  "episodeId": 59,
+  "assertions": [],
+  "nodeAudit": [],
+  "stageAudit": [],
+  "substageAudit": [],
+  "assets": {},
+  "screenshots": [],
+  "viewports": {},
+  "errors": [
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "requestfailed: GET http://localhost:3015/_nuxt/@fs/F:/work/huobao/huobao-drama/frontend/node_modules/vue-router/node_modules/@vue/devtools-api/lib/esm/api/index.js?v=6d3ae7d8 net::ERR_ABORTED",
+    "console: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "requestfailed: GET http://localhost:3015/_nuxt/@fs/F:/work/huobao/huobao-drama/frontend/node_modules/vue-i18n/node_modules/@vue/devtools-api/lib/esm/api/index.js?v=6d3ae7d8 net::ERR_ABORTED"
+  ],
+  "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.production-flow') to be visible\u001b[22m\n\n    at F:\\work\\huobao\\huobao-drama\\scripts\\flow-cutover-ui-evidence.mjs:190:42"
+}

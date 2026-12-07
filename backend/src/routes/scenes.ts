@@ -5,9 +5,10 @@ import { success, created, badRequest, now } from '../utils/response.js'
 import { generateImage } from '../services/generation.js'
 import { getDramaStylePrompt } from '../services/style-preset.js'
 import { getDramaBackground, withDramaBackground } from '../services/drama-background.js'
-import { ensureSceneFinalPrompt } from '../services/final-prompt.js'
+import { ensureSceneFinalPrompt, promptGenerationError } from '../services/final-prompt.js'
 import { logTaskError, logTaskStart, logTaskSuccess } from '../utils/task-logger.js'
 import { parseReferenceImages, serializeReferenceImages, withAssetReferenceHint } from '../utils/asset-references.js'
+import { assertAssetAction, assertEpisodeAssetAction } from '../services/asset-workflow-gates.js'
 
 const app = new Hono()
 
@@ -16,6 +17,9 @@ app.post('/', async (c) => {
   const body = await c.req.json()
   if (!body.drama_id) return badRequest(c, 'drama_id 必填')
   if (!body.location?.trim()) return badRequest(c, '地点必填')
+  if (body.episode_id) {
+    await assertEpisodeAssetAction(Number(body.episode_id), 'assets.edit')
+  }
   const ts = now()
   const res = await db.insert(schema.scenes).values({
     dramaId: body.drama_id,
@@ -43,6 +47,7 @@ app.post('/', async (c) => {
 // PUT /scenes/:id
 app.put('/:id', async (c) => {
   const id = Number(c.req.param('id'))
+  await assertAssetAction('scene', id, 'assets.edit')
   const body = await c.req.json()
   const updates: Record<string, any> = { updatedAt: now() }
   if (body.location !== undefined) updates.location = body.location
@@ -77,6 +82,8 @@ app.post('/:id/generate-image', async (c) => {
   if (!body.episode_id) return badRequest(c, 'episode_id 必填')
   const [ep] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, Number(body.episode_id)))
   if (!ep) return badRequest(c, '剧集不存在')
+  await assertEpisodeAssetAction(ep.id, 'assets.generate_images')
+  await assertAssetAction('scene', id, 'assets.generate_images')
 
   const stylePrompt = await getDramaStylePrompt(scene.dramaId)
   const background = await getDramaBackground(scene.dramaId)
@@ -116,9 +123,16 @@ app.post('/:id/generate-prompt', async (c) => {
 
   const [ep] = await db.select().from(schema.episodes).where(eq(schema.episodes.id, Number(body.episode_id)))
   if (!ep) return badRequest(c, '剧集不存在')
+  await assertEpisodeAssetAction(ep.id, 'assets.generate_images')
+  await assertAssetAction('scene', id, 'assets.generate_images')
 
   logTaskStart('FinalPrompt', 'scene-generate', { sceneId: id, episodeId: ep.id, force: !!body.force })
-  const finalPrompt = await ensureSceneFinalPrompt(scene, ep.id, !!body.force, { model: body.text_model, configId: body.text_config_id ?? undefined })
+  let finalPrompt: string
+  try {
+    finalPrompt = await ensureSceneFinalPrompt(scene, ep.id, !!body.force, { model: body.text_model, configId: body.text_config_id ?? undefined, reportFailure: true })
+  } catch (error) {
+    return badRequest(c, promptGenerationError(error))
+  }
   if (!finalPrompt) {
     logTaskError('FinalPrompt', 'scene-generate', { sceneId: id, error: 'agent returned empty prompt' })
     return badRequest(c, '最终提示词生成失败，请重试')
@@ -130,6 +144,7 @@ app.post('/:id/generate-prompt', async (c) => {
 // DELETE /scenes/:id — 软删除（保留历史生成记录）
 app.delete('/:id', async (c) => {
   const id = Number(c.req.param('id'))
+  await assertAssetAction('scene', id, 'assets.edit')
   await db.update(schema.scenes).set({ deletedAt: now(), updatedAt: now() }).where(eq(schema.scenes.id, id))
   return success(c)
 })

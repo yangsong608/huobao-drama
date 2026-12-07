@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict'
+await import('../20261128-P07y/writer-runtime.mts')
+const { db, schema } = await import('../../../../../backend/src/db/index.js')
+const { stepRewrite } = await import('../../../../../backend/src/services/automation.js')
+const ts = new Date().toISOString()
+const drama = db.insert(schema.dramas).values({ title: '自动编剧D0前置验证', createdAt: ts, updatedAt: ts }).returning().get()
+const ep = db.insert(schema.episodes).values({ dramaId: drama.id, episodeNumber: 1, title: '缺少批准D0', content: '阿青推开门，小满抬头。', createdAt: ts, updatedAt: ts }).returning().get()
+const snapshot = () => [schema.sysTask, schema.scriptAdaptations, schema.storyboards].map(table => db.select().from(table).all())
+const before = snapshot()
+await assert.rejects(stepRewrite(ep.id, drama.id, {}), /批准 D0/)
+assert.deepEqual(snapshot(), before)
+console.log(JSON.stringify({ mode: 'automation-writer-d0-preflight', dramaId: drama.id, episodeId: ep.id, supplierCalls: 0, tablesUnchanged: true }))

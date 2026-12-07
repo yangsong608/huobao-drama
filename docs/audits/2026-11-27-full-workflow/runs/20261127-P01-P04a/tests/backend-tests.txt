@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: 合同解析：画内/画外人物、屏幕左右、过肩、时间帧、负面约束
+ok 1 - 合同解析：画内/画外人物、屏幕左右、过肩、时间帧、负面约束
+  ---
+  duration_ms: 4.7724
+  type: 'test'
+  ...
+# Subtest: 屏幕左右只认子句开头的角色，视线目标不会造成翻边
+ok 2 - 屏幕左右只认子句开头的角色，视线目标不会造成翻边
+  ---
+  duration_ms: 0.9214
+  type: 'test'
+  ...
+# Subtest: 旧格式没有画面调度/负面约束也能解析画内人物和时间帧
+ok 3 - 旧格式没有画面调度/负面约束也能解析画内人物和时间帧
+  ---
+  duration_ms: 0.3728
+  type: 'test'
+  ...
+# Subtest: 合同落库：sync 写入 JSON 字段，get 返回人物名和分段
+ok 4 - 合同落库：sync 写入 JSON 字段，get 返回人物名和分段
+  ---
+  duration_ms: 17.6584
+  type: 'test'
+  ...
+# Subtest: 动作匹配：同场直接切换只写了一端动作端点时告警
+ok 5 - 动作匹配：同场直接切换只写了一端动作端点时告警
+  ---
+  duration_ms: 9.986
+  type: 'test'
+  ...
+# Subtest: 空镜只编译起始状态，不泄漏样例或未来动作；风格来自输入
+ok 6 - 空镜只编译起始状态，不泄漏样例或未来动作；风格来自输入
+  ---
+  duration_ms: 1.0238
+  type: 'test'
+  ...
+# Subtest: 仅画外音不送人物参考，不强制第二人物或左右站位
+ok 7 - 仅画外音不送人物参考，不强制第二人物或左右站位
+  ---
+  duration_ms: 0.7037
+  type: 'test'
+  ...
+# Subtest: 单人镜头保持画内身份与起势，变更参考或合同导致指纹变化
+ok 8 - 单人镜头保持画内身份与起势，变更参考或合同导致指纹变化
+  ---
+  duration_ms: 0.307
+  type: 'test'
+  ...
+# Subtest: 缺合同与画内外冲突明确拒绝
+ok 9 - 缺合同与画内外冲突明确拒绝
+  ---
+  duration_ms: 0.4504
+  type: 'test'
+  ...
+# Subtest: 真实路由只读准备；旧指纹提交返回409且无任务；删除镜头拒绝
+ok 10 - 真实路由只读准备；旧指纹提交返回409且无任务；删除镜头拒绝
+  ---
+  duration_ms: 22.4417
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3501.3436

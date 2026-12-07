@@ -14,6 +14,14 @@ import {
 } from '../services/video-swap-workflow.js'
 
 const app = new Hono()
+app.use('*', async (c, next) => {
+  await next()
+  const configSave = c.req.method === 'PUT' || (c.req.method === 'POST' && /\/ai-configs\/?$/.test(c.req.path))
+  if (configSave && c.res.status < 300) {
+    const { ensureCrewProfilesPublished } = await import('../services/crew-defaults.js')
+    await ensureCrewProfilesPublished().catch(() => logTaskError('Crew', '默认岗位配置补齐失败'))
+  }
+})
 
 /** 归一化 temperature 入参：null=未设置；合法值 0~2；非法抛错 */
 function normalizeTemperature(v: any): number | null {

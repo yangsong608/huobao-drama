@@ -1,0 +1,6 @@
+{
+  "isolated": true,
+  "provider": "controlled Agent executor; no external requests",
+  "observed": "专业附件\n武术指导未指定需求\n处理\n特效指导已通过\n\n光幕在柜台后方出现并消退；不改变原对白。\n\n受控AI附件：0-2秒光幕在柜台后方出现，2-4秒消退，保持遮挡及原对白。\n\nai:effects_director:v4:task4\n\n导演人工复核: 核对原文、时序与空间锚点，未改变对白。\n\n处理",
+  "mobileWithinViewport": true
+}

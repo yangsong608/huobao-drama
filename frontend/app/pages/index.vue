@@ -579,8 +579,8 @@ async function create() {
   if (!form.value.title?.trim()) return
   try {
     const d = await dramaAPI.create(form.value)
-    closeCreate()
-    navigateTo(`/drama/${d.id}`)
+    // 路由离开钩子负责丢弃弹窗历史；先关闭会异步 history.back 打断导航。
+    await navigateTo(`/drama/${d.id}`)
   } catch (e) {
     toastError(e)
   }

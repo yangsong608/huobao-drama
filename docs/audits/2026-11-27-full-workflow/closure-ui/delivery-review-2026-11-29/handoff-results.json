@@ -1,0 +1,33 @@
+{
+  "controlledMedia": true,
+  "realContentReview": false,
+  "errors": [],
+  "downloadMatchesPersistentState": true,
+  "staleReviewNotCertified": true,
+  "filmAndExportUnchanged": true,
+  "noCredentialsOrHostPath": true,
+  "blockers": [
+    "当前交付输入尚无有效的具名听看审核，请完成交付复核",
+    "Current film is missing or unreadable",
+    "Current film has no valid frozen delivery record"
+  ],
+  "previewAudio": {
+    "duration": 1.5,
+    "readyState": 4,
+    "error": null
+  },
+  "previewInvalidRangeRecovered": true,
+  "media": {
+    "readyState": 4,
+    "duration": 2,
+    "width": 320,
+    "height": 240,
+    "error": null
+  },
+  "failedDownloadRetryRecovered": true,
+  "locales": [
+    "en",
+    "ja",
+    "ko"
+  ]
+}

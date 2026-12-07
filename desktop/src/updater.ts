@@ -36,6 +36,8 @@ export interface UpdateState {
 
 let state: UpdateState = { status: 'idle', currentVersion: '' }
 let mainWindow: () => BrowserWindow | null
+let beforeUpgrade: () => Promise<unknown> = async () => {}
+let downloadedFingerprint = ''
 
 function sendProgress(percent: number) {
   state.downloadProgress = percent
@@ -163,10 +165,11 @@ async function doDownload(): Promise<UpdateState> {
 
   // 完整性校验
   const actual = await sha256(dest)
-  if (asset.sha256 && actual !== asset.sha256) {
+  if (!/^[a-f0-9]{64}$/i.test(asset.sha256 || '') || actual !== asset.sha256.toLowerCase()) {
     await fsp.rm(dest, { force: true })
     throw new Error('更新包校验失败（sha256 不匹配），已取消安装')
   }
+  downloadedFingerprint = actual
 
   setState({ status: 'downloaded', downloadProgress: 100, downloadedFile: dest })
   sendProgress(100)
@@ -193,6 +196,8 @@ async function doApply(): Promise<void> {
     throw new Error('请先下载更新')
   }
   const downloaded = state.downloadedFile
+  if (!downloadedFingerprint || await sha256(downloaded) !== downloadedFingerprint) throw new Error('更新包在下载后已变化，请重新下载')
+  await beforeUpgrade()
 
   if (process.platform === 'darwin') {
     const bundle = installedAppBundle()
@@ -228,7 +233,11 @@ async function doApply(): Promise<void> {
 
   if (process.platform === 'win32') {
     // NSIS 静默安装：detached 拉起安装器后退出当前实例
-    spawn(downloaded, ['/S'], { detached: true, stdio: 'ignore' }).unref()
+    await new Promise<void>((resolve, reject) => {
+      const installer = spawn(downloaded, ['/S'], { detached: true, stdio: 'ignore', windowsHide: true })
+      installer.once('error', reject)
+      installer.once('spawn', () => { installer.unref(); resolve() })
+    })
     app.quit()
     return
   }
@@ -238,8 +247,9 @@ async function doApply(): Promise<void> {
 
 // ---- 注册 ----
 
-export function registerUpdater(getWindow: () => BrowserWindow | null): void {
+export function registerUpdater(getWindow: () => BrowserWindow | null, prepareUpgrade?: () => Promise<unknown>): void {
   mainWindow = getWindow
+  if (prepareUpgrade) beforeUpgrade = prepareUpgrade
   state.currentVersion = app.getVersion()
 
   ipcMain.handle('huobao:update-state', () => state)

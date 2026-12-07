@@ -1,0 +1,26 @@
+{
+  "status": "signed",
+  "revision": 19,
+  "reservedAttempts": 2,
+  "controls": [
+    {
+      "enabled": true,
+      "reason": "user",
+      "maxRepairRounds": 2
+    },
+    {
+      "enabled": false,
+      "reason": "status:signed",
+      "maxRepairRounds": 2
+    }
+  ],
+  "calls": [
+    "image",
+    "vision"
+  ],
+  "selectedFirstFrame": {
+    "first_frame_image": null,
+    "first_frame_revision": 2
+  },
+  "mode": "controlled-protocol-not-content-acceptance"
+}

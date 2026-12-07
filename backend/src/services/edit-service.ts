@@ -32,6 +32,7 @@ import {
   resolveEditProject,
   type EditProjectRow,
 } from './edit-project-service.js'
+import { isPassThroughPlan } from './edit-basis-model.js'
 import { listFilms } from './film-hub.js'
 import { layoutResponse, parsePlanJson, planHashes, revisionResponse } from './edit-response.js'
 import { buildTimelineForPlan, placementsResponse } from './edit-timeline-data.js'
@@ -44,7 +45,13 @@ function filmsOf(episodeId: number) {
   return listFilms(episodeId, 50).films.filter((film) => Boolean(film.url))
 }
 
-function mixStatusOf(episodeId: number, revision: { id: number } | null, hashes: { edit_sync_hash: string }, dialogueHash: string) {
+function mixStatusOf(
+  episodeId: number,
+  revision: { id: number } | null,
+  hashes: { edit_sync_hash: string },
+  dialogueHash: string,
+  passThrough = false,
+) {
   const mixRevision = db.select().from(schema.mixRevisions)
     .where(and(
       eq(schema.mixRevisions.episodeId, episodeId),
@@ -55,8 +62,10 @@ function mixStatusOf(episodeId: number, revision: { id: number } | null, hashes:
 
   const mixReasons: string[] = []
   if (mixRevision) {
-    if (!mixRevision.editSyncHash) mixReasons.push('legacy_mix')
-    else if (mixRevision.editSyncHash !== hashes.edit_sync_hash) mixReasons.push('timing_changed')
+    // 历史混音版本没有 edit_sync_hash：整段直通时时间轴没变，混音仍然对齐，不能误报过期。
+    if (!mixRevision.editSyncHash) {
+      if (!passThrough) mixReasons.push('legacy_mix')
+    } else if (mixRevision.editSyncHash !== hashes.edit_sync_hash) mixReasons.push('timing_changed')
     if (mixRevision.dialogueSyncHash && mixRevision.dialogueSyncHash !== dialogueHash) {
       mixReasons.push('dialogue_changed')
     }
@@ -333,7 +342,7 @@ export async function getEpisodeEditState(episodeId: number, projectIdParam?: nu
     : null
 
   const singleSource = singleClipSourceOf(plan)
-  const mixStatus = mixStatusOf(episodeId, revision, hashes, dialogueHash)
+  const mixStatus = mixStatusOf(episodeId, revision, hashes, dialogueHash, isPassThroughPlan(plan, project.sourceMergeId))
   const audio = audioStateOf(episodeId, mixStatus, singleSource, layout.durationMs)
 
   return {

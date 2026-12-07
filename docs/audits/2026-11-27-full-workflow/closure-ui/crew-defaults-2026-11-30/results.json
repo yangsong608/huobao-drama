@@ -1,0 +1,116 @@
+{
+  "installedBackend": true,
+  "externalModelCalls": false,
+  "errors": [],
+  "roles": [
+    {
+      "type": "action_director",
+      "versionId": 11,
+      "bindings": {
+        "textConfigId": 1,
+        "imageConfigId": null,
+        "visionConfigId": null
+      }
+    },
+    {
+      "type": "effects_director",
+      "versionId": 12,
+      "bindings": {
+        "textConfigId": 1,
+        "imageConfigId": null,
+        "visionConfigId": null
+      }
+    },
+    {
+      "type": "photography",
+      "versionId": 2,
+      "bindings": {
+        "textConfigId": 1,
+        "imageConfigId": 9,
+        "visionConfigId": 7
+      }
+    },
+    {
+      "type": "script_supervisor",
+      "versionId": 3,
+      "bindings": {
+        "textConfigId": 1,
+        "imageConfigId": null,
+        "visionConfigId": 7
+      }
+    },
+    {
+      "type": "script_rewriter",
+      "versionId": 4,
+      "bindings": {
+        "textConfigId": 1,
+        "imageConfigId": null,
+        "visionConfigId": null
+      }
+    },
+    {
+      "type": "director_planner",
+      "versionId": 5,
+      "bindings": {
+        "textConfigId": 1,
+        "imageConfigId": null,
+        "visionConfigId": null
+      }
+    },
+    {
+      "type": "extractor",
+      "versionId": 6,
+      "bindings": {
+        "textConfigId": 1,
+        "imageConfigId": null,
+        "visionConfigId": null
+      }
+    },
+    {
+      "type": "storyboard_director",
+      "versionId": 8,
+      "bindings": {
+        "textConfigId": 1,
+        "imageConfigId": null,
+        "visionConfigId": null
+      }
+    },
+    {
+      "type": "storyboard_breaker",
+      "versionId": 7,
+      "bindings": {
+        "textConfigId": 1,
+        "imageConfigId": null,
+        "visionConfigId": null
+      }
+    },
+    {
+      "type": "prompt_generator",
+      "versionId": 1,
+      "bindings": {
+        "textConfigId": 1,
+        "imageConfigId": null,
+        "visionConfigId": null
+      }
+    },
+    {
+      "type": "voice_designer",
+      "versionId": 9,
+      "bindings": {
+        "textConfigId": 1,
+        "imageConfigId": null,
+        "visionConfigId": null
+      }
+    },
+    {
+      "type": "storyboard_auditor",
+      "versionId": 10,
+      "bindings": {
+        "textConfigId": 1,
+        "imageConfigId": null,
+        "visionConfigId": null
+      }
+    }
+  ],
+  "repeatPreservedVersions": true
+}

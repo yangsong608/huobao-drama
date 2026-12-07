@@ -1,0 +1,94 @@
+[
+  {
+    "name": "installed-v3-1440",
+    "width": 1440,
+    "height": 900,
+    "url": "http://127.0.0.1:55129/drama/1/episode/1?panel=videos",
+    "base": "http://127.0.0.1:55129",
+    "screenshot": "installed-v3-1440.png",
+    "textFile": "installed-v3-1440.txt",
+    "titleTexts": [
+      "生成 V3 分镜计划",
+      "武指与特效逐镜定稿",
+      "生成同版声音计划",
+      "导演合审计划对",
+      "落镜并建立唯一映射"
+    ],
+    "workflowText": "V3 唯一落镜流程 显式生成分镜计划、逐镜专业稿、同版声音计划和导演合审；只有获批计划对可以落镜。 刷新状态 01 生成 V3 分镜计划 尚未生成 V3 计划 生成分镜计划 只读预览 02 武指与特效逐镜定稿 先生成 V3 分镜计划 生成逐镜专业稿 03 生成同版声音计划 尚未生成同版声音计划 生成声音计划 04 导演合审计划对 等待同版分镜与声音计划 提交导演合审 05 落镜并建立唯一映射 只有获批计划对可以落镜 执行落镜",
+    "layout": {
+      "documentClientWidth": 1440,
+      "documentScrollWidth": 1440,
+      "horizontalOverflow": false,
+      "workflow": {
+        "left": 237,
+        "right": 1419,
+        "width": 1182,
+        "scrollWidth": 1180,
+        "clientWidth": 1180
+      }
+    },
+    "runtimeErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "httpErrors": [
+      "404 GET http://127.0.0.1:55129/api/v1/storyboard-v2/plans/latest/5",
+      "404 GET http://127.0.0.1:55129/api/v1/storyboard-v2/director-plans/latest/5?stage=production",
+      "404 GET http://127.0.0.1:55129/api/v1/storyboard-v2/plans/latest/5"
+    ],
+    "expectedDataStates": [
+      "404 GET http://127.0.0.1:55129/api/v1/storyboard-v2/plans/latest/5",
+      "404 GET http://127.0.0.1:55129/api/v1/storyboard-v2/director-plans/latest/5?stage=production",
+      "404 GET http://127.0.0.1:55129/api/v1/storyboard-v2/plans/latest/5"
+    ],
+    "unexpectedHttpErrors": []
+  },
+  {
+    "name": "installed-v3-390",
+    "width": 390,
+    "height": 844,
+    "url": "http://127.0.0.1:55129/drama/1/episode/1?panel=videos",
+    "base": "http://127.0.0.1:55129",
+    "screenshot": "installed-v3-390.png",
+    "textFile": "installed-v3-390.txt",
+    "titleTexts": [
+      "生成 V3 分镜计划",
+      "武指与特效逐镜定稿",
+      "生成同版声音计划",
+      "导演合审计划对",
+      "落镜并建立唯一映射"
+    ],
+    "workflowText": "V3 唯一落镜流程 显式生成分镜计划、逐镜专业稿、同版声音计划和导演合审；只有获批计划对可以落镜。 刷新状态 01 生成 V3 分镜计划 尚未生成 V3 计划 生成分镜计划 只读预览 02 武指与特效逐镜定稿 先生成 V3 分镜计划 生成逐镜专业稿 03 生成同版声音计划 尚未生成同版声音计划 生成声音计划 04 导演合审计划对 等待同版分镜与声音计划 提交导演合审 05 落镜并建立唯一映射 只有获批计划对可以落镜 执行落镜",
+    "layout": {
+      "documentClientWidth": 390,
+      "documentScrollWidth": 390,
+      "horizontalOverflow": false,
+      "workflow": {
+        "left": 21,
+        "right": 369,
+        "width": 348,
+        "scrollWidth": 346,
+        "clientWidth": 346
+      }
+    },
+    "runtimeErrors": [],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "httpErrors": [
+      "404 GET http://127.0.0.1:55129/api/v1/storyboard-v2/plans/latest/5",
+      "404 GET http://127.0.0.1:55129/api/v1/storyboard-v2/director-plans/latest/5?stage=production",
+      "404 GET http://127.0.0.1:55129/api/v1/storyboard-v2/plans/latest/5"
+    ],
+    "expectedDataStates": [
+      "404 GET http://127.0.0.1:55129/api/v1/storyboard-v2/plans/latest/5",
+      "404 GET http://127.0.0.1:55129/api/v1/storyboard-v2/director-plans/latest/5?stage=production",
+      "404 GET http://127.0.0.1:55129/api/v1/storyboard-v2/plans/latest/5"
+    ],
+    "unexpectedHttpErrors": []
+  }
+]

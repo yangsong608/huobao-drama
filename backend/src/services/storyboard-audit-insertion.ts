@@ -327,23 +327,26 @@ interface TransitionCopyFlavor {
 /**
  * 空镜过渡的四种拍法：按断点前镜编号轮换，避免一集所有断点都是同一种空镜。
  * 编号只决定拍法，不改变类型与时长。
+ *
+ * 运镜用词受「镜头运动克制原则」约束：全片只用 急推／快甩／跟拍／手持微晃／固定／切镜，
+ * 不得出现「缓慢推近／缓慢拉远／缓慢横移」这类 AI 式机械运动。
  */
 const EMPTY_TRANSITION_FLAVORS: TransitionCopyFlavor[] = [
   {
     title: '过渡空镜',
     shotType: '全景',
     angle: '平视',
-    movement: '缓慢横移',
+    movement: '手持微晃',
     atmosphere: '环境空镜过渡',
     result: '缓冲前后动作断点',
-    description: '环境全景轻微横移，交代空间与光线',
-    visual: '环境空镜，镜头缓慢横移，展示空间与光线',
+    description: '环境全景手持微晃，交代空间与光线',
+    visual: '环境空镜，手持微晃，展示空间与光线',
   },
   {
     title: '过渡空镜·光影',
     shotType: '中景',
     angle: '侧逆光',
-    movement: '固定机位',
+    movement: '固定',
     atmosphere: '光影细节过渡',
     result: '用光影变化衔接情绪',
     description: '固定机位捕捉光斑、浮尘或雨丝的细微变化，画面保持轻微呼吸感',
@@ -353,21 +356,21 @@ const EMPTY_TRANSITION_FLAVORS: TransitionCopyFlavor[] = [
     title: '过渡空镜·细节',
     shotType: '特写',
     angle: '俯拍',
-    movement: '缓慢推近',
+    movement: '急推',
     atmosphere: '道具细节过渡',
     result: '用道具细节承接动作余韵',
-    description: '缓慢推近断点附近的道具或环境细节（门把手、杯中水汽、衣角），暗示动作余韵',
-    visual: '道具细节空镜，镜头缓慢推近门把手、杯中水汽或衣角等细节',
+    description: '急推至断点附近的道具或环境细节（门把手、杯中水汽、衣角），暗示动作余韵',
+    visual: '道具细节空镜，急推至门把手、杯中水汽或衣角等细节',
   },
   {
     title: '过渡空镜·氛围',
     shotType: '远景',
     angle: '平视',
-    movement: '缓慢拉远',
+    movement: '固定',
     atmosphere: '天气氛围过渡',
     result: '拉开空间完成情绪转换',
-    description: '从场景局部缓慢拉远到远景，让天气与天色变化接管画面',
-    visual: '天气氛围空镜，镜头缓慢拉远，表现风雨或天色变化',
+    description: '固定机位远景，让天气与天色变化接管画面',
+    visual: '天气氛围空镜，固定机位远景，表现风雨或天色变化',
   },
 ]
 
@@ -377,7 +380,7 @@ const SCENE_TRANSITION_FLAVORS: TransitionCopyFlavor[] = [
     title: '过渡场景',
     shotType: '远景',
     angle: '平视',
-    movement: '缓慢推近',
+    movement: '固定',
     atmosphere: '环境定场过渡',
     result: '交代新场景空间',
     description: '以全景展示空间与光线，画面稳定后切入下一镜',
@@ -387,21 +390,21 @@ const SCENE_TRANSITION_FLAVORS: TransitionCopyFlavor[] = [
     title: '过渡场景·细节',
     shotType: '中景',
     angle: '侧拍',
-    movement: '缓慢横移',
+    movement: '手持微晃',
     atmosphere: '场景细节过渡',
     result: '用场景细节补足地点信息',
-    description: '以中景横移展示场景里的标志物与光线',
-    visual: '场景标志物中景，镜头缓慢横移',
+    description: '以中景手持微晃展示场景里的标志物与光线',
+    visual: '场景标志物中景，手持微晃',
   },
   {
     title: '过渡场景·环视',
     shotType: '远景',
     angle: '低角度',
-    movement: '缓慢摇移',
+    movement: '快甩',
     atmosphere: '场景环视过渡',
     result: '环视空间完成地点转换',
-    description: '低角度环视空间，从一侧缓慢摇到另一侧',
-    visual: '低角度环境环视，镜头缓慢摇移',
+    description: '低角度快甩，从一侧甩到另一侧完成地点转换',
+    visual: '低角度环境快甩，从一侧甩到另一侧',
   },
 ]
 
@@ -434,6 +437,35 @@ export function insertionCopy(plan: TransitionInsertionPlan, number: number, fro
   }
   const flavor = pickTransitionFlavor(plan.kind, fromNumber)
   if (plan.kind === 'scene') {
+    const fromLocation = String(plan.from.location || '').trim()
+    const toLocation = String(plan.location || plan.to.location || '').trim()
+    const crossSpace = fromLocation
+      && toLocation
+      && fromLocation !== toLocation
+      && /内景|室内|店内|馆内|interior|indoors/i.test(fromLocation)
+      && /外景|室外|街道|街头|街面|exterior|outdoors|street/i.test(toLocation)
+    const weather = String(plan.to.videoPrompt || '').match(/(轻雨|小雨|细雨|雨滴|雨丝|雨幕|雨中|下雨|暴雨|飘雪|雪景|大雪|雾气|大雾|大风)/)?.[1] || ''
+    const weatherEvidence = weather
+      ? /雨/.test(weather) ? '，画面可见雨滴/雨丝与地面湿润反光' : /雪/.test(weather) ? '，画面可见飘落雪花' : /雾/.test(weather) ? '，画面可见雾气遮挡' : '，画面可见风吹动景物'
+      : ''
+    if (crossSpace) {
+      return {
+        title: flavor.title,
+        shotType: flavor.shotType,
+        angle: flavor.angle,
+        movement: flavor.movement,
+        result: flavor.result,
+        atmosphere: flavor.atmosphere,
+        description: `${flavor.title}：镜头从${fromLocation}经门口连续移动到${toLocation}，画面稳定后切入下一镜${weather ? `；${weather}${weatherEvidence}` : ''}。`,
+        videoPrompt: `出场人物：无｜场景：@${plan.sceneName}\n0-1.5秒：${fromLocation}，镜头连续走向门口。\n1.5-3秒：镜头穿过 doorway 到${toLocation}，建立目标外景${weather ? `；${weather}${weatherEvidence}` : ''}。无人物入画。`,
+        continuity,
+        transition: 'cut',
+        transitionText: null,
+        transitionSubtitle: null,
+        transitionKind: plan.kind,
+        storyboardNumber: number,
+      }
+    }
     return {
       title: flavor.title,
       shotType: flavor.shotType,

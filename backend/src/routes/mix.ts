@@ -44,7 +44,11 @@ import {
 } from '../services/mix-source.js'
 import { getAbsolutePath } from '../utils/storage.js'
 import { renderMixAudio } from '../services/mix-render.js'
+import { deliveryEvidenceInput } from '../services/delivery-reviews.js'
+import { deliveryStateFingerprint } from '../services/delivery-state.js'
+import { evaluateRequiredDialogue } from '../services/mix-plan.js'
 import { projectStorageRelative, projectSubdirPath } from '../services/project-storage.js'
+import { resolveEditBasisFilm } from '../services/edit-project-service.js'
 import {
   SeparationError,
   startEpisodeSeparation,
@@ -67,8 +71,14 @@ import {
   type SoundscapeDeps,
 } from '../services/soundscape.js'
 import { SoundscapeError, parseSoundscapeRequest } from '../services/soundscape-compiler.js'
+import {
+  assertWorkflowActionReady,
+  isWorkflowActionBlockedError,
+} from '../services/episode-workflow-state.js'
 
 const app = new Hono()
+
+app.onError((error, c) => handleError(c, error, '混音操作失败'))
 
 const SEPARATION_ENGINES: SeparationEngine[] = ['uvr', 'demucs', 'basic']
 const PREVIEW_MIN_MS = 500
@@ -89,6 +99,9 @@ function statusError(c: Context, status: 400 | 404 | 409 | 503, message: string)
 }
 
 function handleError(c: Context, error: any, fallback: string) {
+  if (isWorkflowActionBlockedError(error)) {
+    return c.json({ code: 'WORKFLOW_ACTION_BLOCKED', message: error.message }, 409)
+  }
   if (error instanceof AudioEngineError) {
     return c.json({ code: 503, message: error.message, error_code: error.code }, 503)
   }
@@ -105,6 +118,10 @@ function handleError(c: Context, error: any, fallback: string) {
     return badRequest(c, error.message)
   }
   return serverError(c, error?.message || fallback)
+}
+
+async function assertMixAction(episodeId: number) {
+  await assertWorkflowActionReady(episodeId, 'storyboard.mix')
 }
 
 function busInput(raw: any): MixPlanInputBus {
@@ -172,8 +189,11 @@ app.get('/episodes/:id/mix', async (c) => {
   if (!episode) return notFound(c, '集不存在')
   const sourceFilmId = sourceQueryId(c)
   if (sourceFilmId === null) return badRequest(c, '源成片编号无效')
+  // 配音/混音的作业对象是拼接成片：剪辑产出（kind=edit）是下游产物，不能作为混音源，
+  // 否则会形成「混音→剪辑→混音」的环，还会把已含人声的成片再叠一层配音。
+  const basisFilmId = sourceFilmId ? resolveEditBasisFilm(episodeId, sourceFilmId) : sourceFilmId
   try {
-    const { plan, warnings } = await compileEpisodePlan(episodeId, episode.dramaId, sourceFilmId)
+    const { plan, warnings } = await compileEpisodePlan(episodeId, episode.dramaId, basisFilmId)
     return success(c, planResponse(plan, warnings))
   } catch (error: any) {
     return handleError(c, error, '读取混音计划失败')
@@ -185,11 +205,14 @@ app.put('/episodes/:id/mix/source', async (c) => {
   if (!episodeId) return badRequest(c, '集编号无效')
   const episode = findEpisode(episodeId)
   if (!episode) return notFound(c, '集不存在')
+  await assertMixAction(episodeId)
   const body = await c.req.json().catch(() => ({}))
   const filmId = parseId(String(body.film_id ?? ''))
   if (!filmId) return badRequest(c, '缺少源成片')
+  // 同 GET：选择剪辑产出时归一到它的拼接源，混音始终基于拼接成片。
+  const basisFilmId = resolveEditBasisFilm(episodeId, filmId)
   try {
-    await persistMixSource(episodeId, filmId)
+    await persistMixSource(episodeId, basisFilmId)
     const { plan, warnings } = await compileMixPlanDetailed(episodeId, episode.dramaId)
     return success(c, planResponse(plan, warnings))
   } catch (error: any) {
@@ -205,6 +228,7 @@ app.put('/episodes/:id/mix', async (c) => {
   if (isSoundscapeRunning(episodeId)) {
     return statusError(c, 409, '声音生成中，暂不能保存混音')
   }
+  await assertMixAction(episodeId)
   const body = await c.req.json().catch(() => ({}))
   try {
     let plan: MixPlan
@@ -244,6 +268,7 @@ app.put('/episodes/:id/mix/buses', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   if (!episodeId) return badRequest(c, '集编号无效')
   if (!findEpisode(episodeId)) return notFound(c, '集不存在')
+  await assertMixAction(episodeId)
   const body = await c.req.json().catch(() => ({}))
   try {
     const buses = Array.isArray(body) ? body : Array.isArray(body.buses) ? body.buses : null
@@ -267,6 +292,7 @@ app.get('/episodes/:id/mix/revisions', (c) => {
 app.post('/episodes/:id/mix/revisions', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   if (!episodeId) return badRequest(c, '集编号无效')
+  await assertMixAction(episodeId)
   const body = await c.req.json().catch(() => ({}))
   try {
     return success(c, await createMixRevision(episodeId, body.note))
@@ -275,11 +301,12 @@ app.post('/episodes/:id/mix/revisions', async (c) => {
   }
 })
 
-app.post('/episodes/:id/mix/revisions/:revisionId/restore', (c) => {
+app.post('/episodes/:id/mix/revisions/:revisionId/restore', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   const revisionId = parseId(c.req.param('revisionId'))
   if (!episodeId) return badRequest(c, '集编号无效')
   if (!revisionId) return badRequest(c, '版本编号无效')
+  await assertMixAction(episodeId)
   try {
     return success(c, restoreMixRevision(episodeId, revisionId))
   } catch (error: any) {
@@ -305,6 +332,7 @@ app.delete('/episodes/:id/mix/lines/:lineId', async (c) => {
   if (!lineId) return badRequest(c, '台词编号无效')
   const episode = findEpisode(episodeId)
   if (!episode) return notFound(c, '集不存在')
+  await assertMixAction(episodeId)
   try {
     const items = excludeMixLine(episodeId, lineId)
     const { plan, warnings } = await compileEpisodePlan(episodeId, episode.dramaId)
@@ -321,6 +349,7 @@ app.post('/episodes/:id/mix/lines/:lineId/restore', async (c) => {
   if (!lineId) return badRequest(c, '台词编号无效')
   const episode = findEpisode(episodeId)
   if (!episode) return notFound(c, '集不存在')
+  await assertMixAction(episodeId)
   try {
     const items = restoreMixLine(episodeId, lineId)
     const { plan, warnings } = await compileEpisodePlan(episodeId, episode.dramaId)
@@ -335,6 +364,7 @@ app.post('/episodes/:id/mix/preview', async (c) => {
   if (!episodeId) return badRequest(c, '集编号无效')
   const episode = findEpisode(episodeId)
   if (!episode) return notFound(c, '集不存在')
+  await assertMixAction(episodeId)
   const body = await c.req.json().catch(() => ({}))
   try {
     const { plan } = await compileEpisodePlan(episodeId, episode.dramaId)
@@ -348,12 +378,17 @@ app.post('/episodes/:id/mix/preview', async (c) => {
     }
     if (end - start > PREVIEW_MAX_MS) end = start + PREVIEW_MAX_MS
 
-    const planHash = hashMixPlan(plan)
+    const reviewInputHash = deliveryEvidenceInput(episodeId).inputHash
+    const planHash = `${hashMixPlan(plan)}-${reviewInputHash}`
     const dir = mixDir(episode.dramaId)
-    const outputPath = path.join(dir, `preview-${planHash.slice(0, 12)}-${start}-${end}.wav`)
+    const outputPath = path.join(dir, `preview-${planHash.slice(0, 12)}-${reviewInputHash.slice(0, 16)}-${start}-${end}.wav`)
     const cached = fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0
     if (!cached) {
       await renderMixAudio(plan, { outputPath, format: 'wav', startMs: start, endMs: end })
+    }
+    if (deliveryEvidenceInput(episodeId).inputHash !== reviewInputHash) {
+      fs.rmSync(outputPath, { force: true })
+      throw new MixPlanError('试听期间输入已变化，请重新生成当前片段', 409)
     }
     return success(c, {
       url: audioLogicalUrl(episode.dramaId, outputPath),
@@ -361,6 +396,7 @@ app.post('/episodes/:id/mix/preview', async (c) => {
       endMs: end,
       durationMs: end - start,
       planHash,
+      reviewInputHash,
       cached,
     })
   } catch (error: any) {
@@ -373,14 +409,22 @@ app.post('/episodes/:id/mix/render', async (c) => {
   if (!episodeId) return badRequest(c, '集编号无效')
   const episode = findEpisode(episodeId)
   if (!episode) return notFound(c, '集不存在')
+  await assertMixAction(episodeId)
   const body = await c.req.json().catch(() => ({}))
   const format = body.format === undefined ? 'm4a' : String(body.format)
   if (format !== 'wav' && format !== 'm4a') return badRequest(c, '导出格式仅支持 wav 或 m4a')
   try {
     const { plan } = await compileEpisodePlan(episodeId, episode.dramaId)
     if (plan.durationMs <= 0) throw new MixPlanError('本集还没有可用的音频片段，无法导出')
+      const dialogue = await evaluateRequiredDialogue(plan)
+      if (!dialogue.ok) throw new MixPlanError('必需对白尚未完整进入混音', 409)
+      const expectedInput = deliveryStateFingerprint(episodeId)
     const outputPath = path.join(mixDir(episode.dramaId), `mix-${episodeId}-${Date.now()}.${format}`)
     const result = await renderMixAudio(plan, { outputPath, format })
+      if (expectedInput !== deliveryStateFingerprint(episodeId)) {
+        fs.rmSync(outputPath, { force: true })
+        throw new MixPlanError('混音期间输入已变化，请重新导出', 409)
+      }
     return success(c, {
       url: audioLogicalUrl(episode.dramaId, outputPath),
       outputPath: result.outputPath,
@@ -398,6 +442,7 @@ app.post('/episodes/:id/audio/separate', async (c) => {
   if (!episodeId) return badRequest(c, '集编号无效')
   const episode = findEpisode(episodeId)
   if (!episode) return notFound(c, '集不存在')
+  await assertMixAction(episodeId)
   const body = await c.req.json().catch(() => ({}))
   const engine = body.engine === undefined ? undefined : String(body.engine)
   if (engine !== undefined && !SEPARATION_ENGINES.includes(engine as SeparationEngine)) {
@@ -452,6 +497,7 @@ app.post('/episodes/:id/audio/assets/import', bodyLimit({
   const episodeId = parseId(c.req.param('id'))
   if (!episodeId) return badRequest(c, '集编号无效')
   if (!findEpisode(episodeId)) return notFound(c, '集不存在')
+  await assertMixAction(episodeId)
   const body = await c.req.parseBody()
   try {
     return success(c, { asset: await importEpisodeAudioAsset(episodeId, body.file) })
@@ -461,11 +507,12 @@ app.post('/episodes/:id/audio/assets/import', bodyLimit({
   }
 })
 
-app.delete('/episodes/:id/audio/assets/:assetId', (c) => {
+app.delete('/episodes/:id/audio/assets/:assetId', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   const assetId = parseId(c.req.param('assetId'))
   if (!episodeId) return badRequest(c, '集编号无效')
   if (!assetId) return badRequest(c, '素材编号无效')
+  await assertMixAction(episodeId)
   try {
     return success(c, { deleted: deleteEpisodeAsset(episodeId, assetId) })
   } catch (error: any) {
@@ -514,11 +561,12 @@ app.get('/episodes/:id/audio/assets/:assetId/download', (c) => {
   })
 })
 
-app.post('/episodes/:id/audio/assets/:assetId/tracks', (c) => {
+app.post('/episodes/:id/audio/assets/:assetId/tracks', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   const assetId = parseId(c.req.param('assetId'))
   if (!episodeId) return badRequest(c, '集编号无效')
   if (!assetId) return badRequest(c, '素材编号无效')
+  await assertMixAction(episodeId)
   try {
     const asset = listEpisodeAssets(episodeId).find((item) => item.id === assetId)
     if (!asset) return notFound(c, '音频素材不存在')
@@ -530,12 +578,14 @@ app.post('/episodes/:id/audio/assets/:assetId/tracks', (c) => {
 
 export function createSoundscapeRoutes(deps: SoundscapeDeps = {}) {
   const routes = new Hono()
+  routes.onError((error, c) => handleError(c, error, '声音设计操作失败'))
 
   routes.post('/episodes/:id/audio/soundscape/preview', async (c) => {
     const episodeId = parseId(c.req.param('id'))
     if (!episodeId) return badRequest(c, '集编号无效')
     const episode = findEpisode(episodeId)
     if (!episode) return notFound(c, '集不存在')
+    await assertMixAction(episodeId)
     const body = await c.req.json().catch(() => ({}))
     try {
       const request = parseSoundscapeRequest(body)
@@ -561,6 +611,7 @@ export function createSoundscapeRoutes(deps: SoundscapeDeps = {}) {
     if (!episodeId) return badRequest(c, '集编号无效')
     const episode = findEpisode(episodeId)
     if (!episode) return notFound(c, '集不存在')
+    await assertMixAction(episodeId)
     const body = await c.req.json().catch(() => ({}))
     try {
       const request = parseSoundscapeRequest(body)

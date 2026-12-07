@@ -1,28 +1,21 @@
 /**
- * 配音任务路由（V2 · 13.2）
+ * 配音相关的只读/字幕路由。
  *
- * 路径与设计一致：/episodes/:id/dub、/episodes/:id/subtitles、/episodes/:id/timeline。
- * 兼容旧前缀 /dubbing（M0 骨架），实际前端用根路径。
- * 开关：未显式设置时，有启用的 audio 服务即视为开启。
+ * 整集配音、图文动画兜底和旧成片版本切换已退役。当前主链只允许通过
+ * line_takes 生成候选、显式采用，再进入混音/字幕/剪辑/导出。
  */
 import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { badRequest, notFound, success } from '../utils/response.js'
 import { db, schema } from '../db/index.js'
-import { renderMotionPost } from '../services/motion-post.js'
 import { eq } from 'drizzle-orm'
 import { isDubbingEnabled, setDubbingEnabled } from '../services/app-settings.js'
-import { setCurrentFilm } from '../services/film-hub.js'
-import { handleFilmError } from './films.js'
 import {
-  getDubbingState,
   isDubbing,
   previewTimeline,
   renderSubtitles,
-  startDubbing,
-  stopDubbing,
-  type DubOptions,
 } from '../services/dubbing.js'
+import { workflowGate } from '../utils/workflow-gate.js'
 
 const app = new Hono()
 
@@ -34,44 +27,19 @@ function parseId(raw: string | undefined): number | null {
   return Number.isSafeInteger(id) && id > 0 ? id : null
 }
 
-/** POST /episodes/:id/dub — 启动整集配音 */
-app.post('/episodes/:id/dub', async (c) => {
-  if (!isDubbingEnabled()) return disabled(c)
-  const episodeId = parseId(c.req.param('id'))
-  if (!episodeId) return badRequest(c, '集编号无效')
-  const body = await c.req.json().catch(() => ({}))
-  const options: DubOptions = {
-    subtitleMode: ['soft', 'burn', 'none'].includes(body.subtitle_mode) ? body.subtitle_mode : undefined,
-    originalAudio: ['keep', 'duck', 'mute'].includes(body.original_audio) ? body.original_audio : undefined,
-    bgmUrl: body.bgm_url ?? null,
-    bgmVolume: body.bgm_volume !== undefined ? Number(body.bgm_volume) : undefined,
-    duckingRatio: body.ducking_ratio !== undefined ? Number(body.ducking_ratio) : undefined,
-    force: Boolean(body.force),
-    limit: body.limit ? Number(body.limit) : undefined,
-  }
-  try {
-    const state = startDubbing(episodeId, options)
-    return success(c, { job_id: episodeId, state })
-  } catch (error: any) {
-    return badRequest(c, error?.message || '启动配音失败')
-  }
-})
+const retired = (c: Context, replacement: string) =>
+  c.json({
+    success: false,
+    error: `旧整集配音入口已退役。请${replacement}`,
+  }, 410)
 
-/** GET /episodes/:id/dub — 进度与产物 */
-app.get('/episodes/:id/dub', (c) => {
-  const episodeId = parseId(c.req.param('id'))
-  if (!episodeId) return badRequest(c, '集编号无效')
-  const state = getDubbingState(episodeId)
-  return success(c, state)
-})
-
-/** POST /episodes/:id/dub/stop */
-app.post('/episodes/:id/dub/stop', (c) => {
-  const episodeId = parseId(c.req.param('id'))
-  if (!episodeId) return badRequest(c, '集编号无效')
-  const stopped = stopDubbing(episodeId)
-  return success(c, { stopped })
-})
+/** 旧整集配音入口：明确退役，不能留下隐藏回退。 */
+app.post('/episodes/:id/dub', c =>
+  retired(c, '在配音页生成录音候选并显式采用，再执行混音。'))
+app.get('/episodes/:id/dub', c =>
+  retired(c, '查看配音页的候选、已采用状态和流程状态。'))
+app.post('/episodes/:id/dub/stop', c =>
+  retired(c, '在候选生成任务中使用对应的停止按钮。'))
 
 /** POST /episodes/:id/subtitles — 只出字幕 */
 app.post('/episodes/:id/subtitles', async (c) => {
@@ -80,6 +48,8 @@ app.post('/episodes/:id/subtitles', async (c) => {
   if (!episodeId) return badRequest(c, '集编号无效')
   const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
   if (!episode) return notFound(c, '集不存在')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.subtitles')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   const format = body.format === 'ass' ? 'ass' : 'srt'
   try {
@@ -117,38 +87,11 @@ app.get('/episodes/:id/timeline', async (c) => {
   }
 })
 
-/** POST /episodes/:id/motion-post — 图文动画兜底版本 */
-app.post('/episodes/:id/motion-post', async (c) => {
-  const episodeId = parseId(c.req.param('id'))
-  if (!episodeId) return badRequest(c, '集编号无效')
-  const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
-  if (!episode) return notFound(c, '集不存在')
-  const body = await c.req.json().catch(() => ({}))
-  try {
-    const result = await renderMotionPost(episodeId, episode.dramaId, {
-      bgmUrl: body.bgm_url ?? null,
-      setAsEpisodeVideo: Boolean(body.set_as_video),
-    })
-    return success(c, result)
-  } catch (error: any) {
-    return badRequest(c, error?.message || '生成图文动画失败')
-  }
-})
+app.post('/episodes/:id/motion-post', c =>
+  retired(c, '完成视频生成、混音、字幕、剪辑和正式导出，图文动画兜底不再生成交付版本。'))
 
-/** POST /episodes/:id/video-version — 切换当前成片版本（成片中心指针） */
-app.post('/episodes/:id/video-version', async (c) => {
-  const episodeId = parseId(c.req.param('id'))
-  if (!episodeId) return badRequest(c, '集编号无效')
-  const body = await c.req.json().catch(() => ({}))
-  const filmId = Number(body.merge_id ?? body.mergeId)
-  if (!Number.isSafeInteger(filmId) || filmId <= 0) return badRequest(c, '成片编号无效')
-  try {
-    const result = setCurrentFilm(episodeId, filmId)
-    return success(c, result)
-  } catch (error) {
-    return handleFilmError(c, error)
-  }
-})
+app.post('/episodes/:id/video-version', c =>
+  retired(c, '在成片/导出页切换可信导出版本；旧混音指针不能冒充正式成片。'))
 
 /** GET /dubbing/status — 开关状态，前端据此显示入口 */
 app.get('/status', (c) => success(c, { enabled: isDubbingEnabled(), running: false }))

@@ -1,0 +1,164 @@
+TAP version 13
+# Subtest: 产品岗位完整且八种旧执行器各有唯一归属，新摄影场记未冒充已注册
+ok 1 - 产品岗位完整且八种旧执行器各有唯一归属，新摄影场记未冒充已注册
+  ---
+  duration_ms: 1.3938
+  type: 'test'
+  ...
+# Subtest: 独立互审不是派工循环；必需岗停用仅有明确人工接手才有效
+ok 2 - 独立互审不是派工循环；必需岗停用仅有明确人工接手才有效
+  ---
+  duration_ms: 0.7297
+  type: 'test'
+  ...
+# Subtest: 拒绝自审、不可用审核者、不可用依赖和派工依赖环
+ok 3 - 拒绝自审、不可用审核者、不可用依赖和派工依赖环
+  ---
+  duration_ms: 0.3053
+  type: 'test'
+  ...
+# Subtest: 完整提案拒绝重复、缺失和未知岗位
+ok 4 - 完整提案拒绝重复、缺失和未知岗位
+  ---
+  duration_ms: 0.2583
+  type: 'test'
+  ...
+# Subtest: 抽取末帧生成本集资产，不改动下一分镜首帧
+ok 5 - 抽取末帧生成本集资产，不改动下一分镜首帧
+  ---
+  duration_ms: 301.276
+  type: 'test'
+  ...
+# Subtest: 下一分镜已有首帧时抽帧也不改动分镜首帧
+ok 6 - 下一分镜已有首帧时抽帧也不改动分镜首帧
+  ---
+  duration_ms: 239.02
+  type: 'test'
+  ...
+# Subtest: 源视频变化后新增尾帧候选，保留原候选与已采用首帧
+ok 7 - 源视频变化后新增尾帧候选，保留原候选与已采用首帧
+  ---
+  duration_ms: 670.5476
+  type: 'test'
+  ...
+# [2m23:53:29[0m [36m[StoryboardTool][0m save-begin | episodeId=8 dramaId=7 replaceExisting=true count=1 shotNumbers=1
+# [2m23:53:30[0m [32m[StoryboardTool][0m DONE save-complete | episodeId=8 count=1 totalDuration=10
+# Subtest: 重新抽取只同步旧地址引用，不覆盖下一镜手工首帧
+ok 8 - 重新抽取只同步旧地址引用，不覆盖下一镜手工首帧
+  ---
+  duration_ms: 526.0093
+  type: 'test'
+  ...
+# Subtest: 删除本集资产不清除其他剧集同地址首帧
+ok 9 - 删除本集资产不清除其他剧集同地址首帧
+  ---
+  duration_ms: 5.9713
+  type: 'test'
+  ...
+# Subtest: 列表隐藏来源分镜已删除的资产
+ok 10 - 列表隐藏来源分镜已删除的资产
+  ---
+  duration_ms: 2.7174
+  type: 'test'
+  ...
+# Subtest: 重新拆分旧分镜时清理其分镜资产
+ok 11 - 重新拆分旧分镜时清理其分镜资产
+  ---
+  duration_ms: 35.1929
+  type: 'test'
+  ...
+# Subtest: 按新原文重做时清理分镜资产
+ok 12 - 按新原文重做时清理分镜资产
+  ---
+  duration_ms: 17.3802
+  type: 'test'
+  ...
+# Subtest: 缺少 asset_id 的首帧请求被拒绝且不清空首帧
+ok 13 - 缺少 asset_id 的首帧请求被拒绝且不清空首帧
+  ---
+  duration_ms: 4.9881
+  type: 'test'
+  ...
+# Subtest: 已删除来源分镜不可抽取末帧
+ok 14 - 已删除来源分镜不可抽取末帧
+  ---
+  duration_ms: 4.2564
+  type: 'test'
+  ...
+# [2m23:53:30[0m [36m[StoryboardAPI][0m START delete | storyboardId=22 episodeId=15
+# [2m23:53:30[0m [32m[StoryboardAPI][0m DONE delete | storyboardId=22 episodeId=15 durationMinutes=0 removedAssets=1
+# Subtest: 设置与清除首帧，跨剧集资产被拒绝
+ok 15 - 设置与清除首帧，跨剧集资产被拒绝
+  ---
+  duration_ms: 34.176
+  type: 'test'
+  ...
+# Subtest: 删除资产后清除本集已引用的首帧
+ok 16 - 删除资产后清除本集已引用的首帧
+  ---
+  duration_ms: 8.1112
+  type: 'test'
+  ...
+# Subtest: 删除来源分镜时清理其分镜资产与首帧引用
+ok 17 - 删除来源分镜时清理其分镜资产与首帧引用
+  ---
+  duration_ms: 5.3876
+  type: 'test'
+  ...
+# Subtest: 没有视频的分镜返回可操作错误
+ok 18 - 没有视频的分镜返回可操作错误
+  ---
+  duration_ms: 1.867
+  type: 'test'
+  ...
+# Subtest: 尾帧后登记PNG首帧独立且幂等，登记不采用，旧选择冲突拒绝
+ok 19 - 尾帧后登记PNG首帧独立且幂等，登记不采用，旧选择冲突拒绝
+  ---
+  duration_ms: 358.1502
+  type: 'test'
+  ...
+# Subtest: 拒绝未完成、错镜头、错集、缺文件和已删除镜头来源，拒绝缺少并发条件
+ok 20 - 拒绝未完成、错镜头、错集、缺文件和已删除镜头来源，拒绝缺少并发条件
+  ---
+  duration_ms: 7.3991
+  type: 'test'
+  ...
+# Subtest: 空镜只编译起始状态，不泄漏样例或未来动作；风格来自输入
+ok 21 - 空镜只编译起始状态，不泄漏样例或未来动作；风格来自输入
+  ---
+  duration_ms: 1.2537
+  type: 'test'
+  ...
+# Subtest: 仅画外音不送人物参考，不强制第二人物或左右站位
+ok 22 - 仅画外音不送人物参考，不强制第二人物或左右站位
+  ---
+  duration_ms: 0.8242
+  type: 'test'
+  ...
+# Subtest: 单人镜头保持画内身份与起势，变更参考或合同导致指纹变化
+ok 23 - 单人镜头保持画内身份与起势，变更参考或合同导致指纹变化
+  ---
+  duration_ms: 0.3554
+  type: 'test'
+  ...
+# Subtest: 缺合同与画内外冲突明确拒绝
+ok 24 - 缺合同与画内外冲突明确拒绝
+  ---
+  duration_ms: 0.5199
+  type: 'test'
+  ...
+# Subtest: 真实路由只读准备；旧指纹提交返回409且无任务；删除镜头拒绝
+ok 25 - 真实路由只读准备；旧指纹提交返回409且无任务；删除镜头拒绝
+  ---
+  duration_ms: 30.77
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5903.0148

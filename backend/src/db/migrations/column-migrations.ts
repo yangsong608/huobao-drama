@@ -42,8 +42,12 @@ export function applyV2ColumnExtensions(sqlite: Database.Database): void {
     source_hash: 'TEXT', final_prompt_override: 'TEXT', transition: "TEXT DEFAULT 'cut'", continuity: 'TEXT',
     plan_id: 'INTEGER', plan_kind: 'TEXT', plan_version: 'INTEGER',
     generation_profile_json: 'TEXT', generation_slices_json: 'TEXT', director_shot_ids_json: 'TEXT',
+    segment_key: 'TEXT',
+    staging_job_id: 'INTEGER',
     // 自动插入的过渡分镜：类型与文字卡内容；历史分镜为空按普通分镜处理。
     transition_kind: 'TEXT', transition_text: 'TEXT', transition_subtitle: 'TEXT',
+    // 参考素材区的人工覆盖（换资产包变体 / 钉图）：历史分镜为空即「完全按计划引用」。
+    reference_overrides: 'TEXT',
   })
   // 镜头合同字段：旧数据 contract_version=0，解析后写入 1；全部可空，不阻断旧链路
   addColumnsIfMissing(sqlite, 'storyboards', storyboardColumns, {
@@ -52,10 +56,29 @@ export function applyV2ColumnExtensions(sqlite: Database.Database): void {
     blocking_start: 'TEXT', blocking_end: 'TEXT', action_start: 'TEXT', action_end: 'TEXT',
     gaze_target: 'TEXT', camera_side: 'TEXT', scene_geography_id: 'INTEGER', negative_constraints: 'TEXT',
     tags: 'TEXT', background_landmarks: 'TEXT', segment_plan: 'TEXT',
+    // D1 段级拍摄方案建立的站位与纵深（JSON）；分镜计划继承，视频提示直接消费。
+    staging_json: 'TEXT',
     contract_version: 'INTEGER NOT NULL DEFAULT 0', plan_unit_id: 'TEXT',
     // 第四步声音设计：单镜只存短增量与声音单元键
     sound_cue: 'TEXT', sound_unit_key: 'TEXT',
+    // V3 里 shot_type 存镜头功能（master/ots），景别独立存列；
+    // 旧数据从 description 的【D1-CAMERA-V1】景别= 回填，回填不到的按旧 shot_type 语义留空。
+    shot_size: 'TEXT',
   })
+  // 只回填明确带【D1-CAMERA-V1】景别= 的历史行；其余留空由插件数据自愈。
+  const sizeFromDesc = (description: string | null): string => {
+    const raw = String(description || '')
+    const m = /【D1-CAMERA-V1】[^【]*?景别=([a-z_]+)/i.exec(raw)
+    return m?.[1] || ''
+  }
+  const rowsWithDesc = sqlite.prepare(
+    "SELECT id, description FROM storyboards WHERE (shot_size IS NULL OR shot_size = '') AND description LIKE '%景别=%'",
+  ).all() as Array<{ id: number; description: string | null }>
+  const updateSize = sqlite.prepare('UPDATE storyboards SET shot_size = ? WHERE id = ?')
+  for (const row of rowsWithDesc) {
+    const size = sizeFromDesc(row.description)
+    if (size) updateSize.run(size, row.id)
+  }
   // 分镜拆分：块间暂停请求（D10），旧任务默认 0
   addColumnsIfMissing(sqlite, 'storyboard_split_jobs', tableColumns(sqlite, 'storyboard_split_jobs'), {
     pause_requested: 'INTEGER NOT NULL DEFAULT 0',
@@ -64,11 +87,18 @@ export function applyV2ColumnExtensions(sqlite: Database.Database): void {
   addColumnsIfMissing(sqlite, 'storyboard_audit_jobs', tableColumns(sqlite, 'storyboard_audit_jobs'), {
     policy_json: 'TEXT',
   })
-  // 链式分镜流水线：旧库补齐链 key/版本、生效参数、运行快照与当前步骤。
+    // V3 落镜任务：旧库补齐唯一链 key、版本、参数、快照与当前步骤。
   addColumnsIfMissing(sqlite, 'storyboard_pipeline_jobs', tableColumns(sqlite, 'storyboard_pipeline_jobs'), {
-    chain_key: "TEXT NOT NULL DEFAULT 'standard-four-stage'", chain_version: "TEXT DEFAULT '1'",
+      chain_key: "TEXT NOT NULL DEFAULT 'v3-five-layer'", chain_version: "TEXT DEFAULT '1'",
     parameters_json: 'TEXT', snapshot_json: 'TEXT', current_step_key: 'TEXT', run_started_at: 'TEXT',
   })
+    sqlite.exec(`
+      UPDATE storyboard_pipeline_jobs
+      SET status = 'interrupted',
+          error_msg = COALESCE(error_msg, '旧分镜生成链已下线；请从当前获批计划对重新落镜'),
+          updated_at = COALESCE(updated_at, datetime('now'))
+      WHERE status IN ('pending', 'running')
+    `)
   // 台词时间段覆盖：旧库补列；为空时仍按分镜时长自动排布。
   addColumnsIfMissing(sqlite, 'storyboard_lines', tableColumns(sqlite, 'storyboard_lines'), {
     voice_start_ms: 'INTEGER', voice_duration_ms: 'INTEGER',
@@ -104,10 +134,12 @@ export function applyDubbingWorkbenchColumns(sqlite: Database.Database): void {
     loop: 'INTEGER DEFAULT 0', sound_cue_id: 'INTEGER',
   })
   addColumnsIfMissing(sqlite, 'sound_cues', tableColumns(sqlite, 'sound_cues'), {
-    asset_id: 'INTEGER', generation_status: "TEXT DEFAULT 'idle'",
+    plan_shot_id: 'TEXT', to_plan_shot_id: 'TEXT', asset_id: 'INTEGER', generation_status: "TEXT DEFAULT 'idle'",
     generation_error: 'TEXT', generated_at: 'TEXT',
   })
   const episodeColumns = tableColumns(sqlite, 'episodes')
+  // 配音交付形态：text 表示只交付配音对白文本，不调用 TTS；历史集按 audio 处理
+  if (!episodeColumns.has('dub_mode')) sqlite.exec("ALTER TABLE episodes ADD COLUMN dub_mode TEXT DEFAULT 'audio'")
   if (!episodeColumns.has('mix_revision_id')) sqlite.exec('ALTER TABLE episodes ADD COLUMN mix_revision_id INTEGER')
   if (!episodeColumns.has('mix_virtual_tracks')) sqlite.exec('ALTER TABLE episodes ADD COLUMN mix_virtual_tracks TEXT')
   if (!episodeColumns.has('last_extract_at')) sqlite.exec('ALTER TABLE episodes ADD COLUMN last_extract_at TEXT')
@@ -171,6 +203,8 @@ export function applyEditWorkbenchColumns(sqlite: Database.Database): void {
     source_kind: 'TEXT', source_hash: 'TEXT', plan_hash: 'TEXT', schema_version: 'INTEGER',
     skill_versions_json: 'TEXT', knowledge_versions_json: 'TEXT', asset_versions_json: 'TEXT',
     approved_by: 'TEXT', approved_at: 'TEXT', approval_note: 'TEXT',
+    revision_of_plan_id: 'INTEGER', revision_of_plan_version: 'INTEGER',
+    revision_reason: 'TEXT', revision_diff_json: 'TEXT', revised_by: 'TEXT', revised_at: 'TEXT',
   })
   sqlite.exec('CREATE INDEX IF NOT EXISTS idx_storyboard_v2_plans_stage ON storyboard_v2_plans (episode_id, plan_kind, stage, version)')
 

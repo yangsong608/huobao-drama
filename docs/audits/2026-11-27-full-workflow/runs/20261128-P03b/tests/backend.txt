@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: 仅保存提示词保留原名和模型，显式清空模型仍有效，语言版不影响基础版
+ok 1 - 仅保存提示词保留原名和模型，显式清空模型仍有效，语言版不影响基础版
+  ---
+  duration_ms: 62.3786
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3002.6551

@@ -12,7 +12,7 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 
 const READY_FILE = 'runtime-ready.json'
-const RESOURCE_ITEMS = ['app.asar', 'app.asar.unpacked', 'frontend', 'workspace-template', 'bin']
+const RESOURCE_ITEMS = ['app.asar', 'app.asar.unpacked', 'frontend', 'workspace-template', 'bin', 'novel-studio', 'candidate-manifest.json']
 
 export function isAsciiPath(value: string): boolean {
   return !/[^\x00-\x7f]/.test(value)
@@ -40,13 +40,26 @@ function ready(directory: string, signature: string, version: string): boolean {
   }
 }
 
+function copyDirectory(source: string, destination: string) {
+  fs.mkdirSync(destination, { recursive: true })
+  for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
+    const sourcePath = path.join(source, entry.name)
+    const destinationPath = path.join(destination, entry.name)
+    if (entry.isDirectory()) {
+      copyDirectory(sourcePath, destinationPath)
+    } else if (entry.isFile()) {
+      fs.copyFileSync(sourcePath, destinationPath)
+    }
+  }
+}
+
 function copyResources(resourcesPath: string, target: string): void {
   for (const item of RESOURCE_ITEMS) {
     const source = path.join(resourcesPath, item)
     const destination = path.join(target, item)
     if (!fs.existsSync(source)) throw new Error(`安装资源缺失：${item}`)
     if (fs.statSync(source).isDirectory()) {
-      fs.cpSync(source, destination, { recursive: true })
+      copyDirectory(source, destination)
     } else {
       fs.mkdirSync(path.dirname(destination), { recursive: true })
       fs.copyFileSync(source, destination)

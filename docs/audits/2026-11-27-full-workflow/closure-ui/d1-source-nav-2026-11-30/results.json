@@ -1,0 +1,103 @@
+{
+  "installedBackend": true,
+  "originalDataReadOnly": true,
+  "externalCalls": false,
+  "base": "http://127.0.0.1:56182",
+  "screenshots": [
+    "assets-active-1440.png",
+    "videos-active-1440.png",
+    "d1-preview-1440.png",
+    "d1-preview-390.png"
+  ],
+  "errors": [],
+  "d1Summary": "D1 镜头预演\n版本 1\ndraft\n源材料/剧本已变更\n门禁 未通过 · 错误 0 · 警告 11",
+  "plan38": {
+    "status": "draft",
+    "gate": {
+      "passed": true,
+      "errorCount": 0,
+      "warningCount": 11
+    },
+    "sourceRuleErrors": [],
+    "sourceRuleWarnings": [
+      {
+        "ruleId": "D1-DERIV",
+        "severity": "warning",
+        "message": "D1 第 1 条改写依据未绑定场景/Beat/镜头",
+        "evidence": "D1 第 1 条改写依据",
+        "action": "补 target，便于逐项审阅"
+      },
+      {
+        "ruleId": "D1-DERIV",
+        "severity": "warning",
+        "message": "D1 第 2 条改写依据未绑定场景/Beat/镜头",
+        "evidence": "D1 第 2 条改写依据",
+        "action": "补 target，便于逐项审阅"
+      },
+      {
+        "ruleId": "D1-DERIV",
+        "severity": "warning",
+        "message": "D1 第 3 条改写依据未绑定场景/Beat/镜头",
+        "evidence": "D1 第 3 条改写依据",
+        "action": "补 target，便于逐项审阅"
+      },
+      {
+        "ruleId": "D1-DERIV",
+        "severity": "warning",
+        "message": "D1 第 4 条改写依据未绑定场景/Beat/镜头",
+        "evidence": "D1 第 4 条改写依据",
+        "action": "补 target，便于逐项审阅"
+      },
+      {
+        "ruleId": "D1-DERIV",
+        "severity": "warning",
+        "message": "D1 第 5 条改写依据未绑定场景/Beat/镜头",
+        "evidence": "D1 第 5 条改写依据",
+        "action": "补 target，便于逐项审阅"
+      },
+      {
+        "ruleId": "D1-DERIV",
+        "severity": "warning",
+        "message": "D1 第 6 条改写依据未绑定场景/Beat/镜头",
+        "evidence": "D1 第 6 条改写依据",
+        "action": "补 target，便于逐项审阅"
+      },
+      {
+        "ruleId": "D1-DERIV",
+        "severity": "warning",
+        "message": "D1 第 7 条改写依据未绑定场景/Beat/镜头",
+        "evidence": "D1 第 7 条改写依据",
+        "action": "补 target，便于逐项审阅"
+      },
+      {
+        "ruleId": "D1-DERIV",
+        "severity": "warning",
+        "message": "D1 第 8 条改写依据未绑定场景/Beat/镜头",
+        "evidence": "D1 第 8 条改写依据",
+        "action": "补 target，便于逐项审阅"
+      },
+      {
+        "ruleId": "D1-DERIV",
+        "severity": "warning",
+        "message": "D1 第 9 条改写依据未绑定场景/Beat/镜头",
+        "evidence": "D1 第 9 条改写依据",
+        "action": "补 target，便于逐项审阅"
+      },
+      {
+        "ruleId": "D1-DERIV",
+        "severity": "warning",
+        "message": "D1 第 10 条改写依据未绑定场景/Beat/镜头",
+        "evidence": "D1 第 10 条改写依据",
+        "action": "补 target，便于逐项审阅"
+      },
+      {
+        "ruleId": "D1-DERIV",
+        "severity": "warning",
+        "message": "D1 第 11 条改写依据未绑定场景/Beat/镜头",
+        "evidence": "D1 第 11 条改写依据",
+        "action": "补 target，便于逐项审阅"
+      }
+    ]
+  },
+  "mobileOverflow": false
+}

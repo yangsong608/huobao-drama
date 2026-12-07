@@ -8,7 +8,7 @@
  * 后端可重启（startBackend）：存储位置迁移 = 停后端 → 搬文件 → 换 currentDataDir →
  * 重启后端（见 migrate.ts）；backendRestarting 期间抑制「异常退出」弹窗。
  */
-import { app, BrowserWindow, dialog, ipcMain, shell, utilityProcess } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, screen, shell, utilityProcess } from 'electron'
 import type { UtilityProcess } from 'electron'
 import * as net from 'net'
 import * as fs from 'fs'
@@ -19,6 +19,8 @@ import { registerUpdater, markQuitting } from './updater'
 import { createStartupLog, redactStartupLog, waitForBackend } from './startup'
 import { resolveRuntimeResources } from './runtime-resources'
 import { migrateBuiltinKnowledgeAssignments, migrateLegacyAudioInstructions, migrateLegacyBuiltinFiles } from './workspace-template'
+import { syncPreservedWorkspace } from './workspace-preservation'
+import { registerRecovery } from './recovery'
 
 // 主进程打 CJS 产物，__dirname 天然可用（import.meta.url 在 CJS 下为 undefined）
 declare const __dirname: string
@@ -31,7 +33,7 @@ let backendBundle = BACKEND_BUNDLE
 let runtimeResourcesDir = ''
 
 /** workspace 模板版本：内置模板更新时递增，触发向用户目录补缺失文件 */
-const TEMPLATE_VERSION = '22'
+const TEMPLATE_VERSION = '23'
 const STORAGE_CONFIG_FILE = 'storage-config.json'
 
 let mainWindow: BrowserWindow | null = null
@@ -46,7 +48,9 @@ let backendStartupTail = ''
 
 // userData 显式按模式区分：打包版 / dev 版互不干扰（数据库、上传文件、单实例锁均隔离），
 // 不依赖 package.json 命名（打包后与 dev 同名会导致单实例锁误杀）
-const userDataDir = path.join(
+const explicitUserData = process.env.HUOBAO_USER_DATA_DIR
+if (explicitUserData && !path.isAbsolute(explicitUserData)) throw new Error('HUOBAO_USER_DATA_DIR must be an absolute path')
+const userDataDir = explicitUserData || path.join(
   app.getPath('appData'),
   app.isPackaged ? 'HuobaoDrama' : 'HuobaoDrama-Dev',
 )
@@ -169,8 +173,7 @@ export function normCase(p: string): string {
 function syncWorkspaceTemplate(templateDir: string, destDir: string): string[] {
   const marker = path.join(destDir, '.template-version')
   if (!(fs.existsSync(marker) && fs.readFileSync(marker, 'utf8').trim() === TEMPLATE_VERSION)) {
-    fs.cpSync(templateDir, destDir, { recursive: true, force: false, errorOnExist: false })
-    fs.cpSync(path.join(templateDir, 'prompts'), path.join(destDir, 'prompts'), { recursive: true, force: true })
+    syncPreservedWorkspace(templateDir, destDir)
     fs.writeFileSync(marker, TEMPLATE_VERSION)
   }
   // 版本号不变时也要清理存量旧音频指令并升级未编辑过的内置技能
@@ -215,6 +218,7 @@ function startBackend(): void {
     HUOBAO_DATA_DIR: currentDataDir,
     SQLITE_PATH: path.join(currentDataDir, 'huobao.sqlite3'),
     WORKSPACE_PATH: currentWorkspaceDir,
+    HUOBAO_WORKSPACE_TEMPLATE: app.isPackaged ? path.join(resources, 'workspace-template') : currentWorkspaceDir,
     FRONTEND_DIST: currentFrontendDist,
     HUOBAO_NOVEL_STUDIO_BUNDLE: app.isPackaged ? path.join(resources, 'novel-studio') : path.resolve(app.getAppPath(), '../shared/novel-studio'),
   }
@@ -257,10 +261,43 @@ function startBackend(): void {
 
 // ---- 窗口 ----
 
+/**
+ * 高分辨率 / 27 寸以上大屏自适应。
+ * 界面字号是硬编码 px，系统缩放为 100% 的高 DPI 屏上会显得极小。
+ * Electron 默认 zoomFactor=1，这里按主显示器逻辑宽度设置缩放：
+ * 逻辑宽度越大（高分辨率屏），放大越多；小屏保持 1 不受影响。
+ * 用 workArea 的逻辑像素宽度而非物理像素，避免与 Windows 系统缩放叠加放大两次。
+ * 用户可用 Ctrl/Cmd + 0 恢复此默认值，或 + / - 手动微调（Electron 原生支持）。
+ */
+function resolveUiZoomFactor(): number {
+  try {
+    const display = screen.getPrimaryDisplay()
+    const width = display.workAreaSize.width
+    // 逻辑宽度 <= 1200：普通屏，保持 1；之后每档递增，封顶 1.5 防止布局过松。
+    if (width >= 3000) return 1.5
+    if (width >= 2560) return 1.35
+    if (width >= 2200) return 1.25
+    if (width >= 1920) return 1.15
+    if (width >= 1600) return 1.1
+    return 1
+  } catch {
+    return 1
+  }
+}
+
 function createWindow() {
+  const zoomFactor = resolveUiZoomFactor()
+  // 大屏用更大的初始窗口（不超过可用工作区），避免 27 寸屏只占一小块。
+  let initialWidth = 1440
+  let initialHeight = 900
+  try {
+    const work = screen.getPrimaryDisplay().workAreaSize
+    initialWidth = Math.min(Math.max(1440, Math.floor(work.width * 0.9)), work.width)
+    initialHeight = Math.min(Math.max(900, Math.floor(work.height * 0.9)), work.height)
+  } catch { /* 保留默认窗口尺寸 */ }
   mainWindow = new BrowserWindow({
-    width: 1440,
-    height: 900,
+    width: initialWidth,
+    height: initialHeight,
     title: '火宝短剧',
     show: true,
     backgroundColor: '#f6f7fb',
@@ -268,6 +305,8 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
     },
   })
+  try { mainWindow.webContents.setZoomFactor(zoomFactor) } catch { /* 缩放设置失败不影响启动 */ }
+  startupLog.write(`ui zoomFactor=${zoomFactor} (logicalWidth=${screen.getPrimaryDisplay()?.workAreaSize?.width ?? 'n/a'})`)
   mainWindow.once('ready-to-show', showMainWindow)
   mainWindow.webContents.on('render-process-gone', (_event, details) => failStartup(new Error(`界面进程退出：${details.reason} (${details.exitCode})`)))
   mainWindow.webContents.on('unresponsive', () => startupLog.write('renderer unresponsive'))
@@ -295,6 +334,10 @@ function createWindow() {
 
 let currentWorkspaceDir = ''
 let currentFrontendDist = ''
+const recovery = registerRecovery({ root: userDataDir, version: app.getVersion(), dataDir: () => currentDataDir,
+  workspaceDir: () => currentWorkspaceDir, stop: stopBackend, start: startBackend,
+  healthy: () => waitHealthy(backendPort), resumed: () => { backendRestarting = false },
+  ...(app.isPackaged && process.platform === 'win32' ? { applicationDir: path.dirname(process.execPath), executableName: path.basename(process.execPath) } : {}) })
 
 async function bootstrap() {
   try {
@@ -327,6 +370,10 @@ async function bootstrap() {
       : templateDir
     startupLog.write('preparing workspace')
     if (app.isPackaged) {
+      recovery.recoverInterrupted()
+      const versionMarker = path.join(userData, '.last-started-version')
+      const previousVersion = fs.existsSync(versionMarker) ? fs.readFileSync(versionMarker, 'utf8').trim() : ''
+      if (previousVersion !== app.getVersion() && fs.existsSync(path.join(currentDataDir, 'huobao.sqlite3')) && fs.existsSync(currentWorkspaceDir)) recovery.snapshotOffline()
       const migrated = syncWorkspaceTemplate(templateDir, currentWorkspaceDir)
       if (migrated.length) startupLog.write(`workspace legacy audio prompt migrated: ${migrated.length} file(s)`)
     }
@@ -344,8 +391,11 @@ async function bootstrap() {
     backendReady = true
     startupLog.write('backend healthy, loading application')
     await mainWindow.loadURL(`http://127.0.0.1:${backendPort}`)
+    // 导航后重放一次缩放，防止某些 Electron 版本在 loadURL 时重置 zoomFactor
+    try { mainWindow.webContents.setZoomFactor(resolveUiZoomFactor()) } catch { /* ignore */ }
     showMainWindow()
     startupLog.write('application loaded')
+    if (app.isPackaged) fs.writeFileSync(path.join(userData, '.last-started-version'), app.getVersion())
   } catch (err) {
     failStartup(err)
   }
@@ -411,7 +461,7 @@ const migrationDeps = {
   normCase,
 }
 registerMigrationIpc(migrationDeps)
-registerUpdater(() => mainWindow)
+registerUpdater(() => mainWindow, recovery.beforeUpgrade)
 
 app.on('before-quit', () => {
   quitting = true

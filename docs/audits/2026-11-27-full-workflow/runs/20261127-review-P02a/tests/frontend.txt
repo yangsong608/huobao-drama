@@ -1,0 +1,112 @@
+TAP version 13
+# Subtest: 行数预算：episode.vue ≤ 9,438（冻结天花板）
+ok 1 - 行数预算：episode.vue ≤ 9,438（冻结天花板）
+  ---
+  duration_ms: 2.9825
+  type: 'test'
+  ...
+# Subtest: 行数预算：settings.vue ≤ 3,000（计划值）
+ok 2 - 行数预算：settings.vue ≤ 3,000（计划值）
+  ---
+  duration_ms: 0.5988
+  type: 'test'
+  ...
+# Subtest: compileScript 守卫：episode.vue 与 settings.vue 零未解析绑定、零编译错误
+ok 3 - compileScript 守卫：episode.vue 与 settings.vue 零未解析绑定、零编译错误
+  ---
+  duration_ms: 539.9339
+  type: 'test'
+  ...
+# Subtest: compileScript 守卫：components/episode/*.vue 零未解析绑定、零编译错误
+ok 4 - compileScript 守卫：components/episode/*.vue 零未解析绑定、零编译错误
+  ---
+  duration_ms: 152.6433
+  type: 'test'
+  ...
+# Subtest: compileScript 守卫：components/settings/*.vue 零未解析绑定、零编译错误
+ok 5 - compileScript 守卫：components/settings/*.vue 零未解析绑定、零编译错误
+  ---
+  duration_ms: 125.0971
+  type: 'test'
+  ...
+# Subtest: useApi 暴露本集分镜资产接口
+ok 6 - useApi 暴露本集分镜资产接口
+  ---
+  duration_ms: 1.1725
+  type: 'test'
+  ...
+# Subtest: 视频制作页接入分镜资产状态与动作
+ok 7 - 视频制作页接入分镜资产状态与动作
+  ---
+  duration_ms: 2.4491
+  type: 'test'
+  ...
+# Subtest: 抽取末帧按钮只在主视频可抽时出现，并提示作为下一镜参考
+ok 8 - 抽取末帧按钮只在主视频可抽时出现，并提示作为下一镜参考
+  ---
+  duration_ms: 0.4266
+  type: 'test'
+  ...
+# Subtest: 抽取末帧不再自动改写下一镜首帧
+ok 9 - 抽取末帧不再自动改写下一镜首帧
+  ---
+  duration_ms: 0.4937
+  type: 'test'
+  ...
+# Subtest: 上一分镜尾帧作为参考图参与当前镜生成
+ok 10 - 上一分镜尾帧作为参考图参与当前镜生成
+  ---
+  duration_ms: 0.5017
+  type: 'test'
+  ...
+# Subtest: 尾帧引用名取上一分镜编号，与后端资产名一致
+ok 11 - 尾帧引用名取上一分镜编号，与后端资产名一致
+  ---
+  duration_ms: 0.2391
+  type: 'test'
+  ...
+# Subtest: 生成提示词自动加入上一分镜尾帧 @ 引用
+ok 12 - 生成提示词自动加入上一分镜尾帧 @ 引用
+  ---
+  duration_ms: 0.4581
+  type: 'test'
+  ...
+# Subtest: 提示词 @ 候选与提示条展示上一分镜尾帧
+ok 13 - 提示词 @ 候选与提示条展示上一分镜尾帧
+  ---
+  duration_ms: 0.1816
+  type: 'test'
+  ...
+# Subtest: 检查器展示上一镜尾帧及本镜生成候选，可设首帧、清首帧、删资产
+ok 14 - 检查器展示上一镜尾帧及本镜生成候选，可设首帧、清首帧、删资产
+  ---
+  duration_ms: 1.0107
+  type: 'test'
+  ...
+# Subtest: 失败提示不复用成功文案
+ok 15 - 失败提示不复用成功文案
+  ---
+  duration_ms: 0.5739
+  type: 'test'
+  ...
+# Subtest: 四种语言的分镜资产文案齐全
+ok 16 - 四种语言的分镜资产文案齐全
+  ---
+  duration_ms: 12.5733
+  type: 'test'
+  ...
+# Subtest: 含 @ 的文案转义字面量，避免 vue-i18n linked format 报错
+ok 17 - 含 @ 的文案转义字面量，避免 vue-i18n linked format 报错
+  ---
+  duration_ms: 9.03
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1074.8854

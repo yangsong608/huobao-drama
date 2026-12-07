@@ -1,4 +1,5 @@
 import { directorGateStatus, isDirectorGateReady } from '~/utils/director-gate'
+import { api } from '~/composables/useApi'
 
 export function useDirectorGate({
   epId,
@@ -41,9 +42,15 @@ export function useDirectorGate({
     } catch {}
     directorGates[stage] = directorGateStatus(approved)
     if (isDirectorGateReady(approved)) return true
-    await openDirectorPreview(stage, latest)
-    toast.info(t(stage === 'preproduction' ? 'storyboardV2.preview.directorGateNeedD0' : 'storyboardV2.preview.directorGateNeedD1'))
-    return false
+    try {
+      const prepared = await api.post(`/episodes/${epId.value}/director-auto`, { stage })
+      directorGates[stage] = directorGateStatus(prepared)
+      return isDirectorGateReady(prepared)
+    } catch (error) {
+      directorGates[stage] = 'blocked'
+      toast.warning(`导演AI自动准备未完成：${error.message}。系统已保留失败证据，当前下游不会消费旧版本。`)
+      return false
+    }
   }
 
   return { approvedDirectorView, refreshDirectorGates, requireDirectorGate }

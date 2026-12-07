@@ -1,0 +1,158 @@
+{
+  "root": "C:/Users/Administrator/AppData/Local/Temp/huobao-p05am-fP8jSW",
+  "status": "adopted",
+  "revision": 18,
+  "photographyAttempts": 2,
+  "retryContext": {
+    "reviewEventId": 11,
+    "targetEventId": 7,
+    "checks": [
+      {
+        "field": "identity",
+        "verdict": "pass",
+        "evidence": "controlled protocol fixture; not visual content acceptance"
+      },
+      {
+        "field": "visible_cast",
+        "verdict": "pass",
+        "evidence": "controlled protocol fixture; not visual content acceptance"
+      },
+      {
+        "field": "offscreen_cast",
+        "verdict": "pass",
+        "evidence": "controlled protocol fixture; not visual content acceptance"
+      },
+      {
+        "field": "geography",
+        "verdict": "pass",
+        "evidence": "controlled protocol fixture; not visual content acceptance"
+      },
+      {
+        "field": "axis",
+        "verdict": "pass",
+        "evidence": "controlled protocol fixture; not visual content acceptance"
+      },
+      {
+        "field": "starting_state",
+        "verdict": "reject",
+        "evidence": "受控图片提前摆动，保持既有构图并恢复静止"
+      },
+      {
+        "field": "props",
+        "verdict": "pass",
+        "evidence": "controlled protocol fixture; not visual content acceptance"
+      },
+      {
+        "field": "composition",
+        "verdict": "pass",
+        "evidence": "controlled protocol fixture; not visual content acceptance"
+      },
+      {
+        "field": "text_overlay",
+        "verdict": "pass",
+        "evidence": "controlled protocol fixture; not visual content acceptance"
+      }
+    ]
+  },
+  "image": {
+    "id": 12,
+    "kind": "image_candidate",
+    "taskId": 8,
+    "payload": {
+      "assetId": 3,
+      "mediaSha256": "6252b27a44e6c6dd6e277f435fb61526508b53ccfa29c49b94dbe3d9595a17c1",
+      "url": "static/projects/1/storyboards/frames/ep-1/crew-2-task-8-6252b27a44e6c6dd6e277f435fb61526508b53ccfa29c49b94dbe3d9595a17c1.png",
+      "inputHash": "e41586bd631b9783e6e225001d1723ee4121e2336e9b76555102d33b3eb95b4c",
+      "compositionEventId": 6,
+      "disposition": "current"
+    }
+  },
+  "review": {
+    "id": 14,
+    "kind": "visual_review",
+    "taskId": 9,
+    "payload": {
+      "report": {
+        "targetEventId": 12,
+        "mediaSha256": "6252b27a44e6c6dd6e277f435fb61526508b53ccfa29c49b94dbe3d9595a17c1",
+        "reviewerTaskId": 9,
+        "producerProfileVersionId": 1,
+        "reviewerProfileVersionId": 2,
+        "inputHash": "e41586bd631b9783e6e225001d1723ee4121e2336e9b76555102d33b3eb95b4c",
+        "provider": "openai",
+        "model": "gpt-4o",
+        "compositionProven": true,
+        "verdict": "pass",
+        "checks": [
+          {
+            "field": "identity",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture only"
+          },
+          {
+            "field": "visible_cast",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture only"
+          },
+          {
+            "field": "offscreen_cast",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture only"
+          },
+          {
+            "field": "geography",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture only"
+          },
+          {
+            "field": "axis",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture only"
+          },
+          {
+            "field": "starting_state",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture only"
+          },
+          {
+            "field": "props",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture only"
+          },
+          {
+            "field": "composition",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture only"
+          },
+          {
+            "field": "text_overlay",
+            "verdict": "pass",
+            "evidence": "controlled protocol fixture only"
+          }
+        ]
+      },
+      "disposition": "current"
+    }
+  },
+  "adoption": {
+    "id": 15,
+    "kind": "adoption",
+    "taskId": 9,
+    "payload": {
+      "targetEventId": 12,
+      "reviewEventId": 14,
+      "assetId": 3,
+      "mediaSha256": "6252b27a44e6c6dd6e277f435fb61526508b53ccfa29c49b94dbe3d9595a17c1",
+      "previousUrl": null,
+      "previousFrameRevision": 2
+    }
+  },
+  "calls": [
+    {
+      "kind": "image"
+    },
+    {
+      "kind": "vision"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "observedAt": "2026-11-28T17:44:24.726Z",
+  "fixture": "isolated controlled unknown TTS task; external fetch disabled; no provider reconciliation or cost settlement",
+  "response": {
+    "code": 200,
+    "data": {
+      "id": 3,
+      "stage": "tts.reconciled",
+      "updated_at": "2026-11-28T17:44:24.657Z"
+    },
+    "message": "success"
+  },
+  "persistedStage": "tts.reconciled",
+  "shortNoteRejected": true,
+  "mobileSubmitWithinViewport": true
+}

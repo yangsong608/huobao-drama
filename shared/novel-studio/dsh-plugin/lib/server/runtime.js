@@ -38,10 +38,15 @@ export function createRuntime({
   if (host !== 'dsh' && (!databasePath || !workDir))
     throw new Error('嵌入宿主必须明确配置独立数据库与正文目录')
   const store = createStore({ workshop, databasePath, workDir })
+  // This runtime owns the database; no worker survives a process restart.
+  store.transaction(() => {
+    store.db.prepare("UPDATE world_evolutions SET status='waiting_next_round',pause_reason='服务已重启，可重演或继续' WHERE status='running'").run()
+    store.db.prepare("UPDATE novel_tasks SET status='failed',error='服务已中断，可重新成书并保留已有章节',completed_at=? WHERE status='processing'").run(Date.now())
+  })
   const agent = (typeof agentOverride === 'function' ? agentOverride({store}) : agentOverride) || createAgentBridge({ ctx, workshop, db: store.db, timeoutMs })
   const agentService = host === 'dsh' ? createAgentService({ agent }) : async () => undefined
-  const data = createDataApi({ store, workshop })
   const ai = createAiApi({ store, agent, workshop })
+  const data = createDataApi({ store, workshop, agent, isEvolutionBusy: eid => ai.engine.busy(eid) })
   const drama = createDramaApi({ store })
   const dist = resolve(
     distDir || join(workshop, 'reference/yinghui/frontend/dist'),

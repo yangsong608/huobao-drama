@@ -22,6 +22,9 @@ contextBridge.exposeInMainWorld('huobaoDesktop', {
   checkUpdate: () => ipcRenderer.invoke('huobao:update-check'),
   downloadUpdate: () => ipcRenderer.invoke('huobao:update-download'),
   applyUpdate: () => ipcRenderer.invoke('huobao:update-apply'),
+  listRecovery: () => ipcRenderer.invoke('huobao:recovery-list'),
+  createRecovery: () => ipcRenderer.invoke('huobao:recovery-create'),
+  restoreRecovery: (id: string, launchPrevious?: boolean) => ipcRenderer.invoke('huobao:recovery-restore', id, launchPrevious === true),
   /** 订阅更新下载进度（0-100）；返回取消订阅函数 */
   onUpdateProgress: (cb: (percent: number) => void) => {
     const listener = (_event: unknown, percent: number) => cb(percent)

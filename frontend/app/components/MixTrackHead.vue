@@ -53,11 +53,11 @@
     </template>
 
     <div class="mx-th-row">
-      <button :class="['mx-th-toggle', { on: track.muted }]" type="button" :title="t('mix.trackMute')" @click.stop="toggle('muted')">{{ t('mix.trackMuteShort') }}</button>
-      <button :class="['mx-th-toggle', { on: track.solo }]" type="button" :title="t('mix.trackSolo')" @click.stop="toggle('solo')">{{ t('mix.trackSoloShort') }}</button>
+      <button :class="['mx-th-toggle', { on: track.muted }]" :aria-pressed="track.muted" type="button" :title="t('mix.trackMute')" @click.stop="toggle('muted')">{{ t('mix.trackMuteShort') }}</button>
+      <button :class="['mx-th-toggle', { on: track.solo }]" :aria-pressed="track.solo" type="button" :title="t('mix.trackSolo')" @click.stop="toggle('solo')">{{ t('mix.trackSoloShort') }}</button>
       <template v-if="!folded">
-        <button v-if="!track.virtual" :class="['mx-th-toggle', { on: track.ducking }]" type="button" :title="t('mix.trackDuck')" @click.stop="toggle('ducking')">{{ t('mix.trackDuckShort') }}</button>
-        <button :class="['mx-th-toggle', { on: track.loop }]" type="button" :title="t('mix.trackLoop')" @click.stop="toggle('loop')">{{ t('mix.trackLoopShort') }}</button>
+        <button v-if="!track.virtual" :class="['mx-th-toggle', { on: track.ducking }]" :aria-pressed="track.ducking" type="button" :title="t('mix.trackDuck')" @click.stop="toggle('ducking')">{{ t('mix.trackDuckShort') }}</button>
+        <button :class="['mx-th-toggle', { on: track.loop }]" :aria-pressed="track.loop" type="button" :title="t('mix.trackLoop')" @click.stop="toggle('loop')">{{ t('mix.trackLoopShort') }}</button>
         <span v-if="track.virtual" class="mx-th-note">{{ t(track.role === 'voice' ? 'mix.trackVirtualVoiceHint' : 'mix.trackVirtualHint', { n: track.clips.length }) }}</span>
         <span v-else class="mx-th-clips">{{ t('mix.clipCount', { n: track.clips.length }) }}</span>
       </template>
@@ -268,7 +268,7 @@ function onResizeUp(event: PointerEvent) {
 /* 折叠态只保留 M/S 与左侧色条：隐藏底部改高把手，避免误拖改轨道高度 */
 .mx-th.is-folded .mx-th-resize { display: none; }
 /* 折叠态只剩 M/S：粗指针下放大到 44×44，保证触控可点 */
-@media (max-width: 1180px) and (hover: none) and (pointer: coarse) {
-  .mx-th.is-folded .mx-th-toggle { min-width: 44px; min-height: 44px; }
+@media (hover: none) and (pointer: coarse) {
+  .mx-th-toggle { min-width: 44px; min-height: 44px; }
 }
 </style>

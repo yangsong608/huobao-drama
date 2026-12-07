@@ -5,34 +5,48 @@
       <span class="prompt-editor-hint">{{ copy.hint }}</span>
     </div>
 
-    <section class="prompt-section">
-      <div class="prompt-section-head"><b>1</b><span>{{ copy.cast }}</span><em>@</em></div>
-      <MentionTextarea
-        :model-value="castText"
-        :options="options"
-        :rows="1"
-        input-class="textarea prompt-section-input"
-        :placeholder="copy.castPlaceholder"
-        @update:model-value="onCastInput"
-        @commit="commitAll"
+    <section v-if="bracketFormat" class="prompt-section">
+      <div class="prompt-section-head"><b>1</b><span>信息头（机位 · 时长 · 轴线 · 画面内 · 道具）</span></div>
+      <textarea
+        class="textarea prompt-section-input"
+        rows="2"
+        :value="bracketHeader"
+        placeholder="【信息头】S01-01｜固定机位…"
+        @input="onHeaderInput($event.target.value)"
+        @blur="onBlurCommit"
       />
     </section>
 
-    <section class="prompt-section">
-      <div class="prompt-section-head"><b>2</b><span>{{ copy.scene }}</span><em>@</em></div>
-      <MentionTextarea
-        :model-value="sceneText"
-        :options="options"
-        :rows="1"
-        input-class="textarea prompt-section-input"
-        :placeholder="copy.scenePlaceholder"
-        @update:model-value="onSceneInput"
-        @commit="commitAll"
-      />
-    </section>
+    <template v-else-if="!freeformFormat">
+      <section class="prompt-section">
+        <div class="prompt-section-head"><b>1</b><span>{{ copy.cast }}</span><em>@</em></div>
+        <MentionTextarea
+          :model-value="castText"
+          :options="options"
+          :rows="1"
+          input-class="textarea prompt-section-input"
+          :placeholder="copy.castPlaceholder"
+          @update:model-value="onCastInput"
+          @commit="onBlurCommit"
+        />
+      </section>
+
+      <section class="prompt-section">
+        <div class="prompt-section-head"><b>2</b><span>{{ copy.scene }}</span><em>@</em></div>
+        <MentionTextarea
+          :model-value="sceneText"
+          :options="options"
+          :rows="1"
+          input-class="textarea prompt-section-input"
+          :placeholder="copy.scenePlaceholder"
+          @update:model-value="onSceneInput"
+          @commit="onBlurCommit"
+        />
+      </section>
+    </template>
 
     <section class="prompt-section">
-      <div class="prompt-section-head"><b>3</b><span>{{ copy.blocking }}</span><em>@</em></div>
+      <div class="prompt-section-head"><b>{{ bracketFormat ? 2 : (freeformFormat ? 1 : 3) }}</b><span>{{ copy.blocking }}</span><em>@</em></div>
       <MentionTextarea
         :model-value="blocking"
         :options="options"
@@ -40,13 +54,13 @@
         input-class="textarea prompt-section-input"
         :placeholder="copy.blockingPlaceholder"
         @update:model-value="onBlockingInput"
-        @commit="commitAll"
+        @commit="onBlurCommit"
       />
     </section>
 
     <section class="prompt-section">
       <div class="prompt-section-head">
-        <b>4</b><span>{{ copy.segments }}</span>
+        <b>{{ bracketFormat ? 3 : (freeformFormat ? 2 : 4) }}</b><span>{{ copy.segments }}</span>
         <button type="button" class="btn btn-sm prompt-add-segment" @click="addSegment">{{ copy.addSegment }}</button>
       </div>
       <div class="prompt-segment-list">
@@ -64,7 +78,7 @@
             input-class="textarea prompt-section-input prompt-segment-input"
             :placeholder="copy.segmentPlaceholder"
             @update:model-value="value => onSegmentInput(index, value)"
-            @commit="commitAll"
+            @commit="onBlurCommit"
           />
           <button
             v-if="segments.length > 1"
@@ -87,8 +101,8 @@
       </div>
     </section>
 
-    <section class="prompt-section">
-      <div class="prompt-section-head"><b>5</b><span>{{ copy.negative }}</span><em>{{ copy.negativeHint }}</em></div>
+    <section v-if="negative.trim() || !freeformFormat" class="prompt-section">
+      <div class="prompt-section-head"><b>{{ bracketFormat ? 4 : (freeformFormat ? 3 : 5) }}</b><span>{{ copy.negative }}</span><em>{{ copy.negativeHint }}</em></div>
       <MentionTextarea
         :model-value="negative"
         :options="options"
@@ -96,7 +110,7 @@
         input-class="textarea prompt-section-input"
         :placeholder="copy.negativePlaceholder"
         @update:model-value="onNegativeInput"
-        @commit="commitAll"
+        @commit="onBlurCommit"
       />
     </section>
     <div v-if="sound.trim()" class="prompt-sound-note">{{ copy.soundLocked }}</div>
@@ -112,6 +126,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MentionTextarea from '~/components/MentionTextarea.vue'
+import { isCueLine } from '~/utils/prompt-cue-lines.js'
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -201,6 +216,20 @@ const sound = ref('')
 const negative = ref('')
 const segments = ref([])
 const unrecognized = ref([])
+// 【口播｜口播约 X 秒｜贯穿全镜 0.0–D 秒】… 是系统确定性写进审定稿的合同行，
+// 行内的 "0.0–D 秒" 是说明文字、不是时间帧标记。必须整行原样保留，
+// 否则会被 INLINE_TIME_RE 切成「截断的调度文字 + 一条 0–D 的重复时间帧」，
+// 造成同句台词出现两遍、两个 0 起时间帧、时长被重复累加。
+const cueLines = ref([])
+// AI 定稿用【信息头】/【画面调度】/【时间帧】/【负面约束】分区，和人工稿的
+// 「出场人物：…｜场景：…」不同。记住来源格式与原文，保证读入即写出；否则
+// 仅仅查看/失焦就会把干净的 AI 稿重排一遍，写成一条新的人工修订。
+const sourceText = ref('')
+const bracketFormat = ref(false)
+const freeformFormat = ref(false)
+const bracketHeader = ref('')
+const origCast = ref('')
+const origScene = ref('')
 const lockTotal = ref(true)
 const segmentWarning = ref('')
 const dirty = ref(false)
@@ -250,14 +279,31 @@ function segmentId() {
   return `seg-${nextSegmentId++}`
 }
 
+// AI 定稿的方括号分区标签（摄影岗/分镜导演生成稿）
+const AI_SECTION_RE = /^【(信息头|画面调度|时间帧|负面约束|声音)】\s*(.*)$/
+const INLINE_TIME_RE = /(\d+(?:\.\d+)?)\s*[-–—~至到]\s*(\d+(?:\.\d+)?)\s*(?:秒|s|초)\s*[：:]?\s*/g
 function parsePrompt(value) {
-  const lines = String(value || '').replace(/\r\n?/g, '\n').split('\n')
+  const raw = String(value || '')
+  const lines = raw.replace(/\r\n?/g, '\n').split('\n')
   const first = lines.find(line => line.trim())
   const normalized = first ? first.trim() : ''
   const labels = headerLabels.value
+  const aiFormat = lines.some(line => AI_SECTION_RE.test(line.trim()))
+  bracketFormat.value = aiFormat
+  sourceText.value = raw
+
   let cast = ''
   let scene = ''
-  if (normalized) {
+  let freeform = false
+  if (aiFormat) {
+    // 【信息头】整行原样保留；里面用｜分隔机位/时长/轴线/画面内/道具，
+    // 不再把整行误当成"出场人物"。画面内人物单独抽出供分区展示。
+    const headerLine = lines.find(line => /^【信息头】/.test(line.trim()))
+    bracketHeader.value = headerLine ? headerLine.trim().replace(/^【信息头】\s*/, '') : ''
+    const inFrame = bracketHeader.value.split(/[｜|]/).map(p => p.trim())
+      .find(p => /^(?:画面内|出场人物|Characters)\s*[：:]/.test(p))
+    if (inFrame) cast = inFrame.replace(/^[^：:]+[：:]\s*/, '')
+  } else if (normalized) {
     const parts = normalized.split(/[｜|]/).map(part => part.trim())
     for (const part of parts) {
       if (new RegExp(`^(?:${labels.cast}|Characters|登場人物|등장인물)\\s*[：:]`, 'i').test(part)) {
@@ -266,54 +312,94 @@ function parsePrompt(value) {
         scene = part.replace(new RegExp(`^(?:${labels.scene}|Scene|シーン|장면)\\s*[：:]\\s*`, 'i'), '')
       }
     }
-    if (!cast && !scene) cast = normalized
+    // 既没有分区标签、也没有「出场人物/场景」标签：是自由段落（整段画面描述）。
+    // 旧实现把整段当成"出场人物"，界面就成了「出场人物=全文、场景=未指定」。
+    if (!cast && !scene) freeform = true
   }
+  freeformFormat.value = freeform
+  if (freeform) bracketHeader.value = ''
+  origCast.value = cast
+  origScene.value = scene
 
   const nextSegments = []
   const nextUnrecognized = []
-  let nextBlocking = ''
+  const nextCueLines = []
+  const blockingParts = []
   let nextSound = ''
   let nextNegative = ''
-  const timeRe = /^\s*(\d+(?:\.\d+)?)\s*[-–—~至到]\s*(\d+(?:\.\d+)?)\s*(?:秒|s|초)\s*[：:]\s*(.*)$/i
-  const bracketRe = /^\s*\[(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)s\]\s*(.*)$/i
+  let inTimeFrame = false
   for (const line of lines) {
-    if (!line.trim() || line === first) continue
-    const time = timeRe.exec(line) || bracketRe.exec(line)
-    if (time) {
-      nextSegments.push({ id: segmentId(), start: Number(time[1]), end: Number(time[2]), text: time[3] || '' })
+    if (!line.trim()) continue
+    if (!freeform && line === first) continue
+    const trimmed = line.trim()
+    // 【口播】整行先拦截：行内 "0.0–D 秒" 是口播区间说明，不是时间帧分隔符。
+    // 必须早于 INLINE_TIME_RE 与 AI_SECTION_RE，避免被切成两半或塞进调度段。
+    if (isCueLine(trimmed)) { nextCueLines.push(trimmed); continue }
+    const section = AI_SECTION_RE.exec(trimmed)
+    if (section) {
+      const name = section[1]
+      const body = section[2] || ''
+      if (name === '信息头') continue
+      if (name === '画面调度') { if (body) blockingParts.push(body); continue }
+      if (name === '时间帧') { inTimeFrame = true; continue }
+      if (name === '负面约束') { nextNegative = body; continue }
+      if (name === '声音') { nextSound = body; continue }
+    }
+    // 时间帧可能逐行写（AI 定稿）、也可能嵌在整段正文里（摄影自由稿），
+    // 两种都按秒点切开，避免整段被当成一句没有时间结构的描述。
+    const marks = [...line.matchAll(INLINE_TIME_RE)]
+    if (marks.length) {
+      if (aiFormat && !inTimeFrame) { nextUnrecognized.push(line); continue }
+      const lead = line.slice(0, marks[0].index).trim()
+      if (lead) blockingParts.push(lead)
+      for (let i = 0; i < marks.length; i += 1) {
+        const textStart = marks[i].index + marks[i][0].length
+        const textEnd = i + 1 < marks.length ? marks[i + 1].index : line.length
+        nextSegments.push({
+          id: segmentId(),
+          start: Number(marks[i][1]),
+          end: Number(marks[i][2]),
+          text: line.slice(textStart, textEnd).trim(),
+        })
+      }
       continue
     }
     const blockingMatch = new RegExp(`^(?:${labels.blocking}|Blocking)\\s*[：:]\\s*(.*)$`, 'i').exec(line)
-    if (blockingMatch) { nextBlocking = blockingMatch[1]; continue }
+    if (blockingMatch) { if (blockingMatch[1]) blockingParts.push(blockingMatch[1]); continue }
     const soundMatch = new RegExp(`^(?:${labels.sound}|Sound|音響|사운드)\\s*[：:]\\s*(.*)$`, 'i').exec(line)
     if (soundMatch) { nextSound = soundMatch[1]; continue }
     const negativeMatch = new RegExp(`^(?:${labels.negative}|Negative constraints|ネガティブ制約|네거티브 제약)\\s*[：:]\\s*(.*)$`, 'i').exec(line)
     if (negativeMatch) { nextNegative = negativeMatch[1]; continue }
+    if (freeform) { blockingParts.push(line.trim()); continue }
     nextUnrecognized.push(line)
   }
 
   if (!nextSegments.length) {
     const duration = Math.max(1, Number(props.duration) || 10)
-    nextSegments.push({ id: segmentId(), start: 0, end: duration, text: nextUnrecognized.join('\n').trim() })
-    nextUnrecognized.length = 0
+    nextSegments.push({ id: segmentId(), start: 0, end: duration, text: blockingParts.join('\n').trim() })
+    blockingParts.length = 0
   }
 
   castText.value = cast
   sceneText.value = scene
-  blocking.value = nextBlocking
+  blocking.value = blockingParts.join('\n').trim()
   sound.value = nextSound
-  negative.value = nextNegative || defaultNegative.value
+  // 没有负面约束就留空：旧实现无条件填默认文案，会把"系统默认"伪装成定稿内容。
+  negative.value = nextNegative
   segments.value = nextSegments
+  cueLines.value = nextCueLines
   unrecognized.value = nextUnrecognized
   segmentWarning.value = ''
   dirty.value = false
-  normalizeSegmentTimes()
+  // AI 稿/自由稿的时间来自定稿，不再 normalize 重排，保证读入=写出。
+  if (!aiFormat && !freeform) normalizeSegmentTimes()
 }
 
 function markDirty() {
   dirty.value = true
 }
 function onCastInput(value) { markDirty(); castText.value = value; emitPrompt() }
+function onHeaderInput(value) { markDirty(); bracketHeader.value = value; emitPrompt() }
 function onSceneInput(value) { markDirty(); sceneText.value = value; emitPrompt() }
 function onBlockingInput(value) { markDirty(); blocking.value = value; emitPrompt() }
 function onSoundInput(value) { markDirty(); sound.value = value; emitPrompt() }
@@ -330,32 +416,76 @@ function buildPrompt() {
   const labels = headerLabels.value
   const cast = castText.value.trim().replace(/\s*\n+\s*/g, ' ') || labels.none
   const scene = sceneText.value.trim().replace(/\s*\n+\s*/g, ' ') || labels.unspecified
+  // AI 定稿：保持【】分区原结构回写，不降级成人工稿格式。
+  if (bracketFormat.value) {
+    const lines = [`【信息头】${bracketHeader.value}`]
+    if (blocking.value.trim()) lines.push(`【画面调度】${blocking.value.trim()}`)
+    lines.push('【时间帧】')
+    // 口播合同行整行原样回写，排在时间帧标题之后、具体时间帧之前，与系统落库稿同序。
+    if (cueLines.value.length) lines.push(...cueLines.value)
+    for (const segment of segments.value) {
+      const text = String(segment.text || '').replace(/\s+$/g, '')
+      lines.push(`${fmt(segment.start)}-${fmt(segment.end)}${timeUnit.value}：${text}`)
+    }
+    if (negative.value.trim()) lines.push(`【负面约束】${negative.value.trim()}`)
+    if (unrecognized.value.length) lines.push(...unrecognized.value)
+    return lines.join('\n')
+  }
+  // 自由段落稿（摄影直接写成整段画面描述）：按原结构回写，
+  // 不硬加「出场人物：/场景：」标签，避免把整段内容伪装成人物字段。
+  if (freeformFormat.value) {
+    const lines = []
+    if (blocking.value.trim()) lines.push(blocking.value.trim())
+    if (cueLines.value.length) lines.push(...cueLines.value)
+    for (const segment of segments.value) {
+      const text = String(segment.text || '').replace(/\s+$/g, '')
+      lines.push(`${fmt(segment.start)}-${fmt(segment.end)}${timeUnit.value}：${text}`)
+    }
+    if (negative.value.trim()) lines.push(negative.value.trim())
+    if (unrecognized.value.length) lines.push(...unrecognized.value)
+    return lines.join('\n')
+  }
   const lines = [`${labels.cast}：${cast}｜${labels.scene}：${scene}`]
   if (blocking.value.trim()) lines.push(`${labels.blocking}：${blocking.value.trim()}`)
+  if (cueLines.value.length) lines.push(...cueLines.value)
   for (const segment of segments.value) {
     const text = String(segment.text || '').replace(/\s+$/g, '')
     lines.push(`${fmt(segment.start)}-${fmt(segment.end)}${timeUnit.value}：${text}`)
   }
   if (unrecognized.value.length) lines.push(...unrecognized.value)
-  if (sound.value.trim()) lines.push(`${labels.sound}：${sound.value.trim()}`)
+  // 声音由声音导演独立设计，不再写回视频提示；只读展示避免丢失视觉信息。
   if (negative.value.trim()) lines.push(`${labels.negative}：${negative.value.trim()}`)
   return lines.join('\n')
 }
+
 
 function emitPrompt() {
   const value = buildPrompt()
   emit('update:modelValue', value)
   emit('duration', totalDuration.value)
-  scheduleAutoSave()
+  // 只有真实编辑才允许自动保存。旧实现无条件 scheduleAutoSave()，于是「打开一份还没有
+  // 定稿的镜头」也会走到 commitAll()：编辑器此时渲染的是「出场人物：无｜场景：未指定」+
+  // 空时间帧，这份空壳会被后端当成人工修订收成定稿，该镜从此被批量生成永久跳过
+  // （ep14 S01-02 / S01-03 事故）。程序性回写（时长变化、解析兜底）一律不触发保存。
+  if (dirty.value) scheduleAutoSave()
+}
+
+// 失焦/自动保存都可能触发 commit。没有真实编辑时只取消定时器，不emit commit，
+// 否则加载一份已有定稿、点进来看一眼再点走，就会多出一条"人工修订"覆盖定稿。
+function onBlurCommit() {
+  if (!dirty.value) { cancelAutoSave(); return }
+  commitAll()
 }
 
 function commitAll() {
   cancelAutoSave()
-  markDirty()
+  // 二次兜底：commit 是唯一会写库的出口，没有真实编辑绝不能走到这里。
+  if (!dirty.value) return
   const value = buildPrompt()
   emit('duration', totalDuration.value)
   emit('update:modelValue', value)
   emit('commit', value)
+  dirty.value = false
 }
 
 function normalizeSegmentTimes() {
@@ -439,6 +569,7 @@ function adjustSegment(index, delta) {
     segment.end = round1(segment.start + nextDuration)
     updateTimesFromStart(index + 1)
   }
+  markDirty()
   commitAll()
 }
 
@@ -447,6 +578,7 @@ function addSegment() {
   const start = last ? last.end : 0
   const end = round1(start + 2)
   segments.value.push({ id: segmentId(), start, end, text: '' })
+  markDirty()
   commitAll()
 }
 
@@ -454,6 +586,7 @@ function removeSegment(index) {
   if (segments.value.length <= 1) return
   segments.value.splice(index, 1)
   normalizeSegmentTimes()
+  markDirty()
   commitAll()
 }
 
@@ -466,6 +599,7 @@ function evenSegments() {
     segment.end = round1(segment.start + each)
   }
   normalizeSegmentTimes()
+  markDirty()
   commitAll()
 }
 
@@ -505,6 +639,7 @@ function fitDialogue() {
     }
   }
   normalizeSegmentTimes()
+  markDirty()
   commitAll()
 }
 

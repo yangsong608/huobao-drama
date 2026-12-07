@@ -1,0 +1,12 @@
+{
+  "runtimeKind": "packaged-backend-and-frontend",
+  "realProvider": false,
+  "errors": [],
+  "defaultPromptAndDurationResolved": true,
+  "response": {
+    "code": 400,
+    "message": "模型 MiniMax-H3 在 720p（768P） 分辨率下最长 8 秒，当前 10 秒；请缩短时长或改用更低分辨率"
+  },
+  "taskCenterUnchanged": true,
+  "shotsUnchanged": true
+}

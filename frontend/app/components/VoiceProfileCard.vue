@@ -14,11 +14,11 @@
         <select v-model="selectedId" v-if="versions.length > 1" class="vpc-version" :aria-label="t('voiceProfile.version')">
           <option v-for="voice in versions" :key="voice.id" :value="voice.id">{{ voiceOptionLabel(voice) }}</option>
         </select>
-        <button v-if="scope === 'character' && episodeId" type="button" class="btn btn-sm is-danger" @click="onDeleteCharacter">
+        <button v-if="scope === 'character' && episodeId" type="button" class="btn btn-sm is-danger" :disabled="readonly" @click="onDeleteCharacter">
           <UserMinus :size="11" />
           {{ t('workbench.deleteCharacter') }}
         </button>
-        <button type="button" class="btn btn-sm" @click="editOpen = !editOpen">
+        <button type="button" class="btn btn-sm" :disabled="readonly" @click="editOpen = !editOpen">
           <Pencil v-if="!editOpen" :size="11" />
           {{ editOpen ? t('voiceProfile.done') : t('voiceProfile.edit') }}
         </button>
@@ -27,7 +27,7 @@
 
     <div v-if="!selectedVoice" class="vpc-empty">
       <p>{{ scope === 'narrator' ? t('episode.voice.narratorEmpty') : t('episode.voice.empty') }}</p>
-      <button class="btn btn-sm is-primary" type="button" :disabled="busy" @click="generateNow">
+      <button class="btn btn-sm is-primary" type="button" :disabled="busy || readonly" @click="generateNow">
         <Loader2 v-if="generating" :size="11" class="animate-spin" />
         <Mic v-else :size="11" />
         {{ generating ? t('episode.voice.generatingVoice') : t('episode.voice.generateVoice') }}
@@ -41,20 +41,20 @@
           <span class="vpc-summary-hint">{{ t('voiceProfile.footHint') }}</span>
         </div>
         <div class="vpc-summary-actions">
-          <button class="btn btn-sm is-primary" type="button" :disabled="busy" @click="generateVoiceNow">
+          <button class="btn btn-sm is-primary" type="button" :disabled="busy || readonly" @click="generateVoiceNow">
             <Loader2 v-if="generating" :size="11" class="animate-spin" />
             <Mic v-else :size="11" />
             {{ generating ? t('episode.voice.generatingVoice') : t('episode.voice.generateVoice') }}
           </button>
-          <button class="btn btn-sm" type="button" :disabled="busy" @click="auditionNow">
+          <button class="btn btn-sm" type="button" :disabled="busy || readonly" @click="auditionNow">
             <Play :size="11" />
             {{ t('episode.voice.audition') }}
           </button>
-          <button class="btn btn-sm" type="button" :disabled="busy" @click="auditionOpen = !auditionOpen">
+          <button class="btn btn-sm" type="button" :disabled="busy || readonly" @click="auditionOpen = !auditionOpen">
             <AudioLines :size="11" />
             {{ t('voiceProfile.auditionPanel') }}
           </button>
-          <button class="btn btn-sm" type="button" :disabled="busy" @click="rewriteNow">
+          <button class="btn btn-sm" type="button" :disabled="busy || readonly" @click="rewriteNow">
             <Sparkles :size="11" />
             {{ t('episode.voice.rewritePrompt') }}
           </button>
@@ -72,7 +72,7 @@
       />
 
       <VoiceAuditionPanel
-        v-if="auditionOpen && selectedVoice"
+        v-if="auditionOpen && selectedVoice && !readonly"
         :voice="selectedVoice"
         :episode-id="episodeId ?? null"
         @updated="emit('updated')"
@@ -89,25 +89,25 @@
         <p v-if="dirty" class="vpc-dirty">{{ t('voiceProfile.dirtyHint') }}</p>
 
         <div class="vpc-actions">
-          <button class="btn btn-sm is-primary" type="button" :disabled="busy" @click="generateVoiceNow">
+          <button class="btn btn-sm is-primary" type="button" :disabled="busy || readonly" @click="generateVoiceNow">
             <Loader2 v-if="generating" :size="11" class="animate-spin" />
             <Mic v-else :size="11" />
             {{ t('voiceProfile.saveAndGenerate') }}
           </button>
-          <button class="btn btn-sm" type="button" :disabled="busy" @click="saveNow">
+          <button class="btn btn-sm" type="button" :disabled="busy || readonly" @click="saveNow">
             {{ t('episode.voice.save') }}
           </button>
-          <button v-if="!selectedVoice.isActive" class="btn btn-sm" type="button" :disabled="busy" @click="activateNow">
+          <button v-if="!selectedVoice.isActive" class="btn btn-sm" type="button" :disabled="busy || readonly" @click="activateNow">
             <Check :size="11" />
             {{ t('episode.voice.setActive') }}
           </button>
           <template v-if="scope === 'character'">
-            <button class="btn btn-sm" type="button" :disabled="busy || syncState === 'synced'" @click="syncNow">
+            <button class="btn btn-sm" type="button" :disabled="busy || readonly || syncState === 'synced'" @click="syncNow">
               <Check v-if="syncState === 'synced'" :size="11" />
               <Link2 v-else :size="11" />
               {{ syncState === 'synced' ? t('voiceProfile.syncStateSynced') : t('voiceProfile.syncToVideo') }}
             </button>
-            <button class="btn btn-sm" type="button" :disabled="busy" @click="fileInput?.click()">
+            <button class="btn btn-sm" type="button" :disabled="busy || readonly" @click="fileInput?.click()">
               <Upload :size="11" />
               {{ t('voiceProfile.clone') }}
             </button>
@@ -116,6 +116,7 @@
               class="vpc-file"
               type="file"
               accept=".mp3,.wav,.m4a,.aac,audio/mpeg,audio/wav,audio/mp4,audio/aac"
+              :disabled="busy || readonly"
               @change="uploadClone"
             />
             <select v-model="cloneTarget" class="vpc-clone-target">
@@ -123,12 +124,12 @@
               <option v-for="other in cloneTargets" :key="`c${other.id}`" :value="`c${other.id}`">{{ other.name }}</option>
               <option value="narrator">{{ t('episode.voice.cloneNarrator') }}</option>
             </select>
-            <button class="btn btn-sm" type="button" :disabled="busy || !cloneTarget" @click="cloneNow">
+            <button class="btn btn-sm" type="button" :disabled="busy || readonly || !cloneTarget" @click="cloneNow">
               <Loader2 v-if="busy" :size="11" class="animate-spin" />
               <Copy v-else :size="11" />
               {{ t('episode.voice.clone') }}
             </button>
-            <button class="btn btn-sm is-danger" type="button" :disabled="busy" @click="removeNow">
+            <button class="btn btn-sm is-danger" type="button" :disabled="busy || readonly" @click="removeNow">
               <Trash2 :size="11" />
               {{ t('episode.voice.delete') }}
             </button>
@@ -145,7 +146,7 @@
 
     <div v-if="referenceAudio && character" class="vpc-reference">
       <p class="vpc-reference-label">{{ t('episode.voice.referenceAudioHint') }}</p>
-      <CharacterVoice :key="character.id" :character="character" @updated="onReferenceUpdated" />
+      <CharacterVoice :key="character.id" :character="character" :readonly="readonly" @updated="onReferenceUpdated" />
     </div>
   </article>
 </template>
@@ -175,6 +176,7 @@ const props = defineProps<{
   referenceAudio?: boolean
   videoRefUrl?: string | null
   defaultExpanded?: boolean
+  readonly?: boolean
 }>()
 
 const emit = defineEmits<{

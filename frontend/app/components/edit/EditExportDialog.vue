@@ -1,17 +1,31 @@
 <template>
   <Teleport to="body">
-    <div v-if="open" class="ed-export-mask" @click.self="close()">
-      <section class="ed-export" role="dialog" :aria-label="t('edit.exportTitle')">
+    <div v-if="open" class="ed-export-mask" @click.self="requestClose()">
+      <section
+        ref="dialogRef"
+        class="ed-export"
+        role="dialog" aria-modal="true"
+        aria-labelledby="edit-export-title"
+        :aria-busy="busy"
+        @keydown="onKeydown"
+      >
         <header>
-          <b>{{ t('edit.exportTitle') }}</b>
-          <button type="button" class="ed-close" :disabled="busy" @click="close()">×</button>
+          <h2 id="edit-export-title">{{ t('edit.exportTitle') }}</h2>
+          <button
+            ref="closeRef"
+            type="button"
+            class="ed-close"
+            :disabled="cancelling"
+            :aria-label="busy ? t('edit.exportCancel') : t('common.close')"
+            @click="requestClose()"
+          >×</button>
         </header>
 
         <section v-if="warnings.length" class="ed-warn-list">
           <b>{{ t('edit.exportWarningTitle') }}</b>
           <p v-for="w in warnings" :key="w.code">{{ t(w.i18nKey) }}</p>
           <label class="ed-ack">
-            <input v-model="warningsAcked" type="checkbox" />
+            <input ref="warningsAckRef" v-model="warningsAcked" type="checkbox" />
             <span>{{ t('edit.exportAck') }}</span>
           </label>
         </section>
@@ -24,31 +38,42 @@
             <option value="vertical-high">{{ t('edit.presetVerticalHigh') }}</option>
           </select>
         </label>
-        <label class="ed-row">
-          <span>{{ t('edit.exportSubtitle') }}</span>
-          <span class="ed-radios" role="radiogroup">
-            <label><input v-model="subtitleMode" type="radio" value="burn" :disabled="busy" />{{ t('edit.subtitleBurn') }}</label>
-            <label><input v-model="subtitleMode" type="radio" value="soft" :disabled="busy" />{{ t('edit.subtitleSoft') }}</label>
-            <label><input v-model="subtitleMode" type="radio" value="none" :disabled="busy" />{{ t('edit.subtitleNone') }}</label>
+        <div class="ed-row">
+          <span id="edit-export-subtitle-label">{{ t('edit.exportSubtitle') }}</span>
+          <span class="ed-radios" role="radiogroup" aria-labelledby="edit-export-subtitle-label">
+            <label><input v-model="subtitleMode" type="radio" name="edit-export-subtitle" value="burn" :disabled="busy" />{{ t('edit.subtitleBurn') }}</label>
+            <label><input v-model="subtitleMode" type="radio" name="edit-export-subtitle" value="soft" :disabled="busy" />{{ t('edit.subtitleSoft') }}</label>
+            <label><input v-model="subtitleMode" type="radio" name="edit-export-subtitle" value="none" :disabled="busy" />{{ t('edit.subtitleNone') }}</label>
           </span>
-        </label>
-        <label class="ed-row">
+        </div>
+        <label class="ed-row ed-check-row">
           <span>{{ t('edit.exportSetCurrent') }}</span>
           <input v-model="setCurrent" type="checkbox" :disabled="busy" />
         </label>
 
         <footer>
           <button
+            v-if="busy"
+            ref="cancelRef"
+            type="button"
+            class="ed-cancel"
+            :disabled="cancelling"
+            @click="cancelExport"
+          >
+            {{ cancelling ? t('edit.exportCancelling') : t('edit.exportCancel') }}
+          </button>
+          <button
+            ref="startRef"
             type="button"
             class="ed-start"
-            :disabled="busy || !canEdit || !warningsAcked"
+            :disabled="busy || cancelling || !canEdit || !warningsAcked"
             @click="startExport"
           >
             {{ busy ? t('edit.exportRunning') : t('edit.exportStart') }}
           </button>
         </footer>
-        <p v-if="progressText" class="ed-progress">{{ progressText }}</p>
-        <p v-if="error" class="ed-error">{{ error }}</p>
+        <p v-if="progressText" class="ed-progress" role="status" aria-live="polite">{{ progressText }}</p>
+        <p v-if="error" class="ed-error" role="alert">{{ error }}</p>
       </section>
     </div>
   </Teleport>
@@ -58,10 +83,9 @@
 import { useI18n } from 'vue-i18n'
 import { editAPI } from '~/composables/useApi'
 import { useVisibilityPolling } from '~/composables/useVisibilityPolling'
+import { isTopOverlay, useOverlayHistory } from '~/composables/useOverlayHistory'
 import { collectExportWarnings } from '~/utils/edit-export-warnings'
 
-// 导出确认弹窗（设计 6.10）：只读展示计划降级清单（后端 buildRenderReport 同名 code），
-// 不修改计划——导出以保存后的服务端计划为准。启动后轮询 GET /edit/render/:exportId。
 const props = defineProps({
   open: { type: Boolean, default: false },
   episodeId: { type: Number, required: true },
@@ -70,40 +94,107 @@ const props = defineProps({
   plan: { type: Object, required: true },
   canEdit: { type: Boolean, default: false },
 })
-const emit = defineEmits(['close', 'exported'])
+const emit = defineEmits(['close', 'exported', 'started', 'cancelled'])
 const { t } = useI18n()
 
+const dialogRef = ref(null)
+const closeRef = ref(null)
+const warningsAckRef = ref(null)
+const cancelRef = ref(null)
+const startRef = ref(null)
+const returnFocus = ref(null)
 const busy = ref(false)
+const cancelling = ref(false)
 const warningsAcked = ref(false)
 const subtitleMode = ref('burn')
 const setCurrent = ref(false)
 const preset = ref('vertical-hd')
 const progressText = ref('')
 const error = ref('')
-// 导出状态 2s 轮询：exportId 通过闭包传入，隐藏暂停、卸载必停
 let exportId = 0
+let cancelAfterStart = false
 const exportPoll = useVisibilityPolling(() => pollStatus(exportId), 2000)
+const overlay = useOverlayHistory(requestClose)
 
 const warnings = computed(() => collectExportWarnings(props.plan))
 
-// 预设跟随工程画幅：9:16 → 竖屏 HD，16:9 → 横屏 HD，1:1 → 竖屏 HD（后端仅支持三种预设）
 watch(() => props.plan?.project?.aspect, (aspect) => {
-  if (aspect === '16:9') preset.value = 'horizontal-hd'
-  else preset.value = 'vertical-hd'
+  preset.value = aspect === '16:9' ? 'horizontal-hd' : 'vertical-hd'
 }, { immediate: true })
 
-// 降级清单变化（计划被外部刷新）时重置确认勾选；无降级项时无需勾选即可导出
 watch(warnings, (value) => {
   warningsAcked.value = !value.length
 }, { immediate: true })
 
-watch(() => props.open, (value) => {
-  if (!value) stopPolling()
+watch(() => props.open, async (open) => {
+  if (open) {
+    returnFocus.value = document.activeElement
+    overlay.open()
+    if (!busy.value) {
+      error.value = ''
+      progressText.value = ''
+      exportId = 0
+    }
+    await nextTick()
+    focusInitialControl()
+    return
+  }
+  stopPolling()
+  overlay.close()
+  await nextTick()
+  if (returnFocus.value?.isConnected && returnFocus.value.getClientRects().length) {
+    returnFocus.value.focus({ preventScroll: true })
+  }
+  returnFocus.value = null
 })
 
-function close() {
-  if (busy.value) return
-  emit('close')
+function focusInitialControl() {
+  const target = startRef.value && !startRef.value.disabled
+    ? startRef.value
+    : warningsAckRef.value || closeRef.value
+  target?.focus({ preventScroll: true })
+}
+
+function focusableElements() {
+  if (!dialogRef.value) return []
+  const elements = [...dialogRef.value.querySelectorAll(
+    'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+  )]
+  const radios = elements.filter((element) => element.type === 'radio')
+  return elements.filter((element) => (
+    element.getClientRects().length
+    && element.getAttribute('aria-hidden') !== 'true'
+    && (element.type !== 'radio' || !radios.some((radio) => radio.name === element.name && radio.checked) || element.checked)
+  ))
+}
+
+function onKeydown(e) {
+  if (e.defaultPrevented || !isTopOverlay(requestClose)) return
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    e.stopPropagation()
+    requestClose()
+    return
+  }
+  if (e.key !== 'Tab') return
+  const focusable = focusableElements()
+  if (!focusable.length) return
+  e.preventDefault()
+  const current = focusable.indexOf(document.activeElement)
+  const next = current < 0
+    ? (e.shiftKey ? focusable.length - 1 : 0)
+    : (current + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length
+  focusable[next].focus()
+}
+
+function requestClose() {
+  if (!busy.value) {
+    emit('close')
+    return
+  }
+  void cancelExport().finally(() => {
+    if (props.open) overlay.open()
+  })
 }
 
 function stopPolling() {
@@ -111,8 +202,9 @@ function stopPolling() {
 }
 
 function startExport() {
-  if (busy.value) return
+  if (busy.value || cancelling.value || !props.canEdit || !warningsAcked.value) return
   busy.value = true
+  cancelAfterStart = false
   error.value = ''
   progressText.value = t('edit.exportRunning')
   void runExport()
@@ -127,28 +219,78 @@ async function runExport() {
       base_version: props.version,
     }
     if (props.projectId > 0) body.project_id = props.projectId
-    const { export_id: id } = await editAPI.render(props.episodeId, body)
-    stopPolling()
+    const { export_id: id, draft_version: draftVersion } = await editAPI.render(props.episodeId, body)
     exportId = id
+    if (Number.isSafeInteger(draftVersion)) emit('started', draftVersion)
+    if (cancelAfterStart) {
+      cancelAfterStart = false
+      cancelling.value = false
+      await cancelExport()
+      return
+    }
+    stopPolling()
     exportPoll.start()
     await pollStatus(exportId)
   } catch (cause) {
+    cancelAfterStart = false
+    cancelling.value = false
     error.value = cause?.message || t('edit.exportFailed')
+    progressText.value = ''
     busy.value = false
   }
 }
 
-async function pollStatus(exportId) {
+async function cancelExport() {
+  if (!busy.value || cancelling.value) return
+  if (!exportId) {
+    cancelAfterStart = true
+    cancelling.value = true
+    return
+  }
+  const id = exportId
+  cancelling.value = true
+  let cancelled = false
   try {
-    // 状态行字段与后端 getEditExportStatus 同构（snake_case）
-    const status = await editAPI.renderStatus(props.episodeId, exportId)
-    // 弹窗关闭 / 组件卸载后迟到的响应：不改状态、不 emit
-    if (!exportPoll.isRunning()) return
-    progressText.value = `${t('edit.exportProgress')} ${Math.round(Number(status.progress) || 0)}%`
-    if (status.status !== 'completed' && status.status !== 'failed') return
+    const status = await editAPI.renderCancel(props.episodeId, id)
     stopPolling()
     busy.value = false
+    exportId = 0
+    progressText.value = t('edit.exportCancelled')
+    error.value = ''
+    emit('cancelled', status)
+    cancelled = true
+  } catch (cause) {
+    error.value = cause?.message || t('edit.exportFailed')
+  } finally {
+    cancelAfterStart = false
+    cancelling.value = false
+  }
+  if (!cancelled) return
+  await nextTick()
+  const target = startRef.value && !startRef.value.disabled ? startRef.value : closeRef.value
+  target?.focus({ preventScroll: true })
+}
+
+async function pollStatus(id) {
+  try {
+    const status = await editAPI.renderStatus(props.episodeId, id)
+    if (!props.open || !exportPoll.isRunning()) return
+    if (!['completed', 'failed', 'cancelled'].includes(status.status)) {
+      progressText.value = `${t('edit.exportProgress')} ${Math.round(Number(status.progress) || 0)}%`
+      return
+    }
+    stopPolling()
+    busy.value = false
+    cancelling.value = false
+    exportId = 0
+    if (status.status === 'cancelled') {
+      progressText.value = t('edit.exportCancelled')
+      error.value = ''
+      emit('cancelled', status)
+      return
+    }
     if (status.status === 'failed') {
+      progressText.value = ''
       error.value = status.error || t('edit.exportFailed')
       return
     }
@@ -164,6 +306,7 @@ async function pollStatus(exportId) {
   } catch (cause) {
     stopPolling()
     busy.value = false
+    progressText.value = ''
     error.value = cause?.message || t('edit.exportFailed')
   }
 }
@@ -177,12 +320,13 @@ onBeforeUnmount(stopPolling)
   justify-content: center; padding: 24px; background: rgba(0, 0, 0, .5);
 }
 .ed-export {
-  width: 440px; max-width: 100%; display: flex; flex-direction: column; gap: 12px;
+  width: 440px; max-width: 100%; max-height: calc(100dvh - 48px); overflow-y: auto;
+  display: flex; flex-direction: column; gap: 12px;
   padding: 16px; border: 1px solid var(--border); border-radius: 12px;
   background: var(--bg-1); box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
 }
 .ed-export header { display: flex; align-items: center; justify-content: space-between; }
-.ed-export header b { font-size: 13px; }
+.ed-export header h2 { margin: 0; font-size: 13px; }
 .ed-close {
   width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent;
   color: var(--text-2); font-size: 18px; cursor: pointer;
@@ -203,9 +347,15 @@ onBeforeUnmount(stopPolling)
 }
 .ed-radios { display: flex; gap: 14px; flex: 1; }
 .ed-radios label, .ed-row > input[type='checkbox'] { cursor: pointer; }
+.ed-radios label { display: inline-flex; align-items: center; }
 .ed-radios { font-size: 11px; color: var(--text-1); }
 .ed-radios input { margin-right: 4px; }
-.ed-export footer { display: flex; justify-content: flex-end; }
+.ed-export footer { display: flex; justify-content: flex-end; gap: 8px; }
+.ed-cancel {
+  height: 30px; padding: 0 16px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg-2); color: var(--text-1); font-size: 12px; cursor: pointer;
+}
+.ed-cancel:disabled { opacity: .45; cursor: not-allowed; }
 .ed-start {
   height: 30px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 8px;
   background: var(--accent-bg); color: var(--accent-text); font-size: 12px; cursor: pointer;
@@ -218,5 +368,11 @@ onBeforeUnmount(stopPolling)
 }
 @media (hover: none) and (pointer: coarse) {
   .ed-close { min-width: var(--tap-min); min-height: var(--tap-min); }
+  .ed-select { min-height: 44px; }
+  .ed-start { min-width: 44px; min-height: 44px; }
+  .ed-cancel { min-width: 44px; min-height: 44px; }
+  .ed-radios label { min-height: 44px; }
+  .ed-ack { min-height: 44px; }
+  .ed-check-row { min-height: 44px; }
 }
 </style>

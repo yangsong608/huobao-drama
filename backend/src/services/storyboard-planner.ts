@@ -16,7 +16,12 @@ import { OS_CUE_RE } from './dialogue-integrity.js'
 import { estimateActionTiming } from './action-timing.js'
 import { DIALOGUE_CHARS_PER_SECOND, DIALOGUE_LINE_PAUSE_SECONDS } from './dialogue-timing.js'
 import { isCombatOrCompetitionText } from './storyboard-content.js'
-import type { NarrationForm } from './pipeline-chain.js'
+import {
+  MULTI_CAST_SPLIT_THRESHOLD,
+  needsEmotionTurnSplit,
+  needsVfxBoundarySplit,
+} from './shot-split-triggers.js'
+import type { NarrationForm } from './narration-form.js'
 import type { CanonicalSceneGroup } from './scene-canonical.js'
 import { canonicalSceneKey } from './scene-canonical.js'
 import { detectBeatSemantics, type BeatSemantics } from './storyboard-beat-plan.js'
@@ -375,43 +380,79 @@ function simultaneousSubjects(text: string, input: StoryboardPlannerInput): stri
     .map(item => item.name))]
 }
 
-/** 从台词正文中带偏移地按标点切片；单片刻度超过上限时再硬切。 */
+/**
+ * 从台词正文中带偏移地切片。
+ *
+ * 切点优先级：**整句 > 分句 > 硬切**。
+ * 过去直接按分句（逗号级）累加到上限就切，于是切点会落在句子中间——
+ * 实测 ep14 的 beat-S01-1-23 / 1-24 是同一句被拆开（「…拍摄视频，」/「说在道观看到有人在山顶吞吐云雾。」），
+ * 配音与字幕都会把一句话断成两截。
+ * 现在只有「单句本身就超过上限」时才降到分句，「单个分句仍超过上限」才硬切。
+ */
 function splitDialogueContent(source: string, start: number, end: number, maxChars: number): Array<{ start: number; end: number; text: string }> {
   const pieces: Array<{ start: number; end: number; text: string }> = []
   const content = source.slice(start, end)
-  let cursor = 0
+
+  const pushClausePieces = (from: number, to: number) => {
+    let bufferStart = from
+    let bufferChars = 0
+    for (const match of source.slice(from, to).matchAll(CLAUSE_RE)) {
+      const clause = match[0]
+      const clauseStart = from + (match.index ?? 0)
+      const clauseEnd = clauseStart + clause.length
+      const chars = effectiveChars(clause)
+      if (bufferChars > 0 && bufferChars + chars > maxChars) {
+        const span = trimSpan(source, bufferStart, clauseStart)
+        if (span.text) pieces.push(span)
+        bufferStart = clauseStart
+        bufferChars = 0
+      }
+      if (chars > maxChars) {
+        const span = trimSpan(source, bufferStart, clauseStart)
+        if (span.text) pieces.push(span)
+        let localStart = clauseStart
+        while (localStart < clauseEnd) {
+          let localEnd = Math.min(clauseEnd, localStart + maxChars)
+          while (localEnd > localStart && effectiveChars(source.slice(localStart, localEnd)) > maxChars) localEnd -= 1
+          if (localEnd <= localStart) localEnd = Math.min(clauseEnd, localStart + maxChars)
+          const hard = trimSpan(source, localStart, localEnd)
+          if (hard.text) pieces.push(hard)
+          localStart = localEnd
+        }
+        bufferStart = clauseEnd
+        bufferChars = 0
+        continue
+      }
+      bufferChars += chars
+    }
+    const tail = trimSpan(source, bufferStart, to)
+    if (tail.text) pieces.push(tail)
+  }
+
+  // 第一层：整句。句子不超上限时绝不切开。
   let bufferStart = 0
   let bufferChars = 0
-  for (const match of content.matchAll(CLAUSE_RE)) {
-    const clause = match[0]
-    const clauseStart = match.index ?? cursor
-    const clauseEnd = clauseStart + clause.length
-    const chars = effectiveChars(clause)
-    if (bufferChars > 0 && bufferChars + chars > maxChars) {
-      const span = trimSpan(source, start + bufferStart, start + clauseStart)
-      if (span.text) pieces.push(span)
-      bufferStart = clauseStart
-      bufferChars = 0
-    }
+  for (const match of content.matchAll(SENTENCE_RE)) {
+    const sentence = match[0]
+    const sentenceStart = match.index ?? 0
+    const sentenceEnd = sentenceStart + sentence.length
+    const chars = effectiveChars(sentence)
     if (chars > maxChars) {
-      const span = trimSpan(source, start + bufferStart, start + clauseStart)
+      // 这一句自己就超上限：先把已攒的整句交出去，再把这一句降到分句切。
+      const span = trimSpan(source, start + bufferStart, start + sentenceStart)
       if (span.text) pieces.push(span)
-      let localStart = clauseStart
-      while (localStart < clauseEnd) {
-        let localEnd = Math.min(clauseEnd, localStart + maxChars)
-        while (localEnd > localStart && effectiveChars(source.slice(start + localStart, start + localEnd)) > maxChars) localEnd -= 1
-        if (localEnd <= localStart) localEnd = Math.min(clauseEnd, localStart + maxChars)
-        const hard = trimSpan(source, start + localStart, start + localEnd)
-        if (hard.text) pieces.push(hard)
-        localStart = localEnd
-      }
-      bufferStart = clauseEnd
+      pushClausePieces(start + sentenceStart, start + sentenceEnd)
+      bufferStart = sentenceEnd
       bufferChars = 0
-      cursor = clauseEnd
       continue
     }
+    if (bufferChars > 0 && bufferChars + chars > maxChars) {
+      const span = trimSpan(source, start + bufferStart, start + sentenceStart)
+      if (span.text) pieces.push(span)
+      bufferStart = sentenceStart
+      bufferChars = 0
+    }
     bufferChars += chars
-    cursor = clauseEnd
   }
   const tail = trimSpan(source, start + bufferStart, end)
   if (tail.text) pieces.push(tail)
@@ -944,10 +985,24 @@ function boundaryBetween(previous: RawBeat[], next: RawBeat): string | null {
     if (effectiveChars(next.text) > 20 || next.semantics.target) return 'subject'
   }
   if (prev.camera && sem.camera && prev.camera !== sem.camera) return 'camera'
+  // 情绪明显转折必须拆镜：前后情绪不同且不属同族（愤怒→暴怒不算）。
+  if (needsEmotionTurnSplit(groupEmotion(previous), groupEmotion([next]))) return 'emotion_turn'
+  // 特效开始或结束必须拆镜：出现与消散是两个独立画面事件。
+  if (needsVfxBoundarySplit(previous.map(beat => beat.text).join('。'), next.text)) return 'vfx_boundary'
   const subjects = new Set(previous.map(groupSubject).filter(Boolean))
   if (sem.subject) subjects.add(sem.subject)
-  if (subjects.size > 3) return 'subject_limit'
+  // 三人以上同时互动必须拆镜（降低 AI 穿帮）。
+  if (subjects.size >= MULTI_CAST_SPLIT_THRESHOLD) return 'subject_limit'
   return null
+}
+
+/** 取一组节拍里最后一条的情绪，用于判断前后是否发生明显转折。 */
+function groupEmotion(beats: RawBeat[]): string {
+  for (let index = beats.length - 1; index >= 0; index -= 1) {
+    const emotion = beats[index].semantics?.emotion
+    if (emotion) return emotion
+  }
+  return ''
 }
 
 function canMergeShots(left: DraftShot, right: DraftShot, maxDuration: number, form: NarrationForm = 'dialogue'): boolean {
@@ -1459,7 +1514,7 @@ export function buildPlannedShotsBlock(shots: PlannedStoryboardShot[], form: Nar
       ? ['长镜头连续段：同一长镜头单元内的分段必须沿用同一机位、同一轴线、同一场景空间；段间是生成接缝，不是导演切镜。']
       : []),
     ...(shots.some(shot => shot.speechSegments.some(item => item.os))
-      ? ['内心OS段：OS必须绑定本镜可见人物和场景调度；description/video_prompt 必须写明角色嘴唇闭合，OS按画外音计时，禁止写成角色开口说。']
+      ? ['内心OS段：OS必须绑定本镜可见人物和场景调度；description/video_prompt 必须写明角色嘴齿闭合，OS按画外音计时，禁止写成角色开口说。']
       : []),
     ...(shots.some(shot => shot.shotType === 'insert')
       ? ['插入镜：description/video_prompt 必须拍关键细节本身（道具、手部、脖颈、腰间、火焰等），用近景/俯拍；不得改写成说话人中景，台词如有只能作画外音。']

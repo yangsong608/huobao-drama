@@ -22,6 +22,16 @@ const TRANSLATE_TIMEOUT_MS = 120_000
 const TRANSLATE_ATTEMPTS = 2
 const DIALOGUE_ONLY_RULE = 'Only text inside <d> tags is spoken; all other text is visual description and must never be voiced.'
 const NO_DIALOGUE_RULE = 'This shot has no spoken dialogue: do not voice any line; characters stay silent except for ambient sound.'
+/**
+ * H3 的 negative 文本不阻止它自己配乐：实测无台词镜头也会生成旋律性 BGM，
+ * 与后期配音/混音抢频段。音乐只能由声音设计环节单独铺，视频生成阶段一律禁止。
+ */
+const NO_MUSIC_RULE = 'No background music, no soundtrack, no melodic score, no singing: ambient sound and action foley only.'
+/**
+ * 口型必须跟着台词走：只有念当前 <d> 的角色张嘴。
+ * 实测不写这句时，听者会跟着说话人的台词一起动嘴，成片看起来像两个人在同时说。
+ */
+const LIP_SYNC_RULE = 'Only the character whose line is inside a <d> tag moves their mouth; every other character keeps their lips closed and silent, including listeners.'
 
 /**
  * H3 的 negative 文本不是严格负向提示词，实测无台词镜头仍会生成听不懂的人声。
@@ -58,6 +68,7 @@ Rules:
 - Preserve exactly: <Picture N> placeholders, [0-3s] time markers, and the line labels Characters:, Scene:, Audio:, Time:, Shot:.
 - Dialogue is supplied as tokens like [[H3_DLG_N]]. Each token stands for an H3 dialogue tag of the form <d>[Chinese] ...</d>.
 - Copy every [[H3_DLG_N]] token exactly once, unchanged, in its original position. Never translate, remove, duplicate, split or rewrite a token.
+- Mouth state is a visual fact, never dialogue: 嘴齿张合 = lips and teeth parted and moving (this character is speaking now); 嘴齿闭合 = lips and teeth closed (this character stays silent). Translate them literally and keep them outside every token.
 - Translate every other Chinese word, including character and place names. Transliterate Chinese names consistently to pinyin.
 - Never write subtitles, captions, quoted speech, or on-screen text outside the tokens.
 - Keep the original line order and every time marker.`
@@ -66,7 +77,7 @@ interface NamedDialogue {
   quote: RegExp
 }
 
-const SPEECH_VERBS = '说道|问道|答道|喊道|叫道|开口说|接着说|低语|喃喃道|轻声说|低声说|大声说|说|道'
+const SPEECH_VERBS = '逐字说出|开口说|开口说道|说道|问道|答道|喊道|叫道|开口说|接着说|低语|喃喃道|轻声说|低声说|大声说|说|道'
 const SPEECH_MANNER = '轻声|低声|大声|高声|小声|冷冷地|温柔地|笑着|哭着|沉声|怒声|柔声|喃喃|喃喃地|缓缓|开口|又|接着|随后|随即|继续|再次|然后'
 const NAME_CHAR = '[^\\s，。！？；、：,.!?;:「」“”"\'（）()\\[\\]{}<>#@]'
 const DIALOGUE: NamedDialogue[] = [
@@ -93,10 +104,33 @@ function stripQuotedDialogue(
     .replace(/[「」“”]/g, '')
 }
 
+/**
+ * 同一句台词在一份提示词里出现多次时只保留第一处。
+ *
+ * 落位修复前的历史稿把台词同时写在【口播】行和时间帧行里，编译后变成两个 `<d>`，
+ * H3 按顺序念两遍（ep15 镜15「吃货。」念了 3 次、「好吃！」2 次）。
+ * 判据与 `stripQuotedDialogue` 保持一致：短词是专有名词，不参与去重。
+ */
+function dedupeQuotedDialogue(text: string): string {
+  const seen = new Set<string>()
+  const deduped = text.replace(/[「“"]([^」”"]*)[」”"]/g, (match, inner: string) => {
+    const value = String(inner || '').trim()
+    if (!value) return match
+    if (value.length <= 16 && !/[。！？!?，,；;]/.test(value)) return match
+    if (seen.has(value)) return '，口型动作'
+    seen.add(value)
+    return match
+  })
+  return deduped
+    .replace(/[：:]\s*[，,]\s*口型动作/g, '，口型动作')
+    .replace(/[，,]{2,}\s*口型动作/g, '，口型动作')
+}
+
 /** 确定性转换：不依赖文本模型；台词进入 H3 `<d>` 标签，其余结构英文化 */
 export function compileH3Prompt(prompt: string, audioMode: VideoAudioMode = 'native'): string {
   if (!prompt) return ''
-  let text = String(prompt).replace(/\r\n?/g, '\n')
+  // 去重必须在任何替换之前：先做替换会让同一句台词带上不同的前缀，再判重就失效了。
+  let text = dedupeQuotedDialogue(String(prompt).replace(/\r\n?/g, '\n'))
 
   // 台词原文只在最后还原，避免后续清洗规则改动标签内的字句
   const dialogueTags: string[] = []
@@ -122,10 +156,17 @@ export function compileH3Prompt(prompt: string, audioMode: VideoAudioMode = 'nat
   // 环境声交给模型自然生成，不把混音指令「压低」写进提示词
   text = text.replace(/环境音压低/g, '环境音自然')
 
-  // 旁白：原生模式念出原文；ambient/silent 由后期配音，画面不需要旁白
-  const narration = /(?:旁白\s*[（(]画外音[）)]|画外音|旁白)\s*(?:说|讲述|念白)?\s*[：:]?\s*[「“"]([^」”"]*)[」”"]/g
+  // 旁白/内心OS：原生模式念出原文并绑定画外说话人；ambient/silent 由后期配音，画面不需要旁白。
+  // `吕树（内心OS，嘴唇闭合）说：「…」` 必须在这里先吃掉——否则会落到下面的对白规则，
+  // 被编译成 `吕树 says, <d>…</d>`，H3 让吕树张嘴把心声说出来。
+  // 名字不能跨结构符号：`【口播｜…0.0–3.8 秒】吕树（内心OS）` 若把 `秒】` 吞进名字，
+  // 会编译成 `Off-screen voice of 秒】吕树`，说话人直接丢失。
+  const narration = /(?:旁白|画外音|([^\s，。：:「」@｜|】[\]（）()]{1,12})（(?:内心\s*OS|内心独白|心声|画外音)[^）]*）)\s*(?:说|讲述|念白)?\s*[：:]?\s*[「“"]([^」”"]*)[」”"]/g
   text = audioMode === 'native'
-    ? text.replace(narration, (_match, line: string) => `Off-screen narrator says, ${tagDialogue(line)}`)
+    ? text.replace(narration, (_match, name: string | undefined, line: string) =>
+        name
+          ? `Off-screen voice of ${name} says, ${tagDialogue(line)}`
+          : `Off-screen narrator says, ${tagDialogue(line)}`)
     : text.replace(narration, '')
 
   // 对白：原生模式用 H3 官方的 <d>[Chinese] 原文</d> 标签驱动语音；其余模式只保留口型
@@ -142,8 +183,9 @@ export function compileH3Prompt(prompt: string, audioMode: VideoAudioMode = 'nat
   )
   text = stripQuotedDialogue(text, audioMode, tagDialogue)
 
-  // 残留的旁白标签（没有引号的情况）
-  text = text.replace(/旁白\s*[（(]画外音[）)]|画外音|旁白/g,
+  // 残留的旁白标签（没有引号的情况）。`【口播｜画外音｜…】` 是结构化标签，不能替换，
+  // 否则整行变成 `【口播｜Off-screen narrator｜…】`，看着像模型自己生成的乱码。
+  text = text.replace(/旁白\s*[（(]画外音[）)]|(?<![｜|])画外音(?![｜|])|旁白/g,
     audioMode === 'native' ? 'Off-screen narrator' : '')
 
   // 结构标签英文化
@@ -185,22 +227,33 @@ const SPEAKER_TAG_RE = /([A-Za-z0-9\u4e00-\u9fa5][A-Za-z0-9\u4e00-\u9fa5·._'’
 
 /**
  * H3 对同一说话人的连续多个 `<d>` 标签绑定不稳定（容易让听者张嘴或丢句）。
- * 只合并相邻的同说话人台词；一旦中间插入其他说话人，必须保留独立标签，
- * 否则会把 A-B-A 的轮流对白压成 A 全部说完再由 B 说。
+ * 只合并**同一时间锚点内**的相邻同说话人台词：一旦中间插入其他说话人，
+ * 或者跨到另一个 `[起-止s]` 锚点，必须保留独立标签。
+ *
+ * 跨锚点不能合并：一句长台词按时间帧切成三段（ep15 镜4，13.8 秒 60 字）时，
+ * 合并会把整句塞进第一段的 3.5 秒里，语速直接翻三倍，后两段只剩
+ * `continues speaking` 没有台词，时间分配全废。
  */
 export function mergeSameSpeakerDialogueTags(text: string): string {
   const source = String(text || '')
   const matches = [...source.matchAll(SPEAKER_TAG_RE)]
   if (matches.length < 2) return source
-  const runs: Array<{ speaker: string; items: typeof matches }> = []
+  // 取标签之前最近的 `[起-止s]` 锚点；同一行内多个标签共享同一个锚点。
+  const anchorOf = (index: number): string => {
+    const before = source.slice(0, index)
+    const found = [...before.matchAll(/\[\s*\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?\s*s\s*\]/g)].pop()
+    return found ? found[0] : ''
+  }
+  const runs: Array<{ speaker: string; anchor: string; items: typeof matches }> = []
   for (const match of matches) {
     const speaker = String(match[1] || '').trim()
     if (!speaker || /^(?:says|continues speaking)$/i.test(speaker)) continue
+    const anchor = anchorOf(match.index!)
     const last = runs[runs.length - 1]
-    if (last && last.speaker === speaker) {
+    if (last && last.speaker === speaker && last.anchor === anchor) {
       last.items.push(match)
     } else {
-      runs.push({ speaker, items: [match] })
+      runs.push({ speaker, anchor, items: [match] })
     }
   }
   const replacements = new Map<number, string>()
@@ -395,10 +448,15 @@ export async function compileLocalH3Prompt(
   if (!deterministic) return deterministic
 
   const dialogueCount = (deterministic.match(/<d>\[Chinese\][\s\S]*?<\/d>/g) || []).length
-  const nativeRule = audioMode === 'native'
-    ? (dialogueCount > 0 ? DIALOGUE_ONLY_RULE : NO_DIALOGUE_RULE)
-    : ''
-  const finish = (text: string) => (nativeRule ? `${text}\n${nativeRule}` : text)
+  // 声音规则必须同时管三件事：念什么（只念 <d>）、谁动嘴（只有说话人）、不要配乐。
+  // 少任何一条，模型都会自己补：补人声（无台词镜念乱语）、补口型（听者跟着动嘴）、补 BGM。
+  const audioRules: string[] = []
+  if (audioMode === 'native') {
+    audioRules.push(dialogueCount > 0 ? DIALOGUE_ONLY_RULE : NO_DIALOGUE_RULE, LIP_SYNC_RULE)
+  }
+  if (audioMode !== 'silent') audioRules.push(NO_MUSIC_RULE)
+  const audioRule = audioRules.join(' ')
+  const finish = (text: string) => (audioRule ? `${text}\n${audioRule}` : text)
 
   // 用户可在设置中关闭英文化；关闭时仍保留台词标签和结构规则。
   if (options.translationEnabled === false) return finish(deterministic)

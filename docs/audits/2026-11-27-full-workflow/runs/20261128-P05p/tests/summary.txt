@@ -1,0 +1,23 @@
+P05p verification summary (2026-11-28)
+
+frontend: node --test tests/opening-crew-status.test.mjs
+result: 4 passed, 0 failed, 0 skipped
+
+frontend: NUXT_IGNORE_LOCK=1 pnpm exec nuxi generate
+result: passed; existing duplicated-import, large-chunk, Nitro external dependency warnings
+
+backend: pnpm exec tsc --noEmit
+result: passed, no diagnostics
+
+frontend full structural suite: node --test tests/*.test.mjs
+result: 920 passed, 1 failed; sole failure tests/refactor-budget-guard.test.mjs: episode.vue 9451 lines exceeds frozen 9438 line ceiling by 13. Unrelated to P05p and not changed.
+
+diff-check:
+result: target component and test clean
+
+runtime UI:
+- frontend localhost:3014; screenshot evidence/01-crew-live.jpg saved and visually inspected
+- visible ready work #1, manual refresh affordance and photography entry
+- no AI action clicked; no provider call
+- API health at 127.0.0.1:5679 returned 503 early, then 200. Runtime DB isolation could not be independently confirmed from current process environment, so no side-effect API test was attempted.
+- old service 5689/PID 20448 untouched

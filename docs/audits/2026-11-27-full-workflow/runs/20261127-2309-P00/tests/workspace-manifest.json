@@ -1,0 +1,372 @@
+[
+  {
+    "path": "knowledge/asset-extraction.md",
+    "bytes": 3333,
+    "sha256": "89b4322294f6c87d57de61956d50c774e6a90650f15df47a308a47937005f82b"
+  },
+  {
+    "path": "knowledge/continuity-and-transitions.md",
+    "bytes": 4068,
+    "sha256": "f685da9a96c515578b38289cc6e63aab86f6d10f257d7085babecf5926cc0acb"
+  },
+  {
+    "path": "knowledge/director-treatment.md",
+    "bytes": 4625,
+    "sha256": "c43c55c0ccdf619829b37610b97db2c77fe36b233b7c5f078387a7135a24612d"
+  },
+  {
+    "path": "knowledge/index.json",
+    "bytes": 2864,
+    "sha256": "f1352c94a88a55c2fc6289a7167b69b07ff7821f28cfd889efc57b9eea640750"
+  },
+  {
+    "path": "knowledge/novel-to-short-drama.md",
+    "bytes": 4882,
+    "sha256": "1a1f7c084fb7cf3471787d6d5296dacdc87a5170eeda84e231f8e678825de1b5"
+  },
+  {
+    "path": "knowledge/short-drama-grammar.md",
+    "bytes": 4660,
+    "sha256": "2cba947d34bf31a79564533c64993384a7ec8d7f186691146b98ba7de3fc226b"
+  },
+  {
+    "path": "knowledge/storyboard-direction.md",
+    "bytes": 4535,
+    "sha256": "1b1075da34cb5cbf203f9d209a94ec6baefaac901537a6c49e32c262254f4954"
+  },
+  {
+    "path": "knowledge/storyboard-validation.md",
+    "bytes": 3920,
+    "sha256": "a04cbbca35b089b7bf35c590f6a0134344acefee7dfaae2ea682cb26b1fcc5a2"
+  },
+  {
+    "path": "knowledge/video-prompt-consistency.md",
+    "bytes": 3560,
+    "sha256": "a85a7e2fcf5bb6049fb7891ce42a3fa4ad0b64608d120e0e868dd4fd9898e85b"
+  },
+  {
+    "path": "knowledge/voice-and-narration.md",
+    "bytes": 2448,
+    "sha256": "bdfec3f8695b51c7424009c82d9f967eed04d438695f6715dde2aeac7cc37b44"
+  },
+  {
+    "path": "prompts/director_planner.md",
+    "bytes": 3315,
+    "sha256": "648a3e7cefe29dc2a15bc857d10c91a4848f253812e7d05c82ab78f1c84ba325"
+  },
+  {
+    "path": "prompts/extractor.en.md",
+    "bytes": 4798,
+    "sha256": "cf744b612e87542ead5c9ce6e967b5af85b7ba92cdb4dcd6ab91c2033a4c7aca"
+  },
+  {
+    "path": "prompts/extractor.ja.md",
+    "bytes": 5953,
+    "sha256": "bbc456f91ea4df1b312a242b2b8951d6d9662eba714c98e9f39d045a932d34ca"
+  },
+  {
+    "path": "prompts/extractor.ko.md",
+    "bytes": 5430,
+    "sha256": "6faa7dd048dc5e05e0c46ab924158d8c996ce26720895425bf9a2a587dcabc0c"
+  },
+  {
+    "path": "prompts/extractor.md",
+    "bytes": 3845,
+    "sha256": "3dbb591f25fdb370f64951cdec6a43a76fd04068e1d389737b34f9f43c3ea1e5"
+  },
+  {
+    "path": "prompts/prompt_generator.en.md",
+    "bytes": 5659,
+    "sha256": "8f4ec0bb5ea2e6d4358acaa0742bf79933a290fdf46890f8d9ef0a2b6ce452a8"
+  },
+  {
+    "path": "prompts/prompt_generator.ja.md",
+    "bytes": 6919,
+    "sha256": "240e0931b10b748ae0f673f4e4c11a8bcb151a48b204f7c24833e2ce73abb508"
+  },
+  {
+    "path": "prompts/prompt_generator.ko.md",
+    "bytes": 6579,
+    "sha256": "2c0d1d93a03a9f30c3f27d660387d5d2bac8475fa048d3fedab84f8e6dd64e5c"
+  },
+  {
+    "path": "prompts/prompt_generator.md",
+    "bytes": 5094,
+    "sha256": "63e17d6e332e2842b3a7b3ed2488c81f9464ca3969af39b8e2ce1735f7d4bcc1"
+  },
+  {
+    "path": "prompts/script_rewriter.en.md",
+    "bytes": 4812,
+    "sha256": "0797138cc1489c3897d531b0c5045f6d2b87d7f91cb837b62587abfbe2091b03"
+  },
+  {
+    "path": "prompts/script_rewriter.ja.md",
+    "bytes": 5761,
+    "sha256": "9b16aaa428a2056dc85506313610d4dfa5d9d5b897fd00619435473668e5a222"
+  },
+  {
+    "path": "prompts/script_rewriter.ko.md",
+    "bytes": 5494,
+    "sha256": "e0a32e23d352045acaaf6d2d91842427936149b7441fa935484984c2b962a138"
+  },
+  {
+    "path": "prompts/script_rewriter.md",
+    "bytes": 5906,
+    "sha256": "a473efbae590243bdb7542802116bb6aed5caa9e4498704f5eda9ef4adf77354"
+  },
+  {
+    "path": "prompts/storyboard_auditor.en.md",
+    "bytes": 6297,
+    "sha256": "85765bcc6c840c23129e7bd5e3f6490f4a2f3a7fc8a8c13f2510a77905972b6e"
+  },
+  {
+    "path": "prompts/storyboard_auditor.ja.md",
+    "bytes": 8441,
+    "sha256": "e3e6e12f5e65221a3b43b54dd03fc948497078db6658a734a03e0b104cc4e03a"
+  },
+  {
+    "path": "prompts/storyboard_auditor.ko.md",
+    "bytes": 7551,
+    "sha256": "93bbc4f1365bcb6b3b3881a4b543fc3556f81b8a4813416fcbb49683f6d510ac"
+  },
+  {
+    "path": "prompts/storyboard_auditor.md",
+    "bytes": 5758,
+    "sha256": "97a2cea700e64d313a1614bdee8177f49014579040e80de8c1608aeaf1c9068c"
+  },
+  {
+    "path": "prompts/storyboard_breaker.en.md",
+    "bytes": 5924,
+    "sha256": "72994d77d842cf7c0875ae0547ab12619fd292e4ff096d72dfcdaaae05ad01f4"
+  },
+  {
+    "path": "prompts/storyboard_breaker.ja.md",
+    "bytes": 6505,
+    "sha256": "0fc5e85bd6b8a7cd253f444418f88bbab108792e780a32b2d9dcdd9d89b201ce"
+  },
+  {
+    "path": "prompts/storyboard_breaker.ko.md",
+    "bytes": 6455,
+    "sha256": "fcaf0e7e5a30c953419d373ef974c682817706e51a8d3d543361461646271818"
+  },
+  {
+    "path": "prompts/storyboard_breaker.md",
+    "bytes": 6217,
+    "sha256": "4295fde8e607d2be013b7f5732815134a01454763fedff919f65419ae74fa817"
+  },
+  {
+    "path": "prompts/storyboard_director.md",
+    "bytes": 3435,
+    "sha256": "a274d822d08a6d297495a1d76fef5f51e5b48de1d814b36913bbe95f696d502e"
+  },
+  {
+    "path": "prompts/voice_designer.en.md",
+    "bytes": 1588,
+    "sha256": "ecfa7b479503adbc63a125cdf2dac18f6362d307fd5d671804c0e6b711978e0e"
+  },
+  {
+    "path": "prompts/voice_designer.ja.md",
+    "bytes": 1890,
+    "sha256": "e0489288226cc370651a5490e887ca04141e514227c7e5f496e6e07028c0a85b"
+  },
+  {
+    "path": "prompts/voice_designer.ko.md",
+    "bytes": 1728,
+    "sha256": "222b6db3c1450c3de7318b5cda297dae92d96e79946513112c691f8e3b1e75d9"
+  },
+  {
+    "path": "prompts/voice_designer.md",
+    "bytes": 1369,
+    "sha256": "09fc886fb0bdaba62dec699b5ed0c2ef2d42c77a09d286d9991ffb79860f2238"
+  },
+  {
+    "path": "skills/director-planner/SKILL.md",
+    "bytes": 5546,
+    "sha256": "2d7d56aaf2296869b1144463cf08d8a8b874be61599713f31a7034b87820a5ef"
+  },
+  {
+    "path": "skills/extractor/SKILL.en.md",
+    "bytes": 5432,
+    "sha256": "bdaeed91894293a85bdb505123b9ef0e2bbc1bb474a59bddaa121f791ae196a9"
+  },
+  {
+    "path": "skills/extractor/SKILL.ja.md",
+    "bytes": 6385,
+    "sha256": "b73af18c72277c986da94a17fe0258b978d5d5c6fec57aeca1375c506e22d89b"
+  },
+  {
+    "path": "skills/extractor/SKILL.ko.md",
+    "bytes": 5877,
+    "sha256": "a90416071525420ef56861e23d72aac882c468ebbc1a6a16d426807e9a68afe6"
+  },
+  {
+    "path": "skills/extractor/SKILL.md",
+    "bytes": 6150,
+    "sha256": "f9556ff2f3a106715d207ad39155093e70ad16b349c45ebeee2826bbc7198019"
+  },
+  {
+    "path": "skills/prompt-generator/character-prompt/SKILL.en.md",
+    "bytes": 4547,
+    "sha256": "e4df6a8b17c97fc9be84d5574a7d30158573c826cf889d02492fa662fd866f6e"
+  },
+  {
+    "path": "skills/prompt-generator/character-prompt/SKILL.ja.md",
+    "bytes": 5082,
+    "sha256": "d8fc3e03a510acba9c55627f60c148425edcfb2b78381dbd84683c8940cafce7"
+  },
+  {
+    "path": "skills/prompt-generator/character-prompt/SKILL.ko.md",
+    "bytes": 4994,
+    "sha256": "86c207a684cfaaa38575ab8d24376c5572a111b5d0b21471ee1c3ed42929eb32"
+  },
+  {
+    "path": "skills/prompt-generator/character-prompt/SKILL.md",
+    "bytes": 3885,
+    "sha256": "52bb0b21b398e0e88df2ce2df92de5d0667883a2ca1e12e8e9419a33c1eb5633"
+  },
+  {
+    "path": "skills/prompt-generator/prop-prompt/SKILL.en.md",
+    "bytes": 3208,
+    "sha256": "7297f49d56f56c49ca2a57b10aaae4d2ba5337418d09f91804aa0cff5c7a6093"
+  },
+  {
+    "path": "skills/prompt-generator/prop-prompt/SKILL.ja.md",
+    "bytes": 3734,
+    "sha256": "a5dbfee3931ca0d4d99fad9a557808864704e2172f90b3c414de529a3fca34cc"
+  },
+  {
+    "path": "skills/prompt-generator/prop-prompt/SKILL.ko.md",
+    "bytes": 3583,
+    "sha256": "4362154ac5617274d10d6b97b9e036b490d377812a347e20b7864eeb823f2a6b"
+  },
+  {
+    "path": "skills/prompt-generator/prop-prompt/SKILL.md",
+    "bytes": 2642,
+    "sha256": "6494849db5282c1bc2cf0cf26cadd33d41eed2151218094d625bf5f78602de5d"
+  },
+  {
+    "path": "skills/prompt-generator/scene-prompt/SKILL.en.md",
+    "bytes": 4638,
+    "sha256": "140f710894bbea72653aca573e1ebfb6cfbb78530cb203d6141e6630c7d9ab04"
+  },
+  {
+    "path": "skills/prompt-generator/scene-prompt/SKILL.ja.md",
+    "bytes": 5546,
+    "sha256": "18e81e016aac1a764eebba6bf06233e6732680f7bb2cc44c195b1b69b0902305"
+  },
+  {
+    "path": "skills/prompt-generator/scene-prompt/SKILL.ko.md",
+    "bytes": 5001,
+    "sha256": "748f2070d688b4411280cf3f276cf229c15e7bc2ff34ed34fc0d920c5889d7c8"
+  },
+  {
+    "path": "skills/prompt-generator/scene-prompt/SKILL.md",
+    "bytes": 3758,
+    "sha256": "4d68ca6a1594040f6c41d018197c20c68c41a6b3689e2c21a5429b50588115c3"
+  },
+  {
+    "path": "skills/prompt-generator/video-prompt/SKILL.en.md",
+    "bytes": 7649,
+    "sha256": "ece556da294657c18b0b0c902c2130565cf7916accd2b5bd373e3f64fbf6f54d"
+  },
+  {
+    "path": "skills/prompt-generator/video-prompt/SKILL.ja.md",
+    "bytes": 9289,
+    "sha256": "b52926f58f19730f5dc9f4d67f391ab6ba155c6a03e087043cca5a7a82fb7029"
+  },
+  {
+    "path": "skills/prompt-generator/video-prompt/SKILL.ko.md",
+    "bytes": 8617,
+    "sha256": "92c3a7c2fbb0e185d7dd6c3627a62a226f43d4294c5d48c68edd80bc9fae0856"
+  },
+  {
+    "path": "skills/prompt-generator/video-prompt/SKILL.md",
+    "bytes": 6504,
+    "sha256": "d315ebb0502b9ad31576b7e805a445e6b1cf66e6ec8b6222e32ee430700262ba"
+  },
+  {
+    "path": "skills/script-rewriter/SKILL.en.md",
+    "bytes": 2348,
+    "sha256": "46943f78ed264462c19943ad63c2479ef91c57937d7662791435df6886989a4d"
+  },
+  {
+    "path": "skills/script-rewriter/SKILL.ja.md",
+    "bytes": 2827,
+    "sha256": "7547d4fa9831a69757d4b817837ba2e1e0141160dd744d273793ccd4d3d58179"
+  },
+  {
+    "path": "skills/script-rewriter/SKILL.ko.md",
+    "bytes": 2540,
+    "sha256": "226de3e6efb84c9ab383746c6bea302514a45bf515189a2dd3db3e5ab661e070"
+  },
+  {
+    "path": "skills/script-rewriter/SKILL.md",
+    "bytes": 7388,
+    "sha256": "38a0aaa0ea8a353168416b2d6c9563373fb2f21964592050af63a24fa4433498"
+  },
+  {
+    "path": "skills/storyboard-auditor/SKILL.en.md",
+    "bytes": 12838,
+    "sha256": "cdb51518541d67461587bf47761a9776ab58af9bd04dc88eeab9582cce4b3ea7"
+  },
+  {
+    "path": "skills/storyboard-auditor/SKILL.ja.md",
+    "bytes": 15379,
+    "sha256": "225a449debbd7d41a8c30b89140a1351f899ccbec188a9e81f776d1a8e11d64c"
+  },
+  {
+    "path": "skills/storyboard-auditor/SKILL.ko.md",
+    "bytes": 14014,
+    "sha256": "db15a55416868236029d51b2441b9bad9c2c18ed1a4a33926a8428376e85259e"
+  },
+  {
+    "path": "skills/storyboard-auditor/SKILL.md",
+    "bytes": 12007,
+    "sha256": "7c6836101fdead87556a3effe4423ffccde221bc8ff3a9f0e952f58d43abfaf7"
+  },
+  {
+    "path": "skills/storyboard-breaker/SKILL.en.md",
+    "bytes": 4622,
+    "sha256": "80e053ee1fd075b0b680a81f28af16f48ca4d8f057c985348833ecff5d72baeb"
+  },
+  {
+    "path": "skills/storyboard-breaker/SKILL.ja.md",
+    "bytes": 5153,
+    "sha256": "7e778f7dbb3e2e70ab25f932ad24913217447d6c956caf3608b295c9daa4ab66"
+  },
+  {
+    "path": "skills/storyboard-breaker/SKILL.ko.md",
+    "bytes": 4965,
+    "sha256": "d570f7d592fe38adae31b8b554119fca03385c2b01f15bcf039bea6d07d9fbdc"
+  },
+  {
+    "path": "skills/storyboard-breaker/SKILL.md",
+    "bytes": 4810,
+    "sha256": "8727ebf460eb1d57115efe48d7d8f4d9cf9a47546ea9ac57469565d106292f35"
+  },
+  {
+    "path": "skills/storyboard-director/SKILL.md",
+    "bytes": 6020,
+    "sha256": "a3a80d177f836855aea4b8266d77128c55c4b6bd62e0a61b48ae21baf27d961e"
+  },
+  {
+    "path": "skills/voice-designer/SKILL.en.md",
+    "bytes": 2443,
+    "sha256": "96cf2da8bf776772220b5abbf4c5c573ef9ceec17f36dc1c395075d87af56d7f"
+  },
+  {
+    "path": "skills/voice-designer/SKILL.ja.md",
+    "bytes": 2843,
+    "sha256": "302e57d55b8f1b0168f506bf05b2725aff03390875ac73029d0b8b65fb20b966"
+  },
+  {
+    "path": "skills/voice-designer/SKILL.ko.md",
+    "bytes": 2561,
+    "sha256": "278bab577764ba9f2166a9218e4a5eb81c7542e7b457264de8ff8528809c2e65"
+  },
+  {
+    "path": "skills/voice-designer/SKILL.md",
+    "bytes": 2223,
+    "sha256": "8b1b9ec4556d15e5b5ed920fa3c90bfbc2ee6605691a4136c5fd4ec5d0f01252"
+  }
+]

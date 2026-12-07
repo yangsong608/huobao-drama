@@ -641,3 +641,14 @@ select.input { appearance: auto; cursor: pointer; padding-right: 14px; }
   button, .btn, .btn-sm, .btn-icon { min-height: var(--tap-min); }
   .btn-icon { min-width: var(--tap-min); }
 }
+
+/* 27 寸以上高分辨率大屏适配：配合主进程 zoomFactor，宽屏下释放内容限宽并抬高极小字号。
+   逻辑视口宽度随 Electron 缩放变化，这里按缩放后的 CSS 像素判断。 */
+@media (min-width: 1600px) {
+  .settings-scroll > *,
+  .settings-readonly-banner { max-width: 1440px; }
+}
+@media (min-width: 2000px) {
+  .settings-scroll > *,
+  .settings-readonly-banner { max-width: 1680px; }
+}

@@ -1,0 +1,101 @@
+{
+  "capturedAt": "2026-11-26T21:31:29.796Z",
+  "endpoint": "/episodes/3/props",
+  "status": 200,
+  "body": {
+    "code": 200,
+    "data": [
+      {
+        "id": 16,
+        "drama_id": 2,
+        "name": "裂背兽",
+        "type": "动物/异兽",
+        "description": "四足行走的巨型异兽，体型如成年牛犊般高大壮硕，肩背隆起，脊背中线裂开一道纵向的深色裂口，裂口边缘覆着粗糙的角质硬壳，呈暗褐与灰黑交杂的斑驳色泽。全身皮毛短而粗硬，夹杂鳞片状的甲质块，四肢粗壮，兽爪宽大厚实、爪尖呈灰白色角质，踩踏时能碾动碎石。头部低平，吻部短钝，眼窝深陷，双目呈暗黄色。整体轮廓沉重、粗粝，带有荒野异兽的压迫感。",
+        "prompt": null,
+        "final_prompt": "high-quality 3D CG animation still, modern game-engine cinematic render, Unreal Engine and Pixar grade quality, semi-realistic stylized characters with refined facial features, clean sculpted anatomy, detailed skin shader with subtle subsurface scattering, PBR materials with crisp detailed textures, volumetric cinematic lighting with soft rim light, rich depth of field, polished film color grading, detailed environment art, sharp focus, consistent character design across shots, avoid flat lighting, avoid plastic waxy skin, avoid low-poly blurry look, avoid 2D flat cel shading, avoid anime line art, 异兽独立参考图，标准侧面偏四分之三视角，完整呈现整只四足异兽的生物形态，从头到尾、从脊背到四爪全部完整入镜，边缘完整无裁切，四足行走的巨型异兽，体型如成年牛犊般高大壮硕，肩背高高隆起，脊背中线裂开一道纵向的深色裂口，裂口边缘覆着粗糙的角质硬壳，呈暗褐与灰黑交杂的斑驳色泽，全身皮毛短而粗硬，皮毛间夹杂鳞片状的甲质块，四肢粗壮有力，兽爪宽大厚实、爪尖呈灰白色角质，头部低平，吻部短钝，眼窝深陷，双目呈暗黄色，整体轮廓沉重粗粝，带有荒野异兽的压迫感，站姿自然、四足着地、身体结构解剖合理，各部分比例准确，孤立放置在纯白背景上，居中完整入镜，背景纯净不承载任何叙事内容，无其他生物、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+        "image_url": "static/projects/2/images/6c461254-21ce-439e-a490-093c7d3ad864.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-26T19:09:02.953Z",
+        "updated_at": "2026-11-26T20:39:04.122Z",
+        "deleted_at": null
+      },
+      {
+        "id": 17,
+        "drama_id": 2,
+        "name": "步枪",
+        "type": "物品/武器",
+        "description": "全长约一米出头的栓动式长步枪，枪身修长，枪管为暗灰发蓝的冷轧钢，表面有细密的使用磨痕与零星锈斑。木质枪托呈深褐色，握把与护木处漆面磨损发亮，露出木纹。枪机为金属拉柄结构，机匣侧面有简易机械瞄具，枪口前端装有一小段消焰罩。整体造型粗朴实用，带有长期野外使用的旧感，无光学瞄准镜等精密配件。",
+        "prompt": null,
+        "final_prompt": "high-quality 3D CG animation still, modern game-engine cinematic render, Unreal Engine and Pixar grade quality, semi-realistic stylized characters with refined facial features, clean sculpted anatomy, detailed skin shader with subtle subsurface scattering, PBR materials with crisp detailed textures, volumetric cinematic lighting with soft rim light, rich depth of field, polished film color grading, detailed environment art, sharp focus, consistent character design across shots, avoid flat lighting, avoid plastic waxy skin, avoid low-poly blurry look, avoid 2D flat cel shading, avoid anime line art, 单品产品图，标准产品摄影视角，微俯视四分之三视角，一支全长约一米出头的栓动式长步枪，枪身修长，枪管为暗灰发蓝的冷轧钢，表面有细密的使用磨痕与零星锈斑，枪口前端装有一小段消焰罩，机匣侧面为简易机械瞄具、无光学瞄准镜，金属拉柄式枪机结构清晰可见，木质枪托呈深褐色，握把与护木处漆面磨损发亮、露出木纹，整体造型粗朴实用、带长期野外使用的旧感，物品各部分比例准确，枪身修长尺度与枪托、枪管、枪机的相对尺寸关系真实，孤立放置在纯白背景上，居中完整入镜，枪口到枪托底端全部完整呈现，四周留白，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+        "image_url": "static/projects/2/images/b7cf308a-8315-491d-a3ac-d3aa82cb2b5b.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-26T19:11:59.197Z",
+        "updated_at": "2026-11-26T20:55:47.068Z",
+        "deleted_at": null
+      },
+      {
+        "id": 18,
+        "drama_id": 2,
+        "name": "油灯",
+        "type": "物品/照明器具",
+        "description": "手提式金属煤油灯，高约二十五厘米，灯体为黄铜与铁皮拼接，铜面氧化发暗、带绿锈与烟熏黑痕。下部为扁圆油壶，中部收腰，上部是鼓形玻璃灯罩，玻璃泛黄且有一道细裂纹，罩顶为带小孔的金属防风盖。侧面连着一只半圆形提梁，提梁铁质、被手掌磨得发亮。整体老旧、粗笨，透出长期野外使用的痕迹。",
+        "prompt": null,
+        "final_prompt": "high-quality 3D CG animation still, modern game-engine cinematic render, Unreal Engine and Pixar grade quality, semi-realistic stylized characters with refined facial features, clean sculpted anatomy, detailed skin shader with subtle subsurface scattering, PBR materials with crisp detailed textures, volumetric cinematic lighting with soft rim light, rich depth of field, polished film color grading, detailed environment art, sharp focus, consistent character design across shots, avoid flat lighting, avoid plastic waxy skin, avoid low-poly blurry look, avoid 2D flat cel shading, avoid anime line art, 单品产品图，标准产品摄影视角，微俯视四分之三视角，手提式金属煤油灯，高约二十五厘米，灯体由黄铜与铁皮拼接而成，下部为扁圆油壶，中部收腰，上部是鼓形玻璃灯罩，玻璃泛黄且有一道细裂纹，罩顶为带小孔的金属防风盖，侧面连着一只半圆形铁质提梁、提梁被手掌磨得发亮，铜面氧化发暗、带绿锈与烟熏黑痕，整体老旧粗笨、透出长期野外使用的磨损痕迹，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+        "image_url": "static/projects/2/images/00542737-5e39-4488-8b77-7c367e02ea48.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-26T19:11:59.197Z",
+        "updated_at": "2026-11-26T20:30:11.376Z",
+        "deleted_at": null
+      },
+      {
+        "id": 19,
+        "drama_id": 2,
+        "name": "半枚兽核",
+        "type": "物品/异兽结晶",
+        "description": "一枚被从中间断裂开的晶体核，仅剩一半，长约五厘米，呈不规则的多面棱柱状。材质半透明，内部有浑浊的琥珀色与暗红色流纹，断口处呈粗糙的贝壳状崩裂面，边缘锋利、泛着灰白哑光。外表面光滑坚硬，带细微的裂纹与磨损，整体像一块被敲碎的矿石结晶。",
+        "prompt": null,
+        "final_prompt": "high-quality 3D CG animation still, modern game-engine cinematic render, Unreal Engine and Pixar grade quality, semi-realistic stylized characters with refined facial features, clean sculpted anatomy, detailed skin shader with subtle subsurface scattering, PBR materials with crisp detailed textures, volumetric cinematic lighting with soft rim light, rich depth of field, polished film color grading, detailed environment art, sharp focus, consistent character design across shots, avoid flat lighting, avoid plastic waxy skin, avoid low-poly blurry look, avoid 2D flat cel shading, avoid anime line art, 单品产品图，标准产品摄影视角，微俯视四分之三视角，半枚兽核：一枚从中间断裂开的晶体核，仅剩一半，长约五厘米，呈不规则的多面棱柱状，材质半透明，内部有浑浊的琥珀色与暗红色流纹，断口处呈粗糙的贝壳状崩裂面，边缘锋利、泛着灰白哑光，外表面光滑坚硬，带细微的裂纹与磨损，整体像一块被敲碎的矿石结晶，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+        "image_url": "static/projects/2/images/299d86f4-07c4-4ae1-a21e-4ba6716a2dd6.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-26T19:11:59.197Z",
+        "updated_at": "2026-11-26T20:30:08.974Z",
+        "deleted_at": null
+      },
+      {
+        "id": 20,
+        "drama_id": 2,
+        "name": "缓冲带巡逻车",
+        "type": "物品/载具",
+        "description": "四轮军用式巡逻车，车长约四米半，车身低矮方正，外壳为哑光军绿与灰白拼色涂装，漆面斑驳、多处掉漆露底并沾有泥尘。车头平直，装有一排圆形前照灯与粗壮的金属防撞护栏，前挡风为窄条状防弹玻璃。车顶架设一根短天线与一只旋转探照灯，车身两侧有外凸的踏板与储物箱，轮胎宽厚、胎纹粗深。整体轮廓硬朗、实用，带有荒野巡逻的旧损质感。",
+        "prompt": null,
+        "final_prompt": "high-quality 3D CG animation still, modern game-engine cinematic render, Unreal Engine and Pixar grade quality, semi-realistic stylized characters with refined facial features, clean sculpted anatomy, detailed skin shader with subtle subsurface scattering, PBR materials with crisp detailed textures, volumetric cinematic lighting with soft rim light, rich depth of field, polished film color grading, detailed environment art, sharp focus, consistent character design across shots, avoid flat lighting, avoid plastic waxy skin, avoid low-poly blurry look, avoid 2D flat cel shading, avoid anime line art, 单品产品图，标准产品摄影视角，微俯视四分之三视角，一辆四轮军用式巡逻车，车长约四米半，车身低矮方正、比例准确，外壳为哑光军绿与灰白拼色涂装，漆面斑驳、多处掉漆露底并沾有泥尘，车头平直，装有一排圆形前照灯与粗壮的金属防撞护栏，前挡风为窄条状防弹玻璃，车顶架设一根短天线与一只旋转探照灯，车身两侧有外凸的踏板与储物箱，四个轮胎宽厚、胎纹粗深，整体轮廓硬朗、实用，带有荒野巡逻的旧损质感，车辆各部分比例准确、结构完整，孤立放置在纯白背景上，居中完整入镜，车头车尾与四轮均不被画面边缘裁切，四周留白，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+        "image_url": "static/projects/2/images/171be1a8-30a9-4d77-b3da-a6573fc9c814.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-26T19:11:59.197Z",
+        "updated_at": "2026-11-26T20:58:32.156Z",
+        "deleted_at": null
+      },
+      {
+        "id": 21,
+        "drama_id": 2,
+        "name": "腕上系统（人物卡界面）",
+        "type": "系统/界面系统",
+        "description": "附着于使用者手腕处的半透明全息投影界面，无实体外壳，仅以悬浮光面形式呈现。界面为竖向矩形面板，边缘圆角、轮廓带一圈细窄的亮青色描边光晕，面板底色为深蓝黑半透明，可透见后方环境。面板顶部有一条横向标题栏，栏内为一行发光字符；中部为主信息区，左侧是一个方形人物卡缩略框，框内为扁平化卡通风格的人物半身像，线条简洁、色块分明；右侧纵向排列数条状态条目，每条由一个小图标与一段短横条组成，其中一条状态条为满格亮绿色，其余为暗灰待激活状态。面板底部有一排细小的功能图标，整体呈冷色调科技感，光面带有轻微扫描线与颗粒噪点质感。",
+        "prompt": null,
+        "final_prompt": "high-quality 3D CG animation still, modern game-engine cinematic render, Unreal Engine and Pixar grade quality, semi-realistic stylized characters with refined facial features, clean sculpted anatomy, detailed skin shader with subtle subsurface scattering, PBR materials with crisp detailed textures, volumetric cinematic lighting with soft rim light, rich depth of field, polished film color grading, detailed environment art, sharp focus, consistent character design across shots, avoid flat lighting, avoid plastic waxy skin, avoid low-poly blurry look, avoid 2D flat cel shading, avoid anime line art, 系统界面参考图，半透明全息投影界面，竖向矩形面板，边缘圆角，轮廓带一圈细窄的亮青色描边光晕，面板底色为深蓝黑半透明、可透见后方环境，无实体外壳，仅以悬浮光面形式呈现，面板顶部有一条横向标题栏，栏内为一行发光字符，中部为主信息区，左侧是一个方形人物卡缩略框，框内为扁平化卡通风格的人物半身像，线条简洁、色块分明，右侧纵向排列数条状态条目，每条由一个小图标与一段短横条组成，其中一条状态条为满格亮绿色，其余为暗灰待激活状态，面板底部有一排细小的功能图标，整体呈冷色调科技感，光面带有轻微扫描线与颗粒噪点质感，界面各部分比例准确，完整入镜、边缘完整无裁切，孤立悬浮于纯白背景上，居中呈现，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+        "image_url": "static/projects/2/images/d145a228-5dde-4790-9362-1801fc21d289.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-26T19:13:55.215Z",
+        "updated_at": "2026-11-26T20:59:09.158Z",
+        "deleted_at": null
+      }
+    ],
+    "message": "success"
+  }
+}

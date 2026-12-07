@@ -1,0 +1,60 @@
+{
+  "capturedAt": "2026-11-26T21:31:29.763Z",
+  "endpoint": "/voices/1/auditions",
+  "status": 200,
+  "body": {
+    "code": 200,
+    "data": {
+      "items": [
+        {
+          "id": 2,
+          "voiceId": 1,
+          "dramaId": 2,
+          "kind": "audition",
+          "text": "别出来。",
+          "textSource": "default",
+          "seed": 739163272,
+          "provider": "qwen3-tts",
+          "model": "qwen3-tts-voicedesign",
+          "paramsJson": "{\"speed\":0.95,\"emotion\":\"克制、果决\",\"language\":\"Chinese\",\"instruct\":\"Male in his late twenties; dry, slightly cold timbre with lean chest resonance; low-mid pitch, kept low in volume; short clipped phrases with hard stops, steady measured pace; neutral Mandarin with crisp consonants; calm, decisive, guarded temperament; restrained emotional baseline with minimal inflection.\"}",
+          "audioUrl": null,
+          "durationMs": null,
+          "hash": null,
+          "status": "failed",
+          "error": "语音服务连接失败：fetch failed",
+          "createdAt": "2026-11-26T21:06:07.239Z",
+          "deletedAt": null
+        },
+        {
+          "id": 1,
+          "voiceId": 1,
+          "dramaId": 2,
+          "kind": "audition",
+          "text": "别出来。",
+          "textSource": "default",
+          "seed": 739163272,
+          "provider": "qwen3-tts",
+          "model": "qwen3-tts-voicedesign",
+          "paramsJson": "{\"speed\":0.95,\"emotion\":\"克制、果决\",\"language\":\"Chinese\",\"instruct\":\"Male in his late twenties; dry, slightly cold timbre with lean chest resonance; low-mid pitch, kept low in volume; short clipped phrases with hard stops, steady measured pace; neutral Mandarin with crisp consonants; calm, decisive, guarded temperament; restrained emotional baseline with minimal inflection.\"}",
+          "audioUrl": null,
+          "durationMs": null,
+          "hash": null,
+          "status": "failed",
+          "error": "语音服务连接失败：fetch failed",
+          "createdAt": "2026-11-26T21:04:53.609Z",
+          "deletedAt": null
+        }
+      ],
+      "text": "别出来。",
+      "text_source": "default",
+      "seed": 739163272,
+      "max_chars": 300,
+      "max_speech_chars": 2000,
+      "channel": {
+        "provider": null,
+        "model": null
+      }
+    },
+    "message": "success"
+  }
+}

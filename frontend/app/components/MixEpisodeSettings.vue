@@ -67,6 +67,7 @@ const nonConcat = computed(() => Boolean(props.source && props.source.kind !== '
       <button
         :class="['mx-toggle', { on: !(trackOf(item.role)?.muted ?? false) }]"
         type="button"
+        :aria-label="t(item.labelKey)"
         :aria-pressed="!(trackOf(item.role)?.muted ?? false)"
         @click="emit('toggle-role', item.role, !(trackOf(item.role)?.muted ?? false))"
       >
@@ -77,6 +78,7 @@ const nonConcat = computed(() => Boolean(props.source && props.source.kind !== '
         <input
           class="mx-range"
           type="range"
+          :aria-label="`${t(item.labelKey)} · ${t('mix.episode.volume')}`"
           min="0"
           max="100"
           step="1"
@@ -139,4 +141,9 @@ const nonConcat = computed(() => Boolean(props.source && props.source.kind !== '
 .mx-check-summary { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 6px; border-top: 1px dashed var(--border); font-size: 9.5px; color: var(--text-2); }
 .mx-check-summary b { font-size: 10px; color: var(--text-1); }
 .mx-check-summary span { display: inline-flex; align-items: center; gap: 3px; }
+@media (hover: none) and (pointer: coarse) {
+  .mx-range { min-height: 44px; }
+  .mx-toggle { min-width: 44px; min-height: 44px; }
+  .mx-btn { min-width: 44px; min-height: 44px; }
+}
 </style>

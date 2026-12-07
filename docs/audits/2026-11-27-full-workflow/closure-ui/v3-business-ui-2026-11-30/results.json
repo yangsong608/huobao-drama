@@ -1,0 +1,1413 @@
+[
+  {
+    "name": "v3-actual-1440",
+    "url": "http://127.0.0.1:5737/drama/1/episode/1?panel=videos",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "screenshot": "F:\\work\\huobao\\huobao-drama\\docs\\audits\\2026-11-27-full-workflow\\closure-ui\\v3-business-ui-2026-11-30\\v3-actual-1440.png",
+    "mockWorkflow": false,
+    "mockDelivery": false,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "runtimeErrors": [],
+    "httpErrors": [
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=preproduction",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=production",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1"
+    ],
+    "expectedDataStates": [
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1"
+    ],
+    "unexpectedHttpErrors": [],
+    "layout": {
+      "root": {
+        "left": 237,
+        "right": 1419,
+        "top": 221,
+        "bottom": 437.77,
+        "width": 1182,
+        "height": 216.77
+      },
+      "rootClientWidth": 1180,
+      "rootScrollWidth": 1180,
+      "horizontalOverflow": false,
+      "gridTemplateColumns": "224px 224px 224px 224px 224px",
+      "steps": [
+        {
+          "selector": ".v3-step",
+          "text": "01 生成 V3 分镜计划 尚未生成 V3 计划 生成分镜计划 只读预览",
+          "bounds": {
+            "left": 252,
+            "right": 476,
+            "top": 290.64,
+            "bottom": 422.77,
+            "width": 224,
+            "height": 132.13
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "02 武指与特效逐镜定稿 先生成 V3 分镜计划 生成逐镜专业稿",
+          "bounds": {
+            "left": 484,
+            "right": 708,
+            "top": 290.64,
+            "bottom": 422.77,
+            "width": 224,
+            "height": 132.13
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "03 生成同版声音计划 尚未生成同版声音计划 生成声音计划",
+          "bounds": {
+            "left": 716,
+            "right": 940,
+            "top": 290.64,
+            "bottom": 422.77,
+            "width": 224,
+            "height": 132.13
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "04 导演合审计划对 等待同版分镜与声音计划 提交导演合审",
+          "bounds": {
+            "left": 948,
+            "right": 1172,
+            "top": 290.64,
+            "bottom": 422.77,
+            "width": 224,
+            "height": 132.13
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "05 落镜并建立唯一映射 只有获批计划对可以落镜 执行落镜",
+          "bounds": {
+            "left": 1180,
+            "right": 1404,
+            "top": 290.64,
+            "bottom": 422.77,
+            "width": 224,
+            "height": 132.13
+          },
+          "insideContainer": true
+        }
+      ],
+      "specialistRows": [],
+      "reviewRows": [],
+      "formFields": [],
+      "qualityGridColumns": null,
+      "actionableText": [
+        "刷新状态",
+        "生成分镜计划",
+        "只读预览",
+        "生成逐镜专业稿",
+        "生成声音计划",
+        "提交导演合审",
+        "执行落镜"
+      ]
+    }
+  },
+  {
+    "name": "v3-actual-768",
+    "url": "http://127.0.0.1:5737/drama/1/episode/1?panel=videos",
+    "viewport": {
+      "width": 768,
+      "height": 1024
+    },
+    "screenshot": "F:\\work\\huobao\\huobao-drama\\docs\\audits\\2026-11-27-full-workflow\\closure-ui\\v3-business-ui-2026-11-30\\v3-actual-768.png",
+    "mockWorkflow": false,
+    "mockDelivery": false,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "runtimeErrors": [],
+    "httpErrors": [
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=preproduction",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=production",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1"
+    ],
+    "expectedDataStates": [
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1"
+    ],
+    "unexpectedHttpErrors": [],
+    "layout": {
+      "root": {
+        "left": 21,
+        "right": 747,
+        "top": 322,
+        "bottom": 711.02,
+        "width": 726,
+        "height": 389.02
+      },
+      "rootClientWidth": 724,
+      "rootScrollWidth": 724,
+      "horizontalOverflow": false,
+      "gridTemplateColumns": "344px 344px",
+      "steps": [
+        {
+          "selector": ".v3-step",
+          "text": "01 生成 V3 分镜计划 尚未生成 V3 计划 生成分镜计划 只读预览",
+          "bounds": {
+            "left": 36,
+            "right": 380,
+            "top": 391.64,
+            "bottom": 487.77,
+            "width": 344,
+            "height": 96.13
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "02 武指与特效逐镜定稿 先生成 V3 分镜计划 生成逐镜专业稿",
+          "bounds": {
+            "left": 388,
+            "right": 732,
+            "top": 391.64,
+            "bottom": 487.77,
+            "width": 344,
+            "height": 96.13
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "03 生成同版声音计划 尚未生成同版声音计划 生成声音计划",
+          "bounds": {
+            "left": 36,
+            "right": 380,
+            "top": 495.77,
+            "bottom": 591.89,
+            "width": 344,
+            "height": 96.13
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "04 导演合审计划对 等待同版分镜与声音计划 提交导演合审",
+          "bounds": {
+            "left": 388,
+            "right": 732,
+            "top": 495.77,
+            "bottom": 591.89,
+            "width": 344,
+            "height": 96.13
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "05 落镜并建立唯一映射 只有获批计划对可以落镜 执行落镜",
+          "bounds": {
+            "left": 36,
+            "right": 380,
+            "top": 599.89,
+            "bottom": 696.02,
+            "width": 344,
+            "height": 96.13
+          },
+          "insideContainer": true
+        }
+      ],
+      "specialistRows": [],
+      "reviewRows": [],
+      "formFields": [],
+      "qualityGridColumns": null,
+      "actionableText": [
+        "刷新状态",
+        "生成分镜计划",
+        "只读预览",
+        "生成逐镜专业稿",
+        "生成声音计划",
+        "提交导演合审",
+        "执行落镜"
+      ]
+    }
+  },
+  {
+    "name": "v3-actual-390",
+    "url": "http://127.0.0.1:5737/drama/1/episode/1?panel=videos",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "screenshot": "F:\\work\\huobao\\huobao-drama\\docs\\audits\\2026-11-27-full-workflow\\closure-ui\\v3-business-ui-2026-11-30\\v3-actual-390.png",
+    "mockWorkflow": false,
+    "mockDelivery": false,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "runtimeErrors": [],
+    "httpErrors": [
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=preproduction",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=production",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1"
+    ],
+    "expectedDataStates": [
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1"
+    ],
+    "unexpectedHttpErrors": [],
+    "layout": {
+      "root": {
+        "left": 21,
+        "right": 369,
+        "top": 319.39,
+        "bottom": 969.91,
+        "width": 348,
+        "height": 650.52
+      },
+      "rootClientWidth": 346,
+      "rootScrollWidth": 346,
+      "horizontalOverflow": false,
+      "gridTemplateColumns": "324px",
+      "steps": [
+        {
+          "selector": ".v3-step",
+          "text": "01 生成 V3 分镜计划 尚未生成 V3 计划 生成分镜计划 只读预览",
+          "bounds": {
+            "left": 33,
+            "right": 357,
+            "top": 445.28,
+            "bottom": 541.41,
+            "width": 324,
+            "height": 96.13
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "02 武指与特效逐镜定稿 先生成 V3 分镜计划 生成逐镜专业稿",
+          "bounds": {
+            "left": 33,
+            "right": 357,
+            "top": 549.41,
+            "bottom": 645.53,
+            "width": 324,
+            "height": 96.13
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "03 生成同版声音计划 尚未生成同版声音计划 生成声音计划",
+          "bounds": {
+            "left": 33,
+            "right": 357,
+            "top": 653.53,
+            "bottom": 749.66,
+            "width": 324,
+            "height": 96.13
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "04 导演合审计划对 等待同版分镜与声音计划 提交导演合审",
+          "bounds": {
+            "left": 33,
+            "right": 357,
+            "top": 757.66,
+            "bottom": 853.78,
+            "width": 324,
+            "height": 96.13
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "05 落镜并建立唯一映射 只有获批计划对可以落镜 执行落镜",
+          "bounds": {
+            "left": 33,
+            "right": 357,
+            "top": 861.78,
+            "bottom": 957.91,
+            "width": 324,
+            "height": 96.13
+          },
+          "insideContainer": true
+        }
+      ],
+      "specialistRows": [],
+      "reviewRows": [],
+      "formFields": [],
+      "qualityGridColumns": null,
+      "actionableText": [
+        "刷新状态",
+        "生成分镜计划",
+        "只读预览",
+        "生成逐镜专业稿",
+        "生成声音计划",
+        "提交导演合审",
+        "执行落镜"
+      ]
+    }
+  },
+  {
+    "name": "v3-specialist-history-1440",
+    "url": "http://127.0.0.1:5737/drama/1/episode/1?panel=videos",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "screenshot": "F:\\work\\huobao\\huobao-drama\\docs\\audits\\2026-11-27-full-workflow\\closure-ui\\v3-business-ui-2026-11-30\\v3-specialist-history-1440.png",
+    "mockWorkflow": true,
+    "mockDelivery": false,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "runtimeErrors": [],
+    "httpErrors": [
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=preproduction",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=production"
+    ],
+    "expectedDataStates": [],
+    "unexpectedHttpErrors": [],
+    "layout": {
+      "root": {
+        "left": 237,
+        "right": 1419,
+        "top": 171,
+        "bottom": 1075.47,
+        "width": 1182,
+        "height": 904.47
+      },
+      "rootClientWidth": 1180,
+      "rootScrollWidth": 1180,
+      "horizontalOverflow": false,
+      "gridTemplateColumns": "224px 224px 224px 224px 224px",
+      "steps": [
+        {
+          "selector": ".v3-step",
+          "text": "01 生成 V3 分镜计划 当前第 3 版 2 镜 已通过导演合审 生成新版本 只读预览",
+          "bounds": {
+            "left": 252,
+            "right": 476,
+            "top": 240.64,
+            "bottom": 1060.47,
+            "width": 224,
+            "height": 819.83
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "02 武指与特效逐镜定稿 本版所需逐镜专业稿已齐 需求 3 项 专业稿 2 份 逐镜专业稿 3 项 #01 · S01-SH01 武术指导 已通过 第 2 稿 已合入计划 需求：贾婆子端屉出门时保持右手护屉、左肩先过门框，动作与下一镜回头顿",
+          "bounds": {
+            "left": 484,
+            "right": 708,
+            "top": 240.64,
+            "bottom": 1060.47,
+            "width": 224,
+            "height": 819.83
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "03 生成同版声音计划 第 2 版声音计划已就绪 #301 已通过 生成新声音计划 进入声音制作",
+          "bounds": {
+            "left": 716,
+            "right": 940,
+            "top": 240.64,
+            "bottom": 1060.47,
+            "width": 224,
+            "height": 819.83
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "04 导演合审计划对 计划对已获批 计划对已获批 已执行一次改定 问题 2 项 导演合审记录 2 次 #22 已通过 分镜导演与声音导演的一次改定版本已对齐，可进入落镜。 分镜导演首个动作接点已前移 200ms，竹屉声与脚步同步。 依据：S",
+          "bounds": {
+            "left": 948,
+            "right": 1172,
+            "top": 240.64,
+            "bottom": 1060.47,
+            "width": 224,
+            "height": 819.83
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "05 落镜并建立唯一映射 获批计划对可以落镜 执行落镜",
+          "bounds": {
+            "left": 1180,
+            "right": 1404,
+            "top": 240.64,
+            "bottom": 1060.47,
+            "width": 224,
+            "height": 819.83
+          },
+          "insideContainer": true
+        }
+      ],
+      "specialistRows": [
+        {
+          "selector": ".v3-specialist-row",
+          "text": "#01 · S01-SH01 武术指导 已通过 第 2 稿 已合入计划 需求：贾婆子端屉出门时保持右手护屉、左肩先过门框，动作与下一镜回头顿步连续。 分镜导演审核：动作起点、承重手和视线方向已对齐前后镜，准予进入唯一分镜计划。 查看逐镜专业",
+          "bounds": {
+            "left": 495,
+            "right": 697,
+            "top": 360.16,
+            "bottom": 663.44,
+            "width": 202,
+            "height": 303.28
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-specialist-row",
+          "text": "#01 · S01-SH01 特效 已通过 第 1 稿 已合入计划 需求：热气从竹屉右后方升起，不遮挡人物眼神；晨雾只做薄层，不改变青灰暖黄主色。 分镜导演审核：蒸汽方向、遮挡范围和亮度均已按段落方案复核。 查看逐镜专业稿 竹屉蒸汽右后向上",
+          "bounds": {
+            "left": 495,
+            "right": 697,
+            "top": 671.44,
+            "bottom": 916.83,
+            "width": 202,
+            "height": 245.39
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-specialist-row",
+          "text": "#02 · S01-SH02 武术指导 不适用 需求：本镜无额外武打动作。",
+          "bounds": {
+            "left": 495,
+            "right": 697,
+            "top": 924.83,
+            "bottom": 1010.47,
+            "width": 202,
+            "height": 85.64
+          },
+          "insideContainer": true
+        }
+      ],
+      "reviewRows": [
+        {
+          "selector": ".v3-review-row",
+          "text": "#22 已通过 分镜导演与声音导演的一次改定版本已对齐，可进入落镜。 分镜导演首个动作接点已前移 200ms，竹屉声与脚步同步。 依据：S01-SH01 动作起点 00:00.400，拟音 cue 00:00.400。 声音导演环境底噪下降",
+          "bounds": {
+            "left": 959,
+            "right": 1161,
+            "top": 386.16,
+            "bottom": 627.09,
+            "width": 202,
+            "height": 240.94
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-review-row",
+          "text": "#21 已退回 首轮存在动作接点和声音进入时间不一致，已分别退回责任岗。 分镜导演回头动作发生在前一镜切出之后，观众无法看到动作起点。 依据：S01-SH01 落幅缺少回头趋势。 声音导演脚步音早于人物起步。 依据：画面起步 00:00.6",
+          "bounds": {
+            "left": 959,
+            "right": 1161,
+            "top": 635.09,
+            "bottom": 861.67,
+            "width": 202,
+            "height": 226.58
+          },
+          "insideContainer": true
+        }
+      ],
+      "formFields": [],
+      "qualityGridColumns": null,
+      "actionableText": [
+        "刷新状态",
+        "生成新版本",
+        "只读预览",
+        "生成逐镜专业稿",
+        "生成新声音计划",
+        "进入声音制作",
+        "计划对已获批",
+        "执行落镜"
+      ]
+    }
+  },
+  {
+    "name": "v3-specialist-history-390",
+    "url": "http://127.0.0.1:5737/drama/1/episode/1?panel=videos",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "screenshot": "F:\\work\\huobao\\huobao-drama\\docs\\audits\\2026-11-27-full-workflow\\closure-ui\\v3-business-ui-2026-11-30\\v3-specialist-history-390.png",
+    "mockWorkflow": true,
+    "mockDelivery": false,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "runtimeErrors": [],
+    "httpErrors": [
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=preproduction",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=production"
+    ],
+    "expectedDataStates": [],
+    "unexpectedHttpErrors": [],
+    "layout": {
+      "root": {
+        "left": 21,
+        "right": 369,
+        "top": -537.61,
+        "bottom": 1234.91,
+        "width": 348,
+        "height": 1772.52
+      },
+      "rootClientWidth": 346,
+      "rootScrollWidth": 346,
+      "horizontalOverflow": false,
+      "gridTemplateColumns": "324px",
+      "steps": [
+        {
+          "selector": ".v3-step",
+          "text": "01 生成 V3 分镜计划 当前第 3 版 2 镜 已通过导演合审 生成新版本 只读预览",
+          "bounds": {
+            "left": 33,
+            "right": 357,
+            "top": -411.72,
+            "bottom": -285.59,
+            "width": 324,
+            "height": 126.13
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "02 武指与特效逐镜定稿 本版所需逐镜专业稿已齐 需求 3 项 专业稿 2 份 逐镜专业稿 3 项 #01 · S01-SH01 武术指导 已通过 第 2 稿 已合入计划 需求：贾婆子端屉出门时保持右手护屉、左肩先过门框，动作与下一镜回头顿",
+          "bounds": {
+            "left": 33,
+            "right": 357,
+            "top": -277.59,
+            "bottom": 391.95,
+            "width": 324,
+            "height": 669.55
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "03 生成同版声音计划 第 2 版声音计划已就绪 #301 已通过 生成新声音计划 进入声音制作",
+          "bounds": {
+            "left": 33,
+            "right": 357,
+            "top": 399.95,
+            "bottom": 526.08,
+            "width": 324,
+            "height": 126.13
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "04 导演合审计划对 计划对已获批 计划对已获批 已执行一次改定 问题 2 项 导演合审记录 2 次 #22 已通过 分镜导演与声音导演的一次改定版本已对齐，可进入落镜。 分镜导演首个动作接点已前移 200ms，竹屉声与脚步同步。 依据：S",
+          "bounds": {
+            "left": 33,
+            "right": 357,
+            "top": 534.08,
+            "bottom": 1118.78,
+            "width": 324,
+            "height": 584.7
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-step",
+          "text": "05 落镜并建立唯一映射 获批计划对可以落镜 执行落镜",
+          "bounds": {
+            "left": 33,
+            "right": 357,
+            "top": 1126.78,
+            "bottom": 1222.91,
+            "width": 324,
+            "height": 96.13
+          },
+          "insideContainer": true
+        }
+      ],
+      "specialistRows": [
+        {
+          "selector": ".v3-specialist-row",
+          "text": "#01 · S01-SH01 武术指导 已通过 第 2 稿 已合入计划 需求：贾婆子端屉出门时保持右手护屉、左肩先过门框，动作与下一镜回头顿步连续。 分镜导演审核：动作起点、承重手和视线方向已对齐前后镜，准予进入唯一分镜计划。 查看逐镜专业",
+          "bounds": {
+            "left": 44,
+            "right": 346,
+            "top": -158.08,
+            "bottom": 52.81,
+            "width": 302,
+            "height": 210.89
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-specialist-row",
+          "text": "#01 · S01-SH01 特效 已通过 第 1 稿 已合入计划 需求：热气从竹屉右后方升起，不遮挡人物眼神；晨雾只做薄层，不改变青灰暖黄主色。 分镜导演审核：蒸汽方向、遮挡范围和亮度均已按段落方案复核。 查看逐镜专业稿 竹屉蒸汽右后向上",
+          "bounds": {
+            "left": 44,
+            "right": 346,
+            "top": 60.81,
+            "bottom": 271.7,
+            "width": 302,
+            "height": 210.89
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-specialist-row",
+          "text": "#02 · S01-SH02 武术指导 不适用 需求：本镜无额外武打动作。",
+          "bounds": {
+            "left": 44,
+            "right": 346,
+            "top": 279.7,
+            "bottom": 341.95,
+            "width": 302,
+            "height": 62.25
+          },
+          "insideContainer": true
+        }
+      ],
+      "reviewRows": [
+        {
+          "selector": ".v3-review-row",
+          "text": "#22 已通过 分镜导演与声音导演的一次改定版本已对齐，可进入落镜。 分镜导演首个动作接点已前移 200ms，竹屉声与脚步同步。 依据：S01-SH01 动作起点 00:00.400，拟音 cue 00:00.400。 声音导演环境底噪下降",
+          "bounds": {
+            "left": 44,
+            "right": 346,
+            "top": 653.59,
+            "bottom": 865.81,
+            "width": 302,
+            "height": 212.22
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".v3-review-row",
+          "text": "#21 已退回 首轮存在动作接点和声音进入时间不一致，已分别退回责任岗。 分镜导演回头动作发生在前一镜切出之后，观众无法看到动作起点。 依据：S01-SH01 落幅缺少回头趋势。 声音导演脚步音早于人物起步。 依据：画面起步 00:00.6",
+          "bounds": {
+            "left": 44,
+            "right": 346,
+            "top": 873.81,
+            "bottom": 1068.78,
+            "width": 302,
+            "height": 194.97
+          },
+          "insideContainer": true
+        }
+      ],
+      "formFields": [],
+      "qualityGridColumns": null,
+      "actionableText": [
+        "刷新状态",
+        "生成新版本",
+        "只读预览",
+        "生成逐镜专业稿",
+        "生成新声音计划",
+        "进入声音制作",
+        "计划对已获批",
+        "执行落镜"
+      ]
+    }
+  },
+  {
+    "name": "delivery-actual-1440",
+    "url": "http://127.0.0.1:5737/drama/1/episode/1?panel=export",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "screenshot": "F:\\work\\huobao\\huobao-drama\\docs\\audits\\2026-11-27-full-workflow\\closure-ui\\v3-business-ui-2026-11-30\\delivery-actual-1440.png",
+    "mockWorkflow": false,
+    "mockDelivery": false,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "runtimeErrors": [],
+    "httpErrors": [
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=preproduction",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=production",
+      "422 GET http://127.0.0.1:5737/api/v1/episodes/1/export-checks",
+      "400 GET http://127.0.0.1:5737/api/v1/episodes/1/quality-hints?film_id=1",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1"
+    ],
+    "expectedDataStates": [
+      "422 GET http://127.0.0.1:5737/api/v1/episodes/1/export-checks",
+      "400 GET http://127.0.0.1:5737/api/v1/episodes/1/quality-hints?film_id=1",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1"
+    ],
+    "unexpectedHttpErrors": [],
+    "layout": {
+      "root": {
+        "left": 245,
+        "right": 1411,
+        "top": -4.69,
+        "bottom": 1066.94,
+        "width": 1166,
+        "height": 1071.63
+      },
+      "rootClientWidth": 1164,
+      "rootScrollWidth": 1164,
+      "horizontalOverflow": false,
+      "gridTemplateColumns": "1136px",
+      "steps": [],
+      "specialistRows": [],
+      "reviewRows": [],
+      "formFields": [
+        {
+          "selector": ".delivery-quality-field",
+          "text": "成片版本 选择成片 #1 Episode 1 Merge",
+          "bounds": {
+            "left": 260,
+            "right": 1396,
+            "top": 101.75,
+            "bottom": 161.94,
+            "width": 1136,
+            "height": 60.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "镜号 选择真实分镜 #1 · storyboard:8 #2 · storyboard:9 #3 · storyboard:10 #4 · storyboard:11 #5 · storyboard:12 #6 · storyboard:1",
+          "bounds": {
+            "left": 273,
+            "right": 823,
+            "top": 381.33,
+            "bottom": 441.52,
+            "width": 550,
+            "height": 60.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "责任岗 分镜导演 武术指导 特效 摄影 生成服务 声音导演 配音导演 剪辑 字幕 制片",
+          "bounds": {
+            "left": 833,
+            "right": 1383,
+            "top": 381.33,
+            "bottom": 441.52,
+            "width": 550,
+            "height": 60.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "开始时间码",
+          "bounds": {
+            "left": 273,
+            "right": 823,
+            "top": 451.52,
+            "bottom": 509.7,
+            "width": 550,
+            "height": 58.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "结束时间码（可选）",
+          "bounds": {
+            "left": 833,
+            "right": 1383,
+            "top": 451.52,
+            "bottom": 509.7,
+            "width": 550,
+            "height": 58.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "期望",
+          "bounds": {
+            "left": 273,
+            "right": 1383,
+            "top": 519.7,
+            "bottom": 592.89,
+            "width": 1110,
+            "height": 73.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "实见",
+          "bounds": {
+            "left": 273,
+            "right": 1383,
+            "top": 602.89,
+            "bottom": 676.08,
+            "width": 1110,
+            "height": 73.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "确认用户",
+          "bounds": {
+            "left": 260,
+            "right": 1396,
+            "top": 947.75,
+            "bottom": 1005.94,
+            "width": 1136,
+            "height": 58.19
+          },
+          "insideContainer": true
+        }
+      ],
+      "qualityGridColumns": "550px 550px",
+      "actionableText": [
+        "刷新",
+        "记录质检提示",
+        "确认当前成片"
+      ]
+    }
+  },
+  {
+    "name": "delivery-quality-1440",
+    "url": "http://127.0.0.1:5737/drama/1/episode/1?panel=export",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "screenshot": "F:\\work\\huobao\\huobao-drama\\docs\\audits\\2026-11-27-full-workflow\\closure-ui\\v3-business-ui-2026-11-30\\delivery-quality-1440.png",
+    "mockWorkflow": false,
+    "mockDelivery": true,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "runtimeErrors": [],
+    "httpErrors": [
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=preproduction",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=production",
+      "422 GET http://127.0.0.1:5737/api/v1/episodes/1/export-checks",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1"
+    ],
+    "expectedDataStates": [
+      "422 GET http://127.0.0.1:5737/api/v1/episodes/1/export-checks",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1"
+    ],
+    "unexpectedHttpErrors": [],
+    "layout": {
+      "root": {
+        "left": 245,
+        "right": 1411,
+        "top": -25.69,
+        "bottom": 1086.72,
+        "width": 1166,
+        "height": 1112.41
+      },
+      "rootClientWidth": 1164,
+      "rootScrollWidth": 1164,
+      "horizontalOverflow": false,
+      "gridTemplateColumns": "1136px",
+      "steps": [],
+      "specialistRows": [],
+      "reviewRows": [],
+      "formFields": [
+        {
+          "selector": ".delivery-quality-field",
+          "text": "成片版本 选择成片 #1 Episode 1 Merge",
+          "bounds": {
+            "left": 260,
+            "right": 1396,
+            "top": 44.95,
+            "bottom": 105.14,
+            "width": 1136,
+            "height": 60.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "镜号 选择真实分镜 #1 · storyboard:8 #2 · storyboard:9 #3 · storyboard:10 #4 · storyboard:11 #5 · storyboard:12 #6 · storyboard:1",
+          "bounds": {
+            "left": 273,
+            "right": 823,
+            "top": 360.92,
+            "bottom": 421.11,
+            "width": 550,
+            "height": 60.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "责任岗 分镜导演 武术指导 特效 摄影 生成服务 声音导演 配音导演 剪辑 字幕 制片",
+          "bounds": {
+            "left": 833,
+            "right": 1383,
+            "top": 360.92,
+            "bottom": 421.11,
+            "width": 550,
+            "height": 60.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "开始时间码",
+          "bounds": {
+            "left": 273,
+            "right": 823,
+            "top": 431.11,
+            "bottom": 489.3,
+            "width": 550,
+            "height": 58.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "结束时间码（可选）",
+          "bounds": {
+            "left": 833,
+            "right": 1383,
+            "top": 431.11,
+            "bottom": 489.3,
+            "width": 550,
+            "height": 58.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "期望",
+          "bounds": {
+            "left": 273,
+            "right": 1383,
+            "top": 499.3,
+            "bottom": 572.48,
+            "width": 1110,
+            "height": 73.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "实见",
+          "bounds": {
+            "left": 273,
+            "right": 1383,
+            "top": 582.48,
+            "bottom": 655.67,
+            "width": 1110,
+            "height": 73.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "确认用户",
+          "bounds": {
+            "left": 260,
+            "right": 1396,
+            "top": 967.53,
+            "bottom": 1025.72,
+            "width": 1136,
+            "height": 58.19
+          },
+          "insideContainer": true
+        }
+      ],
+      "qualityGridColumns": "550px 550px",
+      "actionableText": [
+        "刷新",
+        "记录质检提示",
+        "确认当前成片"
+      ]
+    }
+  },
+  {
+    "name": "delivery-actual-390",
+    "url": "http://127.0.0.1:5737/drama/1/episode/1?panel=export",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "screenshot": "F:\\work\\huobao\\huobao-drama\\docs\\audits\\2026-11-27-full-workflow\\closure-ui\\v3-business-ui-2026-11-30\\delivery-actual-390.png",
+    "mockWorkflow": false,
+    "mockDelivery": false,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "runtimeErrors": [],
+    "httpErrors": [
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=preproduction",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=production",
+      "422 GET http://127.0.0.1:5737/api/v1/episodes/1/export-checks",
+      "400 GET http://127.0.0.1:5737/api/v1/episodes/1/quality-hints?film_id=1",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1"
+    ],
+    "expectedDataStates": [
+      "422 GET http://127.0.0.1:5737/api/v1/episodes/1/export-checks",
+      "400 GET http://127.0.0.1:5737/api/v1/episodes/1/quality-hints?film_id=1",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1"
+    ],
+    "unexpectedHttpErrors": [],
+    "layout": {
+      "root": {
+        "left": 29,
+        "right": 361,
+        "top": -121.55,
+        "bottom": 1275.16,
+        "width": 332,
+        "height": 1396.7
+      },
+      "rootClientWidth": 330,
+      "rootScrollWidth": 330,
+      "horizontalOverflow": false,
+      "gridTemplateColumns": "308px",
+      "steps": [],
+      "specialistRows": [],
+      "reviewRows": [],
+      "formFields": [
+        {
+          "selector": ".delivery-quality-field",
+          "text": "成片版本 选择成片 #1 Episode 1 Merge",
+          "bounds": {
+            "left": 41,
+            "right": 349,
+            "top": 56.39,
+            "bottom": 116.58,
+            "width": 308,
+            "height": 60.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "镜号 选择真实分镜 #1 · storyboard:8 #2 · storyboard:9 #3 · storyboard:10 #4 · storyboard:11 #5 · storyboard:12 #6 · storyboard:1",
+          "bounds": {
+            "left": 54,
+            "right": 336,
+            "top": 361.56,
+            "bottom": 421.75,
+            "width": 282,
+            "height": 60.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "责任岗 分镜导演 武术指导 特效 摄影 生成服务 声音导演 配音导演 剪辑 字幕 制片",
+          "bounds": {
+            "left": 54,
+            "right": 336,
+            "top": 431.75,
+            "bottom": 491.94,
+            "width": 282,
+            "height": 60.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "开始时间码",
+          "bounds": {
+            "left": 54,
+            "right": 336,
+            "top": 501.94,
+            "bottom": 560.13,
+            "width": 282,
+            "height": 58.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "结束时间码（可选）",
+          "bounds": {
+            "left": 54,
+            "right": 336,
+            "top": 570.13,
+            "bottom": 628.31,
+            "width": 282,
+            "height": 58.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "期望",
+          "bounds": {
+            "left": 54,
+            "right": 336,
+            "top": 638.31,
+            "bottom": 711.5,
+            "width": 282,
+            "height": 73.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "实见",
+          "bounds": {
+            "left": 54,
+            "right": 336,
+            "top": 721.5,
+            "bottom": 794.69,
+            "width": 282,
+            "height": 73.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "确认用户",
+          "bounds": {
+            "left": 41,
+            "right": 349,
+            "top": 1158.97,
+            "bottom": 1217.16,
+            "width": 308,
+            "height": 58.19
+          },
+          "insideContainer": true
+        }
+      ],
+      "qualityGridColumns": "282px",
+      "actionableText": [
+        "刷新",
+        "记录质检提示",
+        "确认当前成片"
+      ]
+    }
+  },
+  {
+    "name": "delivery-quality-390",
+    "url": "http://127.0.0.1:5737/drama/1/episode/1?panel=export",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "screenshot": "F:\\work\\huobao\\huobao-drama\\docs\\audits\\2026-11-27-full-workflow\\closure-ui\\v3-business-ui-2026-11-30\\delivery-quality-390.png",
+    "mockWorkflow": false,
+    "mockDelivery": true,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "runtimeErrors": [],
+    "httpErrors": [
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/remote/status",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=preproduction",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/director-plans/latest/1?stage=production",
+      "422 GET http://127.0.0.1:5737/api/v1/episodes/1/export-checks",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1"
+    ],
+    "expectedDataStates": [
+      "422 GET http://127.0.0.1:5737/api/v1/episodes/1/export-checks",
+      "404 GET http://127.0.0.1:5737/api/v1/storyboard-v2/plans/latest/1"
+    ],
+    "unexpectedHttpErrors": [],
+    "layout": {
+      "root": {
+        "left": 29,
+        "right": 361,
+        "top": -145.55,
+        "bottom": 1320.33,
+        "width": 332,
+        "height": 1465.88
+      },
+      "rootClientWidth": 330,
+      "rootScrollWidth": 330,
+      "horizontalOverflow": false,
+      "gridTemplateColumns": "308px",
+      "steps": [],
+      "specialistRows": [],
+      "reviewRows": [],
+      "formFields": [
+        {
+          "selector": ".delivery-quality-field",
+          "text": "成片版本 选择成片 #1 Episode 1 Merge",
+          "bounds": {
+            "left": 41,
+            "right": 349,
+            "top": -3.41,
+            "bottom": 56.78,
+            "width": 308,
+            "height": 60.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "镜号 选择真实分镜 #1 · storyboard:8 #2 · storyboard:9 #3 · storyboard:10 #4 · storyboard:11 #5 · storyboard:12 #6 · storyboard:1",
+          "bounds": {
+            "left": 54,
+            "right": 336,
+            "top": 366.55,
+            "bottom": 426.73,
+            "width": 282,
+            "height": 60.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "责任岗 分镜导演 武术指导 特效 摄影 生成服务 声音导演 配音导演 剪辑 字幕 制片",
+          "bounds": {
+            "left": 54,
+            "right": 336,
+            "top": 436.73,
+            "bottom": 496.92,
+            "width": 282,
+            "height": 60.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "开始时间码",
+          "bounds": {
+            "left": 54,
+            "right": 336,
+            "top": 506.92,
+            "bottom": 565.11,
+            "width": 282,
+            "height": 58.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "结束时间码（可选）",
+          "bounds": {
+            "left": 54,
+            "right": 336,
+            "top": 575.11,
+            "bottom": 633.3,
+            "width": 282,
+            "height": 58.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "期望",
+          "bounds": {
+            "left": 54,
+            "right": 336,
+            "top": 643.3,
+            "bottom": 716.48,
+            "width": 282,
+            "height": 73.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "实见",
+          "bounds": {
+            "left": 54,
+            "right": 336,
+            "top": 726.48,
+            "bottom": 799.67,
+            "width": 282,
+            "height": 73.19
+          },
+          "insideContainer": true
+        },
+        {
+          "selector": ".delivery-quality-field",
+          "text": "确认用户",
+          "bounds": {
+            "left": 41,
+            "right": 349,
+            "top": 1204.14,
+            "bottom": 1262.33,
+            "width": 308,
+            "height": 58.19
+          },
+          "insideContainer": true
+        }
+      ],
+      "qualityGridColumns": "282px",
+      "actionableText": [
+        "刷新",
+        "记录质检提示",
+        "确认当前成片"
+      ]
+    }
+  }
+]

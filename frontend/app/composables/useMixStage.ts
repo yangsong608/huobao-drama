@@ -1103,7 +1103,7 @@ export function useMixStage(options: UseMixStageOptions) {
     if (!episodeId) throw new Error('未选择剧集')
     await flushSave()
     const revision = await mixAPI.saveRevision(episodeId, note)
-    revisions.value = [revision, ...revisions.filter((item) => item.id !== revision.id)]
+    revisions.value = (await mixAPI.revisions(episodeId)).items
     return revision
   }
 

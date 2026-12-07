@@ -1,0 +1,28 @@
+P05n and P05o verification summary (2026-11-28)
+
+backend: pnpm exec tsx --test tests/crew-profiles.test.ts
+result: 19 passed, 0 failed, 0 skipped
+
+backend: pnpm exec tsc --noEmit
+result: passed, no diagnostics
+
+frontend: node --test tests/opening-crew-status.test.mjs
+result: 3 passed, 0 failed, 0 skipped (includes adoption endpoint/payload contract)
+
+frontend: NUXT_IGNORE_LOCK=1 pnpm exec nuxi generate
+result: passed; duplicate import and chunk size warnings remain
+
+repository: git diff --check
+result: existing unrelated trailing whitespace in shared/novel-studio/dsh-plugin/lib/server/data-schema.js:248 and engine.js:985; not modified
+
+Runtime UI:
+- isolated frontend localhost:3014; backend 127.0.0.1:5679; temporary SQLite only
+- verified storyboard #01, ready crew work #1, readiness, photography execution action
+- screenshot archived at ../evidence/01-opening-crew-visible.jpg and visually inspected
+- no execute/review/adopt actions clicked; no real provider calls
+
+P05o API contract:
+- route test drives controlled candidate binding, controlled visual review, then POST /crew-works/:id/adopt; verifies adopted state and selected first-frame URL/revision
+- repeated stale-revision adoption returns HTTP 409
+- a non-signed work cannot be adopted (service negative test)
+- actual browser currently has a ready work only, so the signed-state conditional UI button was not exercised in the browser; do not interpret API contract as UI click verification

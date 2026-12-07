@@ -1,0 +1,357 @@
+Browser tab: 81, Title: "火宝短剧", URL: "http://127.0.0.1:5694/drama/2/episode/1".
+1 AXWebArea 火宝短剧, URL: 127.0.0.1:5694/drama/2/episode/1
+	2 container
+		3 button 返回项目
+			4 image
+			5 text 返回项目
+		6 heading V3生成期间版本保护, Value: 1
+			7 text V3生成期间版本保护
+		8 text 第 1 集 制作阶段 · 视频制作 1/2 0 角色 · 1 段落 文本
+		9 button 默认 · gpt-4o
+			10 text 默认 · gpt-4o
+			11 image
+		12 text 图片
+		13 button 默认 · gpt-image-2
+			14 text 默认 · gpt-image-2
+			15 image
+		16 text 分辨率
+		17 button 720p · 高清
+			18 text 720p · 高清
+			19 image
+		20 button 切换界面语言 中文
+			21 image
+			22 text 切换界面语言
+			23 text 中文
+		24 button 使用引导
+			25 image
+		26 button 交付版本
+			27 image
+			28 text 交付版本
+		29 button 刷新
+			30 image
+			31 text 刷新
+		32 button 任务
+			33 image
+			34 text 任务
+		35 container
+			36 image
+			37 text 剧本
+			38 button 原始内容
+				39 image
+				40 text 原始内容
+			41 button AI 剧本
+				42 image
+				43 text AI 剧本
+			44 text 制作 进行中
+			45 button 资产制作
+			46 button 视频制作
+			47 text 配音
+			48 button 台词准备
+				49 image
+				50 text 台词准备
+			51 button 音色分配
+				52 image
+				53 text 音色分配
+			54 button 生成
+				55 image
+				56 text 生成
+			57 button 预览与混音
+				58 image
+				59 text 预览与混音
+			60 button 导出
+				61 image
+				62 text 导出
+			63 text 导出
+			64 button 拼接导出
+				65 image
+				66 text 拼接导出
+		67 button 收起侧栏
+			68 image
+			69 text 收起侧栏
+		70 text 制作阶段 · 视频制作 3/5
+		71 button 剧本
+		72 button 资产制作
+		73 button 视频制作
+		74 button 配音
+		75 button 导出
+		76 text 剧本 资产制作 视频制作 配音 导出
+		77 button 刷新数据
+			78 image
+			79 text 刷新数据
+		80 container
+			81 tab group 视频生成模式
+				82 tab (selected, settable, boolean) 原生逐镜, Value: 1
+				83 tab (selectable, settable, boolean) ComfyUI 工作流, Value: 0
+			84 text 拆分方式
+			85 pop up button (collapsed, settable) 拆分方式 切换后需点「重新拆分」才生效, Help: 标准短剧段落, Secondary Actions: Expand
+				86 menu
+					87 (selected) 标准短剧段落
+					88 爆款钩子节拍·扩展版
+					89 H3 紧凑段
+			90 text 切换后需点「重新拆分」才生效 分镜流水线
+			91 pop up button (collapsed, settable) 分镜流水线, Help: v3-five-layer, Secondary Actions: Expand
+				92 menu
+					93 标准四段式
+					94 严格四段式
+					95 轻量四段式
+			96 container 逐镜修补连续失败 2 次后自动跳过并继续下一镜；跳过的镜头保留问题，可在最终提示词下方查看。
+				97 checkbox (settable, integer) Description: 失败自动跳过, Value: 0
+				98 text 失败自动跳过
+			99 text 视频制作 1 段落 · 14s
+			100 text 16:9
+			101 text 对白驱动
+			102 button V2 计划预览, Help: 只生成计划，不生成 TTS、图片或视频。
+				304 image
+				104 text V2 计划预览
+			105 button D1 镜头预演, Help: 在拆分分镜前预览并批准 D1；未批准时会阻止拆分。
+				106 image
+				107 text D1 镜头预演
+			108 button 重新拆分, Help: 标准短剧段落
+				109 image
+				110 text 重新拆分
+			111 button 批量补齐提示词
+				112 image
+				113 text 批量补齐提示词
+			114 button 步骤追踪, Help: v3-five-layer
+				115 image
+				116 text 步骤追踪
+			117 button 声音计划, Help: 查看第四步自动生成的声音计划；逐镜校验全部通过后才会生成。
+				118 image
+				119 text 声音计划
+			120 button 选择
+			121 button 批量视频
+				122 image
+				123 text 批量视频
+			124 container
+				125 text 视频任务列表 按镜头顺序 · 1 个任务
+				126 button 0 生成中
+				127 button 0 完成
+				128 button 0 失败
+				129 button 覆盖板
+				130 button 新增镜头
+					131 image
+					132 text 新增镜头
+				133 button #S01 用户确认：两人保持静止。 角色 对白 编辑标签 待生成 · 14s · 面馆 · 夜 优化 生成 复制分镜 删除镜头
+					134 container
+						135 image
+						136 text #S01
+					137 text 用户确认：两人保持静止。
+					138 container
+						139 text 角色 对白
+						140 button 编辑标签
+					141 text 待生成
+					142 text ·
+					143 text 14s
+					144 text ·
+					145 text 面馆 · 夜
+					146 button Description: 优化, Help: 重跑第二步逐镜修补和第三步逐镜校验，只改这一镜
+						147 image
+					148 button 生成
+						149 image
+					150 button 复制分镜
+						151 image
+					152 button (opacity: 0) 删除镜头
+						153 image (opacity: 0)
+			154 container
+				155 text 原剧本摘录 第 1 镜 · 最近一次拆分
+				156 text 阿青把军令牌推到小满面前。 / 阿青：这碗面我一直留到现在，你还是不吃吗？ / 小满：你知道我在等一个人，别再劝我了。 / 小满把手收了回去，慢慢转身。 / 阿青：今天的事总要说清楚，别走。 / 小满：好，那我就在这里听你说完。
+				157 text 计划台词
+				158 container
+					159 text 阿青： 「这碗面我一直留到现在，你还是不吃吗？」
+				160 container
+					161 text 小满： 「你知道我在等一个人，别再劝我了。」
+				162 container
+					163 text 阿青： 「今天的事总要说清楚，别走。」
+				164 container
+					165 text 小满： 「好，那我就在这里听你说完。」
+				166 text 只读；来自预拆阶段逐字截取的原文，用于核对镜头边界与台词。
+				167 container
+					168 text 衔接转场
+					169 button 衔接转场 决定成片合成方式；同场连续动作硬切，跨场景或时间跳跃用淡入淡出。
+						170 text 硬切（同一场景连续动作）
+						171 image
+					172 text 决定成片合成方式；同场连续动作硬切，跨场景或时间跳跃用淡入淡出。
+				173 container
+					174 text 画面描述  (直接描述一个连续镜头，不写【镜头1】等编号；台词写「角色名说：「台词」」，旁白写「旁白：内容」)
+					175 text entry area (settable) 画面描述 (直接描述一个连续镜头，不写【镜头1】等编号；台词写「角色名说：「台词」」，旁白写「旁白：内容」) AI 生成视频提示词时会读取这段描述；修改描述不会自动改写下方提示词。, Value: 用户确认：两人保持静止。
+					176 text AI 生成视频提示词时会读取这段描述；修改描述不会自动改写下方提示词。
+				177 button (collapsed) ▸ 氛围与连续性（高级）, Secondary Actions: Expand
+					178 text ▸
+					179 text 氛围与连续性（高级）
+				180 text 参考素材 3/4 已绑定
+				181 text 角色/道具可多选，场景单选；可直接复用项目内其他剧集的素材
+				182 container
+					183 text 角色  · 可多选
+					184 container 点击移出参考
+						185 button (disabled) 角
+						186 text 阿青  项目素材 角色 · 角色形象 未生成
+						187 button 去生成 →
+					188 container 点击移出参考
+						189 button (disabled) 角
+						190 text 小满  项目素材 角色 · 角色形象 未生成
+						191 button 去生成 →
+					192 text 场景  · 单选
+					193 container 点击移出参考
+						194 button (disabled) 景
+						195 text 面馆 · 夜 场景 · 夜 未生成
+						196 button 去生成 →
+					197 container 点击添加为参考
+						198 button (disabled) 景
+						199 text 茶馆 · 夜 场景 · 夜 未绑定
+				200 text 视频提示词
+				201 button 重新生成
+				202 text 视频提示词 固定分区；停止输入约 0.7 秒或失焦自动保存，Ctrl/Cmd+Enter 立即保存；@/# 可插入资产。
+				203 container
+					204 text 1 出场人物 @
+					205 text entry area (settable) @阿青、@小满
+				206 container
+					207 text 2 场景 @
+					208 text entry area (settable) @面馆
+				209 container
+					210 text 3 画面调度 @
+					211 text entry area (settable) 景别：全景；角度：平视；运镜：固定；画面左：@阿青；画面右：@小满；无过肩；背景地标：未指定（沿用场景设定，按本镜景别取景）；轴线A；动作起点：阿青把军令牌推到小满面前。；动作终点：小满 开口
+				212 container
+					213 text 4 时间帧分段
+					214 button 添加分段
+					215 text 0–2.4s 2.4s
+					216 button −, Help: 缩短 0.5 秒
+					217 button ＋, Help: 延长 0.5 秒
+					218 text entry area (settable) 阿青把军令牌推到小满面前。
+					219 button ×, Help: 删除本段
+					220 text 2.4–4.8s 2.4s
+					221 button −, Help: 缩短 0.5 秒
+					222 button ＋, Help: 延长 0.5 秒
+					223 text entry area (settable) @阿青说：「这碗面我一直留到现在，你还是不吃吗？」
+					224 button ×, Help: 删除本段
+					225 text 4.8–7.1s 2.3s
+					226 button −, Help: 缩短 0.5 秒
+					227 button ＋, Help: 延长 0.5 秒
+					228 text entry area (settable) @小满说：「你知道我在等一个人，别再劝我了。」
+					229 button ×, Help: 删除本段
+					230 text 7.1–9.4s 2.3s
+					231 button −, Help: 缩短 0.5 秒
+					232 button ＋, Help: 延长 0.5 秒
+					233 text entry area (settable) 小满把手收了回去，慢慢转身。
+					234 button ×, Help: 删除本段
+					235 text 9.4–11.7s 2.3s
+					236 button −, Help: 缩短 0.5 秒
+					237 button ＋, Help: 延长 0.5 秒
+					238 text entry area (settable) @阿青说：「今天的事总要说清楚，别走。」
+					239 button ×, Help: 删除本段
+					240 text 11.7–14s 2.3s
+					241 button −, Help: 缩短 0.5 秒
+					242 button ＋, Help: 延长 0.5 秒
+					243 text entry area (settable) @小满说：「好，那我就在这里听你说完。」
+					244 button ×, Help: 删除本段
+					245 text 总时长  14s
+					246 checkbox (settable, integer) Description: 锁定总时长, Value: 1
+					247 button 均分
+					248 button 按台词分配
+				249 container
+					250 text 5 负面约束 默认约束可删改
+					251 text entry area (settable) 只出现指定画内人物和已引用资产中的生物、物品与系统；不新增其他人物或生物；不换脸/换装；不生成字幕；不出现与项目时代、地域和设定冲突的物品、服装、文字和标识
+				252 button (collapsed) 查看渲染原文, Secondary Actions: Expand
+					253 text 查看渲染原文
+				254 text 用 @角色名引用形象，在对白处用 #角色名引用音色，例如：@林小雨抬头，#林小雨轻声说。音色建议每段 2–5 秒，总计不超过 15 秒。
+				255 text 最终提示词（提交给生成模型） 自动组装
+				256 button (disabled) 恢复自动生成
+				257 text 人工文本会在上方内容变化时保留。生成前请复核，或恢复自动生成以使用最新分区内容。
+				258 text entry area (settable) 出场人物：@阿青、@小满｜场景：@面馆
+画面调度：景别：全景；角度：平视；运镜：固定；画面左：@阿青；画面右：@小满；无过肩；背景地标：未指定（沿用场景设定，按本镜景别取景）；轴线A；动作起点：阿青把军令牌推到小满面前。；动作终点：小满 开口
+0-2.4秒：阿青把军令牌推到小满面前。
+2.4-4.8秒：@阿青说：「这碗面我一直留到现在，你还是不吃吗？」
+4.8-7.1秒：@小满说：「你知道我在等一个人，别再劝我了。」
+7.1-9.4秒：小满把手收了回去，慢慢转身。
+9.4-11.7秒：@阿青说：「今天的事总要说清楚，别走。」
+11.7-14秒：@小满说：「好，那我就在这里听你说完。」
+负面约束：只出现指定画内人物和已引用资产中的生物、物品与系统；不新增其他人物或生物；不换脸/换装；不生成字幕；不出现与项目时代、地域和设定冲突的物品、服装、文字和标识
+				259 button 按旁白重算时长, Help: 以你改写的旁白为准，按正常语速重算时长（最终以 TTS 音频为准）；超上限按标点拆到相邻镜，并同步描述与负面约束。
+			260 container
+				261 text 分镜 01
+				262 text 待生成 14s
+				263 image
+				264 text 尚未生成视频
+				265 text 点击下方按钮为当前分镜生成视频
+				266 button 生成
+				267 text 绑定参考图 3
+				268 button (disabled) 角 阿青, Help: 阿青 · 角色
+					269 text 角
+					270 text 阿青
+				271 button (disabled) 角 小满, Help: 小满 · 角色
+					272 text 角
+					273 text 小满
+				274 button (disabled) 景 面馆 · 夜, Help: 面馆 · 夜 · 场景
+					275 text 景
+					276 text 面馆 · 夜
+				277 text 分镜资产 仅本集
+				278 text 当前镜只显示上一镜的尾帧，不显示其他分镜的尾帧
+				279 text 未设置首帧
+				280 container
+					281 text 首帧剧组工单
+					282 button 刷新工单状态
+						283 image
+					284 button 创建工单
+						285 image
+						286 text 创建工单
+					287 text 摄影构图与图片候选可运行；图片待场记独立审核后再采用。
+				288 text 需要固定开场时，可把上一分镜尾帧设为本镜首帧
+				289 text 当前镜是第一个分镜，没有上一分镜
+				290 text 视觉预检与验收 L2 / L3
+				291 text 预检用现有场景/人物参考图和首帧对照合同；验收从成片抽帧并检测音轨，重点核对动作连续性、说话人口型、字幕烧入、道具变化和台词窗口是否静音。
+				292 button 生成前预检
+				293 button (disabled) 生成后验收, Help: 先生成镜头视频再验收
+				294 text 预览结论 未运行 验收结论 未运行 分镜时长 14s s（2-15）
+				295 text 总时长由提示词里的时间帧分段自动计算
+				296 container 开启后，原生/云端音频生成提示词会带上本镜的环境声、群众声与音效设计；仅环境声/静音模式仍由后期声音计划处理。
+					297 checkbox (settable, integer) Description: 声音设计写入提示词, Value: 1
+					298 text 声音设计写入提示词
+				299 text 开启后，原生/云端音频生成提示词会带上本镜的环境声、群众声与音效设计；仅环境声/静音模式仍由后期声音计划处理。
+				300 text 默认模型 · 720p · 14s
+				301 button 生成
+		305 container 分镜 V2 计划预览
+			306 container
+				307 heading 分镜五层计划预览, Value: 2
+					308 text 分镜五层计划预览
+				309 text 只生成计划，不生成 TTS、图片或视频。
+				310 button V2
+				311 button 五层
+				312 button 关闭
+			313 container
+				314 text 场景 2 · 节拍 12 · 镜头 2 · 平均 14.1s 版本 2 草稿 计划已过期，请重新生成 通过 V3 计划生成期间剧本、分镜或已批准 D1 已变化；计划保留为草稿，请重新预览后再拆分。 门禁 P1  通过 · 错误 0 · 警告 0 D1  通过 · 错误 0 · 警告 0 P2  通过 · 错误 0 · 警告 0 P3  通过 · 错误 0 · 警告 0 P4  通过 · 错误 0 · 警告 2 结构问题（2） p4/P4-C3  S01-01：声音计划尚未提供（S01） p4/P4-C3  S02-01：声音计划尚未提供（S02）
+				315 heading 镜头计划, Value: 3
+					316 text 镜头计划
+				317 container
+					318 text S01-01
+					319 text Master 14s 说话人：阿青 → 小满 · 人物：阿青、小满 同场内容分组：6 个 Beat，采用 master 原文 阿青把军令牌推到小满面前。 / 阿青：这碗面我一直留到现在，你还是不吃吗？ / 小满：你知道我在等一个人，别再劝我了。 / 小满把手收了回去，慢慢转身。 / 阿青：今天的事总要说清楚，别走。 / 小满：好，那我就在这里听你说完。
+				320 container
+					321 text S02-01
+					322 text Master 14.1s 说话人：阿青 → 小满 · 人物：小满、阿青 同场内容分组：6 个 Beat，采用 master 原文 小满拿起茶杯，放到阿青面前。 / 阿青：这杯茶放了很久了，等的人什么时候回来？ / 小满：你知道我在等一个人，别再劝我了。 / 小满把手收了回去，慢慢转身。 / 阿青：今天的事总要说清楚，别走。 / 小满：好，那我就在这里听你说完。
+				323 heading D1 导演镜头映射（2）, Value: 3
+					324 text D1 导演镜头映射（2）
+				325 content list
+					326 container
+						327 AXListMarker • 
+						328 text D1-1 → S01-01 S01 · 建立空间 · 同场且 1 个 Beat 交集
+					329 container
+						330 AXListMarker • 
+						331 text D1-2 → S02-01 S02 · 建立空间 · 同场且 1 个 Beat 交集
+				332 heading 连续性, Value: 3
+					333 text 连续性
+				334 text 连续性边 0 · 错误 0 · 警告 2
+				335 content list
+					336 container
+						337 AXListMarker • 
+						338 text P4-C3 声音计划尚未提供；生成前用声音计划补齐环境声/群众声/静默覆盖
+					339 container
+						340 AXListMarker • 
+						341 text P4-C3 声音计划尚未提供；生成前用声音计划补齐环境声/群众声/静默覆盖
+			342 container
+				343 button 关闭
+				344 button 重新生成, Help: 重新生成会新建一个草稿版本
+				345 button 导出 Markdown
+				346 button (disabled) 应用到分镜
+				347 button (disabled) 确认计划
+		302 container Notifications alt+T
+			303 content list
+
+The focused UI element is 1 AXWebArea 火宝短剧, URL: 127.0.0.1:5694/drama/2/episode/1

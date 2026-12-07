@@ -420,7 +420,7 @@
 
             <div v-for="r in pipelineRules" :key="r.key" class="rule-item">
               <div class="rule-head">
-                <span class="rule-name">{{ t(`settings.rules.key.${ruleI18nKey(r.key)}`) }}</span>
+                <span class="rule-name">{{ extendedRuleLabels[r.key] || t(`settings.rules.key.${ruleI18nKey(r.key)}`) }}</span>
                 <span class="tag" :class="{ 'tag-success': !r.is_default }">{{ r.is_default ? t('common.default') : t('settings.common.custom') }}</span>
                 <span v-if="RULE_PLACEHOLDERS[r.key]" class="rule-ph mono">{{ RULE_PLACEHOLDERS[r.key] }}</span>
                 <button class="btn btn-ghost btn-sm ml-auto" :disabled="ruleSavingKey === r.key" @click="resetPipelineRuleItem(r)">
@@ -456,13 +456,26 @@
 
         <!-- ===== 分镜拆分方案 ===== -->
         <div class="settings-tabpanel" role="tabpanel" id="settings-panel-breakdown" aria-labelledby="settings-tab-breakdown" tabindex="0" :hidden="tab !== 'breakdown'">
-        <BreakdownPanel v-if="tab === 'breakdown'" ref="breakdownPanelRef" />
+        <BreakdownPanel v-if="tab === 'breakdown'" />
         </div>
 
         <!-- ===== 分镜检验 ===== -->
         <div class="settings-tabpanel" role="tabpanel" id="settings-panel-pipeline" aria-labelledby="settings-tab-pipeline" tabindex="0" :hidden="tab !== 'pipeline'">
         <div v-if="tab === 'pipeline'" class="settings-scroll">
-          <PipelineChainSettings />
+          <div class="settings-head">
+            <h2 class="settings-title">{{ t('settings.pipeline.v3Title') }}</h2>
+            <p class="settings-desc">{{ t('settings.pipeline.v3Desc') }}</p>
+          </div>
+          <section class="card svc-group">
+            <ol class="v3-settings-flow">
+              <li><strong>01</strong><span>{{ t('episode.v3.plan.title') }}</span></li>
+              <li><strong>02</strong><span>{{ t('episode.v3.specialists.title') }}</span></li>
+              <li><strong>03</strong><span>{{ t('episode.v3.sound.title') }}</span></li>
+              <li><strong>04</strong><span>{{ t('episode.v3.review.title') }}</span></li>
+              <li><strong>05</strong><span>{{ t('episode.v3.apply.title') }}</span></li>
+            </ol>
+            <p class="config-empty">{{ t('settings.pipeline.v3Readonly') }}</p>
+          </section>
         </div>
         </div>
 
@@ -653,7 +666,6 @@
 import { Plus, Trash2, Loader2, HardDrive, Languages, SunMoon, Plug, KeyRound, Copy, BookOpen, ShieldCheck } from 'lucide-vue-next'
 import BaseSelect from '~/components/BaseSelect.vue'
 import QueuePanel from '~/components/QueuePanel.vue'
-import PipelineChainSettings from '~/components/PipelineChainSettings.vue'
 import RemoteSection from '~/components/settings/RemoteSection.vue'
 import BreakdownPanel from '~/components/settings/BreakdownPanel.vue'
 import StorageAboutSection from '~/components/settings/StorageAboutSection.vue'
@@ -1001,6 +1013,7 @@ const RULE_PLACEHOLDERS = {
   storyboards: '{{videoModel}} {{characters}} {{scenes}} {{props}}',
   'video_prompts': '{{shotNumber}} {{storyboardId}} {{videoModel}}',
 }
+const extendedRuleLabels = { 'extract.animals': '提取动物 / 异兽', 'extract.items': '提取物品 / 载具', 'extract.systems': '提取系统 / 化身' }
 function ruleI18nKey(key) {
   if (key === 'rewrite') return 'rewrite'
   if (key === 'storyboards') return 'storyboards'
@@ -1033,11 +1046,7 @@ async function resetPipelineRuleItem(rule) {
   } catch (e) { toastError(e) }
 }
 
-// 分镜拆分面板已组件化（components/settings/BreakdownPanel.vue）：挂载即自加载，
-// 这里保留委托桩以维持页签入口 watch 的既有语义
-function loadBreakdownMethods() { void breakdownPanelRef.value?.loadBreakdownMethods() }
-function loadV2Config() { void breakdownPanelRef.value?.loadV2Config() }
-const breakdownPanelRef = ref(null)
+// 分镜拆分页只展示固定 V3 准则，不再懒加载旧方案或覆盖预设。
 
 onMounted(() => {
   loadStylePresets()
@@ -1062,12 +1071,6 @@ function loadHostSettingsOnce() {
   loadH3Translation()
   if (tab.value === 'remote') void loadRemoteTab()
 }
-watch([() => remoteRole.ready, isGuest], ([ready]) => {
-  if (!ready || isGuest.value) return
-  loadHostSettingsOnce()
-  if (tab.value === 'storage') loadStorage()
-  if (tab.value === 'about') refreshUpdateState()
-}, { immediate: true })
 
 // ===== 应用内引导（设置页）：快捷配置 + 手动模板两步 =====
 const SETTINGS_TOUR = [
@@ -1108,6 +1111,13 @@ async function loadStorage() {
     if (storageInfo.value?.usageStale || !storageInfo.value?.usage) usagePoll.start()
   } catch (e) { toastError(e, { fallback: 'settings.storage.loadFailed' }) }
 }
+
+watch([() => remoteRole.ready, isGuest], ([ready]) => {
+  if (!ready || isGuest.value) return
+  loadHostSettingsOnce()
+  if (tab.value === 'storage') loadStorage()
+  if (tab.value === 'about') refreshUpdateState()
+}, { immediate: true })
 
 watch(tab, (active) => {
   if (active === 'dubbing') loadDubbing()
@@ -1248,7 +1258,6 @@ const aboutSectionRef = ref(null)
 watch(tab, (t) => {
   if (t === 'about' && remoteRole.ready && !isGuest.value) refreshUpdateState()
   if (t === 'rules') loadPipelineRules()
-  if (t === 'breakdown') { loadBreakdownMethods(); loadV2Config() }
   // 进入 Agent 页总是按当前内容语言重载（幂等）：兜住「先切语言、后进 Agent」的时序
   if (t === 'agents' && remoteRole.ready && !isGuest.value) {
     loadAgentPrompt(selectedAgent.value)
@@ -1563,6 +1572,34 @@ onBeforeUnmount(stopUsagePoll)
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 2px;
+}
+
+.v3-settings-flow {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.v3-settings-flow li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.v3-settings-flow strong {
+  color: var(--text-3);
+  font: 700 11px/1 ui-monospace, monospace;
+}
+
+.v3-settings-flow span {
+  font-size: 12.5px;
 }
 .migrate-warn {
   color: var(--error);

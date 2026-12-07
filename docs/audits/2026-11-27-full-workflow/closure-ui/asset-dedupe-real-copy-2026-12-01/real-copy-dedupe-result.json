@@ -1,0 +1,294 @@
+{
+  "version": 1,
+  "at": "2026-11-30T16:48:14.411Z",
+  "sourcePath": "C:\\Users\\Administrator\\AppData\\Roaming\\HuobaoDrama\\data\\huobao.sqlite3",
+  "isolatedCopyPath": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\huobao-real-asset-dedupe-zJTWzB\\huobao.sqlite3",
+  "sourceWasOpenedReadOnly": true,
+  "pre": {
+    "characters": {
+      "summary": {
+        "total": 6,
+        "active": 6,
+        "deleted": 0,
+        "activeExactDuplicateGroups": 0,
+        "activeExactDuplicateRows": 0,
+        "activeIdentityGroups": 4,
+        "activeMultiStateSubjects": 2
+      },
+      "preserved": {
+        "image_url": [
+          "static/projects/1/images/563c8a5c-3694-439f-b499-32dfd9c8088c.png",
+          "static/projects/1/images/c1f0e0b2-d7e3-4eb7-a44a-860473039921.png",
+          "static/projects/1/images/f23a5c9c-5c3a-4ef2-9f10-3ff0b78d08f5.png"
+        ],
+        "local_path": [],
+        "final_prompt": [
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 角色设定参考图，左侧为正脸特写占画面约四分之一，完整呈现头部、面部、发型和肩部，右侧并列展示正面、90 度侧面、背面三张等高无头全身视图，各占画面约四分之一，右侧三张视图只显示颈部以下的躯干、双臂、双腿和服装，不出现头部、人脸或头发，颈部断面平齐、脚底对齐，五十岁上下的中年男子，身形偏瘦但骨架宽，站姿沉稳、两脚稳稳分开，脸膛瘦削，颧骨与下颌棱角分明，额头与眼角刻着深纹，眼窝略陷，眼神沉静老练、看人时半眯着，眉毛灰白稀疏，胡茬花白未刮净，嘴唇抿成一条线，皮肤粗糙黝黑，脖颈与手背有风吹日晒的沟壑，手上有旧伤疤，神态谨慎而疲惫，头发花白、剪得短而贴头，鬓角灰白，穿深墨绿色旧军式外套，领子往上竖起，衣料厚实、肩部磨得发亮，内搭深灰高领粗线衣，下身深色旧长裤、裤腿塞进靴筒，脚穿结实旧皮靴，脖子上挂一副旧望远镜，肩挎步枪背带，面容风霜、无妆感，左侧特写与右侧身体视图的服装、体型和配色完全一致，纯白背景，柔和均匀的光线，电影质感",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 角色设定参考图，左侧为正脸特写占画面约四分之一，完整呈现头部、面部、发型和肩部，右侧并列展示正面、90 度侧面、背面三张等高无头全身视图，各占画面约四分之一，右侧三张视图只显示颈部以下的躯干、双臂、双腿和服装，不出现头部、人脸或头发，颈部断面平齐、脚底对齐，十七八岁的年轻男子，身形精瘦结实，肩背线条硬朗，脸型偏窄，颧骨略高，眉骨压低，眼睛细长、目光锐利，习惯眯起一只眼，鼻梁挺直，嘴唇偏薄，嘴角挂着半截笑，下颌线绷紧，皮肤被风沙和日头磨得粗糙发暗，手背与指节有旧疤和厚茧，指甲缝里嵌着泥，神态吊儿郎当又随时绷紧，头发短而乱、被风沙吹得支棱，额前碎发贴在汗湿的皮肤上，穿深灰褐色旧工装外套，袖口磨白、肘部有补丁，内搭深色粗布衬衫、领口敞开，下身同色系耐磨长裤、膝盖处沾满土灰，脚蹬磨旧的厚底短靴，腰间系宽皮带、挂弹袋，肩挎步枪背带，脸上有尘土与汗渍，唇干裂，左侧特写与右侧身体视图的服装、体型和配色完全一致，纯白背景，柔和均匀的光线，电影质感"
+        ],
+        "voice_audio_url": []
+      }
+    },
+    "scenes": {
+      "summary": {
+        "total": 7,
+        "active": 7,
+        "deleted": 0,
+        "activeExactDuplicateGroups": 3,
+        "activeExactDuplicateRows": 3,
+        "activeIdentityGroups": 3,
+        "activeMultiStateSubjects": 1
+      },
+      "preserved": {
+        "image_url": [
+          "static/projects/1/images/03605627-3b9d-4750-a3bd-1a2431af3238.png",
+          "static/projects/1/images/07e32dc7-780a-45bd-baab-0fd07fddc46f.png",
+          "static/projects/1/images/0dabf04a-422d-43c2-b3ea-ffdd501e8a2c.png"
+        ],
+        "local_path": [],
+        "final_prompt": [
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 固定机位广角镜头，清晰的建立镜头，废土末世缓冲带外缘沟沿另一侧的实土地面，深夜，工业废墟年代质感，粗粝荒废，前景（画面左下角沟沿一道碎石棱的崩口边缘与翻起的湿土块，湿土压着干土，作为框景遮挡）、中景（沟沿另一侧被踩实的实土地面，一道新拖痕自画面右下方斜向延伸至画面中部，痕内湿土翻起、痕边散落碎石，地面被拖行压出浅浅的凹槽）、后景（画面右后方立着一根刷白漆的标记桩，桩底白漆横道被尘埋半截，露出下面一道斜向的旧划痕，桩根碎石缝间卡着碎屑；桩后是一条笔直的缓冲带，沿路立着成排路灯杆，路面延伸向远处地平线，更远处是整片沉黑）三层分层构图，出入口（画面右侧标记桩旁一条被踩出的土路通向缓冲带方向，画面左侧沟沿碎石棱之外是整片黑，无通道），地面（沟沿一带为浮土与松碎石子混杂，浮土松软、边缘有踩塌痕迹，拖痕内湿土翻起，桩根处碎石密集、缝隙可卡物），墙面（无墙面，仅沟沿碎石棱的粗糙断面与土层剖面），标记桩在画面右后方、拖痕自右下斜向中部、沟沿碎石棱横在画面左侧、缓冲带与路灯杆在桩后远处，空间结构连续、自洽，深夜低照度，主光源为画面外左前方一盏油灯的暖黄小范围光团，灯焰被风压成细线，只照亮沟沿湿土与拖痕边缘，缓冲带方向扫来一道白亮车灯贴地推进、光柱锐利，压过标记桩与沟沿，冷暖双光源对峙、明暗切割强烈，土层深处有闷响传来，空气紧张悬疑，画面中没有任何人物，空场景，电影质感",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 固定机位广角镜头，清晰的建立镜头，废土末世缓冲带外缘的碎石坡坡脚，入夜，工业废墟年代质感，粗粝荒废，前景（画面左下角一块断裂水泥板的崩口边缘与翘起的钢筋，板面粗糙、断面露出碎石骨料，作为框景遮挡）、中景（坡脚碎石间横陈着一具兽尸，背甲歪斜、甲缝张开，兽尸旁散落着被压塌的碎石堆与拖行留下的浮土，坡面自画面右上方斜压下来，遍布松动碎石与浮土）、后景（坡后三十步立着一根刷白漆的标记桩，白漆只剩最上面一道横线，桩身下半截被土尘吞没，桩内一小块被踩实的土面；更远处地平线尽头隐约可见铁砧镇的轮廓与几星灯火，中间隔着一整片空旷的暗地）三层分层构图，出入口（画面右侧坡面与坡脚之间一条被踩出的碎石小径向上延伸，画面左侧水泥板外侧是通往缓冲带的空旷暗地），地面（坡脚为踩实的黄土与松碎石子混杂，沟沿一带浮土松软、边缘有踩塌的痕迹，坡脚石缝间卡着碎石与空弹壳，水泥板下积着细土），墙面（无墙面，仅水泥板断面的粗糙崩口与裸露钢筋），断裂水泥板横在坡脚作唯一掩体、兽尸横陈在坡脚碎石间、标记桩在坡后三十步处、坡面自右上斜压至左下、远处铁砧镇轮廓与灯火在地平线尽头，空间结构连续、自洽，入夜后落日余晖收尽，仅靠镇上几星灯火与天光残蓝照明，坡脚半边黑透，土尘贴地散成薄薄一片，桩上白漆在暗里泛出微弱冷白，低照度、冷蓝灰调，明暗对比强烈，铁锈味与土腥味浓重，空气沉静而戒备，画面中没有任何人物，空场景，电影质感",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 固定机位广角镜头，清晰的建立镜头，废土末世缓冲带外缘的碎石坡坡脚，落日将尽，工业废墟年代质感，粗粝荒废，前景（画面左下角一块断裂水泥板的崩口边缘与翘起的钢筋，板面粗糙、断面露出碎石骨料，作为框景遮挡）、中景（坡脚一带被踩实的土面与散落滚落的石子，坡面自画面右上方斜压下来，遍布松动碎石与浮土）、后景（坡头压住最后一线天光，坡后三十步立着一根刷白漆的标记桩，桩身漆面斑驳剥落，桩顶平整，桩内一小块被踩实的土面；更远处地平线尽头隐约可见铁砧镇的轮廓与几星灯火，中间隔着一整片空旷的暗地）三层分层构图，出入口（画面右侧坡面与坡脚之间一条被踩出的碎石小径向上延伸，画面左侧水泥板外侧是通往缓冲带的空旷暗地），地面（坡脚为踩实的黄土与松碎石子混杂，坡面浮土松散、石粒易滑，水泥板下积着细土），墙面（无墙面，仅水泥板断面的粗糙崩口与裸露钢筋），断裂水泥板横在坡脚作唯一掩体、标记桩在坡后三十步处、坡面自右上斜压至左下、远处铁砧镇轮廓与灯火在地平线尽头，空间结构连续、自洽，落日低角度暖橙余晖从坡头方向斜射，坡脚与水泥板后已先暗下来，土尘在残光中呈悬浮的粉白颗粒，明暗对比强烈、色调由暖橙向冷灰过渡，空气闷沉、土尘与铁锈气息弥漫，画面中没有任何人物，空场景，电影质感"
+        ]
+      }
+    },
+    "props": {
+      "summary": {
+        "total": 21,
+        "active": 16,
+        "deleted": 5,
+        "activeExactDuplicateGroups": 3,
+        "activeExactDuplicateRows": 3,
+        "activeIdentityGroups": 12,
+        "activeMultiStateSubjects": 1
+      },
+      "preserved": {
+        "image_url": [
+          "static/projects/1/images/30a33034-dda8-475a-bc15-fe6daa2c390d.png",
+          "static/projects/1/images/3555898c-3037-43b6-af79-49d4b079717a.png",
+          "static/projects/1/images/3b24eb9c-58c2-45a7-8b7a-f8e7315e0246.png",
+          "static/projects/1/images/3d4f34da-eb31-4a63-beb3-7bf093820ea8.png",
+          "static/projects/1/images/43742afb-d91a-4c51-8cf6-a37da9e498c1.png",
+          "static/projects/1/images/4f95bc0a-db60-4c89-9251-27ac1499ab43.png",
+          "static/projects/1/images/60db6243-9d5c-41c9-b0b5-b9da529ba17a.png",
+          "static/projects/1/images/6447703c-92bc-4249-b330-58637d0eab3e.png",
+          "static/projects/1/images/85d23db3-30f1-42bb-a0c7-51116aaa30bb.png",
+          "static/projects/1/images/8d972012-4c6e-4730-9f43-e91f814e20f9.png",
+          "static/projects/1/images/935b2aad-ba82-468b-9a91-b97e8871a358.png",
+          "static/projects/1/images/a6533198-bda4-4aef-aebc-dbfa1ea6c20f.png",
+          "static/projects/1/images/e4f15d1f-f154-45d5-a6e9-0c7c9ba182e1.png",
+          "static/projects/1/images/ecfcf3ff-8656-43ea-b8bf-e6bc8e77bdfe.png",
+          "static/projects/1/images/ff31bb85-481c-4b54-a354-72c497c78f77.png"
+        ],
+        "local_path": [],
+        "final_prompt": [
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三侧视角，老式栓动步枪：全长约一米二，枪管细长，木质枪托呈深褐色、表面磨得发亮，托底与护木边缘有多处磕碰凹痕和掉漆，枪身金属件为暗灰发蓝的旧钢色，机匣与枪机上有细密划痕和薄锈，枪机为手动旋转后拉式、拉柄末端磨圆，扳机护圈为细铁圈、边缘被摩出亮痕，枪口前端装有细窄的准星护翼，机匣后上方为可翻转的照门、照门缺口边缘发亮，枪身侧面挂一条磨旧的帆布背带、背带扣为暗铜色，整体呈长期使用、保养尚可但饱经风霜的旧枪质感，枪管、机匣、枪托与背带的长度比例真实，枪托与枪管的尺度关系准确，扳机护圈与拉柄的形制清晰可辨，整支枪从枪口至托底完整入镜，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，半枚兽核：半枚不规则球状结晶，约鸡蛋大小，通体呈暗青灰色，断口处露出内里半透明的乳白晶质，断口棱角锋利，边缘一圈泛着微弱的冷光，表面附着干涸的暗褐色泥渍与细碎石屑，质地坚硬，握在掌心略有分量，整体呈使用过的旧物状态，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，半枚兽核：半枚不规则球状结晶，约鸡蛋大小，通体呈暗青灰色，断口处露出内里半透明的乳白晶质，断口棱角锋利，边缘一圈泛着微弱的冷光，表面附着干涸的暗褐色泥渍与细碎石屑，质地坚硬，握在掌心略有分量，整体呈使用过的旧物状态，结晶的球状轮廓与断口切面的比例真实，断口晶质层与外壳的厚薄关系准确，冷光只沿断口边缘一圈微弱泛出，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，半枚兽核：半枚不规则球状结晶，约鸡蛋大小，通体暗青灰色，断口处露出内里半透明的乳白晶质，断口棱角锋利，边缘一圈泛着微弱的冷光，表面附着干涸的暗褐色泥渍与细碎石屑，质地坚硬，握在掌心略有分量，整体呈使用过的旧物状态，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，手提式煤油灯：高约二十五厘米，底座与油壶为暗黄铜色金属，表面氧化发暗、带油污与磕碰凹痕，中部为鼓形玻璃灯罩，玻璃略泛黄、内壁有烟熏痕迹，罩口边沿积着一圈黑灰，灯罩外有一圈细铁丝护罩、铁丝多处弯折，顶部为提梁式铁提手、提手磨得发亮，侧面有铜制旋钮式调芯轮，灯芯从铜嘴中伸出、焰心偏黄，整体呈长期使用、饱经风霜的旧灯质感，底座、油壶、灯罩与提梁的高度比例真实，提梁与灯罩的尺度关系准确，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，提梁顶端至底座完整无裁切，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，步枪用普通弹：全长约八厘米，弹壳为黄铜色，表面氧化发暗、带细划痕与指印，弹头为圆钝的铜被甲弹头，呈暗黄铜色，顶端略平圆，弹头与弹壳接缝处压有细密纹路，整体为常见的制式弹药外观，略显陈旧，弹壳与弹头的长度比例真实，弹头直径与弹壳口径的尺度关系准确，弹壳底缘与底火形制清晰可辨，整发弹药从弹尖至壳底完整入镜，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，步枪用穿甲弹：全长约八厘米，弹壳为黄铜色，表面有轻微氧化发暗与细划痕，弹头细长尖锐、呈深灰近黑的钢色，尖端带一圈略亮的金属环，弹头与弹壳接缝处压有细密纹路，整体做工规整，与普通弹相比弹头明显更尖更长，弹壳与弹头的长度比例真实，弹头直径与弹壳口径的尺度关系准确，弹壳底缘与底火形制清晰可辨，整发弹药从弹尖至壳底完整入镜，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 异兽独立参考图，标准产品摄影视角，微俯视四分之三视角，完整呈现整只生物的全身形态，裂背兽：体型庞大的四足异兽，肩高约及成年人胸口，躯干粗壮低伏，四肢短而有力，前爪宽厚带钝爪，全身覆盖厚重甲壳，背部甲片自脊线向两侧层层裂开，形成一道道深而歪斜的甲缝，甲壳呈暗灰褐色，表面粗糙如旧铁皮，带锈色斑驳与碎石刮擦留下的湿亮划痕，头部低垂，口鼻短钝，眼窝深陷，几乎看不出眼白，甲缝深处藏着一枚发亮的核，边缘一圈泛冷光，四足与尾部完整入镜，生物各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 载具独立参考图，标准产品摄影视角，微俯视四分之三前侧视角，完整呈现整辆车的全貌与真实尺度结构，缓冲带巡逻车：一辆缓冲带巡逻用的旧式轻型车辆，车身低矮方整，长约四米，外壳为暗灰绿色金属板，漆面斑驳、多处锈斑与凹陷，边角包着铆接的铁皮，车头装两盏圆形大灯，灯罩为厚玻璃，灯面透出极白极亮的平行光，可贴地扫射，车轮为粗纹越野轮胎，胎面嵌着碎石与泥，车顶焊有一圈细铁护栏，车身侧面有褪色的白色编号喷涂，整体呈长期在废土缓冲带行驶、饱经风霜的旧车质感，车身长宽高比例真实，轴距、轮径与车头大灯的尺度关系准确，车顶护栏与车身的高度关系准确，四轮与车顶护栏完整入镜，整车从车头至车尾完整无裁切，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节"
+        ]
+      }
+    }
+  },
+  "post": {
+    "characters": {
+      "summary": {
+        "total": 6,
+        "active": 5,
+        "deleted": 1,
+        "activeExactDuplicateGroups": 0,
+        "activeExactDuplicateRows": 0,
+        "activeIdentityGroups": 3,
+        "activeMultiStateSubjects": 2
+      },
+      "preserved": {
+        "image_url": [
+          "static/projects/1/images/563c8a5c-3694-439f-b499-32dfd9c8088c.png",
+          "static/projects/1/images/c1f0e0b2-d7e3-4eb7-a44a-860473039921.png",
+          "static/projects/1/images/f23a5c9c-5c3a-4ef2-9f10-3ff0b78d08f5.png"
+        ],
+        "local_path": [],
+        "final_prompt": [
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 角色设定参考图，左侧为正脸特写占画面约四分之一，完整呈现头部、面部、发型和肩部，右侧并列展示正面、90 度侧面、背面三张等高无头全身视图，各占画面约四分之一，右侧三张视图只显示颈部以下的躯干、双臂、双腿和服装，不出现头部、人脸或头发，颈部断面平齐、脚底对齐，五十岁上下的中年男子，身形偏瘦但骨架宽，站姿沉稳、两脚稳稳分开，脸膛瘦削，颧骨与下颌棱角分明，额头与眼角刻着深纹，眼窝略陷，眼神沉静老练、看人时半眯着，眉毛灰白稀疏，胡茬花白未刮净，嘴唇抿成一条线，皮肤粗糙黝黑，脖颈与手背有风吹日晒的沟壑，手上有旧伤疤，神态谨慎而疲惫，头发花白、剪得短而贴头，鬓角灰白，穿深墨绿色旧军式外套，领子往上竖起，衣料厚实、肩部磨得发亮，内搭深灰高领粗线衣，下身深色旧长裤、裤腿塞进靴筒，脚穿结实旧皮靴，脖子上挂一副旧望远镜，肩挎步枪背带，面容风霜、无妆感，左侧特写与右侧身体视图的服装、体型和配色完全一致，纯白背景，柔和均匀的光线，电影质感",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 角色设定参考图，左侧为正脸特写占画面约四分之一，完整呈现头部、面部、发型和肩部，右侧并列展示正面、90 度侧面、背面三张等高无头全身视图，各占画面约四分之一，右侧三张视图只显示颈部以下的躯干、双臂、双腿和服装，不出现头部、人脸或头发，颈部断面平齐、脚底对齐，十七八岁的年轻男子，身形精瘦结实，肩背线条硬朗，脸型偏窄，颧骨略高，眉骨压低，眼睛细长、目光锐利，习惯眯起一只眼，鼻梁挺直，嘴唇偏薄，嘴角挂着半截笑，下颌线绷紧，皮肤被风沙和日头磨得粗糙发暗，手背与指节有旧疤和厚茧，指甲缝里嵌着泥，神态吊儿郎当又随时绷紧，头发短而乱、被风沙吹得支棱，额前碎发贴在汗湿的皮肤上，穿深灰褐色旧工装外套，袖口磨白、肘部有补丁，内搭深色粗布衬衫、领口敞开，下身同色系耐磨长裤、膝盖处沾满土灰，脚蹬磨旧的厚底短靴，腰间系宽皮带、挂弹袋，肩挎步枪背带，脸上有尘土与汗渍，唇干裂，左侧特写与右侧身体视图的服装、体型和配色完全一致，纯白背景，柔和均匀的光线，电影质感"
+        ],
+        "voice_audio_url": []
+      }
+    },
+    "scenes": {
+      "summary": {
+        "total": 7,
+        "active": 3,
+        "deleted": 4,
+        "activeExactDuplicateGroups": 0,
+        "activeExactDuplicateRows": 0,
+        "activeIdentityGroups": 3,
+        "activeMultiStateSubjects": 0
+      },
+      "preserved": {
+        "image_url": [
+          "static/projects/1/images/03605627-3b9d-4750-a3bd-1a2431af3238.png",
+          "static/projects/1/images/07e32dc7-780a-45bd-baab-0fd07fddc46f.png",
+          "static/projects/1/images/0dabf04a-422d-43c2-b3ea-ffdd501e8a2c.png"
+        ],
+        "local_path": [],
+        "final_prompt": [
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 固定机位广角镜头，清晰的建立镜头，废土末世缓冲带外缘沟沿另一侧的实土地面，深夜，工业废墟年代质感，粗粝荒废，前景（画面左下角沟沿一道碎石棱的崩口边缘与翻起的湿土块，湿土压着干土，作为框景遮挡）、中景（沟沿另一侧被踩实的实土地面，一道新拖痕自画面右下方斜向延伸至画面中部，痕内湿土翻起、痕边散落碎石，地面被拖行压出浅浅的凹槽）、后景（画面右后方立着一根刷白漆的标记桩，桩底白漆横道被尘埋半截，露出下面一道斜向的旧划痕，桩根碎石缝间卡着碎屑；桩后是一条笔直的缓冲带，沿路立着成排路灯杆，路面延伸向远处地平线，更远处是整片沉黑）三层分层构图，出入口（画面右侧标记桩旁一条被踩出的土路通向缓冲带方向，画面左侧沟沿碎石棱之外是整片黑，无通道），地面（沟沿一带为浮土与松碎石子混杂，浮土松软、边缘有踩塌痕迹，拖痕内湿土翻起，桩根处碎石密集、缝隙可卡物），墙面（无墙面，仅沟沿碎石棱的粗糙断面与土层剖面），标记桩在画面右后方、拖痕自右下斜向中部、沟沿碎石棱横在画面左侧、缓冲带与路灯杆在桩后远处，空间结构连续、自洽，深夜低照度，主光源为画面外左前方一盏油灯的暖黄小范围光团，灯焰被风压成细线，只照亮沟沿湿土与拖痕边缘，缓冲带方向扫来一道白亮车灯贴地推进、光柱锐利，压过标记桩与沟沿，冷暖双光源对峙、明暗切割强烈，土层深处有闷响传来，空气紧张悬疑，画面中没有任何人物，空场景，电影质感",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 固定机位广角镜头，清晰的建立镜头，废土末世缓冲带外缘的碎石坡坡脚，入夜，工业废墟年代质感，粗粝荒废，前景（画面左下角一块断裂水泥板的崩口边缘与翘起的钢筋，板面粗糙、断面露出碎石骨料，作为框景遮挡）、中景（坡脚碎石间横陈着一具兽尸，背甲歪斜、甲缝张开，兽尸旁散落着被压塌的碎石堆与拖行留下的浮土，坡面自画面右上方斜压下来，遍布松动碎石与浮土）、后景（坡后三十步立着一根刷白漆的标记桩，白漆只剩最上面一道横线，桩身下半截被土尘吞没，桩内一小块被踩实的土面；更远处地平线尽头隐约可见铁砧镇的轮廓与几星灯火，中间隔着一整片空旷的暗地）三层分层构图，出入口（画面右侧坡面与坡脚之间一条被踩出的碎石小径向上延伸，画面左侧水泥板外侧是通往缓冲带的空旷暗地），地面（坡脚为踩实的黄土与松碎石子混杂，沟沿一带浮土松软、边缘有踩塌的痕迹，坡脚石缝间卡着碎石与空弹壳，水泥板下积着细土），墙面（无墙面，仅水泥板断面的粗糙崩口与裸露钢筋），断裂水泥板横在坡脚作唯一掩体、兽尸横陈在坡脚碎石间、标记桩在坡后三十步处、坡面自右上斜压至左下、远处铁砧镇轮廓与灯火在地平线尽头，空间结构连续、自洽，入夜后落日余晖收尽，仅靠镇上几星灯火与天光残蓝照明，坡脚半边黑透，土尘贴地散成薄薄一片，桩上白漆在暗里泛出微弱冷白，低照度、冷蓝灰调，明暗对比强烈，铁锈味与土腥味浓重，空气沉静而戒备，画面中没有任何人物，空场景，电影质感",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 固定机位广角镜头，清晰的建立镜头，废土末世缓冲带外缘的碎石坡坡脚，落日将尽，工业废墟年代质感，粗粝荒废，前景（画面左下角一块断裂水泥板的崩口边缘与翘起的钢筋，板面粗糙、断面露出碎石骨料，作为框景遮挡）、中景（坡脚一带被踩实的土面与散落滚落的石子，坡面自画面右上方斜压下来，遍布松动碎石与浮土）、后景（坡头压住最后一线天光，坡后三十步立着一根刷白漆的标记桩，桩身漆面斑驳剥落，桩顶平整，桩内一小块被踩实的土面；更远处地平线尽头隐约可见铁砧镇的轮廓与几星灯火，中间隔着一整片空旷的暗地）三层分层构图，出入口（画面右侧坡面与坡脚之间一条被踩出的碎石小径向上延伸，画面左侧水泥板外侧是通往缓冲带的空旷暗地），地面（坡脚为踩实的黄土与松碎石子混杂，坡面浮土松散、石粒易滑，水泥板下积着细土），墙面（无墙面，仅水泥板断面的粗糙崩口与裸露钢筋），断裂水泥板横在坡脚作唯一掩体、标记桩在坡后三十步处、坡面自右上斜压至左下、远处铁砧镇轮廓与灯火在地平线尽头，空间结构连续、自洽，落日低角度暖橙余晖从坡头方向斜射，坡脚与水泥板后已先暗下来，土尘在残光中呈悬浮的粉白颗粒，明暗对比强烈、色调由暖橙向冷灰过渡，空气闷沉、土尘与铁锈气息弥漫，画面中没有任何人物，空场景，电影质感"
+        ]
+      }
+    },
+    "props": {
+      "summary": {
+        "total": 21,
+        "active": 12,
+        "deleted": 9,
+        "activeExactDuplicateGroups": 0,
+        "activeExactDuplicateRows": 0,
+        "activeIdentityGroups": 11,
+        "activeMultiStateSubjects": 1
+      },
+      "preserved": {
+        "image_url": [
+          "static/projects/1/images/30a33034-dda8-475a-bc15-fe6daa2c390d.png",
+          "static/projects/1/images/3555898c-3037-43b6-af79-49d4b079717a.png",
+          "static/projects/1/images/3b24eb9c-58c2-45a7-8b7a-f8e7315e0246.png",
+          "static/projects/1/images/3d4f34da-eb31-4a63-beb3-7bf093820ea8.png",
+          "static/projects/1/images/43742afb-d91a-4c51-8cf6-a37da9e498c1.png",
+          "static/projects/1/images/4f95bc0a-db60-4c89-9251-27ac1499ab43.png",
+          "static/projects/1/images/60db6243-9d5c-41c9-b0b5-b9da529ba17a.png",
+          "static/projects/1/images/6447703c-92bc-4249-b330-58637d0eab3e.png",
+          "static/projects/1/images/85d23db3-30f1-42bb-a0c7-51116aaa30bb.png",
+          "static/projects/1/images/8d972012-4c6e-4730-9f43-e91f814e20f9.png",
+          "static/projects/1/images/935b2aad-ba82-468b-9a91-b97e8871a358.png",
+          "static/projects/1/images/a6533198-bda4-4aef-aebc-dbfa1ea6c20f.png",
+          "static/projects/1/images/e4f15d1f-f154-45d5-a6e9-0c7c9ba182e1.png",
+          "static/projects/1/images/ecfcf3ff-8656-43ea-b8bf-e6bc8e77bdfe.png",
+          "static/projects/1/images/ff31bb85-481c-4b54-a354-72c497c78f77.png"
+        ],
+        "local_path": [],
+        "final_prompt": [
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三侧视角，老式栓动步枪：全长约一米二，枪管细长，木质枪托呈深褐色、表面磨得发亮，托底与护木边缘有多处磕碰凹痕和掉漆，枪身金属件为暗灰发蓝的旧钢色，机匣与枪机上有细密划痕和薄锈，枪机为手动旋转后拉式、拉柄末端磨圆，扳机护圈为细铁圈、边缘被摩出亮痕，枪口前端装有细窄的准星护翼，机匣后上方为可翻转的照门、照门缺口边缘发亮，枪身侧面挂一条磨旧的帆布背带、背带扣为暗铜色，整体呈长期使用、保养尚可但饱经风霜的旧枪质感，枪管、机匣、枪托与背带的长度比例真实，枪托与枪管的尺度关系准确，扳机护圈与拉柄的形制清晰可辨，整支枪从枪口至托底完整入镜，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，半枚兽核：半枚不规则球状结晶，约鸡蛋大小，通体呈暗青灰色，断口处露出内里半透明的乳白晶质，断口棱角锋利，边缘一圈泛着微弱的冷光，表面附着干涸的暗褐色泥渍与细碎石屑，质地坚硬，握在掌心略有分量，整体呈使用过的旧物状态，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，半枚兽核：半枚不规则球状结晶，约鸡蛋大小，通体呈暗青灰色，断口处露出内里半透明的乳白晶质，断口棱角锋利，边缘一圈泛着微弱的冷光，表面附着干涸的暗褐色泥渍与细碎石屑，质地坚硬，握在掌心略有分量，整体呈使用过的旧物状态，结晶的球状轮廓与断口切面的比例真实，断口晶质层与外壳的厚薄关系准确，冷光只沿断口边缘一圈微弱泛出，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，半枚兽核：半枚不规则球状结晶，约鸡蛋大小，通体暗青灰色，断口处露出内里半透明的乳白晶质，断口棱角锋利，边缘一圈泛着微弱的冷光，表面附着干涸的暗褐色泥渍与细碎石屑，质地坚硬，握在掌心略有分量，整体呈使用过的旧物状态，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，手提式煤油灯：高约二十五厘米，底座与油壶为暗黄铜色金属，表面氧化发暗、带油污与磕碰凹痕，中部为鼓形玻璃灯罩，玻璃略泛黄、内壁有烟熏痕迹，罩口边沿积着一圈黑灰，灯罩外有一圈细铁丝护罩、铁丝多处弯折，顶部为提梁式铁提手、提手磨得发亮，侧面有铜制旋钮式调芯轮，灯芯从铜嘴中伸出、焰心偏黄，整体呈长期使用、饱经风霜的旧灯质感，底座、油壶、灯罩与提梁的高度比例真实，提梁与灯罩的尺度关系准确，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，提梁顶端至底座完整无裁切，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，步枪用普通弹：全长约八厘米，弹壳为黄铜色，表面氧化发暗、带细划痕与指印，弹头为圆钝的铜被甲弹头，呈暗黄铜色，顶端略平圆，弹头与弹壳接缝处压有细密纹路，整体为常见的制式弹药外观，略显陈旧，弹壳与弹头的长度比例真实，弹头直径与弹壳口径的尺度关系准确，弹壳底缘与底火形制清晰可辨，整发弹药从弹尖至壳底完整入镜，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，步枪用穿甲弹：全长约八厘米，弹壳为黄铜色，表面有轻微氧化发暗与细划痕，弹头细长尖锐、呈深灰近黑的钢色，尖端带一圈略亮的金属环，弹头与弹壳接缝处压有细密纹路，整体做工规整，与普通弹相比弹头明显更尖更长，弹壳与弹头的长度比例真实，弹头直径与弹壳口径的尺度关系准确，弹壳底缘与底火形制清晰可辨，整发弹药从弹尖至壳底完整入镜，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 异兽独立参考图，标准产品摄影视角，微俯视四分之三视角，完整呈现整只生物的全身形态，裂背兽：体型庞大的四足异兽，肩高约及成年人胸口，躯干粗壮低伏，四肢短而有力，前爪宽厚带钝爪，全身覆盖厚重甲壳，背部甲片自脊线向两侧层层裂开，形成一道道深而歪斜的甲缝，甲壳呈暗灰褐色，表面粗糙如旧铁皮，带锈色斑驳与碎石刮擦留下的湿亮划痕，头部低垂，口鼻短钝，眼窝深陷，几乎看不出眼白，甲缝深处藏着一枚发亮的核，边缘一圈泛冷光，四足与尾部完整入镜，生物各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+          "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 载具独立参考图，标准产品摄影视角，微俯视四分之三前侧视角，完整呈现整辆车的全貌与真实尺度结构，缓冲带巡逻车：一辆缓冲带巡逻用的旧式轻型车辆，车身低矮方整，长约四米，外壳为暗灰绿色金属板，漆面斑驳、多处锈斑与凹陷，边角包着铆接的铁皮，车头装两盏圆形大灯，灯罩为厚玻璃，灯面透出极白极亮的平行光，可贴地扫射，车轮为粗纹越野轮胎，胎面嵌着碎石与泥，车顶焊有一圈细铁护栏，车身侧面有褪色的白色编号喷涂，整体呈长期在废土缓冲带行驶、饱经风霜的旧车质感，车身长宽高比例真实，轴距、轮径与车头大灯的尺度关系准确，车顶护栏与车身的高度关系准确，四轮与车顶护栏完整入镜，整车从车头至车尾完整无裁切，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节"
+        ]
+      }
+    }
+  },
+  "audit": {
+    "version": 1,
+    "at": "2026-11-30T16:48:13.525Z",
+    "rekeyed": [
+      {
+        "table": "characters",
+        "oldIdentityKey": "asset-ede8cd872ab6a2db0993463f",
+        "identityKey": "asset-0c273869c51768825bf0e220",
+        "oldId": 4,
+        "canonicalId": 1
+      },
+      {
+        "table": "props",
+        "oldIdentityKey": "asset-4c1cc19c04ab4f2db692a059",
+        "identityKey": "asset-2efa50462c2143f7584b06f8",
+        "oldId": 16,
+        "canonicalId": 1
+      }
+    ],
+    "merged": [
+      {
+        "table": "characters",
+        "oldId": 4,
+        "canonicalId": 1,
+        "identityKey": "asset-0c273869c51768825bf0e220",
+        "stateKey": "[]"
+      },
+      {
+        "table": "scenes",
+        "oldId": 4,
+        "canonicalId": 1,
+        "identityKey": "asset-98ce51c60a1f0abaa8691c85",
+        "stateKey": "[[\"time\",\"黄昏\"]]"
+      },
+      {
+        "table": "scenes",
+        "oldId": 7,
+        "canonicalId": 1,
+        "identityKey": "asset-98ce51c60a1f0abaa8691c85",
+        "stateKey": "[[\"time\",\"黄昏\"]]"
+      },
+      {
+        "table": "scenes",
+        "oldId": 5,
+        "canonicalId": 2,
+        "identityKey": "asset-89e18bf81bcba43ab96b5761",
+        "stateKey": "[[\"time\",\"夜\"]]"
+      },
+      {
+        "table": "scenes",
+        "oldId": 6,
+        "canonicalId": 3,
+        "identityKey": "asset-df8632fb20637231e12d33ec",
+        "stateKey": "[[\"time\",\"夜\"]]"
+      },
+      {
+        "table": "props",
+        "oldId": 16,
+        "canonicalId": 1,
+        "identityKey": "asset-2efa50462c2143f7584b06f8",
+        "stateKey": "[]"
+      },
+      {
+        "table": "props",
+        "oldId": 18,
+        "canonicalId": 1,
+        "identityKey": "asset-2efa50462c2143f7584b06f8",
+        "stateKey": "[]"
+      },
+      {
+        "table": "props",
+        "oldId": 19,
+        "canonicalId": 6,
+        "identityKey": "asset-f1e818b63d4965c172957093",
+        "stateKey": "[]"
+      },
+      {
+        "table": "props",
+        "oldId": 20,
+        "canonicalId": 10,
+        "identityKey": "asset-8aff6e47b2fc43ce32b5e951",
+        "stateKey": "[]"
+      }
+    ],
+    "rewrittenJsonRows": 37,
+    "policy": "durable-subject-state; non-destructive soft archive for duplicate asset rows; media files retained",
+    "updated_at": "2026-11-30T16:48:13.525Z"
+  },
+  "secondPass": {
+    "rekeyed": 0,
+    "merged": 0,
+    "rewrittenJsonRows": 0
+  },
+  "checks": {
+    "activeExactDuplicatesZero": true,
+    "legalStatesPreserved": true,
+    "mediaPathsAndFinalPromptsPreserved": true,
+    "duplicateRowsSoftArchived": true,
+    "knownScalarReferencesMoved": true,
+    "knownJsonReferencesMoved": true,
+    "uniqueIndexesPresent": true,
+    "idempotent": true
+  }
+}

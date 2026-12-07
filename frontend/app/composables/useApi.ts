@@ -3,6 +3,16 @@ import { assertClientWritable } from './useReadonly'
 
 export const API_BASE = '/api/v1'
 const BASE = API_BASE
+let interactionSessionId = ''
+
+function getInteractionSessionId(): string {
+  if (typeof window === 'undefined') return ''
+  if (interactionSessionId) return interactionSessionId
+  const key = 'huobao.interaction.session'
+  interactionSessionId = window.sessionStorage.getItem(key) || crypto.randomUUID()
+  window.sessionStorage.setItem(key, interactionSessionId)
+  return interactionSessionId
+}
 
 /** 远程 401/只读 403 统一派发模块级事件；是否跳转由 remote 插件按角色决定 */
 function notifyRemoteHttpError(status: number, errorCode: string | undefined, path: string): void {
@@ -23,7 +33,15 @@ function notifyLocalWrite(method: string, path: string): void {
 }
 
 function clientHeaders(extra: Record<string, string> = {}): Record<string, string> {
-  return { ...extra, 'X-Client-Id': getClientId() }
+  const interactionSource = typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent)
+    ? 'desktop'
+    : 'web'
+  return {
+    ...extra,
+    'X-Client-Id': getClientId(),
+    'X-Huobao-Interaction-Source': interactionSource,
+    'X-Huobao-Interaction-Session': getInteractionSessionId(),
+  }
 }
 
 async function req<T = any>(method: string, path: string, body?: any): Promise<T> {
@@ -57,7 +75,7 @@ async function req<T = any>(method: string, path: string, body?: any): Promise<T
 
     console.log(`%c[API] %c${method} ${path} %c${resp.status} %c${ms}ms`, 'color:#888', 'color:#66bb6a', 'color:#66bb6a;font-weight:bold', 'color:#888')
     notifyLocalWrite(method, path)
-    return json.data ?? json
+    return Object.prototype.hasOwnProperty.call(json, 'data') ? json.data : json
   } catch (err: any) {
     if (!err.message?.match(/^\d{3}$/)) {
       const ms = Math.round(performance.now() - start)
@@ -90,10 +108,21 @@ export const dramaAPI = {
   del: (id: number) => api.del(`/dramas/${id}`),
   storage: (id: number) => api.get(`/dramas/${id}/storage`),
   setStorage: (id: number, storageDir: string | null) => api.put(`/dramas/${id}/storage`, { storage_dir: storageDir }),
+  // 剧本风格档位：preset 传 'none' 显式关闭，传具体预设 id 启用
+  scriptStylePresets: () => api.get<{
+    max_subs: number
+    main_styles: Array<{ id: string; label: string; emotion: string; tone: string; register: string; density: string; conflict_shape: string; pacing: string; ending_style: string; hook_beats: number; max_chars_per_line: number; chars_per_second: number; unit_seconds: number | null; fallback: string }>
+    sub_styles: Array<{ id: string; label: string; flavor: string; constraints: string[] }>
+  }>('/dramas/script-style-presets'),
+  setScriptStyle: (id: number, main: string | null, subs: string[] = []) => api.put<{ main: string | null; subs: string[]; resolved_main: string | null; resolved_subs: string[]; inferred: boolean }>(`/dramas/${id}/script-style`, { main, subs }),
 }
 
 export const episodeAPI = {
   get: (id: number) => api.get(`/episodes/${id}`),
+  workflowState: (id: number) => api.get(`/episodes/${id}/workflow-state`),
+  dialogueSheet: (id: number) => api.get(`/episodes/${id}/dialogue-sheet`),
+  recoverWorkflow: (id: number, actionId: string) => api.post(`/episodes/${id}/workflow-recovery`, { action_id: actionId }),
+  productionFlow: (id: number) => api.get(`/episodes/${id}/production-flow`),
   create: (data: any) => api.post('/episodes', data),
   update: (id: number, data: any) => api.put(`/episodes/${id}`, data),
   del: (id: number) => api.del(`/episodes/${id}`),
@@ -104,8 +133,8 @@ export const episodeAPI = {
   props: (id: number, opts?: { scope?: 'all' }) => api.get(`/episodes/${id}/props${opts?.scope === 'all' ? '?scope=all' : ''}`),
   storyboards: (id: number) => api.get(`/episodes/${id}/storyboards`),
   scriptSegments: (id: number) => api.get(`/episodes/${id}/script-segments`),
-  updateScriptSegment: (id: number, key: string, content: string) =>
-    api.put(`/episodes/${id}/script-segments/${encodeURIComponent(key)}`, { content }),
+  updateScriptSegment: (id: number, key: string, content: string, baseVersion: number) =>
+    api.put(`/episodes/${id}/script-segments/${encodeURIComponent(key)}`, { content, base_version: baseVersion }),
   pipelineStatus: (id: number) => api.get(`/episodes/${id}/pipeline-status`),
   extract: (id: number, target: string, model?: string, configId?: number, segmentKey?: string) =>
     api.post(`/episodes/${id}/extract`, {
@@ -130,63 +159,27 @@ export const episodeAPI = {
   comfyRun: (id: number, opts?: { configId?: number; forceNew?: boolean }) => api.post(`/episodes/${id}/comfyui/run`, { config_id: opts?.configId, force_new: opts?.forceNew === true }),
 }
 
-// 分镜分块拆分：整集按场次切成多段逐段调用模型并即时保存，失败后可从断点续拆
-
-
-function pipelineScopeQuery(scopeType?: string, scopeId?: number) {
-  const params = new URLSearchParams()
-  if (scopeType) params.set('scope_type', scopeType)
-  if (scopeId) params.set('scope_id', String(scopeId))
-  const query = params.toString()
-  return query ? `?${query}` : ''
-}
-
-export const pipelineChainAPI = {
-  chains: (scopeType?: string, scopeId?: number) => api.get(`/pipelines/chains${pipelineScopeQuery(scopeType, scopeId)}`),
-  chain: (key: string, scopeType?: string, scopeId?: number) => api.get(`/pipelines/chains/${key}${pipelineScopeQuery(scopeType, scopeId)}`),
-  saveOverrides: (key: string, payload: {
-    scope_type?: string
-    scope_id?: number
-    parameters?: Record<string, any>
-    step_toggles?: Record<string, boolean>
-    knowledge_refs?: Record<string, string[]>
-  }) => api.put(`/pipelines/chains/${key}/overrides`, payload),
-  resetOverrides: (key: string, scopeType?: string, scopeId?: number) =>
-    api.del(`/pipelines/chains/${key}/overrides${pipelineScopeQuery(scopeType, scopeId)}`),
-  plugins: () => api.get('/pipelines/plugins'),
-  rulePacks: () => api.get('/pipelines/rule-packs'),
+// V3 落镜任务：只消费已由导演合审的分镜计划与同版声音计划。
+export const storyboardPipelineAPI = {
   createRun: (payload: {
     episode_id: number
     drama_id: number
-    message: string
-    model?: string
-    config_id?: number
-    chain_key?: string
-    parameters?: Record<string, any>
+    plan_id: number
+    plan_version?: number
+    message?: string
     segment_key?: string
   }) => api.post('/pipelines/runs', payload),
   latestRun: (episodeId: number) => api.get(`/pipelines/runs/latest/${episodeId}`),
   run: (runId: number) => api.get(`/pipelines/runs/${runId}`),
   trace: (runId: number) => api.get(`/pipelines/runs/${runId}/trace`),
-  pause: (runId: number) => api.post(`/pipelines/runs/${runId}/pause`, {}),
-  resume: (runId: number) => api.post(`/pipelines/runs/${runId}/resume`, {}),
-  continueRun: (runId: number) => api.post(`/pipelines/runs/${runId}/continue`, {}),
-  skipShot: (runId: number, shotNumber: number, reason?: string) =>
-    api.post(`/pipelines/runs/${runId}/skip-shot`, { shot_number: shotNumber, reason }),
-  setAutoSkip: (runId: number, attempts: number) =>
-    api.post(`/pipelines/runs/${runId}/auto-skip`, { attempts }),
-  setMaxSilentRun: (runId: number, value: number) =>
-    api.post(`/pipelines/runs/${runId}/max-silent-run`, { value }),
-  revalidateSkipped: (runId: number) =>
-    api.post(`/pipelines/runs/${runId}/revalidate-skipped`, {}),
-  rerunSound: (runId: number) => api.post(`/pipelines/runs/${runId}/rerun-sound`, {}),
 }
 
 export const frameAssetAPI = {
   list: (episodeId: number) => api.get(`/episodes/${episodeId}/frame-assets`),
   extractLast: (storyboardId: number) => api.post(`/storyboards/${storyboardId}/frame-assets/last`),
-  setFirstFrame: (storyboardId: number, assetId: number | null) =>
-    api.post(`/storyboards/${storyboardId}/first-frame`, { asset_id: assetId }),
+  registerGenerated: (storyboardId: number, taskId: number) => api.post(`/storyboards/${storyboardId}/frame-assets/generated`, { task_id: taskId }),
+  setFirstFrame: (storyboardId: number, assetId: number | null, expectedFirstFrame: string | null, expectedRevision: number) =>
+    api.post(`/storyboards/${storyboardId}/first-frame`, { asset_id: assetId, expected_first_frame: expectedFirstFrame, expected_revision: expectedRevision }),
   del: (episodeId: number, assetId: number) => api.del(`/episodes/${episodeId}/frame-assets/${assetId}`),
 }
 
@@ -254,10 +247,13 @@ export const editAPI = {
     set_current?: boolean
     base_version: number
   }) {
-    return api.post(`/episodes/${episodeId}/edit/render`, body)
+    return api.post<{ export_id: number; draft_version: number }>(`/episodes/${episodeId}/edit/render`, body)
   },
   renderStatus(episodeId: number, exportId: number) {
     return api.get(`/episodes/${episodeId}/edit/render/${exportId}`)
+  },
+  renderCancel(episodeId: number, exportId: number) {
+    return api.post(`/episodes/${episodeId}/edit/render/${exportId}/cancel`, {})
   },
   // 时间线音频轨波形：按片段源地址查询 4 级 peaks（后端复用全局 peaks 缓存）
   audioPeaks(episodeId: number, url: string) {
@@ -280,35 +276,42 @@ export const pipelineRuleAPI = {
   reset: (key: string) => api.post(`/pipeline-rules/${key}/reset`),
 }
 
-// 分镜拆分方案（设置页「分镜拆分」与视频页「拆分方式」）
-export const breakdownMethodAPI = {
-  list: () => api.get('/breakdown-methods'),
-  get: (key: string) => api.get(`/breakdown-methods/${key}`),
-  create: (data: any) => api.post('/breakdown-methods', data),
-  update: (key: string, data: any) => api.put(`/breakdown-methods/${key}`, data),
-  del: (key: string) => api.del(`/breakdown-methods/${key}`),
-  reset: (key: string) => api.post(`/breakdown-methods/${key}/reset`),
-  duplicate: (key: string) => api.post(`/breakdown-methods/${key}/duplicate`),
-}
-
-// 分镜 V2 影子计划：覆盖预设、验收清单、预览/确认/导出
+// V3 分镜计划：只读准则、计划对生产、只读预览与 Markdown 导出
 export const storyboardV2API = {
-  config: () => api.get('/storyboard-v2/coverage-presets'),
-  setActivePreset: (key: string) => api.put('/storyboard-v2/coverage-presets/active', { key }),
-  setProduction: (enabled: boolean) => api.put('/storyboard-v2/production', { enabled }),
+  guidance: () => api.get('/storyboard-v2/coverage-presets'),
   reviewChecklist: () => api.get('/storyboard-v2/review-checklist'),
-  saveReviewChecklist: (enabled: string[]) => api.put('/storyboard-v2/review-checklist', { enabled }),
   createPlan: (episodeId: number, data: Record<string, any> = {}) =>
     api.post('/storyboard-v2/plans', { episode_id: episodeId, ...data }),
-  latestPlan: (episodeId: number, kind: 'v2' | 'v3' = 'v2') =>
-    api.get(`/storyboard-v2/plans/latest/${episodeId}?kind=${kind}`),
+  latestPlan: (episodeId: number) =>
+    api.get(`/storyboard-v2/plans/latest/${episodeId}`),
   plan: (id: number) => api.get(`/storyboard-v2/plans/${id}`),
-  confirm: (id: number) => api.post(`/storyboard-v2/plans/${id}/confirm`, {}),
-  apply: (id: number, replace = true) => api.post(`/storyboard-v2/plans/${id}/apply`, { replace }),
   markdown: (id: number) => api.get(`/storyboard-v2/plans/${id}/markdown`),
+  revisePlan: (id: number, data: Record<string, any>) =>
+    api.post(`/storyboard-v2/plans/${id}/revise`, data),
+  generateProfessionals: (planId: number) =>
+    api.post(`/storyboard-v2/plans/${planId}/professionals`, {}),
+  professionals: (planId: number) =>
+    api.get(`/storyboard-v2/plans/${planId}/professionals`),
+  generateSoundPlan: (planId: number) =>
+    api.post(`/storyboard-v2/plans/${planId}/sound-plan/ai`, {}),
+  soundPlan: (planId: number) =>
+    api.get(`/storyboard-v2/plans/${planId}/sound-plan`),
+  approvePair: (planId: number, planVersion: number) =>
+    api.post('/storyboard-v2/plan-pairs/approve', {
+      plan_id: planId,
+      plan_version: planVersion,
+    }),
 }
 
 export const directorPlanAPI = {
+  // 生成走正式命令入口：服务端负责保存、审核、采用，并在模型未交付时兜底，
+  // 不再让前端用通用 chat 通道判断「有没有调用保存工具」。
+  generate: (episodeId: number, stage: 'preproduction' | 'production', data: { model?: string; config_id?: number; force?: boolean } = {}) =>
+    api.post(`/episodes/${episodeId}/director-auto`, { stage, ...data }),
+  // 段级拍摄方案：导演 AI 写空间/调度/切换序列，摄影 AI 补机位。
+  // 不传 segments 时处理本集全部剧本段；只传一段就是「先把这一段做好」。
+  segments: (episodeId: number, segments?: string[]) =>
+    api.post(`/episodes/${episodeId}/director-segment`, segments?.length ? { segments } : {}),
   latest: (episodeId: number, stage: 'preproduction' | 'production') =>
     api.get(`/storyboard-v2/director-plans/latest/${episodeId}?stage=${stage}`),
   legacyStatus: (episodeId: number) =>
@@ -334,31 +337,133 @@ export const directorPlanAPI = {
   createSketches: (id: number, data: { director_shot_ids?: string[]; config_id?: number; model?: string; size?: string; reference_images?: string[] }) =>
     api.post(`/storyboard-v2/director-plans/${id}/sketches`, data),
   sketch: (id: number) => api.get(`/storyboard-v2/director-sketches/${id}`),
-  approveSketch: (id: number, data: { approved_by?: string; note?: string } = {}) =>
-    api.post(`/storyboard-v2/director-sketches/${id}/approve`, data),
-  rejectSketch: (id: number, note = '') =>
-    api.post(`/storyboard-v2/director-sketches/${id}/reject`, { note }),
 }
 
 export const storyboardAPI = {
-  create: (data: any) => api.post('/storyboards', data),
-  duplicate: (id: number) => api.post(`/storyboards/${id}/duplicate`, {}),
-  update: (id: number, data: any) => api.put(`/storyboards/${id}`, data),
-  del: (id: number) => api.del(`/storyboards/${id}`),
   generationGate: (id: number) => api.get(`/storyboards/${id}/generation-gate`),
+  prepareGeneration: (id: number, data: any = {}) => api.post(`/storyboards/${id}/generation-prepare`, data),
+  prepareOpeningFrame: (id: number) => api.get<any>(`/storyboards/${id}/opening-frame`),
   preflight: (id: number) => api.get(`/storyboards/${id}/preflight`),
   runPreflight: (id: number, data: any = {}) => api.post(`/storyboards/${id}/preflight`, data),
   acceptance: (id: number) => api.get(`/storyboards/${id}/acceptance`),
   runAcceptance: (id: number, data: any = {}) => api.post(`/storyboards/${id}/acceptance`, data),
   reviewAcceptanceAudio: (id: number, data: any) => api.post(`/storyboards/${id}/acceptance/audio-review`, data),
-  optimize: (id: number) => api.post(`/storyboards/${id}/optimize`, {}),
-  recalcTimingPreview: (id: number) => api.post(`/storyboards/${id}/recalc-timing/preview`, {}),
-  recalcTimingApply: (id: number) => api.post(`/storyboards/${id}/recalc-timing/apply`, {}),
   syncContracts: (episodeId: number) => api.post('/storyboards/contracts/sync', { episode_id: episodeId }),
-  soundPlan: (episodeId: number) => api.get(`/storyboards/sound-plan/${episodeId}`),
+  updateTags: (id: number, tags: string[]) => api.post(`/storyboards/${id}/tags`, { tags }),
+  manualEdit: (id: number, data: { video_prompt?: string; duration?: number; reason?: string }) =>
+    api.post(`/storyboards/${id}/manual-edit`, data),
+  selectVideo: (id: number, taskId: number) => api.post(`/storyboards/${id}/select-video`, { task_id: taskId }),
+  // 参考素材覆盖：在「参考素材」区直接改引用（换资产包变体 / 钉图），不重生成计划
+  referenceOverrides: (id: number) =>
+    api.get<{ storyboard_id: number; overrides: ReferenceOverrides; resolved: ResolvedReferenceEntry[] }>(`/storyboards/${id}/reference-overrides`),
+  saveReferenceOverrides: (id: number, overrides: ReferenceOverrides) =>
+    api.put<{ storyboard_id: number; overrides: ReferenceOverrides; resolved: ResolvedReferenceEntry[] }>(`/storyboards/${id}/reference-overrides`, overrides),
+  soundPlan: (episodeId: number, soundPlanId?: number) =>
+    api.get(`/storyboards/sound-plan/${episodeId}${soundPlanId ? `?sound_plan_id=${soundPlanId}` : ''}`),
+}
+
+export type AssetKind = 'character' | 'scene' | 'prop'
+
+export interface AssetVariant {
+  id: number
+  asset_kind: AssetKind
+  asset_id: number
+  label: string
+  attributes: Record<string, string>
+  image_url: string
+  local_path: string | null
+  is_primary: boolean
+  sort_order: number
+  source_kind: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface PinnedReference {
+  kind: AssetKind | 'custom'
+  asset_id?: number | null
+  variant_id?: number | null
+  url: string
+  name?: string
+}
+
+export interface ReferenceOverrides {
+  variants: Record<string, number>
+  pinned: PinnedReference[]
+  replacements?: Record<string, { kind: AssetKind; asset_id: number }>
+}
+
+export interface ResolvedReferenceEntry {
+  index: number
+  name: string
+  url: string
+  role: string
+  asset_kind: AssetKind | null
+  asset_id: number | null
+  original_asset_kind?: AssetKind | null
+  original_asset_id?: number | null
+  variant_id: number | null
+  variant_label: string | null
+  fallback_reason: string | null
+}
+
+/** 资产包：同一主体的不同年龄 / 穿着 / 状态。 */
+export const assetVariantAPI = {
+  list: (kind: AssetKind, id: number) =>
+    api.get<{ asset_kind: AssetKind; asset_id: number; asset_name: string; primary_image_url: string; variants: AssetVariant[] }>(`/asset-variants/${kind}/${id}`),
+  create: (kind: AssetKind, id: number, data: { label: string; image_url: string; attributes?: Record<string, string>; local_path?: string; source_kind?: string }) =>
+    api.post<AssetVariant>(`/asset-variants/${kind}/${id}`, data),
+  update: (kind: AssetKind, id: number, variantId: number, data: { label?: string; image_url?: string; attributes?: Record<string, string> | null; sort_order?: number }) =>
+    api.put<AssetVariant>(`/asset-variants/${kind}/${id}/${variantId}`, data),
+  promote: (kind: AssetKind, id: number, variantId: number) =>
+    api.post<{ variant: AssetVariant; primary_image_url: string }>(`/asset-variants/${kind}/${id}/${variantId}/promote`, {}),
+  remove: (kind: AssetKind, id: number, variantId: number) =>
+    api.del<{ id: number; deleted: boolean }>(`/asset-variants/${kind}/${id}/${variantId}`),
+}
+
+/** 资产包（身份容器）：资产页面专用，管理同一身份下多个资产；拍摄/分镜不读。 */
+export interface AssetPackageMember {
+  id: number
+  package_id: number
+  asset_kind: AssetKind
+  asset_id: number
+  is_primary: boolean
+  sort_order: number
+  name: string
+  image_url: string
+  final_prompt: string
+  asset_state: string | null
+  role: string
+  type: string
+  description: string
+}
+export interface AssetPackage {
+  id: number
+  drama_id: number
+  asset_kind: AssetKind
+  name: string
+  identity_key: string | null
+  canonical_name: string | null
+  sort_order: number
+  primary_image_url: string
+  member_count: number
+  members: AssetPackageMember[]
+}
+export const assetPackageAPI = {
+  list: (dramaId: number, kind?: AssetKind) =>
+    api.get<{ drama_id: number; packages: AssetPackage[] }>(`/asset-packages?drama_id=${dramaId}${kind ? `&kind=${kind}` : ''}`),
+  detail: (id: number) => api.get<AssetPackage>(`/asset-packages/${id}`),
+  create: (data: Record<string, unknown>) => api.post<AssetPackage>('/asset-packages', data),
+  addMember: (id: number, data: Record<string, unknown>) => api.post<AssetPackage>(`/asset-packages/${id}/members`, data),
+  update: (id: number, data: Record<string, unknown>) => api.put<AssetPackage>(`/asset-packages/${id}`, data),
+  updateMember: (id: number, memberId: number, data: Record<string, unknown>) => api.put<AssetPackage>(`/asset-packages/${id}/members/${memberId}`, data),
+  removeMember: (id: number, memberId: number) => api.del<{ id: number; deleted: boolean }>(`/asset-packages/${id}/members/${memberId}`),
+  remove: (id: number) => api.del<{ id: number; deleted: boolean }>(`/asset-packages/${id}`),
 }
 
 export const soundPlanAPI = {
+  retire: (episodeId: number, cueId: number, data: { expected_plan_id: number; reason: string }) =>
+    api.post(`/episodes/${episodeId}/sound-plan/cues/${cueId}/retire`, data),
   generate: (episodeId: number, data: {
     cue_ids: number[]
     overwrite?: boolean
@@ -765,6 +870,10 @@ export interface TakeStatus {
   failed: number
   stale: number
   takes: number
+  candidateReady: number
+  candidatePending: number
+  candidateLineIds: number[]
+  adoptedLineIds: number[]
 }
 
 export interface TakeGenerateResult {
@@ -918,15 +1027,6 @@ export interface FfmpegStatus {
 export interface MediaSettingsPayload {
   settings: { ffmpegDir: string }
   status: FfmpegStatus
-}
-
-export interface DubState {
-  status: 'idle' | 'running' | 'done' | 'failed' | 'stopped'
-  progress: number
-  note: string
-  outputUrl?: string
-  subtitleUrl?: string
-  error?: string
 }
 
 export type AudioTrackKind = 'ambience' | 'sfx' | 'bgm' | 'voice' | 'custom'
@@ -1438,7 +1538,6 @@ export const dubbingAPI = {
   extractApply: (episodeId: number, extractionId: string, decisions: MergeDecision[] = []) =>
     api.post<MergeResult>(`/episodes/${episodeId}/lines/extract/apply`, { extraction_id: extractionId, decisions }),
   lineStatus: (episodeId: number) => api.get(`/episodes/${episodeId}/lines/status`),
-  synthesizeAll: (episodeId: number, force = false) => api.post(`/episodes/${episodeId}/lines/synthesize`, { force }),
   addLine: (episodeId: number, data: {
     text: string
     speaker_type?: string
@@ -1456,18 +1555,9 @@ export const dubbingAPI = {
     api.post<{ mode: 'unbound' | 'deleted'; character_id: number; cleared_lines: number }>(`/episodes/${episodeId}/lines/detach-speaker`, { character_id: characterId }),
   restoreLine: (lineId: number) => api.post<StoryboardLine>(`/lines/${lineId}/restore`),
   updateLine: (lineId: number, data: Record<string, any>) => api.put(`/lines/${lineId}`, data),
-  synthesizeLine: (lineId: number) => api.post(`/lines/${lineId}/synthesize`),
   deleteLine: (lineId: number) => api.del(`/lines/${lineId}`),
-  startDub: (episodeId: number, options: { subtitle_mode?: string; original_audio?: string; force?: boolean; bgm_url?: string | null; bgm_volume?: number; ducking_ratio?: number } = {}) =>
-    api.post<{ job_id: number; state: DubState }>(`/episodes/${episodeId}/dub`, options),
-  dubState: (episodeId: number) => api.get<DubState>(`/episodes/${episodeId}/dub`),
-  stopDub: (episodeId: number) => api.post(`/episodes/${episodeId}/dub/stop`),
   subtitles: (episodeId: number, format: 'srt' | 'ass' = 'srt') => api.post<{ url: string; cues: number }>(`/episodes/${episodeId}/subtitles`, { format }),
   timeline: (episodeId: number) => api.get<TimelineResult>(`/episodes/${episodeId}/timeline`),
-  motionPost: (episodeId: number, opts: { bgm_url?: string; set_as_video?: boolean } = {}) =>
-    api.post<{ mergeId: number; url: string; durationMs: number; shots: number; subtitleUrl: string | null; subtitleAssUrl: string | null; withDialogue: boolean; hasBgm: boolean }>(`/episodes/${episodeId}/motion-post`, opts),
-  setVersion: (episodeId: number, mergeId: number) =>
-    api.post<{ video_url: string; kind: string }>(`/episodes/${episodeId}/video-version`, { merge_id: mergeId }),
   status: () => api.get<{ enabled: boolean }>('/dubbing/status'),
   setEnabled: (enabled: boolean) => api.put('/dubbing/enabled', { enabled }),
 }
@@ -1495,6 +1585,12 @@ export const takeAPI = {
     activate?: boolean
   } = {}) => api.post<TakeGenerateResult>(`/lines/${lineId}/takes`, body),
   activate: (takeId: number) => api.post<{ take: LineTake; line: StoryboardLine }>(`/takes/${takeId}/activate`),
+  adoptReady: (episodeId: number) => api.post<{
+    adopted: number
+    skipped: number
+    failed: number
+    errors: Array<{ lineId: number; message: string }>
+  }>(`/episodes/${episodeId}/takes/adopt-ready`),
   remove: (takeId: number) => api.del<{ lineId: number; fallbackTakeId: number | null }>(`/takes/${takeId}`),
   previewContext: (lineId: number, body: { mode?: 'off' | 'light' | 'deep'; overrides?: TakeOverrides } = {}) =>
     api.post<LineContextPreview>(`/lines/${lineId}/context/preview`, body),
@@ -1574,6 +1670,7 @@ export const propAPI = {
 export const taskAPI = {
   generate: (d: any) => api.post('/tasks', d),
   recover: (id: number) => api.post(`/tasks/${id}/recover`),
+  reconcileTts: (id: number, expectedUpdatedAt: string, note: string) => api.post(`/tasks/${id}/tts-reconciliation`, { expected_updated_at: expectedUpdatedAt, note }),
   diagnostics: (id: number) => api.get(`/tasks/${id}/diagnostics`),
   get: (id: number) => api.get(`/tasks/${id}`),
   del: (id: number) => api.del(`/tasks/${id}`),
@@ -1734,6 +1831,7 @@ export const videoAPI = {
 const langQ = (lang?: string) => (lang && lang !== 'zh' ? `?lang=${lang}` : '')
 
 export const promptAPI = {
+  directory: () => api.get('/crew/directory'),
   list: () => api.get('/prompts'),
   get: (type: string, lang?: string) => api.get(`/prompts/${type}${langQ(lang)}`),
   update: (type: string, d: any, lang?: string) => api.put(`/prompts/${type}${langQ(lang)}`, d),
@@ -1783,6 +1881,9 @@ export const storageAPI = {
 }
 
 export const settingsAPI = {
+  snapshot: () => api.get('/settings/snapshot'),
+  previewRestore: (snapshot: unknown) => api.post('/settings/snapshot/preview', snapshot),
+  restoreSnapshot: (snapshot: unknown, expectedState: string, snapshotHash: string) => api.post('/settings/snapshot/restore', { snapshot, expectedState, snapshotHash }),
   contentLanguage: () => api.get<{ language: string }>('/settings/content-language'),
   setContentLanguage: (language: string) => api.put('/settings/content-language', { language }),
   dubbing: () => api.get<{ defaults: DubbingDefaults }>('/settings/dubbing'),

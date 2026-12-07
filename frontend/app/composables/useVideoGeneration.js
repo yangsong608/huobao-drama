@@ -2,30 +2,40 @@
 // 范围：视频双模式配置选择、集分辨率 / 原生音频 / 声音设计开关、模型能力（分辨率档位 / Wan3 / 本地 H3 /
 // 参考图上限）、生成参数组装（buildVideoGenerationParams 逐行平移）、生成门禁（时长下限 6s + 门禁接口）、
 // 单镜（genVid / pollVideoGeneration）与批量（批次轮询 / 确认 / 停止）生成入口、失败恢复链路
-// （recoverTask 幂等语义不变）、视频提示词生成（单镜 + 批量）。
+// （recoverTask 幂等语义不变）、正式视频提示修订生成（单镜 + 批量）。
 // 契约（沿用计划点8）：genTasks / pendingVideoIds / failedVideoMessages 三件套单点维护于 useTaskCenter，
-// 经参数注入共享（此处只写引用，不重新定义）；sbs / selectedSb 只读；对分镜字段的写仍走注入的 updateField
-// 队列；refresh / ensureAutoFrameAssets / watchAsyncResult 等跨域依赖以函数句柄注入；
+// 经参数注入共享（此处只写引用，不重新定义）；sbs / selectedSb 只读；
+// refresh / watchAsyncResult 等跨域依赖以函数句柄注入；
 // 函数体自页面原样搬移、不重命名、不改时序；videoBatchPoll 沿用 useVisibilityPolling
 //（以 '~/composables/...' 别名引入，其内部 onBeforeUnmount 在组件卸载时自动 stop）。
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import { useVisibilityPolling } from '~/composables/useVisibilityPolling'
-import { api, episodeAPI, storyboardAPI, taskAPI } from './useApi'
+import { episodeAPI, storyboardAPI, taskAPI } from './useApi'
 import { toastError, mapError, MODERATION_RE } from './useToast'
+import { trace, traceError } from './useClientTrace'
 import { episodeResolutionKey, isLocalH3Config, videoResolutionKey, videoResolutionOptions, videoResolutionProvider, videoResolutionVendor } from '~/utils/video-resolution'
 import { videoMaxDuration, videoModelCapabilities } from '~/utils/model-capabilities'
 
 export function useVideoGeneration({
   epId, dramaId, sbs, selectedSb, episode, drama, videoConfigs, videoModel, dubbingEnabled,
   genTasks, pendingVideoIds, failedVideoMessages, loadGenTasks,
-  refresh, hasVid, updateField, toggleVideoSelectMode, videoSelectMode, selectedVideoSbIds,
+  refresh, hasVid, toggleVideoSelectMode, videoSelectMode, selectedVideoSbIds,
   chatModelOverride, chatConfigId, collectModelOptions, bareModelName, ownerConfigId,
   configModels, findModelOption,
-  getStoryboardCharacters, getStoryboardProps, getSceneName,
-  getPromptReferenceEntries, finalGenerationPrompt,
-  ensureAutoFrameAssets, watchAsyncResult, sleep,
+  // 这三个是页面侧注入的提示词/参考图解析器；给空实现兜底，
+  // 注入漏了只会退化成「没有参考图/没有提示词」的明确报错，不会再抛 is not defined。
+  getPromptReferenceEntries = () => [],
+  getPromptReferencedFrameEntries = () => [],
+  finalGenerationPrompt = sb => String(sb?.video_prompt || ''),
+  watchAsyncResult, sleep,
+  requireWorkflowAction, workflowActionEnabled, workflowActionReason,
+  // 「先重拉工作流状态再判定」的版本：视频/提示词这类后端随时可能已放行的动作用它，
+  // 否则缓存里的过期 running 状态会让用户一直点不动（ep14 第 2 镜）。
+  requireWorkflowActionFresh = requireWorkflowAction,
+  // 正在出片的镜（后端按镜判定占用）：批量只跳过这些镜，不因为一镜在跑挡住整批。
+  busyVideoShots = () => [],
 }) {
   const { t } = useI18n()
 
@@ -89,14 +99,6 @@ export function useVideoGeneration({
     get: () => episode.value?.video_audio_mode || episode.value?.videoAudioMode || 'auto',
     set: (val) => { void changeEpisodeVideoAudioMode(val) },
   })
-  // 生成提示词是否带上环境声/群众声设计；只影响生成请求，不改分镜和后期声音计划。
-  const INCLUDE_SOUND_DESIGN_KEY = 'huobao:include-sound-design'
-  const includeSoundDesign = ref(true)
-  try { includeSoundDesign.value = localStorage.getItem(INCLUDE_SOUND_DESIGN_KEY) !== '0' } catch { /* 隐私模式忽略 */ }
-  function toggleIncludeSoundDesign(value) {
-    includeSoundDesign.value = Boolean(value)
-    try { localStorage.setItem(INCLUDE_SOUND_DESIGN_KEY, includeSoundDesign.value ? '1' : '0') } catch { /* 隐私模式忽略 */ }
-  }
   // 保持 auto/native 的生成行为不变；开启配音且会生成原生对白时，提示可能与配音重叠
   const showNativeAudioDubbingHint = computed(() =>
     dubbingEnabled.value && ['auto', 'native'].includes(episodeVideoAudioMode.value),
@@ -185,6 +187,11 @@ export function useVideoGeneration({
     return pendingVideoIds.value.includes(id)
   }
 
+  /** 可生成视频的前提：该镜有审定的最终提示词（修订号 + 指纹） */
+  function hasApprovedPrompt(sb) {
+    return Number(sb?.video_prompt_revision) > 0 && Boolean(String(sb?.video_prompt_hash || '').trim())
+  }
+
   function videoFailMessage(id) {
     return failedVideoMessages.value[id] || ''
   }
@@ -234,6 +241,7 @@ export function useVideoGeneration({
     } catch (error) { toastError(error) }
   }
   async function recoverVideo(sb) {
+    if (!(await requireWorkflowActionFresh('storyboard', 'storyboard.videos'))) return
     const task = latestVideoTask(sb.id)
     if (!task) return
     return recoverTask(task.id, sb.id)
@@ -290,6 +298,8 @@ export function useVideoGeneration({
     try { localStorage.setItem(BATCH_CONCURRENCY_KEY, String(value)) } catch { /* 隐私模式忽略 */ }
   })
   const videoBatch = ref(null)
+  const batchPreparing = ref(false)
+  const PREPARE_CONCURRENCY = 2
   const videoBatchPoll = useVisibilityPolling(() => refreshVideoBatch(), 3000)
   const videoBatchActive = computed(() => {
     const batch = videoBatch.value
@@ -308,14 +318,124 @@ export function useVideoGeneration({
     if (!targets.length) { toast.info(t('episode.vid.noneToGenerate')); return }
     batchVideoConfirm.value = { open: true, targets }
   }
-  function batchVideos() {
-    // 选择模式且有勾选 → 仅所选（允许重出已完成镜头）；否则全部未完成（待生成+失败）
+  async function batchVideos() {
     const useSelection = videoSelectMode.value && selectedVideoSbIds.value.length
-    const pool = useSelection
+    const basePool = useSelection
       ? sbs.value.filter(s => selectedVideoSbIds.value.includes(s.id))
       : sbs.value.filter(s => !hasVid(s))
-    openBatchVideoConfirm(pool)
+    // 占用按镜：正在出片的镜不重复入队，其余镜照常提交（ep15 第二镜被整段锁死）。
+    const busy = new Set(busyVideoShots().map(Number))
+    const busyCount = basePool.filter(s => busy.has(Number(s.id))).length
+    const pool = basePool.filter(s => !busy.has(Number(s.id)))
+    if (busyCount > 0) toast.info(t('episode.vid.skipBusyShots', { n: busyCount }))
+    if (!pool.length) {
+      if (busyCount > 0) toast.info(t('episode.vid.allShotsBusy'))
+      else toast.info(t('episode.vid.noneToGenerate'))
+      return
+    }
+    const readyCount = pool.filter(s => hasApprovedPrompt(s)).length
+    trace('video.batch', '点击批量生成', {
+      pool: pool.length,
+      busySkipped: busyCount,
+      selected: useSelection,
+      ready: readyCount,
+      noPrompt: pool.length - readyCount,
+      actionEnabled: workflowActionEnabled ? workflowActionEnabled('storyboard', 'storyboard.videos') : null,
+    })
+    if (!(await requireWorkflowActionFresh('storyboard', 'storyboard.videos'))) {
+      trace('video.batch', '被流程门禁拦下，未发起', { reason: workflowActionReason ? workflowActionReason('storyboard', 'storyboard.videos') : '' })
+      return
+    }
+    // 视频必须基于该镜已审定的提示词。缺提示词的镜头不再让用户自己跑去补：
+    // 池子里一镜可生成都没有时，直接自动生成提示词，完成后自动接着生成视频。
+    const ready = pool.filter(s => hasApprovedPrompt(s))
+    const missing = pool.filter(s => !hasApprovedPrompt(s))
+    if (!ready.length) {
+      if (missing.length) { void autoBatchPrompts(missing.length); return }
+      toast.info(t('episode.vid.needPromptFirst'))
+      return
+    }
+    if (missing.length > 0) toast.info(t('episode.vid.skippedNoPrompt', { n: missing.length }))
+    openBatchVideoConfirm(ready)
   }
+
+  /** 等待本集提示词批量任务结束（轮询到非 running） */
+  async function waitPromptBatchSettled(timeoutMs = 900000) {
+    const startedAt = Date.now()
+    while (Date.now() - startedAt < timeoutMs) {
+      await sleep(3000)
+      const status = await episodeAPI.videoPromptsStatus(epId.value).catch(() => null)
+      if (status && status.status !== 'running') return status
+    }
+    return null
+  }
+
+  /** 批量缺提示词：自动补齐，完成后自动发起视频批量 */
+  async function autoBatchPrompts(count) {
+    toast.info(t('episode.vid.batchAutoPrompt', { n: count }), { duration: 8000 })
+    trace('video.prompt', '批量补齐提示词', { count })
+    try {
+      const res = await episodeAPI.generateVideoPrompts(epId.value, chatModelOverride(), chatConfigId())
+      if (!res?.total && !res?.already_running) {
+        toast.info(t('episode.sb.allHavePrompts'))
+        await refresh()
+        return
+      }
+      videoPromptBatch.value = { running: true, total: res?.total || 0, completed: 0 }
+      pollVideoPromptBatch()
+      const status = await waitPromptBatchSettled()
+      await refresh()
+      if (status && status.status === 'done') {
+        const nextReady = sbs.value.filter(s => !hasVid(s) && hasApprovedPrompt(s))
+        if (!nextReady.length) {
+          toastError(status.error, { fallback: 'episode.vid.batchAutoPromptFail' })
+          return
+        }
+        toast.success(t('episode.vid.promptAutoDone'))
+        batchVideos()
+        return
+      }
+      toastError(status?.error, { fallback: 'episode.vid.batchAutoPromptFail' })
+    } catch (error) {
+      toastError(error, { fallback: 'episode.vid.batchAutoPromptFail' })
+    }
+  }
+
+  /** 单镜缺提示词：先补该镜提示词，成功后再继续生成视频 */
+  async function ensurePromptThenVideo(sb) {
+    if (isPendingVideo(sb.id)) { toast.info(t('episode.vid.alreadyPending')); return }
+    pendingVideoIds.value.push(sb.id)
+    try {
+      toast.info(t('episode.vid.autoPrompt'), { duration: 8000 })
+      trace('video.prompt', '开始自动补该镜提示词', { id: sb.id })
+      const res = await episodeAPI.generateVideoPrompts(epId.value, chatModelOverride(), chatConfigId(), [sb.id])
+      trace('video.prompt', '提示词任务已受理', { id: sb.id, total: res?.total, alreadyRunning: res?.already_running })
+      if (res?.already_running || res?.total) {
+        const status = await waitPromptBatchSettled()
+        trace('video.prompt', '提示词任务结束', { id: sb.id, status: status?.status, failed: status?.failed, error: status?.error })
+        if (status && status.status !== 'done') {
+          toastError(status.error, { fallback: 'episode.vid.promptAutoFailed' })
+          return
+        }
+      }
+      await refresh()
+      const latest = sbs.value.find(item => item.id === sb.id)
+      if (!latest || !hasApprovedPrompt(latest)) {
+        trace('video.prompt', '提示词任务结束但该镜仍没有审定稿', { id: sb.id, revision: latest?.video_prompt_revision ?? null })
+        toastError(new Error(t('episode.vid.promptRequired')), { fallback: 'episode.vid.promptAutoFailed' })
+        return
+      }
+      pendingVideoIds.value = pendingVideoIds.value.filter(id => id !== sb.id)
+      toast.success(t('episode.vid.promptAutoDone'))
+      await genVid(latest, { autoPrompt: false })
+    } catch (error) {
+      traceError('video.prompt', error, { id: sb?.id })
+      toastError(error, { fallback: 'episode.vid.promptAutoFailed' })
+    } finally {
+      pendingVideoIds.value = pendingVideoIds.value.filter(id => id !== sb.id)
+    }
+  }
+
   async function retryFailedVideos() {
     await Promise.allSettled(sbs.value.filter(sb => canRecoverVideo(sb.id)).map(recoverVideo))
   }
@@ -379,8 +499,46 @@ export function useVideoGeneration({
     }
   }
 
+  async function runWithConcurrency(items, limit, worker) {
+    const results = new Array(items.length)
+    let cursor = 0
+    const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (cursor < items.length) {
+        const index = cursor
+        cursor += 1
+        results[index] = await worker(items[index], index)
+      }
+    })
+    await Promise.all(runners)
+    return results
+  }
+
+  async function prepareBatchGates(targets) {
+    const v3Targets = targets.filter(isV3Storyboard)
+    if (!v3Targets.length) {
+      return Promise.all(targets.map(async sb => ({ sb, gate: await fetchGenerationGate(sb) })))
+    }
+    batchPreparing.value = true
+    toast.info(t('episode.vid.prepareStart', { n: v3Targets.length }), { duration: 5000 })
+    let done = 0
+    try {
+      return await runWithConcurrency(targets, PREPARE_CONCURRENCY, async sb => {
+        const gate = isV3Storyboard(sb) ? await prepareGenerationGate(sb) : await fetchGenerationGate(sb)
+        if (isV3Storyboard(sb)) {
+          done += 1
+          if (done < v3Targets.length) toast.info(t('episode.vid.prepareProgress', { done, total: v3Targets.length }), { duration: 1800 })
+        }
+        return { sb, gate }
+      })
+    } finally {
+      batchPreparing.value = false
+    }
+  }
+
   async function confirmBatchVideos() {
-    const targets = [...batchVideoConfirm.value.targets]
+    if (!(await requireWorkflowActionFresh('storyboard', 'storyboard.videos'))) return
+    if (batchPreparing.value) return
+    let targets = [...batchVideoConfirm.value.targets]
     if (!targets.length) {
       batchVideoConfirm.value = { open: false, targets: [] }
       return
@@ -394,28 +552,57 @@ export function useVideoGeneration({
     const failedCount = targets.filter(sb => latestVideoTask(sb.id)?.status === 'failed').length
     if (failedCount && !window.confirm(t('episode.vid.batchFailedConfirm', { n: failedCount }))) return
 
-    // 批内后续镜头此刻还没有上一镜视频；末帧抽取与引用注入由后端在每个镜头派发时完成
-    const gateResults = await Promise.all(targets.map(async sb => ({ sb, gate: await fetchGenerationGate(sb) })))
+    // V3 逐镜同步合同并复用/补跑预检；付费视觉调用限制在并发 2，避免批量瞬间打满上游
+    const gateResults = await prepareBatchGates(targets)
     const blocked = gateResults.filter(item => item.gate && item.gate.allowed === false)
     if (blocked.length) {
       const reasons = [...new Set(blocked.flatMap(item => (item.gate.blockers || []).map(issue => issue.message)))]
-      toast.error(`不能开始批量生成：${reasons.slice(0, 4).join('；')}${reasons.length > 4 ? '…' : ''}`, { duration: 9000 })
-      return
+      const blockedIds = new Set(blocked.map(item => Number(item.sb.id)))
+      targets = targets.filter(sb => !blockedIds.has(Number(sb.id)))
+      toast.warning(`以下镜头未提交：${reasons.slice(0, 4).join('；')}${reasons.length > 4 ? '…' : ''}`, { duration: 9000 })
+      if (!targets.length) {
+        batchVideoConfirm.value = { open: false, targets: [] }
+        return
+      }
     }
-    const warnings = [...new Set(gateResults.flatMap(item => (item.gate?.warnings || []).map(issue => issue.message)))]
+    const warnings = [...new Set(gateResults
+      .flatMap(item => (item.gate?.warnings || []).filter(issue => issue.informational !== true))
+      .map(issue => issue.message))]
     if (warnings.length) toast.warning(`生成前提醒：${warnings.slice(0, 4).join('；')}${warnings.length > 4 ? '…' : ''}`, { duration: 7000 })
 
     batchVideoConfirm.value = { open: false, targets: [] }
+    // 逐镜构建请求：单镜不满足条件（缺审定提示词、参考图超限、时长超模型能力）
+    // 只跳过该镜并说明镜号，不能让一个坏镜把整批挡住。
+    const built = []
+    const skipped = []
+    for (const sb of targets) {
+      try {
+        const request = buildVideoGenerationParams(sb)
+        if (latestVideoTask(sb.id)?.status === 'failed') request.force_new = true
+        built.push({ storyboard_id: sb.id, request })
+      } catch (error) {
+        const label = sb.storyboard_number ?? sb.storyboardNumber ?? sb.id
+        skipped.push(`第 ${label} 镜：${error?.message || '无法准备生成参数'}`)
+      }
+    }
+    if (skipped.length) {
+      toast.warning(`以下镜头未提交：${skipped.slice(0, 4).join('；')}${skipped.length > 4 ? '…' : ''}`, { duration: 9000 })
+    }
+    if (!built.length) return
     try {
-      await episodeAPI.startVideoBatch(episode.value.id, {
+      const res = await episodeAPI.startVideoBatch(episode.value.id, {
         concurrency: batchVideoConcurrency.value,
-        items: targets.map(sb => {
-          const request = buildVideoGenerationParams(sb)
-          if (latestVideoTask(sb.id)?.status === 'failed') request.force_new = true
-          return { storyboard_id: sb.id, request }
-        }),
+        items: built,
       })
-      toast.success(t('episode.vid.batchStartedConcurrent', { n: targets.length, c: batchVideoConcurrency.value }))
+      // 后端按镜兜底过滤：提交后到派发之间刚起跑的镜也会被跳过，这里如实告诉用户。
+      if (Array.isArray(res?.skipped) && res.skipped.length) {
+        const labels = res.skipped.slice(0, 4).map(id => {
+          const sb = sbs.value.find(row => Number(row.id) === Number(id))
+          return `第 ${sb?.storyboard_number ?? sb?.storyboardNumber ?? id} 镜`
+        })
+        toast.warning(t('episode.vid.skippedBusyShots', { list: labels.join('、') }), { duration: 8000 })
+      }
+      toast.success(t('episode.vid.batchStartedConcurrent', { n: built.length, c: batchVideoConcurrency.value }))
       if (videoSelectMode.value) toggleVideoSelectMode()
       lastBatchSettled = 0
       await refreshVideoBatch()
@@ -429,6 +616,7 @@ export function useVideoGeneration({
   // 单个视频提示词生成：按分镜 ID 跟踪，允许不同分镜并行生成（不走全局 rn 锁）
   const videoPromptGeneratingIds = ref([])
   async function batchVideoPrompts() {
+    if (!(await requireWorkflowActionFresh('storyboard', 'storyboard.video_prompts'))) return
     if (videoPromptBatch.value.running || !epId.value) return
     if (!sbs.value.length) { toast.warning(t('episode.sb.breakFirst')); return }
     // 选择模式下有勾选 → 仅补齐所选；否则全量补齐缺失
@@ -476,29 +664,25 @@ export function useVideoGeneration({
     setTimeout(() => tick(attempts), 2500)
   }
 
-  // 按需为单个分镜生成视频提示词：由 prompt_generator 读取分镜字段生成并保存到 video_prompt
+  // 按需为单个分镜生成正式视频提示修订：只由摄影生产、分镜导演审定。
   async function genVideoPrompt(sb) {
+    if (!(await requireWorkflowActionFresh('storyboard', 'storyboard.video_prompts'))) return
     if (!sb || videoPromptGeneratingIds.value.includes(sb.id)) return
-    const idx = sbs.value.indexOf(sb) + 1
-    const cfg = selectedVideoConfig.value
-    const label = cfg ? `${cfg.name} (${cfg.provider})` : '默认'
-    const charNames = getStoryboardCharacters(sb).map(c => c.name).join('、') || '无'
-    const propNames = getStoryboardProps(sb).map(p => p.name).join('、') || '无'
     videoPromptGeneratingIds.value.push(sb.id)
     try {
-      await api.post(`/agent/prompt_generator/chat`, {
-        message: `请为分镜 #${idx}(ID:${sb.id})生成视频提示词(video_prompt)。视频模型:${label},请根据该模型的特性和时长限制生成。
-
-该分镜信息:时长 ${sb.duration || 10}s;场景:${getSceneName(sb) || '未绑定'};角色:${charNames};道具:${propNames}。
-
-请先调用 read_storyboard_context 获取该分镜的画面描述(一个连续镜头的画面与台词/旁白)、氛围及时长,据此生成 video_prompt(按 3 秒分段换行、用 @角色名/@场景名/@道具名 引用参考素材；一个分镜内不切镜,不换景别/角度/对象,相邻分镜之间可换机位但不跨场景),然后调用 update_storyboard 保存到分镜 ID:${sb.id}。只更新 video_prompt 字段,不要改动其他字段,不要重新拆分整集。`,
-        drama_id: dramaId,
-        episode_id: epId.value,
-        model: chatModelOverride() || undefined,
-        config_id: chatConfigId() || undefined,
-      })
-      toast.success(t('episode.sb.promptGenerated', { n: idx }))
-      await refresh()
+      const res = await episodeAPI.generateVideoPrompts(epId.value, chatModelOverride(), chatConfigId(), [sb.id])
+      if (!res?.total) {
+        if (res?.already_running) {
+          videoPromptBatch.value = { running: true, total: 0, completed: 0 }
+          pollVideoPromptBatch()
+        } else {
+          toast.info(t('episode.sb.promptAlreadyCurrent'))
+        }
+        return
+      }
+      videoPromptBatch.value = { running: true, total: res.total, completed: 0 }
+      toast.info(t('episode.sb.batchStarted', { n: res.total }))
+      pollVideoPromptBatch()
     } catch (e) {
       toastError(e)
     } finally {
@@ -506,27 +690,34 @@ export function useVideoGeneration({
     }
   }
 
-  // 分镜时长（视频生成参数区直接编辑并保存到分镜）：
-  // 下限 6s，上限按当前模型/分辨率收紧（本地 H3 720p 为 8s），列表/批量/单次生成统一读取该值
-  function onVideoDurationChange(e) {
-    const sb = selectedSb.value
-    if (!sb) return
-    const min = 6
-    const max = videoDurationMax.value
-    let v = Math.round(Number(e.target.value))
-    if (!Number.isFinite(v)) v = Number(sb.duration || 10)
-    v = Math.min(max, Math.max(min, v))
-    e.target.value = v
-    updateField(sb, 'duration', v)
-  }
-
   function buildVideoGenerationParams(sb) {
+    const promptRevision = Number(sb?.video_prompt_revision)
+    const promptHash = String(sb?.video_prompt_hash || '').trim()
+    if (!Number.isSafeInteger(promptRevision) || promptRevision <= 0 || !promptHash) {
+      throw new Error(t('episode.vid.promptRequired'))
+    }
     const audioMode = episodeVideoAudioMode.value
     const explicitFirst = sb.first_frame_image || sb.firstFrameImage || ''
     const lastFrameImage = sb.last_frame_image || sb.lastFrameImage
+    const explicitTailNumbers = [...new Set(
+      [...String(sb.video_prompt || '').matchAll(/@(?:图片\d+)?镜头(\d+)末帧/g)]
+        .map(match => Number(match[1]))
+        .filter(Boolean),
+    )]
+    const resolvedTailNames = new Set(getPromptReferencedFrameEntries(sb).map(entry => entry.name))
+    const missingTailNumbers = explicitTailNumbers.filter(number => !resolvedTailNames.has(`镜头${number}末帧`))
+    if (missingTailNumbers.length) {
+      throw new Error(`视频提示引用了不存在的末帧资产：镜头${missingTailNumbers[0]}；请先生成并选用该末帧，系统不会自动抽取`)
+    }
     // 首帧只在显式设置时使用；Wan 3.0 仍不支持首帧+参考图混用。
     const firstFrameImage = isWan3Video.value ? '' : explicitFirst
     const pictureEntries = getPromptReferenceEntries(sb)
+    const includedPictureUrls = new Set(pictureEntries.map(entry => entry.url))
+    const omittedTail = getPromptReferencedFrameEntries(sb)
+      .find(entry => !includedPictureUrls.has(entry.url))
+    if (omittedTail) {
+      throw new Error(`视频提示显式引用了 ${omittedTail.name}，但参考图已达 ${refImageLimit.value} 张上限；未提交任务`)
+    }
     let referenceImages = pictureEntries
       .filter(entry => !(isLocalH3Video.value && firstFrameImage && entry.url === firstFrameImage))
       .map(entry => entry.url)
@@ -539,16 +730,19 @@ export function useVideoGeneration({
       throw new Error(`最终提示词引用了不存在的参考图 @图片${badPictureRefs[0]}；当前只有 ${pictureLimit} 个图片位（首帧${isLocalH3Video.value && firstFrameImage ? '占 1 位' : '不占位'}）。`)
     }
     const requestedDuration = Number(sb.duration || 10)
-    const duration = Math.min(videoDurationMax.value, Math.max(6, Math.round(Number.isFinite(requestedDuration) ? requestedDuration : 10)))
+    if (requestedDuration > videoDurationMax.value) {
+      throw new Error(`当前模型在所选分辨率下最长支持 ${videoDurationMax.value} 秒，本镜为 ${requestedDuration} 秒；请拆分镜头或切换支持更长时长的模型/分辨率。未提交任务。`)
+    }
+    const duration = Math.max(6, Math.round(Number.isFinite(requestedDuration) ? requestedDuration : 10))
     const params = {
       storyboard_id: sb.id,
       drama_id: dramaId,
-      prompt: generationPrompt,
+      prompt_revision: promptRevision,
+      prompt_hash: promptHash,
       duration,
       aspect_ratio: dramaAspectRatio.value,
       generate_audio: audioMode !== 'ambient' && audioMode !== 'silent',
       audio_mode: audioMode === 'ambient' || audioMode === 'silent' ? audioMode : 'native',
-      include_sound_design: includeSoundDesign.value,
       model: bareModelName(videoModel.value) || undefined,
       config_id: ownerConfigId(videoModelOptions.value, videoModel.value),
       reference_image_urls: referenceImages,
@@ -563,7 +757,7 @@ export function useVideoGeneration({
       return await storyboardAPI.generationGate(sb.id)
     } catch {
       // V3 分镜依赖服务端门禁；接口不可用时不允许绕过关键检查。
-      if (Number(sb.plan_id || sb.planId) > 0) {
+      if (isV3Storyboard(sb)) {
         return {
           allowed: false,
           blockers: [{ message: t('episode.visualCheck.generationGateUnavailable') }],
@@ -575,49 +769,128 @@ export function useVideoGeneration({
     }
   }
 
+  function isV3Storyboard(sb) {
+    return Boolean(sb) && (String(sb.plan_kind || sb.planKind || '') === 'v3' || Number(sb.plan_id || sb.planId) > 0)
+  }
+
+  /** V3 生成前自动准备：同步合同 + 复用/补跑预检；失败按阻断处理，不绕过。 */
+  async function prepareGenerationGate(sb) {
+    try {
+      const result = await storyboardAPI.prepareGeneration(sb.id)
+      if (result?.gate) return result.gate
+      return {
+        allowed: false,
+        blockers: [{ message: t('episode.visualCheck.generationGateUnavailable') }],
+        warnings: [],
+      }
+    } catch (error) {
+      const detail = error?.data?.message || error?.message || t('episode.visualCheck.generationGateUnavailable')
+      return {
+        allowed: false,
+        blockers: [{ code: 'generation_prepare_failed', message: t('episode.vid.prepareFailed', { reason: detail }) }],
+        warnings: [],
+      }
+    }
+  }
+
   async function ensureGenerationGate(sb, opts = {}) {
-    const gate = await fetchGenerationGate(sb)
+    const gate = opts.prepare === false || !isV3Storyboard(sb)
+      ? await fetchGenerationGate(sb)
+      : await prepareGenerationGate(sb)
     if (gate?.warnings?.length && !opts.silent) {
-      toast.warning(`生成前提醒：${gate.warnings.map(item => item.message).join('；')}`, { duration: 7000 })
+      // 只提醒需要用户处理的问题；系统已自行处理或下游按规则解析的留痕不打扰用户
+      const actionable = gate.warnings.filter(item => item.informational !== true)
+      if (actionable.length) {
+        toast.warning(`生成前提醒：${actionable.map(item => item.message).join('；')}`, { duration: 7000 })
+      }
     }
     if (gate && gate.allowed === false) {
       const reason = (gate.blockers || []).map(item => item.message).join('；') || '存在未修复的审计错误'
-      toast.error(`不能生成：${reason}`, { duration: 9000 })
+      if (!opts.silent) toast.error(`生成已阻断：${reason}`, { duration: 9000 })
       return false
     }
     return true
   }
 
   async function genVid(sb, opts = {}) {
-    if (!opts.skipGate && !(await ensureGenerationGate(sb, opts))) return
+    if (!sb) {
+      trace('video', '点击单镜生成但没有选中镜头')
+      return
+    }
+    trace('video', `点击单镜生成 #${sb.storyboard_number ?? sb.id}`, {
+      id: sb.id,
+      promptRevision: sb.video_prompt_revision ?? null,
+      hasHash: Boolean(String(sb.video_prompt_hash || '').trim()),
+      duration: sb.duration,
+      resolution: episodeResolution.value,
+      model: videoModel.value,
+      actionEnabled: workflowActionEnabled ? workflowActionEnabled('storyboard', 'storyboard.videos') : null,
+      actionReason: workflowActionReason ? workflowActionReason('storyboard', 'storyboard.videos') : '',
+    })
+    if (!(await requireWorkflowActionFresh('storyboard', 'storyboard.videos'))) {
+      trace('video', '被流程门禁拦下，未发起', { reason: workflowActionReason ? workflowActionReason('storyboard', 'storyboard.videos') : '' })
+      return
+    }
+    if (isPendingVideo(sb.id)) {
+      trace('video', '该镜已在生成队列中，忽略重复点击', { id: sb.id })
+      if (!opts.silent) toast.info(t('episode.vid.alreadyPending'))
+      return
+    }
     if (isComfyVideoMode.value) {
+      trace('video', '本集是 ComfyUI 模式，走整集工作流而非单镜生成')
       if (!opts.silent) toast.warning(t('episode.comfy.nativeOnly'))
       return
     }
-    if (!opts.forceNew && canRecoverVideo(sb.id)) return recoverVideo(sb)
+    if (!opts.forceNew && canRecoverVideo(sb.id)) {
+      trace('video', '存在可恢复的失败任务，改为继续该任务', { id: sb.id })
+      return recoverVideo(sb)
+    }
+    // 该镜还没有审定的最终提示词：先自动补齐，再接着生成视频，用户只需点这一次
+    if (!opts.autoPrompt && !hasApprovedPrompt(sb)) {
+      trace('video', '该镜没有已审定的最终提示词，自动补提示词后再生成', { id: sb.id })
+      return ensurePromptThenVideo(sb)
+    }
     const latest = latestVideoTask(sb.id)
     const forceNew = opts.forceNew || latest?.status === 'failed'
     if (forceNew && !window.confirm(t('episode.recovery.confirmNew'))) return
+    pendingVideoIds.value.push(sb.id)
+    let submitted = false
     try {
-      await ensureAutoFrameAssets([sb])
-      const params = buildVideoGenerationParams(sb)
-      if (!params.prompt && !params.reference_image_urls.length) {
-        toast.error(t('episode.vid.needRefOrPrompt'))
-        return
+      if (!opts.skipGate) {
+        if (isV3Storyboard(sb) && !opts.silent) toast.info(t('episode.vid.prepareStart', { n: 1 }), { duration: 5000 })
+        const gateOk = await ensureGenerationGate(sb, opts)
+        trace('video', `生成门禁：${gateOk ? '放行' : '阻断'}`, { id: sb.id })
+        if (!gateOk) return
       }
+      const params = buildVideoGenerationParams(sb)
+      trace('video', '生成参数已组装，准备提交', {
+        id: sb.id,
+        duration: params.duration,
+        revision: params.prompt_revision,
+        refImages: (params.reference_image_urls || []).length,
+        model: params.model,
+        configId: params.config_id,
+      })
       delete failedVideoMessages.value[sb.id]
       if (!isPendingVideo(sb.id)) pendingVideoIds.value.push(sb.id)
       const generation = await taskAPI.generate({ type: 'video', ...params, force_new: !!forceNew })
+      submitted = true
+      trace('video', '任务已提交', { id: sb.id, taskId: generation?.id, status: generation?.status })
       if (!opts.silent) toast.success(t('episode.vid.generating'))
       await refresh()
       pollVideoGeneration(generation?.id, sb.id)
     } catch (e) {
+      traceError('video', e, { id: sb?.id, step: 'submit' })
       pendingVideoIds.value = pendingVideoIds.value.filter(item => item !== sb.id)
+      // 失败原因必须落到镜头上，而不是只在 toast 里闪 5 秒
+      const readable = mapError(e, { fallback: 'episode.vid.genFailed' })
       failedVideoMessages.value = {
         ...failedVideoMessages.value,
-        [sb.id]: e.message || t('episode.vid.genFailed'),
+        [sb.id]: readable,
       }
-      toastError(e, { fallback: 'episode.vid.genFailed' })
+      toastError(e, { fallback: 'episode.vid.genFailed', duration: 9000 })
+    } finally {
+      if (!submitted) pendingVideoIds.value = pendingVideoIds.value.filter(item => item !== sb.id)
     }
   }
   async function pollVideoGeneration(generationId, storyboardId) {
@@ -644,6 +917,7 @@ export function useVideoGeneration({
         if (res?.status === 'failed') {
           pendingVideoIds.value = pendingVideoIds.value.filter(item => item !== storyboardId)
           const errMsg = res?.error_msg || res?.errorMsg || t('episode.vid.genFailed')
+          trace('video', '视频任务失败', { taskId: generationId, id: storyboardId, error: errMsg })
           failedVideoMessages.value = {
             ...failedVideoMessages.value,
             [storyboardId]: errMsg,
@@ -659,7 +933,7 @@ export function useVideoGeneration({
 
   return {
     // 状态（genTasks / pendingVideoIds / failedVideoMessages 三件套经参数注入共享，此处只写引用）
-    batchVideoConfirm, batchVideoConcurrency, videoBatch, videoBatchActive, videoBatchProgress,
+    batchVideoConfirm, batchVideoConcurrency, batchPreparing, videoBatch, videoBatchActive, videoBatchProgress,
     videoPromptBatch, videoPromptGeneratingIds,
     // 视频模式 / 配置 / 模型能力
     episodeVideoMode, isComfyVideoMode, isComfyConfig, comfyConfigs, nativeVideoConfigs, videoModelConfigs,
@@ -667,7 +941,7 @@ export function useVideoGeneration({
     videoLocalShim, videoCapabilityOpts, isWan3Video, isLocalH3Video, refImageLimit,
     // 分辨率 / 原生音频 / 声音设计 / 门禁
     resolutionProvider, resolutionModel, resolutionOptions, episodeResolution,
-    videoAudioModeOptions, episodeVideoAudioMode, includeSoundDesign, showNativeAudioDubbingHint,
+    videoAudioModeOptions, episodeVideoAudioMode, showNativeAudioDubbingHint,
     dramaAspectRatio, effectiveVideoModelLabel, episodeResolutionLabel, episodeResolutionShort,
     effectiveVideoDuration, videoDurationMax, videoDurationOverLimit, batchVideoTotalDuration,
     // 任务状态与恢复
@@ -675,10 +949,10 @@ export function useVideoGeneration({
     recoverableVideoCount, canRecoverVideo, videoAwaitingDelivery, videoErrorLabel,
     videoTaskStatusLabel, videoTaskActionLabel,
     // 动作
-    toggleIncludeSoundDesign, changeEpisodeResolution, changeEpisodeVideoAudioMode, onVideoDurationChange,
+    changeEpisodeResolution, changeEpisodeVideoAudioMode,
     openBatchVideoConfirm, batchVideos, retryFailedVideos,
     refreshVideoBatch, startVideoBatchPolling, stopBatchVideo, confirmBatchVideos,
-    batchVideoPrompts, genVideoPrompt, genVid,
+    batchVideoPrompts, genVideoPrompt, genVid, pollVideoPromptBatch,
     copyVideoDiagnostics, copyTaskDiagnostics, recoverVideo, recoverTask,
   }
 }

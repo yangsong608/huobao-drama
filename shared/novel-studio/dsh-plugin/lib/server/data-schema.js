@@ -187,6 +187,45 @@ export const schema = String.raw`
         CREATE INDEX IF NOT EXISTS idx_llm_call_ledger_scope
             ON llm_call_ledger(evolution_id, chapter);
 
+        CREATE TABLE IF NOT EXISTS llm_budget_extensions (
+            id TEXT PRIMARY KEY,
+            evolution_id TEXT NOT NULL REFERENCES world_evolutions(evolution_id),
+            chapter INTEGER NOT NULL,
+            additional_calls INTEGER NOT NULL CHECK(additional_calls > 0),
+            user_id TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+
+        -- Pending chapter replay survives process restarts and is scoped for world reset.
+        CREATE TABLE IF NOT EXISTS chapter_replays (
+            evolution_id TEXT PRIMARY KEY REFERENCES world_evolutions(evolution_id) ON DELETE CASCADE,
+            chapter INTEGER NOT NULL,
+            restore_scene_id TEXT NOT NULL DEFAULT '',
+            restore_chapter INTEGER NOT NULL DEFAULT 0,
+            chief_guidance TEXT NOT NULL DEFAULT ''
+        );
+
+        CREATE TABLE IF NOT EXISTS chapter_causal_plans (
+            plan_id TEXT PRIMARY KEY,
+            evolution_id TEXT NOT NULL REFERENCES world_evolutions(evolution_id) ON DELETE CASCADE,
+            chapter INTEGER NOT NULL,
+            source_hash TEXT NOT NULL,
+            content TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_causal_plans_version ON chapter_causal_plans(evolution_id,chapter,created_at);
+
+        CREATE TABLE IF NOT EXISTS evolution_state_snapshots (
+            snapshot_id TEXT PRIMARY KEY,
+            evolution_id TEXT NOT NULL REFERENCES world_evolutions(evolution_id) ON DELETE CASCADE,
+            chapter INTEGER NOT NULL,
+            scene_id TEXT NOT NULL,
+            content TEXT NOT NULL,
+            source_event_ids TEXT NOT NULL DEFAULT '[]',
+            created_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_actual_state_evo ON evolution_state_snapshots(evolution_id,created_at);
+
         -- 章节级成文：一场只演，不写；本章全部场次 done 后写一次整章。
         CREATE TABLE IF NOT EXISTS chapter_reviews (
             review_id     TEXT PRIMARY KEY,
@@ -206,7 +245,7 @@ export const schema = String.raw`
         );
         CREATE INDEX IF NOT EXISTS idx_chapter_reviews_evo
             ON chapter_reviews(evolution_id, chapter, created_at);
-
+    
 
 -- 局面卡：一场戏一份
 CREATE TABLE IF NOT EXISTS scene_specs (
@@ -385,4 +424,12 @@ export const columns = [
   ['worlds', 'meta', "TEXT NOT NULL DEFAULT '{}'"],
   ['scene_specs', 'act_state', "TEXT NOT NULL DEFAULT '{}'"],
   ['scene_specs', 'turn_count', 'INTEGER NOT NULL DEFAULT 0'],
+  ['chapter_reviews', 'novel_id', 'TEXT'],
+  ['chapter_reviews', 'task_id', 'TEXT'],
+  ['chapter_reviews', 'source_hash', 'TEXT'],
+  ['chapter_reviews', 'editorial_text', "TEXT NOT NULL DEFAULT ''"],
+  ['chapter_reviews', 'editorial_issues', "TEXT NOT NULL DEFAULT '[]'"],
+  ['chapter_reviews', 'editorial_status', "TEXT NOT NULL DEFAULT 'legacy_unreviewed'"],
+  ['chapter_reviews', 'adopted_version', "TEXT NOT NULL DEFAULT ''"],
+  ['chapter_reviews', 'adopted_text', "TEXT NOT NULL DEFAULT ''"],
 ]

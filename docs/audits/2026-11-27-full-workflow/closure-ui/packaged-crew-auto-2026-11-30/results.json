@@ -1,0 +1,144 @@
+{
+  "controlled": true,
+  "externalProviders": false,
+  "installed": false,
+  "packaged": true,
+  "roles": [
+    {
+      "type": "producer",
+      "serviceId": 1,
+      "model": "gpt-4.1",
+      "versionId": 47,
+      "oldVersionPreserved": true,
+      "invalidRejected": true
+    },
+    {
+      "type": "sound_designer",
+      "serviceId": 2,
+      "model": "gpt-4.1-mini",
+      "versionId": 48,
+      "oldVersionPreserved": true,
+      "invalidRejected": true
+    },
+    {
+      "type": "editor",
+      "serviceId": 1,
+      "model": "gpt-4.1",
+      "versionId": 49,
+      "oldVersionPreserved": true,
+      "invalidRejected": true
+    },
+    {
+      "type": "action_director",
+      "serviceId": 2,
+      "model": "gpt-4.1-mini",
+      "versionId": 50,
+      "oldVersionPreserved": true,
+      "invalidRejected": true
+    },
+    {
+      "type": "effects_director",
+      "serviceId": 1,
+      "model": "gpt-4.1",
+      "versionId": 51,
+      "oldVersionPreserved": true,
+      "invalidRejected": true
+    },
+    {
+      "type": "photography",
+      "serviceId": 2,
+      "model": "gpt-4.1-mini",
+      "versionId": 52,
+      "oldVersionPreserved": true,
+      "invalidRejected": true
+    },
+    {
+      "type": "script_supervisor",
+      "serviceId": 1,
+      "model": "gpt-4.1",
+      "versionId": 53,
+      "oldVersionPreserved": true,
+      "invalidRejected": true
+    },
+    {
+      "type": "script_rewriter",
+      "serviceId": 2,
+      "model": "gpt-4.1-mini",
+      "versionId": 54,
+      "oldVersionPreserved": true,
+      "invalidRejected": true
+    },
+    {
+      "type": "director_planner",
+      "serviceId": 1,
+      "model": "gpt-4.1",
+      "versionId": 55,
+      "oldVersionPreserved": true,
+      "invalidRejected": true
+    },
+    {
+      "type": "extractor",
+      "serviceId": 2,
+      "model": "gpt-4.1-mini",
+      "versionId": 56,
+      "oldVersionPreserved": true,
+      "invalidRejected": true
+    },
+    {
+      "type": "storyboard_director",
+      "serviceId": 1,
+      "model": "gpt-4.1",
+      "versionId": 57,
+      "oldVersionPreserved": true,
+      "invalidRejected": true
+    },
+    {
+      "type": "storyboard_breaker",
+      "serviceId": 2,
+      "model": "gpt-4.1-mini",
+      "versionId": 58,
+      "oldVersionPreserved": true,
+      "invalidRejected": true
+    },
+    {
+      "type": "prompt_generator",
+      "serviceId": 1,
+      "model": "gpt-4.1",
+      "versionId": 59,
+      "oldVersionPreserved": true,
+      "invalidRejected": true
+    },
+    {
+      "type": "voice_designer",
+      "serviceId": 2,
+      "model": "gpt-4.1-mini",
+      "versionId": 60,
+      "oldVersionPreserved": true,
+      "invalidRejected": true
+    },
+    {
+      "type": "storyboard_auditor",
+      "serviceId": 1,
+      "model": "gpt-4.1",
+      "versionId": 61,
+      "oldVersionPreserved": true,
+      "invalidRejected": true
+    }
+  ],
+  "screenshots": [
+    "producer-1440.png",
+    "producer-390.png",
+    "sound_designer-1440.png",
+    "sound_designer-390.png",
+    "editor-1440.png",
+    "editor-390.png",
+    "photography-1440.png",
+    "photography-390.png",
+    "script_supervisor-1440.png",
+    "script_supervisor-390.png",
+    "workflow-1440.png",
+    "workflow-390.png"
+  ],
+  "errors": [],
+  "reloadPreserved": true
+}

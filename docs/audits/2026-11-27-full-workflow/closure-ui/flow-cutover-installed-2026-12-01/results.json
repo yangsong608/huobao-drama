@@ -1,0 +1,47 @@
+{
+  "source": "installed-application",
+  "installed": true,
+  "externalProviders": false,
+  "stageOrder": [
+    "rewrite",
+    "extract",
+    "voices",
+    "asset_images",
+    "storyboard_plan",
+    "sound_plan",
+    "plan_pair",
+    "storyboards",
+    "video_prompts",
+    "videos",
+    "dub"
+  ],
+  "roles": 14,
+  "records": 19,
+  "screenshots": [
+    "flow-desktop-1366.png",
+    "flow-tablet-768.png",
+    "flow-mobile-390.png",
+    "flow-mobile-roles-390.png"
+  ],
+  "viewports": {
+    "desktop": {
+      "innerWidth": 1366,
+      "clientWidth": 1366,
+      "scrollWidth": 1366,
+      "overflow": false
+    },
+    "tablet": {
+      "innerWidth": 768,
+      "clientWidth": 768,
+      "scrollWidth": 768,
+      "overflow": false
+    },
+    "mobile": {
+      "innerWidth": 390,
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false
+    }
+  },
+  "errors": []
+}

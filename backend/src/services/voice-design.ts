@@ -7,12 +7,13 @@
  * 失败不阻塞生图：LLM 失败时用模板兜底（appearance/role 拼），标 voice_prompt_source='template'。
  */
 import { and, eq, isNull } from 'drizzle-orm'
+import { registeredAgentRun } from './registered-agent-run.js'
+import { AiTaskRegistrationError } from './ai-task-runs.js'
 import { db, schema } from '../db/index.js'
 import { now } from '../utils/response.js'
 import { callTextJson, extractJson } from './text-call.js'
 import { getPipelineRuleOrDefault } from './pipeline-rules.js'
 import { activateVoice, createVoice, getVoice, listVoiceRows, setNarratorVoice, updateVoice, type VoiceRow } from './voice-profile.js'
-import { mastra } from '../mastra/index.js'
 import { buildAgentRequestContext } from '../agents/context.js'
 
 export interface VoiceDesignCharacter {
@@ -157,6 +158,7 @@ async function generateWithAgent(
 ): Promise<VoiceProfileSuggestion[] | null> {
   if (input.useAgent === false || !input.dramaId) return null
   if ((process.env.VOICE_DESIGN_AGENT || 'on').toLowerCase() === 'off') return null
+  const { mastra } = await import('../mastra/index.js')
   const agent = mastra.getAgent('voice_designer')
   if (!agent) return null
 
@@ -166,10 +168,9 @@ async function generateWithAgent(
     modelOverride: input.model,
     textConfigId: input.configId,
   })
-  const result = await agent.generate(
-    [{ role: 'user', content: `${prompt}\n\n请调用 read_characters_for_voice 核对角色，再调用 save_voice_profiles 保存全部 ${characters.length} 个角色；若 narrator_missing=true，再补一条 scope="narrator" 的旁白档案。` }],
-    { maxSteps: 8, requestContext },
-  )
+  const messages = [{ role: 'user' as const, content: `${prompt}\n\n请调用 read_characters_for_voice 核对角色，再调用 save_voice_profiles 保存全部 ${characters.length} 个角色；若 narrator_missing=true，再补一条 scope="narrator" 的旁白档案。` }]
+  const result = await registeredAgentRun({ type: 'voice_designer', stage: 'voice.design', requestContext, messages,
+    execute: () => agent.generate(messages, { maxSteps: 8, requestContext }) })
   const rawProfiles = profilesFromAgentResult(result)
   if (!rawProfiles?.length) return null
 
@@ -208,12 +209,15 @@ export async function generateVoiceProfiles(input: VoiceDesignInput): Promise<Vo
     const viaAgent = await generateWithAgent(input, characters, `${rule}\n\n${prompt}`)
     if (viaAgent) return viaAgent
   } catch (err: any) {
+    if (err instanceof AiTaskRegistrationError) throw err
     console.warn('[voice-design] Agent 生成失败，回退单次 LLM：', err?.message || err)
   }
 
   try {
     const { data } = await callTextJson<{ profiles?: any[] }>({
       role: 'voice_designer',
+      dramaId: input.dramaId,
+      episodeId: input.episodeId,
       system: rule,
       prompt,
       model: input.model,
@@ -230,6 +234,7 @@ export async function generateVoiceProfiles(input: VoiceDesignInput): Promise<Vo
     }
     return out
   } catch (err: any) {
+    if (err instanceof AiTaskRegistrationError) throw err
     console.warn('[voice-design] LLM 生成失败，回退模板：', err?.message || err)
     return characters.map((character) => templateProfile(character, input.defaultSpeed))
   }

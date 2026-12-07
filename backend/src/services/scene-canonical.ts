@@ -31,6 +31,7 @@ export function canonicalSceneKey(location: string | null | undefined): string {
   value = value.replace(/唐家宅邸|唐家老宅|唐宅/g, '唐宅')
   value = value.replace(/街道$/, '街')
   value = value.replace(/(?:废墟|宅邸|老宅)$/g, '')
+  value = value.replace(/[，,、·・。；;：:（）()【】\[\]]/g, '')
   return value
 }
 
@@ -41,8 +42,8 @@ export function matchesSceneLocation(group: CanonicalSceneGroup, location: strin
   return key.startsWith(group.key) || group.key.startsWith(key)
 }
 
-export async function getCanonicalSceneGroups(dramaId: number): Promise<CanonicalSceneGroup[]> {
-  const scenes = await db.select({
+export function captureCanonicalSceneGroups(dramaId: number): CanonicalSceneGroup[] {
+  const scenes = db.select({
     id: schema.scenes.id,
     location: schema.scenes.location,
     time: schema.scenes.time,
@@ -50,8 +51,8 @@ export async function getCanonicalSceneGroups(dramaId: number): Promise<Canonica
   }).from(schema.scenes).where(and(
     eq(schema.scenes.dramaId, dramaId),
     isNull(schema.scenes.deletedAt),
-  ))
-  const usageRows = await db.select({
+  )).all()
+  const usageRows = db.select({
     sceneId: schema.storyboards.sceneId,
     n: count(),
   }).from(schema.storyboards)
@@ -60,7 +61,7 @@ export async function getCanonicalSceneGroups(dramaId: number): Promise<Canonica
       eq(schema.episodes.dramaId, dramaId),
       isNull(schema.storyboards.deletedAt),
     ))
-    .groupBy(schema.storyboards.sceneId)
+    .groupBy(schema.storyboards.sceneId).all()
   const usage = new Map<number, number>()
   for (const row of usageRows) {
     if (row.sceneId != null) usage.set(row.sceneId, Number(row.n || 0))
@@ -97,13 +98,14 @@ export async function getCanonicalSceneGroups(dramaId: number): Promise<Canonica
   return result.sort((a, b) => a.canonicalId - b.canonicalId)
 }
 
+export async function getCanonicalSceneGroups(dramaId: number): Promise<CanonicalSceneGroup[]> {
+  return captureCanonicalSceneGroups(dramaId)
+}
+
 export async function resolveCanonicalSceneId(dramaId: number, sceneId: number | null | undefined): Promise<number | null | undefined> {
   if (sceneId == null) return sceneId
-  const groups = await getCanonicalSceneGroups(dramaId)
-  for (const group of groups) {
-    if (group.canonicalId === sceneId) return sceneId
-    if (group.aliasIds.includes(sceneId)) return group.canonicalId
-  }
+  const scene = db.select().from(schema.scenes).where(and(eq(schema.scenes.id, sceneId), eq(schema.scenes.dramaId, dramaId), isNull(schema.scenes.deletedAt))).get()
+  if (!scene) throw new Error('场景身份已删除或不属于本项目，请重新确认关联')
   return sceneId
 }
 
@@ -111,9 +113,9 @@ export async function resolveCanonicalSceneId(dramaId: number, sceneId: number |
 export function resolveCanonicalSceneByName(groups: CanonicalSceneGroup[], location: string | null | undefined): CanonicalSceneGroup | null {
   const text = String(location || '').trim()
   if (!text) return null
-  return groups
-    .filter(group => matchesSceneLocation(group, text))
-    .sort((a, b) => b.key.length - a.key.length)[0] || null
+  const matches = groups.filter(group => matchesSceneLocation(group, text)).sort((a, b) => b.key.length - a.key.length)
+  if (matches.length !== 1 || matches[0].aliasIds.length) return null
+  return matches[0]
 }
 
 /** 给拆分消息追加 canonical 场景绑定块；script 里能识别的场次直接给 scene_id */
@@ -121,17 +123,17 @@ export function buildSceneBindingBlock(script: string, groups: CanonicalSceneGro
   if (!groups.length) return ''
   const lines = [
     '### Canonical 场景绑定（硬约束，优先于上面的场景列表）',
-    '同一地点只允许使用一个 canonical scene_id；下面列出的别名场景禁止再选，时间变化写进 time / 画面调度，不要按时间另选场景。',
+    '同名场景可能是不同身份；优先使用已批准D1指定scene_id。多个候选必须人工确认，不得仅按名字或排序自动选第一条；显式scene_id保持原身份。',
   ]
   for (const group of groups) {
-    const aliases = group.aliasIds.length ? `；别名=${group.aliasIds.join('/')}（禁用）` : ''
+    const aliases = group.aliasIds.length ? `；其他候选=${group.aliasIds.join('/')}（待确认身份）` : ''
     lines.push(`- ${group.name}：canonical scene_id=${group.canonicalId}${aliases}`)
   }
   const headings = [...String(script || '').matchAll(/^##\s*(S\d+)\s*\|\s*[^|·]+\s*·\s*([^|]+?)\s*\|\s*([^\n]+)$/gm)]
   if (headings.length) {
     lines.push('本段场次绑定：')
     for (const [, label, location] of headings) {
-      const group = groups.filter(item => matchesSceneLocation(item, location)).sort((a, b) => b.key.length - a.key.length)[0]
+      const group = resolveCanonicalSceneByName(groups, location)
       lines.push(`- ${label}（${location.trim()}）→ scene_id=${group ? group.canonicalId : '未匹配，按 canonical 组选择'}`)
     }
   }

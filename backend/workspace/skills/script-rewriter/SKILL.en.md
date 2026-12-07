@@ -33,6 +33,17 @@ Xiaoming: (looking up) Not really, just got here.
 - `## S<number> | INT/EXT · Location | Time period` — scene heading
 - Action description in natural paragraphs — no camera language of any kind
 - `CharacterName: (state/expression) line content` — dialogue format
+- `### U<number> | 功能：… | 情绪：…` — unit line, used only when the injected style profile is unit-based; a pacing marker with no seconds and no camera language, numbered consecutively from U01
+
+## Style Profile (only when injected)
+
+When the user message starts with `## 本集剧本风格档位（系统注入）`, the project selected a script style preset. Without that section, follow the default rules and do not invent a style.
+
+- The profile adjusts pacing, density, and register only: hook window, dialogue length, unit structure, wording bans.
+- It never changes source facts, relationships, causality, or verbatim dialogue; the source voice wins on conflict.
+- It does not fix scene counts, beat counts, or total length.
+- A unit-based profile requires unit lines, one action beat per unit, and a hook at the end of each unit; non-unit profiles must not use unit lines.
+- Convert dialogue length with the profile's chars-per-second; on overflow move dialogue to the next unit instead of editing it.
 
 ### Content-Volume Reference
 

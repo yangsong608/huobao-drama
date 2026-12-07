@@ -4,21 +4,14 @@
  * 只挂载给 storyboard_auditor：
  * - report_storyboard_issues：窗口语义检验阶段收集检查 1/5 问题
  * - report_continuity_verdict：相邻两镜成对判定检查 2
- * - apply_storyboard_repair：修复阶段提交受控修复动作
  *
- * 三个工具都只认任务内部注入的 auditJobId/auditPhase/auditWindowIndex，
+ * 两个工具都只认任务内部注入的 auditJobId/auditPhase/auditWindowIndex，
  * 聊天等入口没有这些上下文，直接拒绝，避免绕过快照与安全护栏。
  */
 import { createTool } from '@mastra/core/tools'
 import { z } from 'zod'
 import { getAuditJobId, getAuditPairKey, getAuditPhase, getAuditWindowIndex } from '../context.js'
 import { recordAuditContinuityVerdict, recordAuditWindowIssues } from '../../services/storyboard-audit-jobs.js'
-import {
-  AUDIT_REPAIR_ACTIONS,
-  applyAuditRepairActions,
-  type AuditRepairAction,
-  type AuditRepairActionInput,
-} from '../../services/storyboard-audit-repair.js'
 
 const NO_JOB_ERROR = '动作检验仅可通过检验任务触发'
 
@@ -32,28 +25,8 @@ const issueSchema = z.object({
   relatedStoryboardNumbers: z.array(z.number().int()).optional().describe('相关镜头号'),
   relatedStoryboardIds: z.array(z.number().int()).optional().describe('相关分镜 ID；可省略'),
   message: z.string().describe('问题描述'),
-  evidence: z.string().optional().describe('证据片段，最多 500 字'),
-  suggestion: z.string().optional().describe('可操作建议，最多 300 字'),
-  repairable: z.boolean().optional(),
-  repairAction: z.enum(['fill_camera_fields', 'normalize_video_prompt', 'rewrite_description']).nullish(),
-})
-
-const REPAIR_ACTIONS = AUDIT_REPAIR_ACTIONS.filter((action) => action !== 'insert_transition_shot')
-
-const repairActionSchema = z.object({
-  issueId: z.string().describe('问题编号，必须来自本次检验的问题清单'),
-  storyboardId: z.number().int().optional().describe('数据库分镜 ID；可省略，服务端按 issueId 定位'),
-  storyboardNumber: z.number().int().optional().describe('镜头号；可省略'),
-  action: z.enum(REPAIR_ACTIONS as unknown as [AuditRepairAction, ...AuditRepairAction[]]),
-  shotType: z.string().optional(),
-  angle: z.string().optional(),
-  movement: z.string().optional(),
-  description: z.string().optional(),
-  videoPrompt: z.string().optional(),
-  result: z.string().optional(),
-  continuity: z.string().optional(),
-  transition: z.string().optional(),
-  duration: z.number().int().positive().optional(),
+  evidence: z.string().trim().min(1).describe('实见证据片段，最多 500 字；不得只写结论'),
+  suggestion: z.string().trim().min(1).describe('期望结果或可操作建议，最多 300 字'),
 })
 
 export const reportStoryboardIssues = createTool({
@@ -112,32 +85,7 @@ export const reportContinuityVerdict = createTool({
   },
 })
 
-export const applyStoryboardRepair = createTool({
-  id: 'apply_storyboard_repair',
-  description: '提交受控修复动作。只允许在动作检验的修复阶段调用，每条动作必须引用本次检验的问题编号。',
-  inputSchema: z.object({
-    actions: z.array(repairActionSchema).describe('修复动作数组'),
-  }),
-  execute: async ({ actions }, context) => {
-    const rc = context?.requestContext
-    const jobId = getAuditJobId(rc)
-    const phase = getAuditPhase(rc)
-    if (!jobId) return { error: NO_JOB_ERROR }
-    if (phase !== 'repair') return { error: '当前不在修复阶段，不能提交修复动作' }
-    try {
-      return applyAuditRepairActions(
-        jobId,
-        (Array.isArray(actions) ? actions : []) as AuditRepairActionInput[],
-        { allowInsertion: false },
-      )
-    } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) }
-    }
-  },
-})
-
 export const storyboardAuditTools = {
   reportStoryboardIssues,
   reportContinuityVerdict,
-  applyStoryboardRepair,
 }

@@ -3,6 +3,12 @@ import type { ToolDef } from '../registry.js'
 import { bool, int, intArray, obj, str } from '../registry.js'
 import { callApi, callApiRaw, callUpload, setAssetImage } from '../internal-api.js'
 
+function retiredStoryboardWrite(message: string): never {
+  const error = new Error(message) as Error & { code: string }
+  error.code = 'GONE'
+  throw error
+}
+
 export const coreTools: ToolDef[] = [
   {
     name: 'list_projects',
@@ -82,10 +88,7 @@ export const coreTools: ToolDef[] = [
   },
   {
     name: 'create_storyboard',
-    description: [
-      '在某集下手工新增一个分镜，可绑定场景、角色与道具。分镜一般由 start_episode_automation 自动拆分，此工具用于补镜头或手动建分镜。',
-      '新建后用 update_storyboard 补提示词，再用 generate_image / generate_video 出图出片。',
-    ].join('\n'),
+    description: '已退役：分镜只能由分镜导演从已获批计划对和稳定计划镜号创建，MCP 通用建镜不能形成无计划血缘的第二条生产链。',
     inputSchema: obj({
       episode_id: int('剧集 ID'),
       storyboard_number: int('镜头序号（可选，默认 1）'),
@@ -97,20 +100,17 @@ export const coreTools: ToolDef[] = [
       duration: int('时长秒数（可选，默认 10）'),
       transition: str('转场方式（可选）'),
     }, ['episode_id']),
-    handler: args => callApi('POST', '/api/v1/storyboards', { body: args }),
+    handler: () => {
+      retiredStoryboardWrite('create_storyboard 已退役；请先形成获批计划对，再由分镜导演执行正式落镜命令')
+    },
   },
   {
     name: 'update_storyboard',
-    description: [
-      '优化/修订分镜：改视频提示词 video_prompt、图片提示词 image_prompt、镜头 shot_type/angle/movement、时长 duration、',
-      '地点/时间/氛围、音效 sound_effect、配乐 bgm_prompt、转场 transition，或重新绑定场景/角色/道具。',
-      '改完 video_prompt 后用 generate_video 重新出片。只传需要修改的字段。',
-    ].join('\n'),
+    description: '已退役：MCP 通用分镜修订不能验证当前计划版本和岗位权限；请使用分镜导演的正式计划命令。',
     inputSchema: obj({
       storyboard_id: int('分镜 ID'),
       title: str('镜头标题（可选）'),
       description: str('镜头描述（可选）'),
-      video_prompt: str('视频提示词（可选）'),
       image_prompt: str('首帧图片提示词（可选）'),
       shot_type: str('景别（可选）'),
       angle: str('角度（可选）'),
@@ -128,15 +128,17 @@ export const coreTools: ToolDef[] = [
       character_ids: intArray('重新绑定角色 ID 列表（可选，传空数组清空）'),
       prop_ids: intArray('重新绑定道具 ID 列表（可选，传空数组清空）'),
     }, ['storyboard_id']),
-    handler: ({ storyboard_id, ...rest }) => callApi('PUT', `/api/v1/storyboards/${Number(storyboard_id)}`, { body: rest }),
+    handler: () => {
+      retiredStoryboardWrite('update_storyboard 已退役；请使用分镜导演的正式计划命令')
+    },
   },
   {
     name: 'delete_storyboard',
-    description: [
-      '删除分镜。全自动流程的分镜拆分阶段会跳过已有分镜；想让 start_episode_automation 重新拆分该集，先删除旧分镜再启动。',
-    ].join('\n'),
+    description: '已退役：计划镜映射和历史记录由领域命令维护，MCP 通用删除不能直接清除生产谱系。',
     inputSchema: obj({ storyboard_id: int('分镜 ID') }, ['storyboard_id']),
-    handler: ({ storyboard_id }) => callApi('DELETE', `/api/v1/storyboards/${Number(storyboard_id)}`),
+    handler: () => {
+      retiredStoryboardWrite('delete_storyboard 已退役；请使用分镜导演的正式计划命令')
+    },
   },
   {
     name: 'list_characters',
@@ -171,17 +173,23 @@ export const coreTools: ToolDef[] = [
   },
   {
     name: 'generate_video',
-    description: '提交视频生成任务。通常传 storyboard_id，提示词从分镜读取；返回任务 id。',
+    description: '提交视频生成任务。必须传 storyboard_id、当前 prompt_revision 和 prompt_hash；服务端只读取已审定提示，不接受请求体提示词。',
     inputSchema: obj({
       storyboard_id: int('分镜 ID'),
       drama_id: int('项目 ID（可选）'),
-      prompt: str('视频提示词（可选，不传则用分镜已存提示词）'),
+      prompt_revision: int('当前已审定视频提示修订号'),
+      prompt_hash: str('当前已审定视频提示哈希'),
       model: str('视频模型名（可选）'),
       config_id: int('AI 服务配置 ID（可选）'),
       duration: ({ type: 'integer', description: '时长秒数（可选）' } as Record<string, unknown>),
       force_new: bool('失败任务是否强制新建（会再次计费）'),
-    }, ['storyboard_id']),
-    handler: args => callApi('POST', '/api/v1/tasks', { body: { ...args, type: 'video' } }),
+    }, ['storyboard_id', 'prompt_revision', 'prompt_hash']),
+    handler: args => {
+      if ('prompt' in args || 'promptRevision' in args || 'promptHash' in args) {
+        throw new Error('分镜视频生成不接受请求体提示词或别名版本字段；请提交 prompt_revision + prompt_hash')
+      }
+      return callApi('POST', '/api/v1/tasks', { body: { ...args, type: 'video' } })
+    },
   },
   {
     name: 'list_tasks',
@@ -283,7 +291,7 @@ export const coreTools: ToolDef[] = [
   },
   {
     name: 'start_episode_automation',
-    description: '启动某集的全自动流程：AI 改写 → 资产提取 → 资产生图 → 分镜拆分 → 视频提示词 → 视频生成。返回当前状态；已在运行则 already_running=true。',
+    description: '启动某集的全自动流程：AI 改写 → 资产提取 → 声音设定 → 资产生图 → 分镜计划 → 声音计划 → 计划合审 → 获批计划落镜 → 视频提示词 → 视频生成 → 配音。返回当前状态；已在运行则 already_running=true。',
     inputSchema: obj({ episode_id: int('剧集 ID') }, ['episode_id']),
     handler: ({ episode_id }) => callApi('POST', `/api/v1/episodes/${Number(episode_id)}/automation`, { body: {} }),
   },
@@ -416,35 +424,40 @@ export const coreTools: ToolDef[] = [
   },
   {
     name: 'start_episode_dubbing',
-    description: '启动整集配音：确保合片 → 逐句合成 → 时间轴 → 字幕 → 混音。返回 job_id 与当前状态，之后用 get_episode_dubbing 轮询。',
+    description: '为整集生成逐句录音候选，不自动采用，也不启动字幕、混音或导出。返回 job_id，之后用 get_episode_dubbing 轮询；候选齐备后调用 adopt_episode_dubbing。',
     inputSchema: obj({
       episode_id: int('剧集 ID'),
-      subtitle_mode: str('soft / burn / none（默认 soft）'),
-      original_audio: str('duck / keep / mute（默认 duck）'),
-      bgm_url: str('BGM 文件路径（可选）'),
-      force: bool('强制重新合成所有台词（默认 false）'),
+      filter: str('pending / failed / audio_stale / all（默认 pending）'),
+      line_ids: intArray('仅生成指定台词 ID（可选）'),
+      concurrency: int('并发生成数（可选）'),
     }, ['episode_id']),
-    handler: ({ episode_id, subtitle_mode, original_audio, bgm_url, force }) => callApi('POST', `/api/v1/episodes/${Number(episode_id)}/dub`, {
-      body: { subtitle_mode, original_audio, bgm_url, force: Boolean(force) },
+    handler: ({ episode_id, filter, line_ids, concurrency }) => callApi('POST', `/api/v1/episodes/${Number(episode_id)}/takes/batch`, {
+      body: {
+        ...(filter ? { filter } : {}),
+        ...(line_ids ? { line_ids } : {}),
+        ...(concurrency !== undefined ? { concurrency: Number(concurrency) } : {}),
+      },
     }),
   },
   {
     name: 'get_episode_dubbing',
-    description: '查询整集配音进度、备注与成片/字幕地址。',
-    inputSchema: obj({ episode_id: int('剧集 ID') }, ['episode_id']),
-    handler: ({ episode_id }) => callApi('GET', `/api/v1/episodes/${Number(episode_id)}/dub`),
-  },
-  {
-    name: 'render_motion_post',
-    description: '视频失败时的图文动画兜底：用分镜图 + 缓慢推拉 + 已有配音轨拼出一集可交付版本。',
+    description: '查询整集录音候选与已采用进度；传 batch_job_id 时查询该候选生成任务。',
     inputSchema: obj({
       episode_id: int('剧集 ID'),
-      bgm_url: str('BGM 路径（可选）'),
-      set_as_video: bool('是否直接替换该集成片（默认 false，保留为新版本）'),
+      batch_job_id: str('候选生成任务 ID（可选）'),
     }, ['episode_id']),
-    handler: ({ episode_id, bgm_url, set_as_video }) => callApi('POST', `/api/v1/episodes/${Number(episode_id)}/motion-post`, {
-      body: { bgm_url, set_as_video: Boolean(set_as_video) },
-    }),
+    handler: ({ episode_id, batch_job_id }) => callApi(
+      'GET',
+      batch_job_id
+        ? `/api/v1/episodes/${Number(episode_id)}/takes/batch/${encodeURIComponent(String(batch_job_id))}`
+        : `/api/v1/episodes/${Number(episode_id)}/takes/status`,
+    ),
+  },
+  {
+    name: 'adopt_episode_dubbing',
+    description: '将整集当前已就绪且文本、音色指纹匹配的录音候选显式采用。只采用已有候选，不调用 TTS，不触发字幕、混音或导出。',
+    inputSchema: obj({ episode_id: int('剧集 ID') }, ['episode_id']),
+    handler: ({ episode_id }) => callApi('POST', `/api/v1/episodes/${Number(episode_id)}/takes/adopt-ready`),
   },
   {
     name: 'generate_grid_sheet',

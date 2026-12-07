@@ -4,12 +4,18 @@ import { eq } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
 import { loadAgentSkills } from '../agents/skills.js'
 import { loadAssignedKnowledge } from '../agents/knowledge.js'
-import { currentDirectorAssetVersions } from './director-asset-versions.js'
+import {
+  currentDirectorAssetVersions,
+  episodeDirectorAssetVersions,
+  type DirectorAssetVersions,
+  type EpisodeDirectorAssetVersions,
+} from './director-asset-versions.js'
+import type { DirectorPlanStage } from './director-plan.js'
 
 export interface DirectorPlanContextVersions {
   skills: { ids: string[]; hash: string }
   knowledge: { ids: string[]; version: string }
-  assets: { hash: string; characters: number; scenes: number; props: number }
+  assets: DirectorAssetVersions | EpisodeDirectorAssetVersions
 }
 
 function sha256(value: string): string {
@@ -19,6 +25,7 @@ function sha256(value: string): string {
 export async function captureDirectorPlanContext(
   dramaId: number,
   lang = 'zh',
+  scope: { episodeId?: number; stage?: DirectorPlanStage } = {},
 ): Promise<DirectorPlanContextVersions> {
   const skillText = await loadAgentSkills('director_planner', lang)
   if (!skillText.trim()) throw new Error('director_planner Skill 缺失，不能生成导演预演')
@@ -26,19 +33,22 @@ export async function captureDirectorPlanContext(
   return {
     skills: { ids: ['director-planner'], hash: sha256(skillText) },
     knowledge: { ids: knowledge.ids, version: knowledge.version },
-    assets: currentDirectorAssetVersions(dramaId),
+    assets: scope.stage === 'production' && scope.episodeId
+      ? episodeDirectorAssetVersions(scope.episodeId)
+      : currentDirectorAssetVersions(dramaId),
   }
 }
 
 export async function captureDirectorPlanContextForEpisode(
   episodeId: number,
   lang = 'zh',
+  stage?: DirectorPlanStage,
 ): Promise<DirectorPlanContextVersions> {
   const episode = db.select({ dramaId: schema.episodes.dramaId, deletedAt: schema.episodes.deletedAt })
     .from(schema.episodes)
     .where(eq(schema.episodes.id, episodeId))
     .get()
   if (!episode || episode.deletedAt) throw new Error('剧集不存在')
-  return captureDirectorPlanContext(episode.dramaId, lang)
+  return captureDirectorPlanContext(episode.dramaId, lang, { episodeId, stage })
 }
 

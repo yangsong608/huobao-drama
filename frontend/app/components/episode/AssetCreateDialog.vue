@@ -23,7 +23,7 @@
             </template>
             <template v-else>
               <label class="field"><span class="field-label">{{ t('episode.create.name') }}</span><input v-model="assetCreateDraft.name" class="input" :placeholder="t('episode.create.namePlaceholderProp')" /></label>
-              <label class="field"><span class="field-label">{{ t('episode.create.typeField') }}</span><input v-model="assetCreateDraft.type" class="input" :placeholder="t('episode.create.typePlaceholder')" /></label>
+              <label class="field"><span class="field-label">资产类别 / 子类型</span><input v-model="assetCreateDraft.type" class="input" list="asset-create-types" placeholder="例如：动物/神兽、物品/飞船、系统/化身" /><datalist id="asset-create-types"><option value="道具" /><option value="动物" /><option value="物品" /><option value="系统" /></datalist></label>
               <label class="field"><span class="field-label">{{ t('episode.asset.appearanceOfObject') }}</span><textarea v-model="assetCreateDraft.description" class="textarea" rows="3" :placeholder="t('episode.create.appearanceOnlyPlaceholder')" /></label>
             </template>
           </div>

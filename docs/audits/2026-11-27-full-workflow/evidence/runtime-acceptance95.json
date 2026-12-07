@@ -1,0 +1,141 @@
+{
+  "capturedAt": "2026-11-26T21:31:29.750Z",
+  "endpoint": "/storyboards/95/acceptance",
+  "status": 200,
+  "body": {
+    "code": 200,
+    "data": {
+      "report": {
+        "id": 2,
+        "storyboard_id": 95,
+        "verdict": "fail",
+        "checks": [
+          {
+            "key": "identity",
+            "label": "人物身份",
+            "verdict": "pass",
+            "detail": "t=4.41s、t=5.41s左侧持枪男子外形与深色战术装符合陆昭参考，右侧短发男子背影与深棕外套符合郑铎参考；裂背兽外观与引用道具参考一致。"
+          },
+          {
+            "key": "set",
+            "label": "场景地理",
+            "verdict": "fail",
+            "detail": "t=0.47s、t=1.47s为纯白背景裂背兽画面，不是合同及场景参考图规定的黄昏碎石坡；t=2.94s后才切入碎石坡。"
+          },
+          {
+            "key": "axis",
+            "label": "轴线与屏幕方向",
+            "verdict": "pass",
+            "detail": "碎石坡段t=4.41s、t=5.41s中陆昭位于画面左侧、郑铎位于画面右侧，符合轴线侧A及左右站位约定。"
+          },
+          {
+            "key": "action",
+            "label": "动作连续性",
+            "verdict": "fail",
+            "detail": "t=0.47s至t=1.47s仅裂背兽白底运动，t=2.94s突切至碎石坡，t=4.41s陆昭与郑铎又凭空进入画面；相邻抽帧存在场景和人物瞬移。t=5.41s陆昭已举枪朝坡顶，终点姿态大致具备，但整体连续性不成立。"
+          },
+          {
+            "key": "presence",
+            "label": "人物在场",
+            "verdict": "fail",
+            "detail": "t=0.47s、t=1.47s画内仅有裂背兽，合同规定的陆昭、郑铎均未在场；t=2.94s仍无人类角色入画。"
+          },
+          {
+            "key": "prop",
+            "label": "道具变化",
+            "verdict": "fail",
+            "detail": "裂背兽在t=0.47s、t=1.47s处于白底空间，t=2.94s无过渡地切换至碎石坡坡顶，关键引用生物的空间位置发生明显跳变。"
+          },
+          {
+            "key": "lip",
+            "label": "说话人口型",
+            "verdict": "skipped",
+            "detail": "本镜无可定位台词窗口，无需按说话人检查口型。"
+          },
+          {
+            "key": "audio",
+            "label": "声音与台词",
+            "verdict": "skipped",
+            "detail": "成片没有音轨"
+          },
+          {
+            "key": "subtitle",
+            "label": "字幕烧入",
+            "verdict": "pass",
+            "detail": "全部抽帧未见提示词正文、英文说明、重复字幕条或乱码烧入。"
+          }
+        ],
+        "issues": [
+          {
+            "code": "accept_set",
+            "severity": "error",
+            "message": "前2秒左右出现白底裂背兽画面，与合同锁定的黄昏碎石坡场景不一致。",
+            "suggestion": "删除或替换t=0.47s、t=1.47s白底画面，使全镜保持碎石坡场景。",
+            "evidence": "t=0.47s、t=1.47s；合同字段“场景：碎石坡；时间：黄昏”及碎石坡参考图。"
+          },
+          {
+            "code": "accept_action",
+            "severity": "error",
+            "message": "抽帧间存在白底生物镜头切至碎石坡、两名角色随后突现的明显跳变，动作连续性不成立。",
+            "suggestion": "以碎石坡内连续运动镜头替换前段，并保证陆昭、郑铎从镜头起始即有连续可追踪的入位和举枪动作。",
+            "evidence": "t=0.47s→t=2.94s场景突变；t=2.94s→t=4.41s人物突现。"
+          },
+          {
+            "code": "accept_presence",
+            "severity": "error",
+            "message": "合同指定画内人物陆昭、郑铎在前3张抽帧中缺席。",
+            "suggestion": "重剪为两名角色全程在碎石坡画内，或至少从镜头起始按合同构图同时入画。",
+            "evidence": "t=0.47s、t=1.47s、t=2.94s；合同字段“画内人物：陆昭、郑铎”。"
+          },
+          {
+            "code": "accept_prop",
+            "severity": "error",
+            "message": "裂背兽从白底空间无过渡跳至碎石坡，关键引用生物的位置与环境连续性明显不一致。",
+            "suggestion": "保留裂背兽在碎石坡内的连续出场、移动和空间关系，移除白底素材段。",
+            "evidence": "t=0.47s、t=1.47s与t=2.94s。"
+          }
+        ],
+        "evidence": [
+          {
+            "label": "成片抽帧 t=0.47s",
+            "path": "static/projects/2/storyboards/acceptance/ep-3/sb-95-accept-t0-47-0122b9f59f32.jpg",
+            "time": 0.47
+          },
+          {
+            "label": "成片抽帧 t=1.47s",
+            "path": "static/projects/2/storyboards/acceptance/ep-3/sb-95-accept-t1-47-0122b9f59f32.jpg",
+            "time": 1.47
+          },
+          {
+            "label": "成片抽帧 t=2.94s",
+            "path": "static/projects/2/storyboards/acceptance/ep-3/sb-95-accept-t2-94-0122b9f59f32.jpg",
+            "time": 2.94
+          },
+          {
+            "label": "成片抽帧 t=4.41s",
+            "path": "static/projects/2/storyboards/acceptance/ep-3/sb-95-accept-t4-41-0122b9f59f32.jpg",
+            "time": 4.41
+          },
+          {
+            "label": "成片抽帧 t=5.41s",
+            "path": "static/projects/2/storyboards/acceptance/ep-3/sb-95-accept-t5-41-0122b9f59f32.jpg",
+            "time": 5.41
+          }
+        ],
+        "audio": {
+          "summary": {
+            "meanVolumeDb": 0,
+            "maxVolumeDb": 0
+          },
+          "cues": []
+        },
+        "model": "gpt-5.6-terra",
+        "provider": "openai",
+        "video_url": "static/projects/2/videos/task-57.mp4",
+        "created_at": "2026-11-26T21:13:51.220Z"
+      },
+      "stale": false
+    },
+    "message": "success"
+  }
+}

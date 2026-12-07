@@ -33,6 +33,7 @@ import { startEpisodeExport, getExport, cancelExport } from './export-service.js
 import { logTaskError, logTaskProgress, logTaskStart, logTaskSuccess } from '../utils/task-logger.js'
 import { failAiTaskRun, finishAiTaskRun, patchAiTaskRun, startAiTaskRun } from './ai-task-runs.js'
 import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
+import { episodeDubMode, estimateSpeechMs } from './dialogue-sheet-model.js'
 
 export type SubtitleMode = 'soft' | 'burn' | 'none'
 export type OriginalAudioMode = 'keep' | 'duck' | 'mute'
@@ -140,6 +141,8 @@ export async function ensureMergedVideo(
   dramaId: number,
   options: { onProgress?: (note: string) => void; signal?: AbortSignal } = {},
 ): Promise<EnsureMergedResult> {
+  if (options.signal?.aborted) throw new Error('已取消')
+  await (await import('./crew-edit-automation.js')).prepareCrewEditing(episodeId)
   if (options.signal?.aborted) throw new Error('已取消')
   const storyboards = db.select().from(schema.storyboards)
     .where(and(eq(schema.storyboards.episodeId, episodeId), isNull(schema.storyboards.deletedAt)))
@@ -277,7 +280,7 @@ export async function synthesizeEpisodeLines(
       skipped += 1
       continue
     }
-    const reusable = !options.force && line.status === 'ready' && line.audioUrl && line.audioDurationMs && fs.existsSync(getAbsolutePath(line.audioUrl))
+    const reusable = !options.force && !line.audioStale && line.status === 'ready' && line.audioUrl && line.audioDurationMs && fs.existsSync(getAbsolutePath(line.audioUrl))
     if (reusable) {
       ok += 1
       outcomes.push({
@@ -300,7 +303,7 @@ export async function synthesizeEpisodeLines(
         lineId: line.id,
         contextMode: 'light',
         reuse: true,
-        activate: true,
+        activate: false,
       }, { config })
       const take = generated.take
       ok += 1
@@ -342,10 +345,14 @@ export async function buildEpisodeSubtitles(
 ) {
   const lineageError = getStoryboardPlanLineageError(episodeId, '生成字幕')
   if (lineageError) throw new Error(lineageError)
+  // 文本配音模式没有音频文件，字幕按对白表的口播预估时长排布；
+  // 真实录音模式仍只接受已完成配音、带真实时长的台词。
+  const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
+  const textOnly = episodeDubMode(episode) === 'text'
   const rows = db.select().from(schema.storyboardLines)
     .where(eq(schema.storyboardLines.episodeId, episodeId))
     .all()
-    .filter((l) => !l.stale && l.audioUrl && l.audioDurationMs)
+    .filter((l) => !l.stale && (textOnly || (l.audioUrl && l.audioDurationMs)))
 
   const timelineLines: TimelineLine[] = rows.map((row) => ({
     lineId: row.id,
@@ -357,7 +364,8 @@ export async function buildEpisodeSubtitles(
     plannedStartMs: row.plannedStartMs ?? 0,
     startOverrideMs: row.voiceStartMs ?? null,
     durationOverrideMs: row.voiceDurationMs ?? null,
-    audioDurationMs: row.audioDurationMs || 0,
+    audioDurationMs: row.audioDurationMs
+      || (textOnly ? estimateSpeechMs(row.speakText || row.text, row.speed ?? 1) : 0),
     audioUrl: row.audioUrl,
     speed: row.speed ?? 1,
   }))
@@ -429,7 +437,6 @@ export function startDubbing(episodeId: number, options: DubOptions = {}): DubSt
 
   const state: DubState = { status: 'running', progress: 1, note: '准备中', episodeId, startedAt: now() }
   const job = { state, cancelled: false }
-  running.set(episodeId, job)
   taskRuns.set(episodeId, startAiTaskRun({
     type: 'audio',
     stage: 'dub',
@@ -437,6 +444,7 @@ export function startDubbing(episodeId: number, options: DubOptions = {}): DubSt
     dramaId: episode.dramaId,
     params: { progress: 1, note: '准备中' },
   }))
+  running.set(episodeId, job)
   updateEpisode(episodeId, { dubStatus: 'running', dubProgress: 1, dubNote: '准备中' })
 
   void runDubbing(episodeId, episode.dramaId, options, job).catch((error: any) => {
@@ -492,7 +500,8 @@ async function runDubbing(episodeId: number, dramaId: number, options: DubOption
     },
   })
   assertRunning()
-  if (!synth.ok) throw new Error(`没有成功合成任何台词（失败 ${synth.failed} 句）`)
+  if (!synth.ok) logTaskProgress('Dub', 'continued-with-warning', { episodeId, warning: `没有成功合成台词（失败 ${synth.failed} 句），继续使用已有音轨导出` })
+  assertRunning()
 
   const aspect = aspectOf(dramaId)
   const preset = aspect.width === 1080 && aspect.height === 1920 ? 'vertical-hd' : 'horizontal-hd'
@@ -599,10 +608,12 @@ export async function previewTimeline(episodeId: number, dramaId: number) {
     const durationMs = await probeDurationMs(abs)
     if (durationMs > 0) clips.push({ storyboardId: sb.id, storyboardNumber: sb.storyboardNumber, durationMs })
   }
+  const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
+  const textOnly = episodeDubMode(episode) === 'text'
   const rows = db.select().from(schema.storyboardLines)
     .where(eq(schema.storyboardLines.episodeId, episodeId))
     .all()
-    .filter((l) => !l.deletedAt && !l.stale && l.audioDurationMs)
+    .filter((l) => !l.deletedAt && !l.stale && (textOnly || l.audioDurationMs))
   const merged = db.select().from(schema.videoMerges)
     .where(eq(schema.videoMerges.episodeId, episodeId))
     .all()
@@ -622,7 +633,7 @@ export async function previewTimeline(episodeId: number, dramaId: number) {
       plannedStartMs: row.plannedStartMs ?? 0,
       startOverrideMs: row.voiceStartMs ?? null,
       durationOverrideMs: row.voiceDurationMs ?? null,
-      audioDurationMs: row.audioDurationMs || 0,
+      audioDurationMs: row.audioDurationMs || (textOnly ? estimateSpeechMs(row.speakText || row.text, row.speed ?? 1) : 0),
       audioUrl: row.audioUrl,
     })),
     totalDurationMs: target || undefined,

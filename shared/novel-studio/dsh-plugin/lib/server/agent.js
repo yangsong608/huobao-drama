@@ -6,7 +6,7 @@ function hostService(ctx, name) {
 }
 
 /** Owns short-lived DSH Agents; their transcripts persist in the host session store. */
-export function createAgentBridge({ ctx, workshop, db, timeoutMs = 300_000 }) {
+export function createAgentBridge({ ctx, workshop, db, timeoutMs = 300_000, catalogTimeoutMs = 5000 }) {
   const owned = new Map(),
     active = new Set(),
     busy = new Set()
@@ -17,8 +17,55 @@ export function createAgentBridge({ ctx, workshop, db, timeoutMs = 300_000 }) {
   const registry = () => hostService(ctx, 'agents')
   const defaultSelection = () =>
     hostService(ctx, 'agentDefaultModel')?.currentSelection?.()
-  function available() {
-    const selection = defaultSelection()
+  const invalid = (message) => Object.assign(new Error(message), { status: 422 })
+  function cleanSelection(selection) {
+    if (!selection || typeof selection !== 'object' || Array.isArray(selection) ||
+      Object.keys(selection).some(key => !['provider', 'model', 'reasoningEffort'].includes(key)) ||
+      !['provider', 'model'].every(key => typeof selection[key] === 'string' && selection[key].trim()) ||
+      (selection.reasoningEffort !== undefined && (typeof selection.reasoningEffort !== 'string' || !selection.reasoningEffort.trim())))
+      throw invalid('DSH 模型选型无效，必须指定目录中的 provider 和 model')
+    return { provider: selection.provider, model: selection.model, ...(selection.reasoningEffort === undefined ? {} : { reasoningEffort: selection.reasoningEffort }) }
+  }
+  async function catalogDeadline(operation) {
+    let timer
+    try {
+      return await Promise.race([
+        Promise.resolve().then(operation),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('DSH 模型目录加载超时')), catalogTimeoutMs) }),
+      ])
+    } finally { clearTimeout(timer) }
+  }
+  async function models(onlyProvider) {
+    const llm = hostService(ctx, 'llm')
+    if (!llm?.listProviders || !llm?.listModels)
+      throw Object.assign(new Error('DSH 模型目录服务未就绪'), { status: 503 })
+    let providers
+    try { providers = await catalogDeadline(() => llm.listProviders()) }
+    catch { throw Object.assign(new Error('DSH 模型目录加载失败'), { status: 503 }) }
+    if (onlyProvider) providers = providers.filter(provider => provider.id === onlyProvider)
+    const entries = [], errors = []
+    const loaded = await Promise.allSettled(providers.map(provider => catalogDeadline(() => llm.listModels(provider.id))))
+    for (const [index, result] of loaded.entries()) {
+      const provider = providers[index]
+      if (result.status === 'rejected') errors.push({ provider: provider.id, message: '此供应商模型目录加载失败' })
+      else for (const model of result.value)
+        entries.push({ provider: provider.id, id: model.id, name: model.name || model.id, ...(provider.name ? { provider_name: provider.name } : {}) })
+    }
+    const current = defaultSelection()
+    return { models: entries, default_selection: current ? cleanSelection(current) : null, ...(errors.length ? { errors } : {}) }
+  }
+  async function validateSelection(selection) {
+    const clean = cleanSelection(selection)
+    const catalog = await models(clean.provider)
+    if (!catalog.models.some(item => item.provider === clean.provider && item.id === clean.model)) {
+      if (catalog.errors?.some(item => item.provider === clean.provider))
+        throw Object.assign(new Error('所选 DSH 供应商模型目录加载失败，请稍后重试'), { status: 503 })
+      throw invalid('所选 DSH 模型不在当前可用目录中，请重新选择模型')
+    }
+    return clean
+  }
+  function available(selection = null) {
+    selection = selection ?? defaultSelection()
     return (
       !closed &&
       typeof registry()?.create === 'function' &&
@@ -55,12 +102,15 @@ export function createAgentBridge({ ctx, workshop, db, timeoutMs = 300_000 }) {
     title = '',
     signal,
     json = false,
+    selection = null,
   }) {
-    if (!available())
+    if (!available(selection))
       throw Object.assign(
         new Error('DSH Agent 服务未就绪，请在 DSH 中启用 Agent 运行服务'),
         { status: 503 },
       )
+    const selected = await validateSelection(selection ?? defaultSelection())
+    if (closed) throw Object.assign(new Error('小说工坊插件已卸载'), { status: 503 })
     if (signal?.aborted) throw signal.reason ?? new Error('调用已取消')
     scope = String(scope)
     if (sessionId) assertOwned(sessionId, role, scope)
@@ -100,7 +150,7 @@ export function createAgentBridge({ ctx, workshop, db, timeoutMs = 300_000 }) {
         agentCtx.on('agent/request-error', async () => undefined)
       }
       const agents = registry()
-      const agentOptions = defaultSelection()
+      const agentOptions = selected
       handle = sessionId
         ? await agents.resume({
             resumeSessionId: id,
@@ -117,6 +167,11 @@ export function createAgentBridge({ ctx, workshop, db, timeoutMs = 300_000 }) {
           })
       if (!sessionId) remember(id, role, scope, title || `小说工坊 · ${role}`)
       const agent = handle.agent
+      // Resume preserves the recorded route; explicitly select before queuing work.
+      if (sessionId) {
+        if (!agent.model?.select) throw new Error('DSH 缺少会话模型选型服务')
+        agent.model.select(selected)
+      }
       const before = agent.session.deriveMessages().length
       timer = setTimeout(
         () => controller.abort(new Error('DSH Agent 生成超时')),
@@ -166,6 +221,8 @@ export function createAgentBridge({ ctx, workshop, db, timeoutMs = 300_000 }) {
   }
   return {
     run,
+    models,
+    validateSelection,
     available,
     status: () => ({
       available: available(),

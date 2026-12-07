@@ -1,0 +1,108 @@
+{
+  "runtime": "isolated-source-server",
+  "externalProviders": false,
+  "storageApi": {
+    "mode": "server",
+    "dataDir": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\huobao-closure-c7FU6V",
+    "usagePresent": true
+  },
+  "mcp": {
+    "unauthorized": 401,
+    "initialized": true,
+    "toolCount": 112,
+    "mainRouterProjects": true,
+    "mainRouterStorage": true,
+    "selfConfigurationRejected": true
+  },
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "%c[API] %cGET /remote/status %cERROR %c132ms color:#888 color:#ef5350 color:#ef5350;font-weight:bold color:#888 资源不存在",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "%c[API] %cGET /remote/status %cERROR %c22ms color:#888 color:#ef5350 color:#ef5350;font-weight:bold color:#888 资源不存在",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "%c[API] %cGET /remote/status %cERROR %c32ms color:#888 color:#ef5350 color:#ef5350;font-weight:bold color:#888 资源不存在",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "%c[API] %cGET /remote/status %cERROR %c106ms color:#888 color:#ef5350 color:#ef5350;font-weight:bold color:#888 资源不存在",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "%c[API] %cGET /remote/status %cERROR %c64ms color:#888 color:#ef5350 color:#ef5350;font-weight:bold color:#888 资源不存在"
+  ],
+  "storageNormalUi": {
+    "http": 200,
+    "exactDataDirectoryVisible": true,
+    "pageErrors": []
+  },
+  "localeViews": [
+    {
+      "locale": "zh",
+      "width": 1440,
+      "dataDirectoryVisible": true,
+      "pageOverflow": false
+    },
+    {
+      "locale": "zh",
+      "width": 768,
+      "dataDirectoryVisible": true,
+      "pageOverflow": false
+    },
+    {
+      "locale": "zh",
+      "width": 390,
+      "dataDirectoryVisible": true,
+      "pageOverflow": false
+    },
+    {
+      "locale": "en",
+      "width": 1440,
+      "dataDirectoryVisible": true,
+      "pageOverflow": false
+    },
+    {
+      "locale": "en",
+      "width": 768,
+      "dataDirectoryVisible": true,
+      "pageOverflow": false
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "dataDirectoryVisible": true,
+      "pageOverflow": false
+    },
+    {
+      "locale": "ja",
+      "width": 1440,
+      "dataDirectoryVisible": true,
+      "pageOverflow": false
+    },
+    {
+      "locale": "ja",
+      "width": 768,
+      "dataDirectoryVisible": true,
+      "pageOverflow": false
+    },
+    {
+      "locale": "ja",
+      "width": 390,
+      "dataDirectoryVisible": true,
+      "pageOverflow": false
+    },
+    {
+      "locale": "ko",
+      "width": 1440,
+      "dataDirectoryVisible": true,
+      "pageOverflow": false
+    },
+    {
+      "locale": "ko",
+      "width": 768,
+      "dataDirectoryVisible": true,
+      "pageOverflow": false
+    },
+    {
+      "locale": "ko",
+      "width": 390,
+      "dataDirectoryVisible": true,
+      "pageOverflow": false
+    }
+  ]
+}

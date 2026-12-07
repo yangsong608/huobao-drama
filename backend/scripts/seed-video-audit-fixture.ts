@@ -260,6 +260,31 @@ const d1Plan = {
       changes: [],
     },
   ],
+  actionChains: [{
+    actionId: 'A1',
+    kind: 'fight',
+    sceneKey: 'S01',
+    participants: ['阿青', '小满'],
+    events: [
+      { phase: 'setup', description: '阿青把碗推近', participants: ['阿青'], positions: '面馆中央', direction: '向右', speed: '常速', landmark: '吧台', props: ['碗'], stateBefore: '对峙', stateAfter: '逼近', cuttableAt: '推近后', sourceRefs },
+      { phase: 'contact', description: '小满抬手挡开', participants: ['阿青', '小满'], positions: '面馆中央', direction: '由左向右', speed: '快', landmark: '吧台', props: ['碗'], stateBefore: '逼近', stateAfter: '格挡', cuttableAt: '接触后 0.4s', sourceRefs },
+      { phase: 'result', description: '两人对视', participants: ['阿青', '小满'], positions: '面馆中央', direction: '相对', speed: '慢', landmark: '吧台', props: ['碗'], stateBefore: '格挡', stateAfter: '僵持', cuttableAt: '对视后', sourceRefs },
+    ],
+    coverage: [
+      { type: 'main', shotRef: 'D1-SH02', participant: '小满', purpose: '挡开主动作' },
+      { type: 'geography', shotRef: 'D1-SH01', participant: '阿青', purpose: '建立空间' },
+      { type: 'reaction', shotRef: 'D1-SH01', participant: '阿青', purpose: '阿青反应' },
+      { type: 'reaction', shotRef: 'D1-SH02', participant: '小满', purpose: '小满反应' },
+      { type: 'insert', shotRef: 'D1-SH02', participant: '碗', purpose: '碗沿细节' },
+    ],
+    score: '',
+    round: '',
+    equipment: ['碗'],
+    boundary: '面馆内',
+    sfx: ['碗底轻响'],
+    vfx: ['无'],
+    safety: '不击打面部',
+  }],
 }
 const d1 = await createDirectorPlan({ episodeId: episode.id, stage: 'production', plan: d1Plan, sourcePlanId: d0.id, sourceKind: 'formatted_script', context })
 approveDirectorPlan(d1.id, { approvedBy: 'fixture', note: 'fixture D1' })

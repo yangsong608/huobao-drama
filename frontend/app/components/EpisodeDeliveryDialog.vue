@@ -14,10 +14,7 @@
       <div class="dialog-body">
         <div class="delivery-toolbar">
           <button class="btn" :disabled="loading" @click="load">{{ loading ? t('common.loading') : t('delivery.refresh') }}</button>
-          <button class="btn btn-primary" :disabled="rendering" @click="renderMotion">
-            {{ rendering ? t('delivery.rendering') : t('delivery.renderMotion') }}
-          </button>
-          <span class="field-hint">{{ t('delivery.renderHint') }}</span>
+          <span class="field-hint">{{ t('delivery.formalOnlyHint') }}</span>
         </div>
 
         <p v-if="!loading && !versions.length" class="delivery-empty">{{ t('delivery.empty') }}</p>
@@ -31,15 +28,14 @@
               <span v-if="v.status && v.status !== 'completed'" class="tag">{{ v.status }}</span>
             </div>
             <div class="delivery-item-meta mono">
-              <span v-if="v.duration">{{ v.duration }}s</span>
-              <span v-if="v.createdAt || v.created_at">{{ formatTime(v.createdAt || v.created_at) }}</span>
-              <span v-if="v.subtitleUrl || v.subtitle_url">{{ t('delivery.withSubtitle') }}</span>
+              <span v-if="v.duration_ms">{{ Math.round(v.duration_ms / 1000) }}s</span>
+              <span v-if="v.created_at">{{ formatTime(v.created_at) }}</span>
+              <span v-if="v.subtitle_url">{{ t('delivery.withSubtitle') }}</span>
             </div>
             <div class="delivery-item-actions">
-              <a v-if="v.mergedUrl || v.merged_url" class="btn btn-sm" :href="urlOf(v.mergedUrl || v.merged_url)" target="_blank" rel="noreferrer">{{ t('delivery.play') }}</a>
-              <a v-if="v.mergedUrl || v.merged_url" class="btn btn-sm" :href="urlOf(v.mergedUrl || v.merged_url)" :download="downloadName(v)">{{ t('delivery.download') }}</a>
-              <a v-if="v.subtitleUrl || v.subtitle_url" class="btn btn-sm" :href="urlOf(v.subtitleUrl || v.subtitle_url)" target="_blank" rel="noreferrer">SRT</a>
-              <a v-if="assUrlOf(v)" class="btn btn-sm" :href="urlOf(assUrlOf(v))" target="_blank" rel="noreferrer">ASS</a>
+              <a v-if="v.url" class="btn btn-sm" :href="urlOf(v.url)" target="_blank" rel="noreferrer">{{ t('delivery.play') }}</a>
+              <a v-if="v.url" class="btn btn-sm" :href="urlOf(v.url)" :download="downloadName(v)">{{ t('delivery.download') }}</a>
+              <a v-if="v.subtitle_url" class="btn btn-sm" :href="urlOf(v.subtitle_url)" target="_blank" rel="noreferrer">SRT</a>
               <button v-if="!isCurrent(v)" class="btn btn-sm" :disabled="switching === v.id" @click="setCurrent(v)">
                 {{ switching === v.id ? t('delivery.switching') : t('delivery.setCurrent') }}
               </button>
@@ -59,7 +55,7 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
 import { useI18n } from 'vue-i18n'
-import { mergeAPI, dubbingAPI } from '~/composables/useApi'
+import { filmAPI, type FilmSummary } from '~/composables/useApi'
 import { toastError } from '~/composables/useToast'
 
 const props = defineProps<{
@@ -71,9 +67,8 @@ const emit = defineEmits<{ close: []; updated: [] }>()
 const { t } = useI18n()
 
 const loading = ref(false)
-const rendering = ref(false)
 const switching = ref<number | null>(null)
-const versions = ref<any[]>([])
+const versions = ref<FilmSummary[]>([])
 
 watch(() => props.open, (value) => { if (value) load() })
 
@@ -81,32 +76,21 @@ function urlOf(raw: string | null | undefined) {
   if (!raw) return ''
   return /^https?:\/\//i.test(raw) || raw.startsWith('/') ? raw : `/${raw}`
 }
-/** ASS 路径记录在 mix_options JSON 里（兼容后端直出的 subtitleAssUrl 字段） */
-function assUrlOf(v: any): string | null {
-  const direct = v?.subtitleAssUrl || v?.subtitle_ass_url
-  if (direct) return direct
-  const raw = v?.mixOptions || v?.mix_options
-  if (!raw) return null
-  try {
-    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
-    return parsed?.subtitleAssUrl || parsed?.subtitle_ass_url || null
-  } catch {
-    return null
-  }
-}
 function kindLabel(kind: string) {
   const map: Record<string, string> = {
     concat: t('delivery.kindConcat'),
     mix: t('delivery.kindMix'),
-    motion: t('delivery.kindMotion'),
+    edit: t('delivery.kindEdit'),
+    import: t('delivery.kindImport'),
   }
   return map[kind] || t('delivery.kindConcat')
 }
 function kindClass(kind: string) {
-  return kind === 'mix' ? 'tag-accent' : kind === 'motion' ? 'tag-warn' : ''
+  return kind === 'edit' || kind === 'mix' ? 'tag-accent' : ''
 }
-function versionName(v: any) {
-  const raw = v.createdAt || v.created_at || ''
+function versionName(v: FilmSummary) {
+  if (v.title) return v.title
+  const raw = v.created_at || ''
   return raw ? formatTime(raw) : `#${v.id}`
 }
 function formatTime(raw: string) {
@@ -115,11 +99,10 @@ function formatTime(raw: string) {
   if (Number.isNaN(date.getTime())) return raw
   return `${date.getMonth() + 1}/${date.getDate()} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 }
-function isCurrent(v: any) {
-  const url = v.mergedUrl || v.merged_url
-  return Boolean(url && props.currentVideo && String(props.currentVideo).replace(/^\//, '') === String(url).replace(/^\//, ''))
+function isCurrent(v: FilmSummary) {
+  return Boolean(v.is_current)
 }
-function downloadName(v: any) {
+function downloadName(v: FilmSummary) {
   return `episode-${props.episodeId}-${v.kind || 'video'}-${v.id}.mp4`
 }
 
@@ -127,8 +110,8 @@ async function load() {
   if (!props.episodeId) return
   loading.value = true
   try {
-    const list = await mergeAPI.list(props.episodeId)
-    versions.value = Array.isArray(list) ? list : []
+    const list = await filmAPI.list(props.episodeId)
+    versions.value = list.films || []
   } catch (error) {
     toastError(error)
   } finally {
@@ -136,27 +119,11 @@ async function load() {
   }
 }
 
-async function renderMotion() {
-  if (!props.episodeId || rendering.value) return
-  if (!window.confirm(t('delivery.renderConfirm'))) return
-  rendering.value = true
-  try {
-    await dubbingAPI.motionPost(props.episodeId, {})
-    toast.success(t('delivery.renderDone'))
-    await load()
-    emit('updated')
-  } catch (error) {
-    toastError(error)
-  } finally {
-    rendering.value = false
-  }
-}
-
-async function setCurrent(v: any) {
+async function setCurrent(v: FilmSummary) {
   if (!props.episodeId) return
   switching.value = v.id
   try {
-    await dubbingAPI.setVersion(props.episodeId, v.id)
+    await filmAPI.setCurrent(props.episodeId, v.id)
     toast.success(t('delivery.switched'))
     emit('updated')
     await load()

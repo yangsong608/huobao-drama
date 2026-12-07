@@ -1,0 +1,100 @@
+Browser tab: 87, Title: "火宝短剧", URL: "http://127.0.0.1:5694/drama/2/episode/1".
+0 AXWebArea 火宝短剧, URL: 127.0.0.1:5694/drama/2/episode/1
+	1 container
+		2 button 返回项目
+			3 image
+			4 text 返回项目
+		5 heading 自动编剧D0前置验证, Value: 1
+			6 text 自动编剧D0前置验证
+		7 text 第 1 集 剧本阶段 · AI 剧本 0/2 0 角色 · 0 段落
+		78 container 编剧执行依据
+			79 text 编剧工作包 #3 · v1 文本配置 #1
+			80 link Description: 岗位设置, Value: 127.0.0.1:5694/settings?tab=agents
+			81 button 刷新编剧执行依据
+				82 image
+		83 text 图片
+		84 button 默认 · gpt-image-2
+			85 text 默认 · gpt-image-2
+			86 image
+		87 text 分辨率
+		8 button 720p · 高清
+			9 text 720p · 高清
+			10 image
+		11 button 切换界面语言 中文
+			12 image
+			13 text 切换界面语言
+			14 text 中文
+		15 button 使用引导
+			16 image
+		17 button 交付版本
+			18 image
+			19 text 交付版本
+		20 button 刷新
+			21 image
+			22 text 刷新
+		23 button 任务
+			24 image
+			25 text 任务
+		26 container
+			27 text 剧本 进行中
+			28 button 原始内容
+			29 button AI 剧本
+			30 text 制作
+			31 button 资产制作
+				32 image
+				33 text 资产制作
+			34 button 视频制作
+				35 image
+				36 text 视频制作
+			37 text 配音
+			38 button 台词准备
+				39 image
+				40 text 台词准备
+			41 button 音色分配
+				42 image
+				43 text 音色分配
+			44 button 生成
+				45 image
+				46 text 生成
+			47 button 预览与混音
+				48 image
+				49 text 预览与混音
+			50 button 导出
+				51 image
+				52 text 导出
+			53 text 导出
+			54 button 拼接导出
+				55 image
+				56 text 拼接导出
+		57 button 收起侧栏
+			58 image
+			59 text 收起侧栏
+		88 text 剧本阶段 · AI 剧本 1/5
+		61 button 剧本
+		62 button 资产制作
+		63 button 视频制作
+		64 button 配音
+		65 button 导出
+		66 text 剧本 资产制作 视频制作 配音 导出
+		67 button 刷新数据
+			68 image
+			69 text 刷新数据
+		70 container
+			89 text 02 AI 剧本
+			90 button 跳过改写
+				91 image
+				92 text 跳过改写
+			93 button D0 剧本预演, Help: 在 AI 改写剧本前预览并批准 D0；未批准时会阻止改写。
+			94 image
+			95 text AI 剧本：把原始内容改写成可拍剧本 你可以先用 AI 把原始内容整理成格式化剧本，也可以跳过这一步，直接进入资产制作。
+			96 button 开始改写
+				97 image
+				98 text 开始改写
+			99 button 跳过改写
+				100 image
+				101 text 跳过改写
+			102 text entry area (settable)
+		76 container Notifications alt+T
+			77 content list
+
+The focused UI element is 29 button AI 剧本

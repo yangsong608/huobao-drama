@@ -1,0 +1,11 @@
+{
+  "installed": true,
+  "realProvider": false,
+  "changedBusinessData": false,
+  "base": "http://127.0.0.1:54209",
+  "screenshots": [
+    "installed-project.png",
+    "installed-episode.png"
+  ],
+  "errors": []
+}

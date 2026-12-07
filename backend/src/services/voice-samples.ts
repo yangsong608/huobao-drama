@@ -220,7 +220,7 @@ export async function generateVoiceSample(
   } catch (error: any) {
     const message = String(error?.message || error).slice(0, 500)
     db.update(schema.voiceSamples).set({ status: 'failed', error: message }).where(eq(schema.voiceSamples.id, sampleId)).run()
-    if (kind === 'audition') updateVoice(voice.id, { status: 'failed' })
+    if (kind === 'audition') updateVoice(voice.id, { status: 'failed', error: message })
     throw error
   }
 }

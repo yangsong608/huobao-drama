@@ -1,0 +1,123 @@
+TAP version 13
+# Subtest: 视觉必审项由合同推导，空镜不强制身份、画外角色、轴线和道具
+ok 1 - 视觉必审项由合同推导，空镜不强制身份、画外角色、轴线和道具
+  ---
+  duration_ms: 2.5776
+  type: 'test'
+  ...
+# [2m03:31:43[0m [36m[Knowledge][0m loaded | agent=photography ids=["photography-opening"] version=b8e036a13b2a
+# [2m03:31:43[0m [36m[Knowledge][0m loaded | agent=script_supervisor ids=["script-supervision"] version=fe2014a8f876
+# Subtest: 岗位运行消费冻结合同量表样例，协议拒绝旧字段、漏审与无缺件阻断
+ok 2 - 岗位运行消费冻结合同量表样例，协议拒绝旧字段、漏审与无缺件阻断
+  ---
+  duration_ms: 110.0317
+  type: 'test'
+  ...
+# Subtest: 冻结A、草稿B、发布并发冲突、回滚与发布表不可变；迁移重放
+ok 3 - 冻结A、草稿B、发布并发冲突、回滚与发布表不可变；迁移重放
+  ---
+  duration_ms: 62.7081
+  type: 'test'
+  ...
+# Subtest: 发布拒绝非法工具、自审、缺视觉及错语言；四语言全文冻结
+ok 4 - 发布拒绝非法工具、自审、缺视觉及错语言；四语言全文冻结
+  ---
+  duration_ms: 41.3707
+  type: 'test'
+  ...
+# [2m03:31:43[0m [36m[AIConfig][0m config-by-id-selected | configId=1 provider=openai model=gpt-4o serviceType=text
+# [2m03:31:43[0m [36m[AIConfig][0m config-by-id-selected | configId=3 provider=openai model=deepseek-flash serviceType=text
+# Subtest: 模型绑定按服务类型与能力校验；v1可读，异步校验期间草稿变化拒绝发布
+ok 5 - 模型绑定按服务类型与能力校验；v1可读，异步校验期间草稿变化拒绝发布
+  ---
+  duration_ms: 62.571
+  type: 'test'
+  ...
+# [2m03:31:43[0m [36m[AIConfig][0m config-by-id-selected | configId=2 provider=comfyui model=controlled-image serviceType=image
+# [2m03:31:43[0m [36m[AIConfig][0m active-config-selected | serviceType=text configId=1 provider=openai model=gpt-4o priority=100
+# Subtest: 工单输入与岗位版本冻结、幂等、领取预算事务、取消与过期拒绝
+ok 6 - 工单输入与岗位版本冻结、幂等、领取预算事务、取消与过期拒绝
+  ---
+  duration_ms: 170.6605
+  type: 'test'
+  ...
+# Subtest: 默认包补缺可重放且不覆盖用户知识、Skill与分配
+ok 7 - 默认包补缺可重放且不覆盖用户知识、Skill与分配
+  ---
+  duration_ms: 127.4607
+  type: 'test'
+  ...
+# [2m03:31:43[0m [36m[AIConfig][0m config-by-id-selected | configId=1 provider=openai model=deepseek-flash serviceType=text
+# Subtest: 工单保存完整合同与媒体字节指纹，同地址换图拒绝领取且不增任务
+ok 8 - 工单保存完整合同与媒体字节指纹，同地址换图拒绝领取且不增任务
+  ---
+  duration_ms: 29.1067
+  type: 'test'
+  ...
+# Subtest: 专业视觉门控拒绝纯文本和未知模型，不改变兼容入口默认策略
+ok 9 - 专业视觉门控拒绝纯文本和未知模型，不改变兼容入口默认策略
+  ---
+  duration_ms: 0.5775
+  type: 'test'
+  ...
+# Subtest: 有效构图交付只进入待媒体，不冒充视觉通过；来源及schema严格检查
+ok 10 - 有效构图交付只进入待媒体，不冒充视觉通过；来源及schema严格检查
+  ---
+  duration_ms: 30.6239
+  type: 'test'
+  ...
+# Subtest: blocked构图以缺件事件记录，不能伪装为等待媒体
+ok 11 - blocked构图以缺件事件记录，不能伪装为等待媒体
+  ---
+  duration_ms: 11.6885
+  type: 'test'
+  ...
+# Subtest: 文字审核拒绝以退回事件记录，工单进入退回状态
+ok 12 - 文字审核拒绝以退回事件记录，工单进入退回状态
+  ---
+  duration_ms: 18.9638
+  type: 'test'
+  ...
+# Subtest: 同镜同输入跨工单共享三次额度，取消不释放，另一镜独立
+ok 13 - 同镜同输入跨工单共享三次额度，取消不释放，另一镜独立
+  ---
+  duration_ms: 61.5754
+  type: 'test'
+  ...
+# Subtest: 模型能力阻断发生在次数预占之前
+ok 14 - 模型能力阻断发生在次数预占之前
+  ---
+  duration_ms: 7.7023
+  type: 'test'
+  ...
+# [2m03:31:44[0m [36m[AIConfig][0m config-by-id-selected | configId=1 provider=openai model=gpt-4o serviceType=text
+# [2m03:31:44[0m [36m[AIConfig][0m config-by-id-selected | configId=2 provider=comfyui model=gpt-4o serviceType=image
+# [2m03:31:44[0m [36m[AIConfig][0m config-by-id-selected | configId=3 provider=openai model=gpt-4o serviceType=text
+# Subtest: 图片绑定必须有工单来源和相同字节，不自动采用
+ok 15 - 图片绑定必须有工单来源和相同字节，不自动采用
+  ---
+  duration_ms: 137.6972
+  type: 'test'
+  ...
+# Subtest: 摄影图片完成回调只登记工单候选，不自动覆盖镜头采用图
+ok 16 - 摄影图片完成回调只登记工单候选，不自动覆盖镜头采用图
+  ---
+  duration_ms: 22.9026
+  type: 'test'
+  ...
+# [vision-call] upstream HTTP 503: controlled provider failure
+# Subtest: 视觉供应商失败将预占任务和工单收敛为失败，不登记签审
+ok 17 - 视觉供应商失败将预占任务和工单收敛为失败，不登记签审
+  ---
+  duration_ms: 30.3579
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4111.0494

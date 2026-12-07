@@ -26,15 +26,18 @@
             v-else
             type="button"
             class="btn btn-primary btn-sm"
-            :disabled="remoteState.enabling"
+            :disabled="remoteState.enabling || !remoteState.managementAvailable"
             @click="enableRemoteTab"
           >{{ t('remote.dialog.enable') }}</button>
-          <button type="button" class="btn btn-sm" :disabled="!remoteRunning" @click="openRemoteDialog">
+          <button type="button" class="btn btn-sm" :disabled="!remoteRunning || !remoteState.managementAvailable" @click="openRemoteDialog">
             {{ t('settings.remote.openDialog') }}
           </button>
         </div>
       </div>
       <p class="config-empty">{{ t('settings.remote.hint') }}</p>
+      <p v-if="!remoteState.managementAvailable" class="config-empty" role="status">
+        {{ t('settings.remote.managementUnavailable') }}
+      </p>
       <p v-if="remoteState.actionError" class="remote-tab-error" role="alert">
         <TriangleAlert :size="14" />
         <span>{{ remoteErrorMessage(remoteState.actionError) }}</span>
@@ -47,7 +50,7 @@
           <span class="svc-group-title">{{ t('remote.dialog.settings') }}</span>
           <div class="svc-group-sub">{{ t('settings.remote.settingsHint') }}</div>
         </div>
-        <button class="btn btn-primary btn-sm ml-auto" :disabled="remoteState.saving" @click="saveRemoteTabSettings">
+        <button class="btn btn-primary btn-sm ml-auto" :disabled="remoteState.saving || !remoteState.managementAvailable" @click="saveRemoteTabSettings">
           <Loader2 v-if="remoteState.saving" :size="13" class="animate-spin" />
           {{ t('remote.dialog.save') }}
         </button>
@@ -176,6 +179,7 @@ const remoteRunning = computed(() => remoteState.status?.running === true)
 const remoteDevices = computed(() => remoteState.status?.devices ?? [])
 const remoteRevokeAllCount = computed(() => remoteDevices.value.filter(device => device.status === 'active').length)
 const remoteStatusKey = computed(() => {
+  if (!remoteState.managementAvailable) return 'unavailable'
   if (!remoteState.ready && !remoteState.status) return 'loading'
   if (remoteState.enabling) return 'enabling'
   if (remoteState.disabling) return 'disabling'

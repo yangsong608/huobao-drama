@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: 导出检查返回台词、视频、混音、字幕与 FFmpeg 状态
+ok 1 - 导出检查返回台词、视频、混音、字幕与 FFmpeg 状态
+  ---
+  duration_ms: 324.686
+  type: 'test'
+  ...
+# Subtest: 并发启动同集导出只允许一个任务
+ok 2 - 并发启动同集导出只允许一个任务
+  ---
+  duration_ms: 644.0009
+  type: 'test'
+  ...
+# Subtest: 混音导出 24bit WAV、复用且不新增记录
+ok 3 - 混音导出 24bit WAV、复用且不新增记录
+  ---
+  duration_ms: 791.9168
+  type: 'test'
+  ...
+# Subtest: 视频导出三种字幕模式、画幅与设为当前
+ok 4 - 视频导出三种字幕模式、画幅与设为当前
+  ---
+  duration_ms: 4086.6093
+  type: 'test'
+  ...
+# Subtest: 分轨导出 ZIP 并清理临时 WAV
+ok 5 - 分轨导出 ZIP 并清理临时 WAV
+  ---
+  duration_ms: 917.3007
+  type: 'test'
+  ...
+# Subtest: 取消导出后记录为 cancelled 且无残留输出
+ok 6 - 取消导出后记录为 cancelled 且无残留输出
+  ---
+  duration_ms: 144.9316
+  type: 'test'
+  ...
+# Subtest: 失败/取消记录可重试并回到 completed
+ok 7 - 失败/取消记录可重试并回到 completed
+  ---
+  duration_ms: 507.9925
+  type: 'test'
+  ...
+# Subtest: 进行中的导出禁止删除，需先取消
+ok 8 - 进行中的导出禁止删除，需先取消
+  ---
+  duration_ms: 134.2747
+  type: 'test'
+  ...
+# Subtest: 删除当前成片导出被拒绝，切换后可删除并软删成片
+ok 9 - 删除当前成片导出被拒绝，切换后可删除并软删成片
+  ---
+  duration_ms: 5.5542
+  type: 'test'
+  ...
+# Subtest: 删除导出级联软删其剪辑工程并清空工程指针
+ok 10 - 删除导出级联软删其剪辑工程并清空工程指针
+  ---
+  duration_ms: 3.5484
+  type: 'test'
+  ...
+# Subtest: 失败导出清理残留输出文件
+ok 11 - 失败导出清理残留输出文件
+  ---
+  duration_ms: 3.5422
+  type: 'test'
+  ...
+# Subtest: 启动恢复把遗留的 pending/running 标记为失败
+ok 12 - 启动恢复把遗留的 pending/running 标记为失败
+  ---
+  duration_ms: 0.6782
+  type: 'test'
+  ...
+# Subtest: 取消信号能直接中止响度测量
+ok 13 - 取消信号能直接中止响度测量
+  ---
+  duration_ms: 0.1692
+  type: 'test'
+  ...
+# Subtest: crc32 标准向量
+ok 14 - crc32 标准向量
+  ---
+  duration_ms: 0.8477
+  type: 'test'
+  ...
+# Subtest: createZip 输出本地文件头
+ok 15 - createZip 输出本地文件头
+  ---
+  duration_ms: 2.614
+  type: 'test'
+  ...
+# Subtest: 写入两个文件并可被 unzip 读回
+ok 16 - 写入两个文件并可被 unzip 读回
+  ---
+  duration_ms: 1203.299
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9144.5144

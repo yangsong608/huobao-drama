@@ -1,9 +1,9 @@
 <template>
   <div v-if="open" class="ed-drawer-mask" @click.self="$emit('close')">
-    <aside class="ed-drawer">
+    <aside ref="drawerRef" class="ed-drawer" role="dialog" aria-modal="true" aria-labelledby="edit-revisions-title" @keydown="onDrawerKeydown">
       <header class="ed-drawer-head">
-        <b>{{ t('edit.versionTitle') }}</b>
-        <button type="button" :title="t('edit.close')" @click="$emit('close')">×</button>
+        <b id="edit-revisions-title">{{ t('edit.versionTitle') }}</b>
+        <button ref="closeRef" type="button" :title="t('edit.close')" :aria-label="t('edit.close')" @click="$emit('close')">×</button>
       </header>
 
       <div class="ed-drawer-create">
@@ -74,6 +74,49 @@ const { t } = useI18n()
 const note = ref('')
 const creating = ref(false)
 const restoringId = ref(0)
+const drawerRef = ref(null)
+const closeRef = ref(null)
+const returnFocus = ref(null)
+
+watch(
+  () => props.open,
+  async (open) => {
+    if (open) {
+      returnFocus.value = document.activeElement
+      await nextTick()
+      closeRef.value?.focus()
+      return
+    }
+    await nextTick()
+    const canRestore = returnFocus.value?.isConnected
+      && returnFocus.value.getClientRects().length
+    const target = canRestore
+      ? returnFocus.value
+      : [...document.querySelectorAll('.ed-more-btn, .ed-icon-shortcuts')]
+        .find((element) => element.getClientRects().length)
+    target?.focus()
+  },
+)
+
+function onDrawerKeydown(event) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    emit('close')
+    return
+  }
+  if (event.key !== 'Tab') return
+  const focusable = [...drawerRef.value.querySelectorAll(
+    'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+  )].filter((element) => element.getClientRects().length)
+  if (!focusable.length) return
+  event.preventDefault()
+  const current = focusable.indexOf(document.activeElement)
+  const next = current < 0
+    ? (event.shiftKey ? focusable.length - 1 : 0)
+    : (current + (event.shiftKey ? -1 : 1) + focusable.length) % focusable.length
+  focusable[next].focus()
+}
 
 // 初始版本 = 版本号最小的快照；恢复它会以旧计划再建一个新版本（不会删除历史）。
 const initialRevision = computed(() => {
@@ -120,7 +163,7 @@ watch(
 
 <style scoped>
 .ed-drawer-mask {
-  position: fixed; inset: 0; z-index: 40; display: flex; justify-content: flex-end;
+  position: fixed; inset: 0; z-index: 65; display: flex; justify-content: flex-end;
   background: rgba(0, 0, 0, .4);
 }
 .ed-drawer {
@@ -178,4 +221,11 @@ watch(
 }
 .ed-revision-restore:hover { border-color: var(--accent); }
 .ed-revision-restore:disabled { opacity: .45; cursor: not-allowed; }
+@media (hover: none) and (pointer: coarse) {
+  .ed-drawer-head button { min-width: 44px; min-height: 44px; }
+  .ed-drawer-create input { min-width: 44px; min-height: 44px; }
+  .ed-drawer-create button { min-width: 44px; min-height: 44px; }
+  .ed-revision-initial { min-width: 44px; min-height: 44px; }
+  .ed-revision-restore { min-width: 44px; min-height: 44px; }
+}
 </style>

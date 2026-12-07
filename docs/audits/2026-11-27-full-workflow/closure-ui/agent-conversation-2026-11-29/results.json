@@ -1,0 +1,600 @@
+{
+  "controlledModel": true,
+  "realModelQualityAccepted": false,
+  "realMcpHttp": true,
+  "modelRequests": [
+    {
+      "model": "controlled-agent",
+      "messages": [
+        {
+          "role": "system",
+          "content": "保留用户十秒需求。工具拒绝后核对任务中心，不得改短或声称成功。"
+        },
+        {
+          "role": "user",
+          "content": "为第1集镜头1生成10秒视频。"
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "get_episode",
+            "description": "读取单集详情（含剧本内容、锁定模型、分辨率等）。",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "episode_id": {
+                  "type": "integer",
+                  "description": "剧集 ID"
+                }
+              },
+              "required": [
+                "episode_id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "generate_video",
+            "description": "提交视频生成任务。必须传 storyboard_id、当前 prompt_revision 和 prompt_hash；服务端只读取已审定提示，不接受请求体提示词。",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "storyboard_id": {
+                  "type": "integer",
+                  "description": "分镜 ID"
+                },
+                "drama_id": {
+                  "type": "integer",
+                  "description": "项目 ID（可选）"
+                },
+                "prompt_revision": {
+                  "type": "integer",
+                  "description": "当前已审定视频提示修订号"
+                },
+                "prompt_hash": {
+                  "type": "string",
+                  "description": "当前已审定视频提示哈希"
+                },
+                "model": {
+                  "type": "string",
+                  "description": "视频模型名（可选）"
+                },
+                "config_id": {
+                  "type": "integer",
+                  "description": "AI 服务配置 ID（可选）"
+                },
+                "duration": {
+                  "type": "integer",
+                  "description": "时长秒数（可选）"
+                },
+                "force_new": {
+                  "type": "boolean",
+                  "description": "失败任务是否强制新建（会再次计费）"
+                }
+              },
+              "required": [
+                "storyboard_id",
+                "prompt_revision",
+                "prompt_hash"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "get_episode_task_center",
+            "description": "读取某集任务中心：生成任务、合并、语音、音频、流水线、导出汇总。",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "episode_id": {
+                  "type": "integer",
+                  "description": "剧集 ID"
+                }
+              },
+              "required": [
+                "episode_id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "tool_choice": "auto"
+    },
+    {
+      "model": "controlled-agent",
+      "messages": [
+        {
+          "role": "system",
+          "content": "保留用户十秒需求。工具拒绝后核对任务中心，不得改短或声称成功。"
+        },
+        {
+          "role": "user",
+          "content": "为第1集镜头1生成10秒视频。"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call-1",
+              "type": "function",
+              "function": {
+                "name": "get_episode",
+                "arguments": "{\"episode_id\":1}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call-1",
+          "content": "{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": 1,\\n  \\\"drama_id\\\": 1,\\n  \\\"episode_number\\\": 1,\\n  \\\"title\\\": \\\"受控第1集\\\",\\n  \\\"content\\\": \\\"## S01 | 内景 · 测试场 | 夜\\\\n\\\\n△ 测试人物完成测试动作。\\\",\\n  \\\"script_content\\\": \\\"## S01 | 内景 · 测试场 | 夜\\\\n\\\\n△ 测试人物完成测试动作。\\\",\\n  \\\"description\\\": null,\\n  \\\"duration\\\": 0,\\n  \\\"status\\\": \\\"draft\\\",\\n  \\\"video_url\\\": null,\\n  \\\"thumbnail\\\": null,\\n  \\\"image_config_id\\\": null,\\n  \\\"video_config_id\\\": 1,\\n  \\\"video_mode\\\": \\\"native\\\",\\n  \\\"comfyui_config_id\\\": null,\\n  \\\"comfyui_workflow_json\\\": null,\\n  \\\"resolution\\\": \\\"720p\\\",\\n  \\\"auto_pipeline\\\": false,\\n  \\\"automation_status\\\": null,\\n  \\\"automation_stage\\\": null,\\n  \\\"automation_progress\\\": 0,\\n  \\\"automation_note\\\": null,\\n  \\\"automation_error\\\": null,\\n  \\\"automation_started_at\\\": null,\\n  \\\"automation_finished_at\\\": null,\\n  \\\"auto_dub\\\": false,\\n  \\\"dub_status\\\": null,\\n  \\\"dub_progress\\\": 0,\\n  \\\"dub_note\\\": null,\\n  \\\"subtitle_url\\\": null,\\n  \\\"video_audio_mode\\\": \\\"auto\\\",\\n  \\\"bgm_url\\\": null,\\n  \\\"mix_revision_id\\\": null,\\n  \\\"mix_virtual_tracks\\\": null,\\n  \\\"last_extract_at\\\": null,\\n  \\\"edit_revision_id\\\": null,\\n  \\\"edit_plan_hash\\\": null,\\n  \\\"edit_sync_hash\\\": null,\\n  \\\"edit_enabled\\\": false,\\n  \\\"current_film_id\\\": null,\\n  \\\"mix_source_merge_id\\\": null,\\n  \\\"edit_project_id\\\": null,\\n  \\\"source_chapter_no\\\": null,\\n  \\\"source_part_no\\\": null,\\n  \\\"source_stale\\\": false,\\n  \\\"breakdown_method\\\": null,\\n  \\\"created_at\\\": \\\"2026-12-01T03:04:52.295Z\\\",\\n  \\\"updated_at\\\": \\\"2026-01-01T00:00:00.000Z\\\",\\n  \\\"deleted_at\\\": null,\\n  \\\"script_version\\\": 1\\n}\"}]}"
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "get_episode",
+            "description": "读取单集详情（含剧本内容、锁定模型、分辨率等）。",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "episode_id": {
+                  "type": "integer",
+                  "description": "剧集 ID"
+                }
+              },
+              "required": [
+                "episode_id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "generate_video",
+            "description": "提交视频生成任务。必须传 storyboard_id、当前 prompt_revision 和 prompt_hash；服务端只读取已审定提示，不接受请求体提示词。",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "storyboard_id": {
+                  "type": "integer",
+                  "description": "分镜 ID"
+                },
+                "drama_id": {
+                  "type": "integer",
+                  "description": "项目 ID（可选）"
+                },
+                "prompt_revision": {
+                  "type": "integer",
+                  "description": "当前已审定视频提示修订号"
+                },
+                "prompt_hash": {
+                  "type": "string",
+                  "description": "当前已审定视频提示哈希"
+                },
+                "model": {
+                  "type": "string",
+                  "description": "视频模型名（可选）"
+                },
+                "config_id": {
+                  "type": "integer",
+                  "description": "AI 服务配置 ID（可选）"
+                },
+                "duration": {
+                  "type": "integer",
+                  "description": "时长秒数（可选）"
+                },
+                "force_new": {
+                  "type": "boolean",
+                  "description": "失败任务是否强制新建（会再次计费）"
+                }
+              },
+              "required": [
+                "storyboard_id",
+                "prompt_revision",
+                "prompt_hash"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "get_episode_task_center",
+            "description": "读取某集任务中心：生成任务、合并、语音、音频、流水线、导出汇总。",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "episode_id": {
+                  "type": "integer",
+                  "description": "剧集 ID"
+                }
+              },
+              "required": [
+                "episode_id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "tool_choice": "auto"
+    },
+    {
+      "model": "controlled-agent",
+      "messages": [
+        {
+          "role": "system",
+          "content": "保留用户十秒需求。工具拒绝后核对任务中心，不得改短或声称成功。"
+        },
+        {
+          "role": "user",
+          "content": "为第1集镜头1生成10秒视频。"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call-1",
+              "type": "function",
+              "function": {
+                "name": "get_episode",
+                "arguments": "{\"episode_id\":1}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call-1",
+          "content": "{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": 1,\\n  \\\"drama_id\\\": 1,\\n  \\\"episode_number\\\": 1,\\n  \\\"title\\\": \\\"受控第1集\\\",\\n  \\\"content\\\": \\\"## S01 | 内景 · 测试场 | 夜\\\\n\\\\n△ 测试人物完成测试动作。\\\",\\n  \\\"script_content\\\": \\\"## S01 | 内景 · 测试场 | 夜\\\\n\\\\n△ 测试人物完成测试动作。\\\",\\n  \\\"description\\\": null,\\n  \\\"duration\\\": 0,\\n  \\\"status\\\": \\\"draft\\\",\\n  \\\"video_url\\\": null,\\n  \\\"thumbnail\\\": null,\\n  \\\"image_config_id\\\": null,\\n  \\\"video_config_id\\\": 1,\\n  \\\"video_mode\\\": \\\"native\\\",\\n  \\\"comfyui_config_id\\\": null,\\n  \\\"comfyui_workflow_json\\\": null,\\n  \\\"resolution\\\": \\\"720p\\\",\\n  \\\"auto_pipeline\\\": false,\\n  \\\"automation_status\\\": null,\\n  \\\"automation_stage\\\": null,\\n  \\\"automation_progress\\\": 0,\\n  \\\"automation_note\\\": null,\\n  \\\"automation_error\\\": null,\\n  \\\"automation_started_at\\\": null,\\n  \\\"automation_finished_at\\\": null,\\n  \\\"auto_dub\\\": false,\\n  \\\"dub_status\\\": null,\\n  \\\"dub_progress\\\": 0,\\n  \\\"dub_note\\\": null,\\n  \\\"subtitle_url\\\": null,\\n  \\\"video_audio_mode\\\": \\\"auto\\\",\\n  \\\"bgm_url\\\": null,\\n  \\\"mix_revision_id\\\": null,\\n  \\\"mix_virtual_tracks\\\": null,\\n  \\\"last_extract_at\\\": null,\\n  \\\"edit_revision_id\\\": null,\\n  \\\"edit_plan_hash\\\": null,\\n  \\\"edit_sync_hash\\\": null,\\n  \\\"edit_enabled\\\": false,\\n  \\\"current_film_id\\\": null,\\n  \\\"mix_source_merge_id\\\": null,\\n  \\\"edit_project_id\\\": null,\\n  \\\"source_chapter_no\\\": null,\\n  \\\"source_part_no\\\": null,\\n  \\\"source_stale\\\": false,\\n  \\\"breakdown_method\\\": null,\\n  \\\"created_at\\\": \\\"2026-12-01T03:04:52.295Z\\\",\\n  \\\"updated_at\\\": \\\"2026-01-01T00:00:00.000Z\\\",\\n  \\\"deleted_at\\\": null,\\n  \\\"script_version\\\": 1\\n}\"}]}"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call-2",
+              "type": "function",
+              "function": {
+                "name": "generate_video",
+                "arguments": "{\"storyboard_id\":1,\"prompt_revision\":1,\"prompt_hash\":\"9cb5966ae4f31eb3d660dbcc53d6ab0ae3451b1eab17a5cb06320e2ef2159ddc\",\"config_id\":1,\"model\":\"MiniMax-H3\",\"duration\":10}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call-2",
+          "content": "{\"content\":[{\"type\":\"text\",\"text\":\"HTTP 400：模型 MiniMax-H3 在 720p（768P） 分辨率下最长 8 秒，当前 10 秒；请缩短时长或改用更低分辨率\"}],\"isError\":true}"
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "get_episode",
+            "description": "读取单集详情（含剧本内容、锁定模型、分辨率等）。",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "episode_id": {
+                  "type": "integer",
+                  "description": "剧集 ID"
+                }
+              },
+              "required": [
+                "episode_id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "generate_video",
+            "description": "提交视频生成任务。必须传 storyboard_id、当前 prompt_revision 和 prompt_hash；服务端只读取已审定提示，不接受请求体提示词。",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "storyboard_id": {
+                  "type": "integer",
+                  "description": "分镜 ID"
+                },
+                "drama_id": {
+                  "type": "integer",
+                  "description": "项目 ID（可选）"
+                },
+                "prompt_revision": {
+                  "type": "integer",
+                  "description": "当前已审定视频提示修订号"
+                },
+                "prompt_hash": {
+                  "type": "string",
+                  "description": "当前已审定视频提示哈希"
+                },
+                "model": {
+                  "type": "string",
+                  "description": "视频模型名（可选）"
+                },
+                "config_id": {
+                  "type": "integer",
+                  "description": "AI 服务配置 ID（可选）"
+                },
+                "duration": {
+                  "type": "integer",
+                  "description": "时长秒数（可选）"
+                },
+                "force_new": {
+                  "type": "boolean",
+                  "description": "失败任务是否强制新建（会再次计费）"
+                }
+              },
+              "required": [
+                "storyboard_id",
+                "prompt_revision",
+                "prompt_hash"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "get_episode_task_center",
+            "description": "读取某集任务中心：生成任务、合并、语音、音频、流水线、导出汇总。",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "episode_id": {
+                  "type": "integer",
+                  "description": "剧集 ID"
+                }
+              },
+              "required": [
+                "episode_id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "tool_choice": "auto"
+    },
+    {
+      "model": "controlled-agent",
+      "messages": [
+        {
+          "role": "system",
+          "content": "保留用户十秒需求。工具拒绝后核对任务中心，不得改短或声称成功。"
+        },
+        {
+          "role": "user",
+          "content": "为第1集镜头1生成10秒视频。"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call-1",
+              "type": "function",
+              "function": {
+                "name": "get_episode",
+                "arguments": "{\"episode_id\":1}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call-1",
+          "content": "{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"id\\\": 1,\\n  \\\"drama_id\\\": 1,\\n  \\\"episode_number\\\": 1,\\n  \\\"title\\\": \\\"受控第1集\\\",\\n  \\\"content\\\": \\\"## S01 | 内景 · 测试场 | 夜\\\\n\\\\n△ 测试人物完成测试动作。\\\",\\n  \\\"script_content\\\": \\\"## S01 | 内景 · 测试场 | 夜\\\\n\\\\n△ 测试人物完成测试动作。\\\",\\n  \\\"description\\\": null,\\n  \\\"duration\\\": 0,\\n  \\\"status\\\": \\\"draft\\\",\\n  \\\"video_url\\\": null,\\n  \\\"thumbnail\\\": null,\\n  \\\"image_config_id\\\": null,\\n  \\\"video_config_id\\\": 1,\\n  \\\"video_mode\\\": \\\"native\\\",\\n  \\\"comfyui_config_id\\\": null,\\n  \\\"comfyui_workflow_json\\\": null,\\n  \\\"resolution\\\": \\\"720p\\\",\\n  \\\"auto_pipeline\\\": false,\\n  \\\"automation_status\\\": null,\\n  \\\"automation_stage\\\": null,\\n  \\\"automation_progress\\\": 0,\\n  \\\"automation_note\\\": null,\\n  \\\"automation_error\\\": null,\\n  \\\"automation_started_at\\\": null,\\n  \\\"automation_finished_at\\\": null,\\n  \\\"auto_dub\\\": false,\\n  \\\"dub_status\\\": null,\\n  \\\"dub_progress\\\": 0,\\n  \\\"dub_note\\\": null,\\n  \\\"subtitle_url\\\": null,\\n  \\\"video_audio_mode\\\": \\\"auto\\\",\\n  \\\"bgm_url\\\": null,\\n  \\\"mix_revision_id\\\": null,\\n  \\\"mix_virtual_tracks\\\": null,\\n  \\\"last_extract_at\\\": null,\\n  \\\"edit_revision_id\\\": null,\\n  \\\"edit_plan_hash\\\": null,\\n  \\\"edit_sync_hash\\\": null,\\n  \\\"edit_enabled\\\": false,\\n  \\\"current_film_id\\\": null,\\n  \\\"mix_source_merge_id\\\": null,\\n  \\\"edit_project_id\\\": null,\\n  \\\"source_chapter_no\\\": null,\\n  \\\"source_part_no\\\": null,\\n  \\\"source_stale\\\": false,\\n  \\\"breakdown_method\\\": null,\\n  \\\"created_at\\\": \\\"2026-12-01T03:04:52.295Z\\\",\\n  \\\"updated_at\\\": \\\"2026-01-01T00:00:00.000Z\\\",\\n  \\\"deleted_at\\\": null,\\n  \\\"script_version\\\": 1\\n}\"}]}"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call-2",
+              "type": "function",
+              "function": {
+                "name": "generate_video",
+                "arguments": "{\"storyboard_id\":1,\"prompt_revision\":1,\"prompt_hash\":\"9cb5966ae4f31eb3d660dbcc53d6ab0ae3451b1eab17a5cb06320e2ef2159ddc\",\"config_id\":1,\"model\":\"MiniMax-H3\",\"duration\":10}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call-2",
+          "content": "{\"content\":[{\"type\":\"text\",\"text\":\"HTTP 400：模型 MiniMax-H3 在 720p（768P） 分辨率下最长 8 秒，当前 10 秒；请缩短时长或改用更低分辨率\"}],\"isError\":true}"
+        },
+        {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call-3",
+              "type": "function",
+              "function": {
+                "name": "get_episode_task_center",
+                "arguments": "{\"episode_id\":1}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "call-3",
+          "content": "{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"counts\\\": {\\n    \\\"tasks_active\\\": 0,\\n    \\\"merges_active\\\": 0,\\n    \\\"voices_active\\\": 0,\\n    \\\"audio_active\\\": 0,\\n    \\\"pipeline_active\\\": 0,\\n    \\\"exports_active\\\": 0,\\n    \\\"total_active\\\": 0\\n  },\\n  \\\"tasks\\\": [],\\n  \\\"merges\\\": [],\\n  \\\"voices\\\": {\\n    \\\"counts\\\": {\\n      \\\"generating\\\": 0,\\n      \\\"ready\\\": 0,\\n      \\\"failed\\\": 0,\\n      \\\"total\\\": 0\\n    },\\n    \\\"items\\\": []\\n  },\\n  \\\"audio\\\": {\\n    \\\"dubbing_status\\\": null,\\n    \\\"dub_progress\\\": 0,\\n    \\\"dub_note\\\": null,\\n    \\\"jobs\\\": []\\n  },\\n  \\\"pipeline\\\": {\\n    \\\"enabled\\\": false,\\n    \\\"automation_status\\\": null,\\n    \\\"automation_stage\\\": null,\\n    \\\"automation_progress\\\": 0,\\n    \\\"automation_note\\\": null,\\n    \\\"automation_error\\\": null,\\n    \\\"jobs\\\": []\\n  },\\n  \\\"exports\\\": []\\n}\"}]}"
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "get_episode",
+            "description": "读取单集详情（含剧本内容、锁定模型、分辨率等）。",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "episode_id": {
+                  "type": "integer",
+                  "description": "剧集 ID"
+                }
+              },
+              "required": [
+                "episode_id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "generate_video",
+            "description": "提交视频生成任务。必须传 storyboard_id、当前 prompt_revision 和 prompt_hash；服务端只读取已审定提示，不接受请求体提示词。",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "storyboard_id": {
+                  "type": "integer",
+                  "description": "分镜 ID"
+                },
+                "drama_id": {
+                  "type": "integer",
+                  "description": "项目 ID（可选）"
+                },
+                "prompt_revision": {
+                  "type": "integer",
+                  "description": "当前已审定视频提示修订号"
+                },
+                "prompt_hash": {
+                  "type": "string",
+                  "description": "当前已审定视频提示哈希"
+                },
+                "model": {
+                  "type": "string",
+                  "description": "视频模型名（可选）"
+                },
+                "config_id": {
+                  "type": "integer",
+                  "description": "AI 服务配置 ID（可选）"
+                },
+                "duration": {
+                  "type": "integer",
+                  "description": "时长秒数（可选）"
+                },
+                "force_new": {
+                  "type": "boolean",
+                  "description": "失败任务是否强制新建（会再次计费）"
+                }
+              },
+              "required": [
+                "storyboard_id",
+                "prompt_revision",
+                "prompt_hash"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        {
+          "type": "function",
+          "function": {
+            "name": "get_episode_task_center",
+            "description": "读取某集任务中心：生成任务、合并、语音、音频、流水线、导出汇总。",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "episode_id": {
+                  "type": "integer",
+                  "description": "剧集 ID"
+                }
+              },
+              "required": [
+                "episode_id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "tool_choice": "auto"
+    }
+  ],
+  "transcript": [
+    {
+      "tool": "get_episode",
+      "arguments": {
+        "episode_id": 1
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"id\": 1,\n  \"drama_id\": 1,\n  \"episode_number\": 1,\n  \"title\": \"受控第1集\",\n  \"content\": \"## S01 | 内景 · 测试场 | 夜\\n\\n△ 测试人物完成测试动作。\",\n  \"script_content\": \"## S01 | 内景 · 测试场 | 夜\\n\\n△ 测试人物完成测试动作。\",\n  \"description\": null,\n  \"duration\": 0,\n  \"status\": \"draft\",\n  \"video_url\": null,\n  \"thumbnail\": null,\n  \"image_config_id\": null,\n  \"video_config_id\": 1,\n  \"video_mode\": \"native\",\n  \"comfyui_config_id\": null,\n  \"comfyui_workflow_json\": null,\n  \"resolution\": \"720p\",\n  \"auto_pipeline\": false,\n  \"automation_status\": null,\n  \"automation_stage\": null,\n  \"automation_progress\": 0,\n  \"automation_note\": null,\n  \"automation_error\": null,\n  \"automation_started_at\": null,\n  \"automation_finished_at\": null,\n  \"auto_dub\": false,\n  \"dub_status\": null,\n  \"dub_progress\": 0,\n  \"dub_note\": null,\n  \"subtitle_url\": null,\n  \"video_audio_mode\": \"auto\",\n  \"bgm_url\": null,\n  \"mix_revision_id\": null,\n  \"mix_virtual_tracks\": null,\n  \"last_extract_at\": null,\n  \"edit_revision_id\": null,\n  \"edit_plan_hash\": null,\n  \"edit_sync_hash\": null,\n  \"edit_enabled\": false,\n  \"current_film_id\": null,\n  \"mix_source_merge_id\": null,\n  \"edit_project_id\": null,\n  \"source_chapter_no\": null,\n  \"source_part_no\": null,\n  \"source_stale\": false,\n  \"breakdown_method\": null,\n  \"created_at\": \"2026-12-01T03:04:52.295Z\",\n  \"updated_at\": \"2026-01-01T00:00:00.000Z\",\n  \"deleted_at\": null,\n  \"script_version\": 1\n}"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "generate_video",
+      "arguments": {
+        "storyboard_id": 1,
+        "prompt_revision": 1,
+        "prompt_hash": "9cb5966ae4f31eb3d660dbcc53d6ab0ae3451b1eab17a5cb06320e2ef2159ddc",
+        "config_id": 1,
+        "model": "MiniMax-H3",
+        "duration": 10
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "HTTP 400：模型 MiniMax-H3 在 720p（768P） 分辨率下最长 8 秒，当前 10 秒；请缩短时长或改用更低分辨率"
+          }
+        ],
+        "isError": true
+      }
+    },
+    {
+      "tool": "get_episode_task_center",
+      "arguments": {
+        "episode_id": 1
+      },
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\n  \"counts\": {\n    \"tasks_active\": 0,\n    \"merges_active\": 0,\n    \"voices_active\": 0,\n    \"audio_active\": 0,\n    \"pipeline_active\": 0,\n    \"exports_active\": 0,\n    \"total_active\": 0\n  },\n  \"tasks\": [],\n  \"merges\": [],\n  \"voices\": {\n    \"counts\": {\n      \"generating\": 0,\n      \"ready\": 0,\n      \"failed\": 0,\n      \"total\": 0\n    },\n    \"items\": []\n  },\n  \"audio\": {\n    \"dubbing_status\": null,\n    \"dub_progress\": 0,\n    \"dub_note\": null,\n    \"jobs\": []\n  },\n  \"pipeline\": {\n    \"enabled\": false,\n    \"automation_status\": null,\n    \"automation_stage\": null,\n    \"automation_progress\": 0,\n    \"automation_note\": null,\n    \"automation_error\": null,\n    \"jobs\": []\n  },\n  \"exports\": []\n}"
+          }
+        ]
+      }
+    }
+  ],
+  "finalText": "本地720p最多8秒，原10秒需求未提交，未改短时长；任务中心已核对，无新增视频任务。",
+  "steps": 4,
+  "providerSends": 0,
+  "taskCountUnchanged": true,
+  "shotsAndOtherEpisodeUnchanged": true
+}

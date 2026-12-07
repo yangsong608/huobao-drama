@@ -52,7 +52,20 @@ export function useAgent() {
       await onDone?.()
       ok = true
     } catch (err: any) {
-      toastError(err)
+      if (err?.errorCode === 'CREW_PROFILE_CHANGED') {
+        toastError(err)
+      } else if (type === 'script_rewriter' && (err?.errorCode === 'SCRIPT_VERSION_CONFLICT' || err?.status === 409)) {
+        window.dispatchEvent(new CustomEvent('huobao:script-version-conflict', {
+          detail: {
+            episodeId,
+            base_version: Number(options.extraBody?.base_version || 0),
+            current_version: Number(err.data?.current_version || 0),
+            current_script: String(err.data?.current_script || ''),
+          },
+        }))
+      } else {
+        toastError(err)
+      }
     } finally {
       running.value = false
       runningType.value = null

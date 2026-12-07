@@ -70,14 +70,14 @@
     "pipelineStages": 8
   },
   "currentMetrics": {
-    "tsTests": 552,
+    "tsTests": 2176,
     "tsFail": 0,
-    "mjsPass": 61,
+    "mjsPass": 72,
     "mjsFail": 0,
-    "frontendTests": 207,
+    "frontendTests": 939,
     "frontendFail": 0,
-    "mcpTools": 112,
-    "pipelineStages": 8
+    "mcpTools": 105,
+    "pipelineStages": 11
   },
   "gates": {
     "V3-G0": {
@@ -147,6 +147,7 @@
     }
   },
   "notes": [
+    "2026-11-30 V3 单一生产链收口：整集自动化固定 11 阶段（rewrite/extract/voices/asset_images/storyboard_plan/sound_plan/plan_pair/storyboards/video_prompts/videos/dub，权重合计 100）；MCP 105；backend 2176/2176、structure 72/72、drift 123 PASS / 0 WARN / 0 FAIL、frontend 939/939、typecheck/build/generate/desktop build:main 通过；V3 业务 UI 在 1440/768/390 的 9 个隔离场景通过，运行时错误和横向溢出均为 0；说明与一次性替换计划已反向核对。真实供应商、视听、安装和部署仍待独立验收。",
     "P0-1 已校准设计文档：不迁移旧 localStorage；旧地址 90 天跳 /novels；导入默认 16:9 + 1200 字；仅 SQLite；共享 AppHeader；/settings/novel；故事圣经完整落地；MCP 40 → 41",
     "真实 Qwen3-TTS/文本/图像/视频服务验收按用户要求后置，之前使用 fake/injected fetch",
     "P0-2/P0-3 依赖已装：naive-ui 2.45.3、pinia 4.1.0、@pinia/nuxt 1.0.3、echarts 6.1.0、@vicons/ionicons5 0.13.0、@nuxtjs/tailwindcss 6.14.0、tailwindcss 3.4.19、ai 6.0.322",
@@ -290,5 +291,5 @@
     "AI 过渡提示词视觉分析复查（2026-11-05）：独立审查 9 条，修复 prepare 失败被吞（返回 failed/failures，前端区分全失败/部分失败）、旧草稿覆盖新提示词（dirty 状态 + sync）、保存按剧集当前视频配置判本地 H3、手动提示词 1200 字上限、retry 携带当前文本模型、分析后来源徽标即时切换，并补四语言 partialFailed；保留 analyze 不更新来源指纹（避免旧视频失去回退）、未知模型默认允许视觉、prepare 不跳过 pending（保留崩溃恢复）三项设计；同时移除 episode.vue 误加的 TS 泛型恢复构建；复查后 UI 冒烟验证草稿刷新不覆盖、保存 manual、全失败错误提示；后端 552/552、结构 61/61、drift 123 PASS、typecheck 通过，前端 207/207、build 通过；未提交、未打包安装，V3-G5 保持 pending",
     "分镜参考素材多选与跨集复用（2026-11-05）：多选丢失根因是并发 PUT 整组覆盖，前端同分镜更新改串行合并、后端绑定同步改事务；跨集不可见根因是前端仅加载本集素材且路由拒绝未关联素材，参考面板改项目级合并列表并标注「项目素材」，分镜路由按项目校验并自动补 episode 关联，Agent 上下文返回全项目素材与 linked_to_episode，场景保持单选；后端 556/556、结构 61/61、drift 123 PASS、typecheck 通过，前端 214/214；隔离库 UI 冒烟验证跨集素材可见可绑、连续多选不覆盖、场景单选、刷新保持且自动补本集关联；临时服务与库已清理；未提交、未打包安装，V3-G5 保持 pending"
   ],
-  "updatedAt": "2026-11-05T03:45+08:00"
+  "updatedAt": "2026-11-30T22:36:33+08:00"
 }

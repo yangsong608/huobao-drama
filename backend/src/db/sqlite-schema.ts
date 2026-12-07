@@ -9,6 +9,8 @@
  * - 种子语句去掉 FROM DUAL（SQLite 非法），幂等语义（WHERE NOT EXISTS）保留
  */
 import type Database from 'better-sqlite3'
+import { backfillAssetIdentities } from './migrations/asset-identity.js'
+import { dedupeAssetIdentities } from './migrations/asset-dedupe.js'
 import { coreDdl } from './ddl/core.js'
 import { pipelineTasksDdl, storyboardAuditDdl } from './ddl/pipeline-tasks.js'
 import { soundDubbingPlansDdl, soundDubbingDdl, soundDubbingIndexesDdl } from './ddl/sound-dubbing.js'
@@ -16,6 +18,8 @@ import { filmEditDdl } from './ddl/film-edit.js'
 import { novelDdl } from './ddl/novel.js'
 import { videoSwapDdl } from './ddl/video-swap.js'
 import { remoteDdl } from './ddl/remote.js'
+import { crewDdl } from './ddl/crew.js'
+import { migrateProductionCutoverContracts } from './migrations/production-cutover.js'
 import {
   applyV2ColumnExtensions,
   applyDubbingWorkbenchColumns,
@@ -50,6 +54,7 @@ export const sqliteSchemaStatements: string[] = [
   ...soundDubbingIndexesDdl,
   ...videoSwapDdl,
   ...remoteDdl,
+  ...crewDdl,
 ]
 
 // 种子数据实体归属 migrations/seeds.ts；入口保留原导出面
@@ -59,7 +64,25 @@ export function initSqliteSchema(sqlite: Database.Database) {
   for (const statement of sqliteSchemaStatements) {
     sqlite.exec(statement)
   }
+  migrateProductionCutoverContracts(sqlite)
+  const assetIdentityColumns = { canonical_name: 'TEXT', identity_key: 'TEXT', asset_state: 'TEXT' }
+  addColumnsIfMissing(sqlite, 'characters', tableColumns(sqlite, 'characters'), assetIdentityColumns)
+  addColumnsIfMissing(sqlite, 'scenes', tableColumns(sqlite, 'scenes'), assetIdentityColumns)
+  addColumnsIfMissing(sqlite, 'props', tableColumns(sqlite, 'props'), assetIdentityColumns)
+  backfillAssetIdentities(sqlite)
+  dedupeAssetIdentities(sqlite)
   // 视频换人：P4 先建表，P6 补代理路径；只加列，不改历史运行。
+  addColumnsIfMissing(sqlite, 'assets', tableColumns(sqlite, 'assets'), {
+    source_kind: 'TEXT', source_task_id: 'INTEGER', source_fingerprint: 'TEXT', media_sha256: 'TEXT',
+  })
+  addColumnsIfMissing(sqlite, 'storyboards', tableColumns(sqlite, 'storyboards'), { first_frame_revision: 'INTEGER NOT NULL DEFAULT 0' })
+  sqlite.exec(`CREATE TRIGGER IF NOT EXISTS storyboard_first_frame_revision
+    AFTER UPDATE OF first_frame_image ON storyboards
+    WHEN OLD.first_frame_image IS NOT NEW.first_frame_image
+    BEGIN UPDATE storyboards SET first_frame_revision = OLD.first_frame_revision + 1 WHERE id = NEW.id; END`)
+  sqlite.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_frame_candidate_source ON assets
+    (storyboard_id, source_kind, source_fingerprint, media_sha256)
+    WHERE category = 'storyboard_frame' AND deleted_at IS NULL AND source_kind IS NOT NULL`)
   const videoRunColumns = new Set(
     (sqlite.prepare('PRAGMA table_info(video_swap_runs)').all() as { name: string }[]).map(c => c.name),
   )
@@ -160,6 +183,8 @@ export function initSqliteSchema(sqlite: Database.Database) {
     intent_type: 'TEXT',
     narration_json: 'TEXT',
     action_plan_json: 'TEXT',
+    segment_key: 'TEXT',
+    beat_ids_json: 'TEXT',
     plan_version: 'INTEGER NOT NULL DEFAULT 1',
   })
 

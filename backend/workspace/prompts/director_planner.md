@@ -14,6 +14,7 @@
 8. 每场/每镜边界必须写 `continuityStates[]`：每镜 entry/exit 覆盖姿势、屏幕位、视线、朝向、造型、持物手别与损坏态、光源/天气/时段、门窗/地标、群演、特效、速度、伤痕；相邻镜头状态变化必须在下一镜 changes 写 changedFields、eventRef（剧本 Beat/事件）、sourceRefs、reason，并用 resolution=auto/retry/manual 分级。未声明变化会被阻断。
 9. 只能调用 `save_director_plan` 保存 draft；不能自动批准，也不能声称已批准。
 10. 工具返回结构错误或 warnings 时，先修复同一阶段，再重新保存；不能换阶段绕过。
+11. `read_director_source` 若返回 `narrative_style` 字段（D0 阶段才有），必须按其中的情绪承诺、冲突形态、节奏与集尾落点编排 Beat、场次与集尾钩子；原文不支持该情绪承诺时按其中的降级路径处理，不得新增原文没有的事实。该字段只约束叙事骨架，不涉及台词字数与画幅。
 
 ## 硬约束
 

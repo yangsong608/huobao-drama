@@ -1,0 +1,5 @@
+{
+  "revision": 4,
+  "publishedVersionId": 4,
+  "outputContract": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"composition\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":20000},\"missing\":{\"maxItems\":100,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":1000}},\"verdict\":{\"type\":\"string\",\"enum\":[\"ready\",\"blocked\"]}},\"required\":[\"composition\",\"missing\",\"verdict\"],\"additionalProperties\":false}\nready requires missing=[]; blocked requires at least one missing item. composition describes only the opening state. Scope, input hash and producer identity are server-owned."
+}

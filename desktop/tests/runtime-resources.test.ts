@@ -11,6 +11,9 @@ function makeResources(root: string): string {
   fs.mkdirSync(path.join(resources, 'frontend'), { recursive: true })
   fs.mkdirSync(path.join(resources, 'workspace-template', 'prompts'), { recursive: true })
   fs.mkdirSync(path.join(resources, 'bin'), { recursive: true })
+  fs.mkdirSync(path.join(resources, 'novel-studio'), { recursive: true })
+  fs.writeFileSync(path.join(resources, 'novel-studio', 'release-manifest.json'), '{}')
+  fs.writeFileSync(path.join(resources, 'candidate-manifest.json'), '{}')
   fs.writeFileSync(path.join(resources, 'app.asar'), 'asar-v1')
   fs.writeFileSync(path.join(resources, 'app.asar.unpacked', 'node_modules', 'native', 'module.node'), 'native')
   fs.writeFileSync(path.join(resources, 'frontend', 'index.html'), 'frontend-v1')
@@ -40,6 +43,8 @@ test('runtime staging copies every backend dependency, reuses cache and refreshe
       'workspace-template/prompts/agent.md',
       'bin/ffmpeg.exe',
       'bin/ffprobe.exe',
+      'novel-studio/release-manifest.json',
+      'candidate-manifest.json',
     ]) assert.equal(fs.existsSync(path.join(staged, file)), true, file)
 
     fs.writeFileSync(path.join(resources, 'frontend', 'index.html'), 'frontend-v2')

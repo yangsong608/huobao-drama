@@ -11,7 +11,8 @@ import {
   fault,
   publishable,
 } from './engine.js'
-import { writeAtomic, renderContent, chineseCount } from './store.js'
+import { renderContent, chineseCount } from './store.js'
+import { ensureNovelCharacters } from './novel-characters.js'
 
 const uid = (prefix) =>
   `${prefix}_${randomUUID().replaceAll('-', '').slice(0, 16)}`
@@ -37,8 +38,9 @@ export function createAiApi({ store, agent, workshop }) {
   const one = (sql, ...args) => db.prepare(sql).get(...args),
     all = (sql, ...args) => db.prepare(sql).all(...args),
     run = (sql, ...args) => db.prepare(sql).run(...args)
-  function available() {
-    if (disposed || (agent.available && !agent.available()))
+  function available(group = 'work') {
+    const selection = json(one("SELECT value FROM app_settings WHERE scope='global' AND target_id='' AND key='models'")?.value, {})[group] ?? null
+    if (disposed || (agent.available && !agent.available(selection)))
       throw fault(503, 'DSH AI Agent 服务未就绪，请在宿主中启用模型和 Agent')
   }
   function subscribe(channel, req, res) {
@@ -195,9 +197,7 @@ export function createAiApi({ store, agent, workshop }) {
       const item = engine.backfillCatalog(eid).find((x) => x.chapter === c)
       if (
         !item ||
-        ['not_ready', 'protected', 'no_target', 'review_blocked'].includes(
-          item.action,
-        )
+        ['not_ready', 'protected', 'no_target'].includes(item.action)
       ) {
         skipped.push({ chapter: c, reason: item?.action || 'missing' })
         continue
@@ -205,8 +205,8 @@ export function createAiApi({ store, agent, workshop }) {
       let review = engine.chapterState(eid, c).review
       if (item.action === 'compose')
         review = await engine.compose(eid, { chapter: c })
-      if (!publishable(review?.verdict)) {
-        skipped.push({ chapter: c, reason: 'review_blocked' })
+      if (!review) {
+        skipped.push({ chapter: c, reason: 'no_composition' })
         continue
       }
       const passed = engine.pass(eid, {
@@ -224,7 +224,6 @@ export function createAiApi({ store, agent, workshop }) {
     }
   }
   function startNovel(params) {
-    available()
     const e = engine.evo(params.evolution_id, params.user_id)
     if (e.world_id !== params.world_id) throw fault(409, '世界与演化会话不匹配')
     if (engine.busy(e.evolution_id)) throw fault(409, '会话正在演出或成文')
@@ -235,41 +234,18 @@ export function createAiApi({ store, agent, workshop }) {
       )
     )
       throw fault(409, '该会话已有进行中的小说生成任务')
+    // A pure import of adopted prose works offline. All other requests must
+    // check model readiness before creating a novel or reserving a task.
+    const adopted = all("SELECT * FROM chapter_reviews WHERE evolution_id=? AND decision='pass' AND adopted_version IN ('original','edited')", e.evolution_id).map(decodeReview)
+    const existingTask = one('SELECT t.* FROM novel_tasks t JOIN novels n ON n.novel_id=t.novel_id WHERE t.evolution_id=? AND n.evolution_id=? AND n.user_id=? AND n.world_id=? AND n.is_deleted=0 ORDER BY t.created_at DESC,t.rowid DESC LIMIT 1', e.evolution_id, e.evolution_id, e.user_id, e.world_id)
+    const saved = new Set(existingTask ? store.chapterFiles(existingTask.task_id).map(ch => ch.index) : [])
+    const ready = [...new Set(engine.cards(e.evolution_id).map(s => s.chapter))].filter(chapter => engine.chapterState(e.evolution_id, chapter).all_resolved)
+    if ((!ready.length && !saved.size) || ready.some(chapter => !saved.has(chapter) && !adopted.some(review => review.chapter === chapter))) available()
     const wc = engine.world(e),
-      previous = one(
-        "SELECT t.*,n.user_id FROM novel_tasks t JOIN novels n ON n.novel_id=t.novel_id WHERE t.evolution_id=? AND n.user_id=? AND t.status='failed' AND n.is_deleted=0 ORDER BY t.created_at DESC,t.rowid DESC LIMIT 1",
-        e.evolution_id,
-        params.user_id,
-      )
-    const reuse = previous && store.chapterFiles(previous.task_id).length,
-      novelId = reuse ? previous.novel_id : uid('novel'),
-      taskId = reuse ? previous.task_id : uid('task')
-    store.transaction(() => {
-      if (!reuse) {
-        run(
-          'INSERT INTO novels(novel_id,user_id,world_id,evolution_id,title,content,world_snapshot,created_at) VALUES(?,?,?,?,?,?,?,?)',
-          novelId,
-          e.user_id,
-          e.world_id,
-          e.evolution_id,
-          wc.world.name,
-          '',
-          JSON.stringify(wc),
-          Date.now(),
-        )
-        run(
-          "INSERT INTO novel_tasks(task_id,novel_id,evolution_id,status,created_at) VALUES(?,?,?,'processing',?)",
-          taskId,
-          novelId,
-          e.evolution_id,
-          Date.now(),
-        )
-      } else
-        run(
-          "UPDATE novel_tasks SET status='processing',error=NULL,completed_at=NULL WHERE task_id=?",
-          taskId,
-        )
-    })
+      target = engine.ensureNovelTarget(e.evolution_id),
+      novelId = target.novel.novel_id,
+      taskId = target.task.task_id
+    run("UPDATE novel_tasks SET status='processing',error=NULL,completed_at=NULL WHERE task_id=?", taskId)
     queue(async () => {
       try {
         await engine.exclusive(e.evolution_id, async () => {
@@ -277,16 +253,19 @@ export function createAiApi({ store, agent, workshop }) {
               ? wc.meta.chapter_outline
               : [],
             specs = engine.cards(e.evolution_id),
-            chapters = outline.length
-              ? outline.map((x, i) => ({
-                  chapter: Number(x.chapter) || i + 1,
-                  ...x,
-                }))
-              : specs.length
-                ? [...new Set(specs.map((s) => s.chapter))].map((chapter) => ({
-                    chapter,
-                  }))
-                : [{ chapter: 1, title: wc.world.name }]
+            planned = outline.length
+              ? outline.map((x, i) => ({ ...x, chapter: Number(x.chapter) || i + 1 }))
+              : [...new Set(specs.map(s => s.chapter))].map(chapter => ({ chapter })),
+            skippedChapters = [],
+            chapters = planned.filter(item => {
+              const scenes = specs.filter(s => s.chapter === item.chapter)
+              const performed = engine.timeline(engine.evo(e.evolution_id)).some(event => scenes.some(s => s.scene_id === event.scene_id) && ['dialogue', 'narration'].includes(event.type))
+              const reason = !scenes.length || !performed ? '尚未演出' : scenes.some(s => !['done', 'closed'].includes(s.status)) ? '演出尚未结束' : ''
+              if (reason) skippedChapters.push({ chapter: item.chapter, reason })
+              return !reason
+            })
+          if (!chapters.length && !store.chapterFiles(taskId).length)
+            throw fault(409, '还没有可转换的演出内容，请先演一场；已有演出与正文均保留')
           for (const item of chapters) {
             const chapter = item.chapter,
               path = join(store.taskDir(taskId), 'chapters', `ch_${chapter}.md`)
@@ -295,61 +274,20 @@ export function createAiApi({ store, agent, workshop }) {
               index: chapter,
               title: item.title || '',
             })
-            const cards = specs.filter((s) => s.chapter === chapter),
-              events = engine
-                .timeline(engine.evo(e.evolution_id))
-                .filter(
-                  (x) =>
-                    cards.some((s) => s.scene_id === x.scene_id) &&
-                    ['dialogue', 'narration', 'scene_change'].includes(x.type),
-                )
-            let content
-            if (cards.length) {
-              if (cards.some((s) => s.status !== 'done'))
-                throw fault(409, `第${chapter}章尚未演完，不能生成小说`)
-              const review = await engine.compose(e.evolution_id, {
-                chapter,
-                style: JSON.stringify(wc.meta?.style || {}),
-              })
-              if (!publishable(review.verdict))
-                throw fault(409, `第${chapter}章未通过三道门，请先审阅或重演`)
-              content = review.text
-            } else {
-              content = await engine.call(
-                'novel_chapter',
-                `按作者设定和本章纲领创作完整小说章节，保持人物动机和时间线一致。不输出创作解释。\n世界：${JSON.stringify(wc)}\n本章：${JSON.stringify(item)}\n此前已生成章节：${store
-                  .chapterFiles(taskId)
-                  .slice(-2)
-                  .map((f) => readFileSync(f.path, 'utf8'))
-                  .join(
-                    '\n',
-                  )}\n演化记录：${JSON.stringify(engine.timeline(engine.evo(e.evolution_id)).slice(-60))}`,
-                { eid: e.evolution_id, chapter, novelId },
-              )
-              // Even direct authoring is reviewed before it becomes a delivered chapter.
-              const verdict = await engine.reviewText(
-                e.evolution_id,
-                chapter,
-                content,
-                [
-                  {
-                    facts_locked: [
-                      ...(item.facts_locked || []),
-                      ...(item.events || []),
-                    ],
-                  },
-                ],
-              )
-              if (!publishable(verdict))
-                throw fault(
-                  409,
-                  `第${chapter}章未通过三道门，请先调整章节纲领或正文`,
-                )
+            const adopted = all("SELECT * FROM chapter_reviews WHERE evolution_id=? AND chapter=? AND decision='pass' AND adopted_version IN ('original','edited') ORDER BY created_at DESC,attempt DESC,rowid DESC", e.evolution_id, chapter).map(decodeReview)
+            let review = adopted.find(row => row.novel_id === novelId && row.task_id === taskId) || adopted.find(row => row.novel_id === '' && !row.task_id)
+            if (!review) {
+              const unadopted = one("SELECT review_id FROM chapter_reviews WHERE evolution_id=? AND chapter=? AND decision IN ('pending','pass') ORDER BY created_at DESC,attempt DESC,rowid DESC LIMIT 1",e.evolution_id,chapter)
+              if(unadopted) throw fault(409,'本章已有未采纳章稿；请在成文面板选择采用原稿或编辑稿后再导出')
             }
-            writeAtomic(
-              path,
-              `${content.startsWith('#') ? '' : `# 第${chapter}章 ${item.title || ''}\n\n`}${content.trim()}\n`,
-            )
+            if (review) engine.validateChapterReview(e.evolution_id, review)
+            else if (adopted.length) throw fault(409, '已采用章稿绑定其他小说或任务，不能迁移或重新生成')
+            else {
+              available()
+              review = await engine.compose(e.evolution_id, { chapter, novelId })
+            }
+            engine.pass(e.evolution_id, { chapter, reviewId: review.review_id })
+            const content = review.text
             emit(`novel:${taskId}`, 'chapter_done', {
               index: chapter,
               title: item.title || '',
@@ -361,12 +299,14 @@ export function createAiApi({ store, agent, workshop }) {
               .map((f) => ({ ...f, content: readFileSync(f.path, 'utf8') })),
             full = renderContent(contents)
           run('UPDATE novels SET content=? WHERE novel_id=?', full, novelId)
+          ensureNovelCharacters(store, novelId)
           run(
             "UPDATE novel_tasks SET status='completed',result=?,error=NULL,completed_at=? WHERE task_id=?",
             JSON.stringify({
               novel_id: novelId,
               chapters: contents.length,
               char_count: chineseCount(full),
+              skipped_chapters: skippedChapters,
             }),
             Date.now(),
             taskId,
@@ -439,7 +379,7 @@ export function createAiApi({ store, agent, workshop }) {
     return { status: 'ok', characters }
   }
   async function chat(params, req, res) {
-    available()
+    available('character')
     const novel = store.getNovel(params.novel_id)
     if (novel.user_id !== params.user_id) throw fault(403, '无权访问小说')
     const character = one(
@@ -693,6 +633,11 @@ export function createAiApi({ store, agent, workshop }) {
         return result(await revise(args))
       }
       if (path === '/api/novels/generate') return result(startNovel(args))
+      if (path === '/api/novels/seed-characters') {
+        const novel = store.getNovel(args.novel_id)
+        if (novel.user_id !== args.user_id) throw fault(403, '无权操作该小说')
+        return result({ status: 'ok', characters: ensureNovelCharacters(store, novel.novel_id) })
+      }
       if (path === '/api/novels/import-characters') {
         available()
         return result(await importCharacters(args))
@@ -703,6 +648,8 @@ export function createAiApi({ store, agent, workshop }) {
       const action = path.slice('/api/evolutions/'.length),
         known = [
           'start-round',
+          'replay-scene',
+          'replay-chapter',
           'select-branch',
           'custom-event',
           'intervene',
@@ -714,6 +661,8 @@ export function createAiApi({ store, agent, workshop }) {
           'compose-chapter',
           'pass-scene',
           'pass-chapter',
+          'edit-chapter',
+          'adopt-chapter',
           'reject-scene',
           'reject-chapter',
           'pipeline',
@@ -736,7 +685,19 @@ export function createAiApi({ store, agent, workshop }) {
       }
       if (method === 'POST') {
         if (action === 'start-round')
+          return result(engine.start(eid, args.user_id, { advance: args.advance === true || args.advance === 'true' }))
+        if (action === 'replay-chapter') {
+          if (engine.busy(eid)) throw fault(409, '会话正在运行')
+          available()
+          engine.replayChapter(eid, { chapter: args.chapter, notes: args.notes })
           return result(engine.start(eid, args.user_id))
+        }
+        if (action === 'replay-scene') {
+          if (engine.busy(eid)) throw fault(409, '会话正在运行')
+          available()
+          engine.replayScene(eid, { sceneId: args.scene_id || engine.current(e)?.scene_id })
+          return result(engine.start(eid, args.user_id))
+        }
         if (['select-branch', 'custom-event', 'intervene'].includes(action)) {
           if (engine.busy(eid)) throw fault(409, '会话正在运行')
           let eventText = text(args.event_text)
@@ -780,6 +741,7 @@ export function createAiApi({ store, agent, workshop }) {
               await engine.compose(eid, {
                 sceneId: args.scene_id,
                 style: args.style,
+                novelId: args.novel_id,
               }),
             )
           if (action === 'compose-chapter')
@@ -787,6 +749,7 @@ export function createAiApi({ store, agent, workshop }) {
               await engine.compose(eid, {
                 chapter: Number(args.chapter),
                 style: args.style,
+                novelId: args.novel_id,
               }),
             )
           if (action === 'pass-scene')
@@ -803,6 +766,8 @@ export function createAiApi({ store, agent, workshop }) {
                 reviewId: args.review_id,
               }),
             )
+          if (action === 'edit-chapter') return result(await engine.editChapter(eid,{reviewId:args.review_id,userId:args.user_id}))
+          if (action === 'adopt-chapter') return result(engine.adoptChapter(eid,{reviewId:args.review_id,version:args.version,userId:args.user_id}))
           if (action === 'reject-scene')
             return result(
               engine.reject(eid, {

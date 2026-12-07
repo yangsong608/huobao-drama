@@ -1,0 +1,100 @@
+{
+  "generatedAt": "2026-11-27T15:10:26.433Z",
+  "head": "6da46b139145aee2f6acca6c67d43eb92847af11",
+  "branch": "main",
+  "node": "v22.23.2",
+  "repo": "F:\\work\\huobao\\huobao-drama",
+  "source": "C:/Users/Administrator/.codex/qoder-runs/full-workflow-runtime",
+  "isolated": "C:/Users/Administrator/.codex/qoder-runs/repair-20261127-2309-P00",
+  "integrity": [
+    {
+      "integrity_check": "ok"
+    }
+  ],
+  "isolatedIntegrity": [
+    {
+      "integrity_check": "ok"
+    }
+  ],
+  "restoredIntegrity": [
+    {
+      "integrity_check": "ok"
+    }
+  ],
+  "projects": [
+    {
+      "id": 1,
+      "title": "星火",
+      "storage_dir": null
+    },
+    {
+      "id": 2,
+      "title": "全流程验收-20261127",
+      "storage_dir": null
+    }
+  ],
+  "episodes": [
+    {
+      "id": 1,
+      "drama_id": 1,
+      "episode_number": 1,
+      "title": "破核心"
+    },
+    {
+      "id": 2,
+      "drama_id": 1,
+      "episode_number": 1,
+      "title": "第一集"
+    },
+    {
+      "id": 3,
+      "drama_id": 2,
+      "episode_number": 1,
+      "title": "第一章 碎石坡"
+    }
+  ],
+  "running": [],
+  "tasks": [
+    {
+      "id": 57,
+      "type": "video",
+      "status": "completed",
+      "storyboard_id": 95,
+      "hasLocalPath": true
+    },
+    {
+      "id": 61,
+      "type": "image",
+      "status": "completed",
+      "storyboard_id": 95,
+      "hasLocalPath": true
+    },
+    {
+      "id": 62,
+      "type": "image",
+      "status": "completed",
+      "storyboard_id": 95,
+      "hasLocalPath": true
+    }
+  ],
+  "media": {
+    "files": 36,
+    "bytes": 30986416,
+    "equal": true
+  },
+  "workspace": {
+    "files": 74,
+    "equal": true,
+    "isolatedWriteTest": true,
+    "source": "repository backend/workspace; historical runtime has no workspace snapshot"
+  },
+  "controls": {
+    "mcp": false,
+    "queue": false
+  },
+  "frontend": {
+    "path": "F:\\work\\huobao\\huobao-drama\\frontend\\.output\\public",
+    "indexSha256": "c1d573e60c1bf12e02a7bd54e087b77317b4403db8ce9e63c8a451f300458e4b",
+    "freshness": "unverified; rebuild before claiming current UI"
+  }
+}

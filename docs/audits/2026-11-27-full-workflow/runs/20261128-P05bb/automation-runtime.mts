@@ -1,0 +1,5 @@
+await import('../20261128-P05am/image-retry-runtime.mts')
+const { readCrewWork } = await import('../../../../../backend/src/services/crew-work.js')
+const { setCrewAutomation } = await import('../../../../../backend/src/services/crew-automation.js')
+const work = readCrewWork(2)
+setCrewAutomation(2, work.revision, true)

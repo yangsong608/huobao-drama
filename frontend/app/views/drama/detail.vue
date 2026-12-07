@@ -274,151 +274,19 @@
         </button>
       </div>
 
-      <!-- 全部素材为空 -->
-      <div v-if="!materials.length" class="empty-state">
-        <div class="empty-icon">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
-          </svg>
-        </div>
-        <p class="empty-title">{{ t('detail.assets.emptyTitle') }}</p>
-        <p class="empty-desc">{{ t('detail.assets.emptyDesc') }}</p>
+      <!-- 资产包入口提示：概念与操作位置都要在素材库一眼可见 -->
+      <div class="asset-pack-entry-hint">
+        <span class="asset-pack-entry-dot"></span>
+        {{ t('assetPack.entryHint') }}
       </div>
 
-      <div v-else-if="materials.length" class="asset-groups">
-        <template v-for="g in assetGroups" :key="g.kindKey">
-          <template v-if="g.items.length">
-            <div v-if="assetTab === 'all'" class="asset-group-head" :class="tagClass(g.kindKey)">
-              <span class="group-icon">
-                <svg v-if="g.kindKey === 'character'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                <svg v-else-if="g.kindKey === 'scene'" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.27 6.96 12 12l8.73-5.04M12 22.08V12"/></svg>
-              </span>
-              <span class="group-label">{{ g.label }}</span>
-              <span class="group-count">{{ g.items.length }}</span>
-            </div>
-
-            <!-- 角色：横向布局卡片（头像 + 样貌/妆造 + 三视图提示词） -->
-            <div v-if="g.kindKey === 'character'" class="character-asset-grid">
-              <article
-                v-for="m in g.items"
-                :key="'character-' + m.id"
-                class="card character-asset-card"
-                tabindex="0"
-                role="button"
-                @click="openEdit(m)"
-                @keydown.enter.self.prevent="openEdit(m)"
-                @keydown.space.self.prevent="openEdit(m)"
-              >
-                <div class="character-asset-main">
-                  <div class="character-asset-overview">
-                    <div class="character-portrait">
-                      <img v-if="matHasImage(m)" :src="thumbOf(assetSrc(m))" class="previewable-image" loading="lazy" @error="thumbFallback($event, assetSrc(m))" @click.stop="openAssetViewer(m)" />
-                      <div v-else class="character-portrait-empty">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                      </div>
-                      <span class="asset-cover-badge" :class="matHasImage(m) ? 'is-ready' : (isPending(m) ? 'is-pending' : '')">
-                        {{ matHasImage(m) ? t('episode.asset.portraitReady') : (isPending(m) ? t('episode.asset.portraitPending') : t('episode.asset.portraitTodo')) }}
-                      </span>
-                    </div>
-                    <div class="character-asset-head">
-                      <div class="character-title-block">
-                        <div class="character-name-row">
-                          <strong class="character-name">{{ m.name }}</strong>
-                          <span class="tag">{{ m.role || t('common.role') }}</span>
-                        </div>
-                        <div class="character-visual-summary" :title="matDesc(m)">
-                          <span>{{ t('episode.asset.appearance') }}{{ m.appearance || t('detail.assets.todoShort') }}</span>
-                          <span>{{ t('episode.asset.styling') }}{{ m.styling || t('detail.assets.todoShort') }}</span>
-                        </div>
-                      </div>
-                      <button class="btn btn-sm character-gen-btn" type="button" :disabled="isPending(m)" @click.stop="generateMaterial(m)">
-                        <span v-if="isPending(m)" class="ring-spinner sm"></span>
-                        {{ matHasImage(m) ? t('episode.asset.regen') : (isPending(m) ? t('episode.asset.generating') : t('episode.asset.generate')) }}
-                      </button>
-                      <button class="btn btn-sm" type="button" :title="t('episode.asset.uploadCharImage')" :disabled="isUploading(m)" @click.stop="uploadMaterial(m)">
-                        <span v-if="isUploading(m)" class="ring-spinner sm"></span>
-                        <svg v-else width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                        {{ t('episode.asset.upload') }}
-                      </button>
-                    </div>
-                  </div>
-                  <div class="asset-final-prompt" :title="m.finalPrompt || ''">
-                    <span class="afp-label">{{ t('episode.asset.finalPromptTurnaround') }}</span>
-                    <span :class="['afp-text', !m.finalPrompt && 'dim']">{{ m.finalPrompt || t('episode.asset.finalPromptAutoTurnaround') }}</span>
-                  </div>
-                </div>
-              </article>
-            </div>
-
-            <!-- 场景 / 道具：竖向布局卡片（封面 + 描述/光影/类型 + 最终提示词 + 底部状态） -->
-            <div v-else class="asset-grid">
-              <div
-                v-for="m in g.items"
-                :key="g.kindKey + '-' + m.id"
-                :class="['card', 'asset-card', 'asset-click-card', g.kindKey === 'prop' ? 'prop-card' : '']"
-                tabindex="0"
-                role="button"
-                @click="openEdit(m)"
-                @keydown.enter.prevent="openEdit(m)"
-                @keydown.space.prevent="openEdit(m)"
-              >
-                <div class="asset-cover wide">
-                  <img v-if="matHasImage(m)" :src="thumbOf(assetSrc(m))" class="previewable-image" loading="lazy" @error="thumbFallback($event, assetSrc(m))" @click.stop="openAssetViewer(m)" />
-                  <div v-else class="asset-cover-empty">
-                    <svg v-if="g.kindKey === 'scene'" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                    <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-                  </div>
-                  <span class="asset-cover-badge" :class="matHasImage(m) ? 'is-ready' : (isPending(m) ? 'is-pending' : '')">
-                    {{ matHasImage(m) ? t('episode.asset.ready') : (isPending(m) ? t('episode.asset.generating') : t('episode.asset.todo')) }}
-                  </span>
-                </div>
-                <div class="asset-body">
-                  <template v-if="g.kindKey === 'scene'">
-                    <div class="asset-name" :title="m.location">{{ m.location }}</div>
-                    <div class="asset-meta asset-desc dim" :title="matDesc(m)">{{ matDesc(m) || t('episode.asset.sceneDescTodo') }}</div>
-                    <div v-if="m.lighting" class="asset-meta asset-light dim" :title="m.lighting">{{ t('episode.asset.lighting') }}{{ m.lighting }}</div>
-                  </template>
-                  <template v-else>
-                    <div class="prop-name-row">
-                      <span class="asset-name" :title="m.name">{{ m.name }}</span>
-                      <span class="tag">{{ m.type || t('common.prop') }}</span>
-                    </div>
-                    <div class="asset-meta asset-desc dim" :title="m.description || ''">{{ m.description || t('episode.asset.noDescription') }}</div>
-                  </template>
-                  <div class="asset-meta asset-final" :class="{ dim: !m.finalPrompt }" :title="m.finalPrompt || ''">
-                    <span class="afp-label">{{ g.kindKey === 'scene' ? t('episode.asset.finalPromptFixed') : t('episode.asset.finalPromptWhiteBg') }}</span>
-                    {{ m.finalPrompt || (g.kindKey === 'scene' ? t('episode.asset.finalPromptAutoFixed') : t('episode.asset.finalPromptAutoWhiteBg')) }}
-                  </div>
-                </div>
-                <div class="asset-foot">
-                  <span :class="['dot', matHasImage(m) && 'ok', isPending(m) && 'pending']" />
-                  <button class="btn btn-sm ml-auto" type="button" :title="t('episode.asset.uploadImage')" :disabled="isUploading(m)" @click.stop="uploadMaterial(m)">
-                    <span v-if="isUploading(m)" class="ring-spinner sm"></span>
-                    <svg v-else width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                    {{ t('episode.asset.upload') }}
-                  </button>
-                  <button class="btn btn-sm" type="button" :disabled="isPending(m)" @click.stop="generateMaterial(m)">
-                    <span v-if="isPending(m)" class="ring-spinner sm"></span>
-                    {{ matHasImage(m) ? t('episode.asset.regen') : (isPending(m) ? t('episode.asset.generating') : t('episode.asset.generate')) }}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </template>
-        </template>
-
-        <!-- 筛选某一类但该类暂无素材 -->
-        <div v-if="assetTab !== 'all' && !visibleAssets.length" class="empty-state">
-          <div class="empty-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
-            </svg>
-          </div>
-          <p class="empty-title">{{ t('detail.assets.emptyKindTitle', { kind: tabLabel(assetTab) }) }}</p>
-          <p class="empty-desc">{{ t('detail.assets.emptyKindDesc', { kind: tabLabel(assetTab) }) }}</p>
-        </div>
-      </div>
+      <!-- 资产包管理：身份容器（如程铮）与其下多个资产（程铮18岁/成年），资产表结构不动 -->
+      <AssetPackManager
+        :drama-id="Number(drama?.id || 0)"
+        :tab="assetTab"
+        :first-episode-id="Number(firstEpisodeId || 0)"
+        @changed="load"
+      />
 
       <!-- 素材详情 / 编辑对话框（与工作台资产卡片同款布局） -->
       <div v-if="editDialog && editTarget" class="overlay mat-detail-overlay" @click.self="closeEdit">
@@ -481,6 +349,16 @@
                   <span>{{ t('episode.asset.editInfo') }}</span>
                   <span class="dim">{{ editTarget.kindKey === 'character' ? t('episode.asset.editHintChar') : editTarget.kindKey === 'prop' ? t('episode.asset.editHintProp') : t('episode.asset.editHintScene') }}</span>
                 </div>
+
+                <!-- 资产包放在最前面：打开素材就能看到同一主体的年龄 / 穿着 / 状态变体 -->
+                <AssetPackPanel
+                  v-if="editTarget && editTarget.id"
+                  :key="'asset-pack-' + editTarget.kindKey + '-' + editTarget.id"
+                  :kind="editTarget.kindKey"
+                  :asset-id="editTarget.id"
+                  :asset-name="editTarget.name || ''"
+                  @changed="refreshAfterAssetPackChange"
+                />
 
                 <!-- 道具：单列物品外貌 -->
                 <div v-if="editTarget.kindKey === 'prop'" class="mat-detail-edit-grid mat-detail-edit-grid--prop">
@@ -741,6 +619,34 @@
             </select>
             <span class="field-hint">{{ t('detail.narrationForm.hint') }}</span>
           </label>
+          <label class="field">
+            <span class="field-label">{{ t('detail.scriptStyle.field') }}</span>
+            <select v-model="scriptStyleDraft" class="input" :disabled="backgroundSaving || scriptStyleLoading">
+              <option value="">{{ t('detail.scriptStyle.auto') }}</option>
+              <option value="none">{{ t('detail.scriptStyle.off') }}</option>
+              <option v-for="item in scriptStyleMains" :key="item.id" :value="item.id">
+                {{ item.label }} · {{ item.emotion }} · {{ item.density }}
+              </option>
+            </select>
+            <span class="field-hint">{{ scriptStyleHint }}</span>
+          </label>
+          <div v-if="scriptStyleDraft && scriptStyleDraft !== 'none'" class="field">
+            <span class="field-label">{{ t('detail.scriptStyle.subField', { max: scriptStyleMaxSubs }) }}</span>
+            <div class="style-sub-list">
+              <label v-for="sub in scriptStyleSubs" :key="sub.id" class="style-sub-item">
+                <input
+                  type="checkbox"
+                  :value="sub.id"
+                  :checked="scriptStyleSubsDraft.includes(sub.id)"
+                  :disabled="backgroundSaving || (!scriptStyleSubsDraft.includes(sub.id) && scriptStyleSubsDraft.length >= scriptStyleMaxSubs)"
+                  @change="toggleScriptStyleSub(sub.id)"
+                >
+                <span>{{ sub.label }}</span>
+                <span class="style-sub-flavor">{{ sub.flavor }}</span>
+              </label>
+            </div>
+            <span class="field-hint">{{ t('detail.scriptStyle.subHint') }}</span>
+          </div>
           <p class="field-hint">{{ t('detail.background.note') }}</p>
         </div>
         <div class="dialog-foot">
@@ -856,12 +762,16 @@
 import { toast } from 'vue-sonner'
 import { toastError } from '~/composables/useToast'
 import { useI18n } from 'vue-i18n'
-import { dramaAPI, episodeAPI, characterAPI, sceneAPI, propAPI, uploadAPI, aiConfigAPI, automationAPI, settingsAPI } from '~/composables/useApi'
+import { dramaAPI, episodeAPI, characterAPI, sceneAPI, propAPI, uploadAPI, aiConfigAPI, automationAPI, settingsAPI, taskAPI } from '~/composables/useApi'
+import { imageTaskOutcome } from '~/utils/image-task'
+import { distinctAssetStates } from '~/utils/asset-state-display'
 import BaseSelect from '~/components/BaseSelect.vue'
 import GridSheetDialog from '~/components/GridSheetDialog.vue'
 import ScriptImportDialog from '~/components/ScriptImportDialog.vue'
 import NarratorVoiceDialog from '~/components/NarratorVoiceDialog.vue'
 import RemoteChangeNotice from '~/components/RemoteChangeNotice.vue'
+import AssetPackPanel from '~/components/AssetPackPanel.vue'
+import AssetPackManager from '~/components/AssetPackManager.vue'
 import { useSyncedRefresh } from '~/composables/useSyncedRefresh'
 import { useDesktopBridge } from '~/composables/useDesktopBridge'
 import { useOverlayHistory } from '~/composables/useOverlayHistory'
@@ -952,11 +862,70 @@ const visualBackgroundDraft = ref('')
 const narrationFormDraft = ref('dialogue')
 const backgroundSaving = ref(false)
 
+// ─── 剧本风格档位（项目维度）─────────────────────────
+// 主风格单选：未选择 = 按题材自动推断；none = 显式关闭；具体 id = 强制使用。
+// 小风格可叠加 0–3 种，只在主风格生效时可用。
+const scriptStyleMains = ref([])
+const scriptStyleSubs = ref([])
+const scriptStyleMaxSubs = ref(3)
+const scriptStyleDraft = ref('')
+const scriptStyleSubsDraft = ref([])
+const scriptStyleLoading = ref(false)
+const scriptStyleResolved = ref(null)
+
+const scriptStyleHint = computed(() => {
+  if (scriptStyleDraft.value === 'none') return t('detail.scriptStyle.offHint')
+  const chosen = scriptStyleMains.value.find(item => item.id === scriptStyleDraft.value)
+  if (chosen) {
+    return t('detail.scriptStyle.presetHint', {
+      emotion: chosen.emotion,
+      max: chosen.max_chars_per_line,
+      cps: chosen.chars_per_second,
+      conflict: chosen.conflict_shape,
+      ending: chosen.ending_style,
+      fallback: chosen.fallback,
+    })
+  }
+  return scriptStyleResolved.value
+    ? t('detail.scriptStyle.autoResolved', { preset: scriptStyleResolved.value })
+    : t('detail.scriptStyle.autoHint')
+})
+
+function toggleScriptStyleSub(id) {
+  const list = scriptStyleSubsDraft.value
+  if (list.includes(id)) {
+    scriptStyleSubsDraft.value = list.filter(item => item !== id)
+    return
+  }
+  if (list.length >= scriptStyleMaxSubs.value) return
+  scriptStyleSubsDraft.value = [...list, id]
+}
+
+async function loadScriptStylePresets() {
+  if (scriptStyleMains.value.length || scriptStyleLoading.value) return
+  scriptStyleLoading.value = true
+  try {
+    const res = await dramaAPI.scriptStylePresets()
+    scriptStyleMains.value = res?.main_styles || []
+    scriptStyleSubs.value = res?.sub_styles || []
+    scriptStyleMaxSubs.value = Number(res?.max_subs) || 3
+  } catch {
+    scriptStyleMains.value = []
+    scriptStyleSubs.value = []
+  } finally {
+    scriptStyleLoading.value = false
+  }
+}
+
 function openBackground() {
   if (!drama.value) return
   backgroundDraft.value = drama.value.background || ''
   visualBackgroundDraft.value = drama.value.visual_background || ''
   narrationFormDraft.value = drama.value.narration_form === 'narration' ? 'narration' : 'dialogue'
+  scriptStyleDraft.value = drama.value.script_style_selection || ''
+  scriptStyleSubsDraft.value = Array.isArray(drama.value.script_style_subs) ? [...drama.value.script_style_subs] : []
+  scriptStyleResolved.value = drama.value.script_style_resolved || null
+  loadScriptStylePresets()
   backgroundDialog.value = true
 }
 
@@ -972,11 +941,17 @@ async function saveBackground() {
   backgroundSaving.value = true
   try {
     await dramaAPI.update(dramaId, { background: value, visual_background: visualValue, narration_form: narrationFormDraft.value })
+    // 风格档位走独立端点：空串表示清除显式选择，回到按题材推断
+    const styleResult = await dramaAPI.setScriptStyle(dramaId, scriptStyleDraft.value || null, scriptStyleSubsDraft.value)
     if (drama.value) {
       drama.value.background = value || null
       drama.value.visual_background = visualValue || null
       drama.value.narration_form = narrationFormDraft.value
+      drama.value.script_style_selection = scriptStyleDraft.value || null
+      drama.value.script_style_subs = styleResult?.subs || []
+      drama.value.script_style_resolved = styleResult?.resolved_main || null
     }
+    scriptStyleResolved.value = styleResult?.resolved_main || null
     backgroundDialog.value = false
     toast.success(t('detail.background.saved'))
   } catch (e) {
@@ -1142,6 +1117,18 @@ async function load() {
     toastError(e)
   }
   scheduleAutomationPoll()
+}
+
+// 资产包改动（新增变体 / 设主资产）会同步主体图片，必须重拉项目数据，
+// 否则卡片与编辑弹层继续显示旧图。
+async function refreshAfterAssetPackChange() {
+  await load()
+  if (!editTarget.value || !editDialog.value) return
+  // 用 materials（全量）而不是 assetGroups（受当前 tab 过滤），否则切了筛选就找不到。
+  const fresh = materials.value.find(
+    item => item.id === editTarget.value.id && item.kindKey === editTarget.value.kindKey,
+  )
+  if (fresh) editTarget.value = fresh
 }
 
 const { remoteChange, applyRemoteChange, keepLocalChanges } = useSyncedRefresh({
@@ -1386,7 +1373,7 @@ const materials = computed(() => {
   for (const c of d.characters || []) list.push({ ...c, kind: t('common.role'), kindKey: 'character' })
   for (const s of d.scenes || []) list.push({ ...s, kind: t('common.scene'), kindKey: 'scene' })
   for (const p of d.props || []) list.push({ ...p, kind: t('common.prop'), kindKey: 'prop' })
-  return list.sort((a, b) => (KIND_ORDER[a.kindKey] - KIND_ORDER[b.kindKey]) || (a.id - b.id))
+  return distinctAssetStates(list).sort((a, b) => (KIND_ORDER[a.kindKey] - KIND_ORDER[b.kindKey]) || (a.id - b.id))
 })
 const visibleAssets = computed(() =>
   assetTab.value === 'all' ? materials.value : materials.value.filter(m => m.kindKey === assetTab.value),
@@ -1416,11 +1403,10 @@ async function generateMaterial(m) {
   if (pendingMaterials.value.has(key)) return
   pendingMaterials.value = new Set(pendingMaterials.value).add(key)
   try {
-    if (m.kindKey === 'character') await characterAPI.generateImage(m.id, epId)
-    else if (m.kindKey === 'scene') await sceneAPI.generateImage(m.id, epId)
-    else await propAPI.generateImage(m.id, epId)
+    const result = m.kindKey === 'character' ? await characterAPI.generateImage(m.id, epId)
+      : m.kindKey === 'scene' ? await sceneAPI.generateImage(m.id, epId) : await propAPI.generateImage(m.id, epId)
     toast.success(t('detail.mat.generating', { kind: m.kind, name: m.name }))
-    pollMaterial(m)
+    void pollMaterial(m, result?.image_generation_id)
   } catch (e) {
     pendingMaterials.value = new Set([...pendingMaterials.value].filter(k => k !== key))
     toastError(e)
@@ -1428,21 +1414,28 @@ async function generateMaterial(m) {
 }
 
 // 生图为异步任务：轮询重新加载 drama，直到该素材 imageUrl 出现
-async function pollMaterial(m) {
+async function pollMaterial(m, taskId) {
   const key = pendingKey(m)
+  try {
   for (let i = 0; i < 40; i++) {
     await sleep(2500)
+    if (taskId) {
+      const outcome = imageTaskOutcome(await taskAPI.get(taskId))
+      if (outcome.error) { toast.error(outcome.error); return }
+      if (outcome.done) { await load(); return }
+    }
     await load()
     const d = drama.value
     const list = m.kindKey === 'character' ? d?.characters : m.kindKey === 'scene' ? d?.scenes : d?.props
     const rec = list?.find(x => x.id === m.id)
-    if (rec && matImage(rec)) {
+    if (!taskId && rec && matImage(rec)) {
       pendingMaterials.value = new Set([...pendingMaterials.value].filter(k => k !== key))
       return
     }
   }
-  pendingMaterials.value = new Set([...pendingMaterials.value].filter(k => k !== key))
   toast.info(t('detail.mat.genTimeout', { kind: m.kind, name: m.name }))
+  } catch (error) { toastError(error) }
+  finally { pendingMaterials.value = new Set([...pendingMaterials.value].filter(k => k !== key)) }
 }
 
 function switchToAssets() {
@@ -1920,6 +1913,11 @@ onMounted(() => {
 .field { display: flex; flex-direction: column; gap: 8px; }
 .field-label { font-size: 12.5px; font-weight: 600; color: var(--text-1); }
 .field-hint { font-size: 12px; color: var(--text-3); }
+.style-sub-list { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 4px; }
+.style-sub-item { display: flex; align-items: baseline; gap: 8px; font-size: 13px; cursor: pointer; }
+.style-sub-item input { flex: none; }
+.style-sub-item span:first-of-type { flex: none; color: var(--text-1); }
+.style-sub-flavor { font-size: 12px; color: var(--text-3); }
 
 .dialog-foot-copy {
   margin-right: auto;
@@ -1931,6 +1929,26 @@ onMounted(() => {
 /* ===== 素材库 ===== */
 .asset-filter { margin-bottom: 0; }
 .assets-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.asset-pack-entry-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 16px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-2);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.asset-pack-entry-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
 
 .asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-items: stretch; }
 .character-asset-grid {
@@ -2512,6 +2530,10 @@ onMounted(() => {
 @media (max-width: 900px) {
   .page { padding: 16px 16px calc(88px + var(--safe-bottom)); }
   .page-head { flex-wrap: wrap; }
+  .head-info { flex: 1 1 calc(100% - 48px); }
+  .page-title { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .page-meta { flex-basis: 100%; }
+  .meta-item { white-space: nowrap; }
   .ep-grid { grid-template-columns: 1fr; }
   .ep-badges { flex-wrap: wrap; }
   .ep-meta-row { white-space: normal; }

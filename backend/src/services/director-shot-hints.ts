@@ -30,6 +30,8 @@ export interface DirectorShotHints {
   screenRight: string | null
   axisSide: string | null
   foregroundShoulder: string | null
+  /** D1 明确写“在画外”的人物；他们不能进画内合同，否则首帧/视频会多出一个人。 */
+  castOffScreen: string[]
 }
 
 function text(value: unknown): string {
@@ -84,7 +86,9 @@ function sidesFromText(raw: string, cast: string[]): { left: string | null; righ
 function foregroundFromText(raw: string, cast: string[]): string | null {
   for (const name of cast) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    if (new RegExp(`过\\s*@?${escaped}\\s*的?\\s*肩`).test(raw)) return name
+    // “过黑衣人右肩”“过沈砚左肩”是武打/双人镜最常见的写法；
+    // 旧正则只认“过X肩”，中间的“右/左/的”会让过肩人物丢失，进而把主体误当肩位、触发轴线翻转。
+    if (new RegExp(`过\\s*@?${escaped}\\s*(?:的)?\\s*(?:左|右)?\\s*肩`).test(raw)) return name
     if (new RegExp(`${escaped}[^。；，]{0,4}(?:左|右)前景`).test(raw)) return name
   }
   return null
@@ -96,6 +100,42 @@ function nameValue(value: unknown): string | null {
   return list.length ? list.join('、') : null
 }
 
+/**
+ * 左右位只保留角色名：“黑衣人（右前景肩）”“沈砚（背影）”分别是过肩位/走位说明，
+ * 不是另一个人。带注释会让 P4 连续性把相邻镜判成屏幕左右翻转。
+ */
+function cleanSideName(value: string | null): string | null {
+  if (!value) return null
+  const cleaned = value
+    .replace(/[（(][^）)]*[）)]/g, '')
+    .replace(/^(?:画面|屏幕)?\s*[左右]\s*[：:]?\s*/, '')
+    .trim()
+  return cleaned || null
+}
+
+/**
+ * 只认“名字紧邻画外”的写法（“女子在画外下方”“画外的林砚”）。
+ * 目的/氛围里泛泛提到“画外音”不算，避免把 OS 说话人误判成离画。
+ */
+function offscreenNamesFromText(raw: string, cast: string[]): string[] {
+  const found: string[] = []
+  for (const name of cast) {
+    if (!name) continue
+    const aliases = new Set([name])
+    if (name.length >= 3) aliases.add(name.slice(-2))
+    for (const alias of aliases) {
+      const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const before = new RegExp(`${escaped}[^。；，,、]{0,6}(?:在|位于|留在|只在|处于)?\\s*画外(?!音)`)
+      const after = new RegExp(`画外(?!音)[^。；，,、]{0,4}(?:的|是|只有|仅有)?\\s*${escaped}`)
+      if (before.test(raw) || after.test(raw)) {
+        found.push(name)
+        break
+      }
+    }
+  }
+  return [...new Set(found)]
+}
+
 export function parseDirectorShotHints(keyShot: unknown, cast: unknown): DirectorShotHints {
   const shot = record(keyShot) || {}
   const coverage = shot.coverage ?? shot.camera
@@ -103,21 +143,31 @@ export function parseDirectorShotHints(keyShot: unknown, cast: unknown): Directo
     .filter(Boolean)
     .join('；')
   const coverageObject = record(coverage)
-  const steps = parseDirectorCoverageSteps(coverage)
+  // 结构化对象可能带 text/step 文本供逐字段回退；旧的 text(coverage) 对对象返回空，
+  // 导致「结构化字段优先 + 文本兜底」实际只走结构化，缺字段就丢机位。
+  const coverageFallbackText = coverageObject
+    ? text(coverageObject.text || coverageObject.step || coverageObject.coverage)
+    : ''
+  const steps = coverageFallbackText && !array(coverageObject?.steps).length
+    ? parseDirectorCoverageSteps(coverageFallbackText)
+    : parseDirectorCoverageSteps(coverage)
   const coverageText = coverageObject && steps.length
     ? steps.map(step => step.text).join(' → ')
-    : text(coverage)
+    : (coverageFallbackText || text(coverage))
+  // 阶段 1.3：结构化字段优先；单个字段缺失时逐字段回退到文本解析。
+  // 旧实现是 coverageObject 有无的二选一：结构化对象缺一个字段就整镜丢掉该机位。
+  const stepCamera = cameraFromSteps(steps)
   const camera = coverageObject
     ? {
-        shotSize: directorShotSizeOf(coverageObject.shotSize || coverageObject.shot_size),
-        angle: directorAngleOf(coverageObject.angle),
-        movement: directorMovementOf(coverageObject.movement),
+        shotSize: directorShotSizeOf(coverageObject.shotSize || coverageObject.shot_size) || stepCamera.shotSize,
+        angle: directorAngleOf(coverageObject.angle) || stepCamera.angle,
+        movement: directorMovementOf(coverageObject.movement) || stepCamera.movement,
       }
-    : cameraFromSteps(steps)
+    : stepCamera
   const names = castNamesOf(cast)
   const textSides = sidesFromText(rawText, names)
-  const fieldLeft = nameValue(shot.screenLeft ?? shot.screen_left)
-  const fieldRight = nameValue(shot.screenRight ?? shot.screen_right)
+  const fieldLeft = cleanSideName(nameValue(shot.screenLeft ?? shot.screen_left))
+  const fieldRight = cleanSideName(nameValue(shot.screenRight ?? shot.screen_right))
   const sides = fieldLeft && fieldRight
     ? { left: fieldLeft, right: fieldRight }
     : textSides
@@ -126,13 +176,15 @@ export function parseDirectorShotHints(keyShot: unknown, cast: unknown): Directo
     || foregroundFromText(rawText, names)
   const axisText = text(shot.axisSide ?? shot.axis_side)
   const axis = /轴线\s*([AB])|axis\s*([AB])/i.exec(rawText)
+  const mergedText = [coverageText, text(shot.blocking), text(shot.performance), text(shot.purpose)].filter(Boolean).join('；')
   return {
-    rawText: [coverageText, text(shot.blocking), text(shot.performance), text(shot.purpose)].filter(Boolean).join('；'),
+    rawText: mergedText,
     steps,
     ...camera,
     screenLeft: sides.left,
     screenRight: sides.right,
     axisSide: axisText || (axis ? `${(axis[1] || axis[2]).toUpperCase()}` : (sides.left && sides.right ? 'A' : null)),
     foregroundShoulder: foreground || null,
+    castOffScreen: offscreenNamesFromText(mergedText, names),
   }
 }

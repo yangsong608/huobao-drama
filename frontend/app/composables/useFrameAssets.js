@@ -1,13 +1,11 @@
-// 计划点8（2026-11）：episode.vue「末帧资产 / 画面校验 / 参考素材绑定」域下沉为独立 composable。
-// 只读契约：sbs / selectedSb / previewVideoUrl 等共享状态一律作为只读入参传入，函数体自页面原样搬移，
-// 未改任何时序与 API 调用顺序；写共享状态的 setStoryboardFirstFrameLocal / linkBoundAssetToEpisode
-// 与最终提示词覆盖三函数（finalPromptOverrideValue / autoFinalPromptFor / finalGenerationPrompt）
-// 按契约留在主文件，此处以函数句柄注入。
+// 末帧资产、画面校验与参考素材绑定。
+// 获批提示词是不可变输入：生成只解析提示中显式写出的素材引用，不自动追加
+// 上一镜末帧、承接说明或其他画面内容。
 // 注：frameAssetAPI 以 '~/composables/useApi' 别名导入（护航测试对导入路径串有断言）。
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { storyboardAPI, frameAssetAPI } from '~/composables/useApi'
+import { storyboardAPI, frameAssetAPI, taskAPI } from '~/composables/useApi'
 import { thumbOf } from './useMedia'
 import { toastError } from './useToast'
 
@@ -17,13 +15,11 @@ export function useFrameAssets({
   episodeCharacterIdSet, episodeSceneIdSet, episodePropIdSet,
   isPendingCharImage, isPendingSceneImage, isPendingPropImage,
   assetImageSrc, videoSourceUrl,
-  getPreviousStoryboard, getPreviousShotFrameRef, getAutoFrameReference,
+  getPreviousStoryboard, getPreviousShotFrameRef,
   getFirstFrameImageForGeneration, getPromptReferenceEntries,
-  injectFrameReferenceIntoBlocking,
   getStoryboardCharacterIds, getStoryboardPropIds, getStoryboardScene,
   getStoryboardCharacters, getStoryboardProps,
-  updateField, toggleStoryboardCharacter, toggleStoryboardProp,
-  setStoryboardFirstFrameLocal, linkBoundAssetToEpisode,
+  setStoryboardFirstFrameLocal,
 }) {
   const { t } = useI18n()
 
@@ -47,9 +43,9 @@ export function useFrameAssets({
   // 当前镜只关心上一镜有没有尾帧，不展示其他分镜的资产
   const episodeFrameAssets = computed(() => {
     const previous = previousStoryboardForSelected.value
-    if (!previous) return []
     return frameAssets.value.filter(asset =>
-      Number(asset?.storyboard_id ?? asset?.storyboardId) === Number(previous.id))
+      (Number(asset?.storyboard_id ?? asset?.storyboardId) === Number(previous?.id) && asset.source_kind !== 'generated_first')
+      || (Number(asset?.storyboard_id ?? asset?.storyboardId) === Number(selectedSb.value?.id) && asset.source_kind === 'generated_first'))
   })
   const previousShotFrameRef = computed(() => getPreviousShotFrameRef(selectedSb.value))
 
@@ -199,16 +195,6 @@ export function useFrameAssets({
     frameAssetExtracting.value = true
     try {
       const result = await frameAssetAPI.extractLast(sb.id)
-      const asset = result?.asset
-      const previousUrl = frameAssets.value.find(item => item.id === asset?.id)?.url
-      // 重新抽帧后地址会变：本集手工引用旧地址的首帧同步换新
-      if (previousUrl && asset?.url && previousUrl !== asset.url) {
-        for (const item of sbs.value) {
-          if ((item.first_frame_image || item.firstFrameImage) === previousUrl) {
-            setStoryboardFirstFrameLocal(item.id, asset.url)
-          }
-        }
-      }
       await loadFrameAssets()
       toast.success(t('episode.frameAssets.extracted'))
     } catch (e) {
@@ -217,13 +203,55 @@ export function useFrameAssets({
       frameAssetExtracting.value = false
     }
   }
+  async function generateShotFirstFrame(sb = selectedSb.value, options = {}) {
+    if (!sb?.id || options.busy?.value) return
+    options.busy.value = true
+    try {
+      const prepared = await storyboardAPI.prepareOpeningFrame(sb.id)
+      await taskAPI.generate({
+        type: 'image', storyboard_id: sb.id, drama_id: prepared.drama_id,
+        episode_id: prepared.episode_id, frame_type: 'composed', prompt: prepared.prompt,
+        opening_frame_fingerprint: prepared.input_fingerprint,
+        model: options.model, config_id: options.configId, size: '1920x1080',
+        reference_images: prepared.reference_images,
+      })
+      toast.success(options.startedMessage || '首帧图片任务已提交；完成后可登记并设为本镜首帧')
+      await options.refresh?.()
+    } catch (error) {
+      toastError(error, { fallback: 'episode.frameAssets.generateFirstFrameFailed' })
+      throw error
+    } finally {
+      options.busy.value = false
+    }
+  }
+  async function registerGeneratedShotFrame(sb = selectedSb.value) {
+    if (!sb?.id || !(sb?.composed_image || sb?.composedImage) || frameAssetBusyId.value) return
+    frameAssetBusyId.value = `generated-${sb.id}`
+    try {
+      const tasks = await taskAPI.list({ type: 'image', storyboard_id: sb.id })
+      const matches = (tasks || []).filter(task => task.status === 'completed' && (task.localPath || task.local_path) === (sb.composed_image || sb.composedImage))
+      if (matches.length !== 1) throw new Error('无法唯一确定图片来源任务，请在任务记录中核对')
+      const result = await frameAssetAPI.registerGenerated(sb.id, matches[0].id)
+      await loadFrameAssets()
+      const asset = result?.asset
+      if (!asset?.id) throw new Error('生成首帧未登记为本集资产')
+      toast.success(t('episode.frameAssets.candidateRegistered'))
+    } catch (error) {
+      toastError(error, { fallback: 'episode.frameAssets.registerGeneratedFailed' })
+    } finally {
+      frameAssetBusyId.value = null
+    }
+  }
   async function setShotFirstFrame(asset) {
     const sb = selectedSb.value
     if (!sb?.id || !asset?.id || frameAssetBusyId.value) return
     frameAssetBusyId.value = asset.id
     try {
-      const result = await frameAssetAPI.setFirstFrame(sb.id, asset.id)
+      const expected = sb.first_frame_image || sb.firstFrameImage || null
+      const result = await frameAssetAPI.setFirstFrame(sb.id, asset.id, expected, sb.first_frame_revision ?? sb.firstFrameRevision ?? 0)
       setStoryboardFirstFrameLocal(sb.id, result?.first_frame_image || asset.url)
+      sb.first_frame_revision = sb.firstFrameRevision = result.first_frame_revision
+      if (selectedSb.value?.id === sb.id) await loadVisualReports(sb.id)
       toast.success(t('episode.frameAssets.firstFrameSet'))
     } catch (e) {
       toastError(e, { fallback: 'episode.frameAssets.firstFrameSetFailed' })
@@ -234,8 +262,10 @@ export function useFrameAssets({
   async function clearShotFirstFrame(sb = selectedSb.value) {
     if (!sb?.id) return
     try {
-      await frameAssetAPI.setFirstFrame(sb.id, null)
+      const result = await frameAssetAPI.setFirstFrame(sb.id, null, sb.first_frame_image || sb.firstFrameImage || null, sb.first_frame_revision ?? sb.firstFrameRevision ?? 0)
       setStoryboardFirstFrameLocal(sb.id, null)
+      sb.first_frame_revision = sb.firstFrameRevision = result.first_frame_revision
+      if (selectedSb.value?.id === sb.id) await loadVisualReports(sb.id)
       toast.success(t('episode.frameAssets.firstFrameCleared'))
     } catch (e) {
       toastError(e, { fallback: 'episode.frameAssets.firstFrameClearFailed' })
@@ -245,13 +275,15 @@ export function useFrameAssets({
     if (!asset?.id || !epId.value) return
     if (!window.confirm(t('episode.frameAssets.deleteConfirm'))) return
     try {
-      await frameAssetAPI.del(epId.value, asset.id)
+      const result = await frameAssetAPI.del(epId.value, asset.id)
       frameAssets.value = frameAssets.value.filter(item => item.id !== asset.id)
-      for (const item of sbs.value) {
-        if ((item.first_frame_image || item.firstFrameImage) === asset.url) {
-          setStoryboardFirstFrameLocal(item.id, null)
-        }
+      for (const saved of result?.selections || []) {
+        const item = sbs.value.find(shot => shot.id === saved.id)
+        if (!item) continue
+        setStoryboardFirstFrameLocal(item.id, saved.first_frame_image)
+        item.first_frame_revision = item.firstFrameRevision = saved.first_frame_revision
       }
+      if (result?.selections?.some(shot => shot.id === selectedSb.value?.id)) await loadVisualReports(selectedSb.value.id)
       toast.success(t('episode.frameAssets.deleted'))
     } catch (e) {
       toastError(e, { fallback: 'episode.frameAssets.deleteFailed' })
@@ -302,7 +334,7 @@ export function useFrameAssets({
         key: `prop-${prop.id}`,
         id: prop.id,
         kind: 'prop',
-        typeLabel: t('common.prop'),
+        typeLabel: /^(动物|物品|系统)(\/|$)/.exec(prop.type || '')?.[1] || t('common.prop'),
         name: prop.name || t('episode.asset.unnamedProp'),
         meta: prop.type || t('episode.asset.propSingleImage'),
         imageUrl,
@@ -330,27 +362,8 @@ export function useFrameAssets({
   const REF_KINDS = computed(() => ([
     { kind: 'character', label: t('common.role'), hint: t('episode.ref.multiSelect') },
     { kind: 'scene', label: t('common.scene'), hint: t('episode.ref.singleSelect') },
-    { kind: 'prop', label: t('common.prop'), hint: t('episode.ref.multiSelect') },
+    { kind: 'prop', label: '道具 / 动物 / 物品 / 系统', hint: t('episode.ref.multiSelect') },
   ]))
-
-  // 右侧面板切换绑定：场景单选（切换/解绑），角色/道具多选（kind code 判断，不依赖显示文案）
-  function toggleShotBind(sb, asset) {
-    const bound = asset.kind === 'scene'
-      ? Number(sb?.scene_id || sb?.sceneId) === Number(asset.id)
-      : asset.kind === 'character'
-        ? getStoryboardCharacterIds(sb).includes(asset.id)
-        : getStoryboardPropIds(sb).includes(asset.id)
-    if (!bound) linkBoundAssetToEpisode(asset)
-    if (asset.kind === 'scene') {
-      updateField(sb, 'scene_id', bound ? null : asset.id)
-      return
-    }
-    if (asset.kind === 'character') {
-      toggleStoryboardCharacter(sb, asset.id)
-      return
-    }
-    toggleStoryboardProp(sb, asset.id)
-  }
 
   // 视频提示词 @ 引用候选：仅当前分镜已绑定的角色与道具（按名字引用）、场景（按地点引用），展示顺序：角色 → 场景 → 道具
   // kind 为逻辑值（MentionTextarea 按 kind 着色/选图标），group 为显示文案
@@ -393,7 +406,7 @@ export function useFrameAssets({
         label: p.name,
         value: p.name,
         kind: 'prop',
-        group: t('common.prop'),
+        group: /^(动物|物品|系统)(\/|$)/.exec(p.type || '')?.[1] || t('common.prop'),
         image: thumbOf(assetImageSrc(p)),
       })),
     ]
@@ -408,36 +421,10 @@ export function useFrameAssets({
     return nameToIndex
   }
 
-  // 上一镜末帧：作为首帧时只写承接说明；作为普通参考图时才写 @镜头N末帧
-  function appendPreviousFramePrompt(sb, prompt) {
-    const previous = getPreviousShotFrameRef(sb)
-    if (!previous) return prompt
-    if (getFirstFrameImageForGeneration(sb) === previous.url) {
-      const line = t('episode.frameAssets.firstFrameContinuation')
-      if (prompt.includes(line)) return prompt
-      return prompt.trim() ? `${line}\n${prompt}` : line
-    }
-    // 本地 H3 没有显式首帧时，不能再用上一镜末帧做隐式锚点。
-    if (isLocalH3Video.value) return prompt
-    const token = `@${previous.token}`
-    if (prompt.includes(token)) return prompt
-    const line = t('episode.frameAssets.promptLine', { token: previous.token })
-    return prompt.trim() ? `${line}\n${prompt}` : line
-  }
-
-  // 将视频提示词里的 @名字 替换为 @图片N名字（N 为实际普通参考图序号，1 起），生成时使用
+  // 将获批提示词里显式写出的 @名字 替换为可追溯的 @图片N名字。
+  // 这里只做引用槽位映射，不添加文字、素材或新的画面要求。
   function resolveVideoPromptRefs(sb) {
-    const previous = getPreviousShotFrameRef(sb)
-    let prompt = sb.video_prompt || sb.videoPrompt || ''
-    const autoFrame = getAutoFrameReference(sb)
-    if (autoFrame && !getFirstFrameImageForGeneration(sb)) {
-      prompt = injectFrameReferenceIntoBlocking(prompt, autoFrame.token)
-    }
-    prompt = appendPreviousFramePrompt(sb, prompt)
-    if (previous && getFirstFrameImageForGeneration(sb) === previous.url) {
-      // 旧提示词可能把上一镜末帧写成 @镜头N末帧；首帧只通过承接说明和 Picture 1 引用，必须移除旧 token
-      prompt = prompt.split(`@${previous.token}`).join('')
-    }
+    const prompt = sb.video_prompt || ''
     const map = getShotReferenceIndexMap(sb)
     const names = Object.keys(map).sort((a, b) => b.length - a.length)
     if (!names.length) return prompt
@@ -463,7 +450,7 @@ export function useFrameAssets({
     // 动作
     visualVerdictLabel, loadVisualReports, runShotPreflight, runShotAcceptance, audioCueAction, reviewAudioCue,
     isCurrentShotAsset, frameAssetSource, frameAssetShotNumber,
-    loadFrameAssets, extractShotLastFrame, setShotFirstFrame, clearShotFirstFrame, removeFrameAsset,
-    toggleShotBind, getShotReferenceIndexMap, appendPreviousFramePrompt, resolveVideoPromptRefs,
+    loadFrameAssets, extractShotLastFrame, generateShotFirstFrame, registerGeneratedShotFrame, setShotFirstFrame, clearShotFirstFrame, removeFrameAsset,
+    getShotReferenceIndexMap, resolveVideoPromptRefs,
   }
 }

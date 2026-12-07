@@ -642,6 +642,11 @@ defineExpose({ seek, sync: seek, play, pause, video: videoRef })
 .ed-scrub { flex: 1; min-width: 80px; accent-color: var(--accent); }
 .ed-meta { font-size: 10px; color: var(--text-3); white-space: nowrap; }
 .ed-audio { font-size: 10px; color: var(--text-2); white-space: nowrap; }
+@media (hover: none) and (pointer: coarse) {
+  .ed-transport-btn { min-width: 44px; min-height: 44px; }
+  .ed-transport-speed label { min-width: 44px; min-height: 44px; }
+  .ed-transport-speed span { height: 44px; }
+}
 @media (max-width: 900px) {
   .ed-audio { display: none; }
 }

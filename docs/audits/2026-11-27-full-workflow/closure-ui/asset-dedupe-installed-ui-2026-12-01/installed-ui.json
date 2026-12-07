@@ -1,0 +1,53 @@
+{
+  "installed": true,
+  "mainWindow": true,
+  "realProvider": false,
+  "changedBusinessData": false,
+  "base": "http://127.0.0.1:60974",
+  "activeRows": {
+    "characters": 5,
+    "scenes": 3,
+    "props": 12
+  },
+  "visibleSubjects": {
+    "characters": 3,
+    "scenes": 3,
+    "props": 11
+  },
+  "multiStateSubjects": {
+    "characters": 2,
+    "scenes": 0,
+    "props": 1
+  },
+  "screenshots": [
+    "installed-assets-desktop-1366.png",
+    "installed-assets-tablet-768.png",
+    "installed-assets-mobile-390.png"
+  ],
+  "viewports": {
+    "desktop": {
+      "innerWidth": 1366,
+      "clientWidth": 1366,
+      "scrollWidth": 1366,
+      "overflow": false
+    },
+    "tablet": {
+      "innerWidth": 768,
+      "clientWidth": 768,
+      "scrollWidth": 768,
+      "overflow": false
+    },
+    "mobile": {
+      "innerWidth": 390,
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "overflow": false
+    }
+  },
+  "errors": [],
+  "cardCounts": {
+    "characters": 3,
+    "scenesAndProps": 14
+  },
+  "multiStateLabels": 3
+}

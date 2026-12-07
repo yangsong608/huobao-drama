@@ -206,6 +206,9 @@ function onSearchKeydown(e) {
   color: var(--text-3);
   font-weight: 300;
 }
+@media (hover: none) and (pointer: coarse) {
+  .base-select-trigger { min-height: 44px; }
+}
 .base-select-label {
   overflow: hidden;
   text-overflow: ellipsis;

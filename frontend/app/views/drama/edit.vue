@@ -14,7 +14,11 @@
       <div v-else-if="error" class="edit-state">
         <h2>{{ t('edit.loadFailed') }}</h2>
         <p>{{ error }}</p>
-        <button class="edit-btn is-primary" type="button" @click="load">{{ t('edit.retry') }}</button>
+        <p class="edit-error-hint">{{ t('edit.loadFailedHint') }}</p>
+        <div class="edit-error-actions">
+          <button class="edit-btn is-primary" type="button" @click="load">{{ t('edit.retry') }}</button>
+          <button class="edit-btn" type="button" @click="goBack">{{ t('edit.back') }}</button>
+        </div>
       </div>
       <EditWorkbench
         v-else-if="state"
@@ -125,6 +129,8 @@ defineExpose({ load })
 }
 .edit-state h2 { color: var(--text-0); font-size: 18px; }
 .edit-state p { max-width: 560px; line-height: 1.6; }
+.edit-state .edit-error-hint { color: var(--text-3); font-size: 12.5px; }
+.edit-error-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .edit-btn {
   height: 34px; padding: 0 16px; border: 1px solid var(--border); border-radius: 999px;
   background: var(--bg-1); color: var(--text-0); cursor: pointer;

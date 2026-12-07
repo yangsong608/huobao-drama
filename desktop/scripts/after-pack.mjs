@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { validateWindowsPackage, assertWindowsX64 } from './validate-windows-package.mjs'
 import { Arch } from 'builder-util'
 import { assertMacArchitecture } from './prepare-mac-media.mjs'
+import { writeCandidateManifest } from './candidate-manifest.mjs'
 
 const WIN_BIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'build', 'win-bin', 'better_sqlite3.node')
 
@@ -44,6 +45,7 @@ export default async function afterPack(context) {
     if (!libraries.length) throw new Error(`缺少 macOS ${arch} libvips 动态库`)
     for (const file of libraries) assertMacArchitecture(path.join(vips, file), arch)
     console.log(`[package-check] macOS ${arch} 媒体工具与原生模块架构一致 ✓`)
+    writeCandidateManifest(resourcesDir, path.resolve(context.packager.projectDir, '..'), context.packager.appInfo.version, context.electronPlatformName, arch)
     return
   }
   if (context.electronPlatformName !== 'win32') return
@@ -65,4 +67,5 @@ export default async function afterPack(context) {
   fs.rmSync(path.join(path.dirname(path.dirname(path.dirname(target))), 'bin'), { recursive: true, force: true })
   console.log(`[after-pack] win32 better_sqlite3.node 已替换为 PE 二进制 (${(fs.statSync(target).size / 1024 / 1024).toFixed(1)}MB)`)
   validateWindowsPackage(resourcesDir, context.packager.info.framework.version)
+  writeCandidateManifest(resourcesDir, path.resolve(context.packager.projectDir, '..'), context.packager.appInfo.version, context.electronPlatformName, Arch[context.arch])
 }

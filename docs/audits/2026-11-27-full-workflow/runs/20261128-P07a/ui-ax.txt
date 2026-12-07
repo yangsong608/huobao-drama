@@ -1,0 +1,95 @@
+Browser tab: 59, Title: "火宝短剧", URL: "http://127.0.0.1:5694/drama/1/episode/1".
+0 AXWebArea 火宝短剧, URL: 127.0.0.1:5694/drama/1/episode/1
+	1 container
+		2 button 返回项目
+			3 image
+			4 text 返回项目
+		5 heading 隔离工单验证, Value: 1
+			6 text 隔离工单验证
+		7 text 第 1 集 剧本阶段 · AI 剧本 1/2 0 角色 · 3 段落 文本
+		8 button 默认 · gpt-4o
+			9 text 默认 · gpt-4o
+			10 image
+		11 text 图片
+		12 button 默认 · gpt-image-2
+			13 text 默认 · gpt-image-2
+			14 image
+		15 text 分辨率
+		16 button 720p · 高清
+			17 text 720p · 高清
+			18 image
+		19 button 切换界面语言 中文
+			20 image
+			21 text 切换界面语言
+			22 text 中文
+		23 button 使用引导
+			24 image
+		25 button 交付版本
+			26 image
+			27 text 交付版本
+		28 button 刷新
+			29 image
+			30 text 刷新
+		31 button 任务
+			32 image
+			33 text 任务
+		34 container
+			35 image
+			36 text 剧本
+			37 button 原始内容
+				38 image
+				39 text 原始内容
+			40 button AI 剧本
+				41 image
+				42 text AI 剧本
+			43 text 制作 进行中
+			44 button 资产制作
+			45 button 视频制作
+			46 text 配音
+			47 button 台词准备
+				48 image
+				49 text 台词准备
+			50 button 音色分配
+				51 image
+				52 text 音色分配
+			53 button 生成
+				54 image
+				55 text 生成
+			56 button 预览与混音
+				57 image
+				58 text 预览与混音
+			59 button 导出
+				60 image
+				61 text 导出
+			62 text 导出
+			63 button 拼接导出
+				64 image
+				65 text 拼接导出
+		66 button 收起侧栏
+			67 image
+			68 text 收起侧栏
+		69 text 剧本阶段 · AI 剧本 1/5
+		70 button 剧本
+		71 button 资产制作
+		72 button 视频制作
+		73 button 配音
+		74 button 导出
+		75 text 剧本 资产制作 视频制作 配音 导出
+		76 button 刷新数据
+			77 image
+			78 text 刷新数据
+		79 container
+			80 text 02 AI 剧本 56 字
+			81 checkbox 分段视图, Value: 1
+			82 checkbox 全文编辑, Value: 0
+			83 button D0 剧本预演, Help: 在 AI 改写剧本前预览并批准 D0；未批准时会阻止改写。
+			84 button 重新改写整集
+				85 image
+				86 text 重新改写整集
+			87 text 改写要求
+			88 text entry area (settable) 改写要求
+			89 text 没有识别到场次头 内景/外景 · 地点
+		90 container Notifications alt+T
+			91 content list
+
+The focused UI element is 0 AXWebArea 火宝短剧, URL: 127.0.0.1:5694/drama/1/episode/1

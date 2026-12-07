@@ -3,8 +3,10 @@
  *
  * Mastra / AI SDK 的 provider 默认没有显式超时；中转站或 HTTP/2 连接在返回响应头后
  * 不再发送数据时，agent.generate 会永久挂起。这里在 fetch 边界统一加保险丝：
- * - 请求头阶段：AI_AGENT_TIMEOUT_MS（默认 120000）
- * - 流读取阶段：AI_AGENT_IDLE_TIMEOUT_MS（默认 60000）
+ * - 请求头阶段：AI_AGENT_TIMEOUT_MS（默认 300000）
+ * - 流读取阶段：AI_AGENT_IDLE_TIMEOUT_MS（默认 180000）
+ *   导演拍摄方案/分镜计划等长任务在首包前可能需要 1 分钟以上；60 秒会把
+ *   仍在上游推理的正常请求误判为挂起，表现为「Failed to process successful response」。
  * - AI_AGENT_DEBUG=1 时记录请求大小、首包、字节数与结束状态，不记录提示词/密钥。
  */
 
@@ -36,8 +38,8 @@ export function createAgentModelFetch(options: {
   idleTimeoutMs?: number
 } = {}): FetchLike {
   const base = options.fetchImpl ?? fetch
-  const timeoutMs = options.timeoutMs ?? positiveEnv('AI_AGENT_TIMEOUT_MS', 120_000)
-  const idleTimeoutMs = options.idleTimeoutMs ?? positiveEnv('AI_AGENT_IDLE_TIMEOUT_MS', 60_000)
+  const timeoutMs = options.timeoutMs ?? positiveEnv('AI_AGENT_TIMEOUT_MS', 300_000)
+  const idleTimeoutMs = options.idleTimeoutMs ?? positiveEnv('AI_AGENT_IDLE_TIMEOUT_MS', 180_000)
 
   return async (input: any, init: any = {}) => {
     const url = typeof input === 'string' ? input : input?.url || ''

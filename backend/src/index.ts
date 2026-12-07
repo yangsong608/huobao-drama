@@ -3,8 +3,10 @@ import { serve } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
+import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { dbPath } from './db/index.js'
 
 import dramas from './routes/dramas.js'
 import episodes from './routes/episodes.js'
@@ -13,11 +15,16 @@ import storyboardV2 from './routes/storyboardV2.js'
 import storyboardFrameAssets from './routes/storyboardFrameAssets.js'
 import scenes from './routes/scenes.js'
 import characters from './routes/characters.js'
+import assetVariants from './routes/assetVariants.js'
+import assetPackages from './routes/assetPackages.js'
 import tasks from './routes/tasks.js'
 import upload from './routes/upload.js'
 import aiConfigs, { aiProviders } from './routes/aiConfigs.js'
 import stylePresets from './routes/stylePresets.js'
 import prompts from './routes/prompts.js'
+import crew from './routes/crew.js'
+import crewWorks from './routes/crewWorks.js'
+import { ensureProfessionalCrewDefaults } from './agents/crew-seeds.js'
 import knowledge from './routes/knowledge.js'
 import planning from './routes/planning.js'
 import agent from './routes/agent.js'
@@ -28,7 +35,6 @@ import settings from './routes/settings.js'
 import storage from './routes/storage.js'
 import mcpRoute from './routes/mcp.js'
 import pipelineRules from './routes/pipelineRules.js'
-import breakdownMethods from './routes/breakdownMethods.js'
 import serverUpdate from './routes/serverUpdate.js'
 import projectFiles from './routes/project-files.js'
 import videoProjectFiles from './routes/video-project-files.js'
@@ -70,19 +76,21 @@ import { markInterruptedStoryboardSplits } from './services/storyboard-split-job
 import { markInterruptedStoryboardPipelines } from './services/storyboard-pipeline.js'
 import { recoverInterruptedStoryboardAuditJobs } from './services/storyboard-audit-jobs.js'
 // 注册修复回滚钩子：中断修复/复查阶段前先按快照回滚本轮修复
-import './services/storyboard-audit-repair.js'
 import { markInterruptedDubs } from './services/dubbing.js'
+import { markInterruptedTtsRequests } from './services/tts-reconciliation.js'
+import { markInterruptedProfileTrials } from './services/crew-profile-trials.js'
 import { markInterruptedTakes } from './services/line-takes.js'
 import { markInterruptedAudioJobs } from './services/audio-job-recovery.js'
+import { markInterruptedCrewWorks } from './services/crew-work.js'
+import { recoverCompletedCrewImages } from './services/crew-results.js'
+import { startCrewWorker } from './services/crew-worker.js'
 import { markInterruptedMerges } from './services/ffmpeg-merge.js'
 import { migrateUploadedVoices } from './services/voice-profile.js'
-import { ensureBreakdownMethodsSeeded } from './services/breakdown-methods.js'
 import { ensureKnowledgeIndex, ensureDirectorKnowledgeAssignment } from './agents/knowledge.js'
-import { ensurePipelineSeeds } from './services/pipeline-chain.js'
 import { startQueueWorker } from './services/queue-worker.js'
 import { resumeVideoBatches, setVideoBatchApp, startVideoBatchWorker } from './services/video-batch.js'
 import { recoverInterruptedVideoSwapRuns } from './services/video-swap-runner.js'
-import { logTaskWarn } from './utils/task-logger.js'
+import { logTaskWarn, logTaskSuccess } from './utils/task-logger.js'
 import { refreshFfmpegConfig } from './utils/ffmpeg.js'
 import { DATA_ROOT } from './utils/paths.js'
 import { writeRuntimeDescriptor } from './services/runtime-descriptor.js'
@@ -111,6 +119,44 @@ app.get('/api/v1/health', (c) => c.json({
 const api = new Hono()
 // 写请求成功后广播同步事件（远程/同步/在线状态自身接口除外）
 api.use('*', syncEventMiddleware)
+
+// 渲染进程错误回传：界面出错时把原始原因写进后台日志，避免只留一条 5 秒提示、
+// 事后完全无法定位。仅记录文本，不落库、不参与任何业务判断。
+// 前端诊断日志落盘：不依赖子进程 stdout 管道（管道断开时 console 会丢），
+// 直接同步写文件，保证「点了没反应」这类问题事后可查。
+const clientLogFile = path.join(path.dirname(dbPath), '..', 'logs', 'client.log')
+
+function appendClientLog(line: string) {
+  try {
+    fs.mkdirSync(path.dirname(clientLogFile), { recursive: true })
+    fs.appendFileSync(clientLogFile, `${line}\n`, 'utf8')
+  } catch {
+    // 日志失败不能影响主流程
+  }
+}
+
+api.post('/client-log', async (c) => {
+  const body = await c.req.json().catch(() => ({} as Record<string, unknown>))
+  const scope = String(body?.scope || 'client').slice(0, 80)
+  const message = String(body?.message || '').slice(0, 1800)
+  const extra = body?.extra ? JSON.stringify(body.extra).slice(0, 900) : ''
+  const at = new Date().toISOString()
+  const line = `${at} [${scope}] ${message}${extra ? ` | ${extra}` : ''}`
+  console.log(`[client-error] ${line}`)
+  appendClientLog(line)
+  return c.json({ code: 0, data: { ok: true } })
+})
+
+api.get('/client-log/recent', async (c) => {
+  const limit = Math.min(Number(c.req.query('limit') || 200) || 200, 2000)
+  try {
+    const text = fs.readFileSync(clientLogFile, 'utf8')
+    const lines = text.trim().split(/\r?\n/).slice(-limit)
+    return c.json({ code: 0, data: { file: clientLogFile, lines } })
+  } catch {
+    return c.json({ code: 0, data: { file: clientLogFile, lines: [] } })
+  }
+})
 api.route('/dramas', dramas)
 api.route('/video-projects', videoProjects)
 api.route('/episodes', episodes)
@@ -120,12 +166,18 @@ api.route('/storyboard-v2', storyboardV2)
 api.route('/', storyboardFrameAssets)
 api.route('/scenes', scenes)
 api.route('/characters', characters)
+// 资产包：人物 / 场景 / 道具的变体图（不同年龄、穿着、状态），主资产之外的补充引用
+api.route('/asset-variants', assetVariants)
+// 资产包（身份容器）：资产页面专用，管理同一身份下多个资产；拍摄/分镜/参考素材不读
+api.route('/asset-packages', assetPackages)
 api.route('/tasks', tasks)
 api.route('/upload', upload)
 api.route('/ai-configs', aiConfigs)
 api.route('/ai-providers', aiProviders)
 api.route('/style-presets', stylePresets)
 api.route('/prompts', prompts)
+api.route('/crew', crew)
+api.route('/', crewWorks)
 api.route('/knowledge', knowledge)
 api.route('/planning', planning)
 api.route('/agent', agent)
@@ -137,7 +189,6 @@ api.route('/settings', settings)
 api.route('/server-update', serverUpdate)
 api.route('/mcp', mcpRoute)
 api.route('/pipeline-rules', pipelineRules)
-api.route('/breakdown-methods', breakdownMethods)
 // V2 新增路由：M0 先按契约挂载（501/503），后续里程碑逐项替换实现
 api.route('/voices', voices)
 api.route('/tts', ttsRoute)
@@ -215,6 +266,11 @@ const port = Number(process.env.PORT || 5679)
 const hostname = process.env.HOST || '127.0.0.1'
 console.log(`🚀 Huobao Drama TS server on http://${hostname === '0.0.0.0' ? 'localhost' : hostname}:${port}`)
 
+markInterruptedCrewWorks()
+markInterruptedProfileTrials()
+const crewImageRecovery = await recoverCompletedCrewImages()
+if (crewImageRecovery.recovered || crewImageRecovery.failed.length) logTaskWarn('Crew', '本地已完成图片恢复结果', crewImageRecovery)
+markInterruptedTtsRequests()
 await resumeInterruptedTasks()
 // 上次进程遗留的自动化标为中断（生成任务恢复后再判断，避免与 recover 冲突）
 await markInterruptedAutomations()
@@ -235,7 +291,6 @@ await recoverInterruptedStoryboardAuditJobs()
 migrateUploadedVoices()
 // 分镜拆分方案：内置方案按 key 幂等补齐，已有编辑不覆盖；失败不影响启动
 try {
-  await ensureBreakdownMethodsSeeded()
 } catch (error) {
   logTaskWarn('BreakdownMethod', '内置拆分方案播种失败，按标准规范运行', { error: String(error) })
 }
@@ -251,11 +306,15 @@ try {
 } catch (error) {
   logTaskWarn('Knowledge', '导演知识分配迁移失败', { error: String(error) })
 }
-// 链式分镜流水线：内置链/插件/规则包按 key 幂等播种
 try {
-  await ensurePipelineSeeds()
+  await ensureProfessionalCrewDefaults()
+  const { ensureCrewProfilesPublished } = await import('./services/crew-defaults.js')
+  const defaults = await ensureCrewProfilesPublished()
+  for (const item of defaults.filter(item => !['published', 'preserved'].includes(item.status))) {
+    logTaskWarn('Crew', '默认岗位配置待处理', item)
+  }
 } catch (error) {
-  logTaskWarn('PipelineChain', '内置链播种失败', { error: String(error) })
+  logTaskWarn('Crew', '专业岗位默认包补缺失败', { error: String(error) })
 }
 
 // 应用设置中的自定义 FFmpeg 目录（db 已注入读取器），启动即生效
@@ -290,6 +349,7 @@ startPresenceCleanup()
 
 await initMcp()
 startQueueWorker()
+startCrewWorker()
 // 批量视频：先恢复上次批次（接管已提交任务、回队未提交项），再启动 3 秒调度
 await resumeVideoBatches()
 startVideoBatchWorker()

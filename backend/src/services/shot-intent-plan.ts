@@ -6,7 +6,7 @@
  * 战斗/比拼/动作镜默认禁止旁白；只有原文明确标注旁白时才保留。
  */
 import type { StoryboardTagKey } from './storyboard-tags.js'
-import type { NarrationForm } from './pipeline-chain.js'
+import type { NarrationForm } from './narration-form.js'
 import {
   COMBAT_RE,
   COMPETITION_RE,

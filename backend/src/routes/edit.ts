@@ -7,7 +7,7 @@ import { getReadableEpisode, getWritableEpisode } from '../services/edit-access.
 import { discardEditDraft, saveEditDraft } from '../services/edit-draft-service.js'
 import { EditWorkspaceError } from '../services/edit-errors.js'
 import { extractEditFrame } from '../services/edit-frames.js'
-import { getEditExportStatus, startEditExport } from '../services/edit-export-service.js'
+import { cancelEditExport, getEditExportStatus, startEditExport } from '../services/edit-export-service.js'
 import { saveEditImageAsset } from '../services/edit-image-assets.js'
 import { getEditMediaLibrary } from '../services/edit-media-library.js'
 import { saveEditVideoAsset } from '../services/edit-video-assets.js'
@@ -28,8 +28,14 @@ import {
 } from '../services/edit-project-service.js'
 import { FilmError } from '../services/film-hub.js'
 import { handleFilmError } from './films.js'
+import {
+  assertWorkflowActionReady,
+  isWorkflowActionBlockedError,
+} from '../services/episode-workflow-state.js'
 
 const app = new Hono()
+
+app.onError((error, c) => handleEditError(c, error))
 
 function parseId(raw: string | undefined): number | null {
   const id = Number(raw)
@@ -68,6 +74,13 @@ function projectFromQuery(c: Context, episodeId: number): EditProjectRow {
 }
 
 export function handleEditError(c: Context, error: unknown) {
+  if (isWorkflowActionBlockedError(error)) {
+    return c.json({
+      code: 'WORKFLOW_ACTION_BLOCKED',
+      error_code: error.code,
+      message: error.message,
+    }, 409)
+  }
   if (error instanceof EditPlanRejectedError) {
     return c.json({
       code: 'EDIT_PLAN_INVALID',
@@ -142,13 +155,15 @@ app.post('/episodes/:id/edit/projects', async (c) => {
   try {
     // 写闸门先于请求体解析：off/readonly 必须在读 body 与任何写行之前返回 403。
     getWritableEpisode(episodeId)
+    await assertWorkflowActionReady(episodeId, 'storyboard.edit')
     const body = await readBody(c)
     const filmId = Number(body.film_id)
     if (!Number.isSafeInteger(filmId) || filmId <= 0) {
       return badRequest(c, '缺少有效的 film_id')
     }
-    const { project, created } = openProjectForFilm(episodeId, filmId)
-    return success(c, { project: projectResponse(project), created })
+    const { project, created, filmId: basisFilmId } = openProjectForFilm(episodeId, filmId)
+    // film_id 是实际作业成片：剪辑产出（kind=edit）会归一到它的拼接源，前端可据此对齐入口来源。
+    return success(c, { project: projectResponse(project), created, film_id: basisFilmId })
   } catch (error) {
     if (error instanceof FilmError) return handleFilmError(c, error)
     return handleEditError(c, error)
@@ -171,6 +186,7 @@ app.put('/episodes/:id/edit/draft', async (c) => {
   try {
     // 写闸门先于请求体解析：off/readonly 必须在读 body 与任何写行之前返回 403。
     getWritableEpisode(episodeId)
+    await assertWorkflowActionReady(episodeId, 'storyboard.edit')
     const body = await readBody(c)
     return success(c, await saveEditDraft(episodeId, projectFromBody(c, episodeId, body), body))
   } catch (error) {
@@ -184,6 +200,7 @@ app.delete('/episodes/:id/edit/draft', async (c) => {
   try {
     // 写闸门先于工程解析：off/readonly 不产生任何工程打开副作用。
     getWritableEpisode(episodeId)
+    await assertWorkflowActionReady(episodeId, 'storyboard.edit')
     return success(c, discardEditDraft(projectFromQuery(c, episodeId)))
   } catch (error) {
     return handleEditError(c, error)
@@ -196,6 +213,7 @@ app.post('/episodes/:id/edit/frames', async (c) => {
   try {
     // 写闸门先于请求体解析：off/readonly 必须在读 body 与任何工程解析之前返回 403。
     getWritableEpisode(episodeId)
+    await assertWorkflowActionReady(episodeId, 'storyboard.edit')
     const body = await readBody(c)
     const project = projectFromBody(c, episodeId, body)
     const clipId = String(body.clip_id ?? '')
@@ -217,6 +235,7 @@ app.post('/episodes/:id/edit/assets/images', async (c) => {
   try {
     // 写闸门先于请求体解析：off/readonly 必须在读 body 与任何写入之前返回 403。
     const episode = getWritableEpisode(episodeId)
+    await assertWorkflowActionReady(episodeId, 'storyboard.edit')
     const body = await c.req.parseBody()
     const file = body['file']
     if (!file || typeof file === 'string' || !(file instanceof File)) return badRequest(c, '文件必填')
@@ -232,6 +251,7 @@ app.post('/episodes/:id/edit/assets/videos', async (c) => {
   try {
     // 写闸门先于请求体解析：off/readonly 必须在读文件与任何写入之前返回 403。
     const episode = getWritableEpisode(episodeId)
+    await assertWorkflowActionReady(episodeId, 'storyboard.edit')
     const body = await c.req.parseBody()
     const file = body['file']
     if (!file || typeof file === 'string' || !(file instanceof File)) return badRequest(c, '文件必填')
@@ -276,6 +296,7 @@ app.post('/episodes/:id/edit/revisions', async (c) => {
   try {
     // 写闸门先于请求体解析：off/readonly 必须在读 body 与任何写行之前返回 403。
     getWritableEpisode(episodeId)
+    await assertWorkflowActionReady(episodeId, 'storyboard.edit')
     const body = await readBody(c)
     return success(c, createEditRevision(projectFromBody(c, episodeId, body), body))
   } catch (error) {
@@ -290,6 +311,7 @@ app.post('/episodes/:id/edit/revisions/:revisionId/restore', async (c) => {
   try {
     // 写闸门先于请求体解析：off/readonly 必须在读 body 与任何写行之前返回 403。
     getWritableEpisode(episodeId)
+    await assertWorkflowActionReady(episodeId, 'storyboard.edit')
     const body = await readBody(c)
     return success(c, restoreEditRevision(projectFromBody(c, episodeId, body), revisionId, body))
   } catch (error) {
@@ -303,6 +325,7 @@ app.post('/episodes/:id/edit/rough-cut', async (c) => {
   try {
     // 写闸门先于请求体解析：off/readonly 必须在读 body 与任何写行之前返回 403。
     getWritableEpisode(episodeId)
+    await assertWorkflowActionReady(episodeId, 'storyboard.edit')
     const body = await readBody(c)
     const project = projectFromBody(c, episodeId, body)
     // 裁定（设计 §6.2、§6.1）：一键初剪仅对旧版工程（按分镜生成）可用，
@@ -322,6 +345,7 @@ app.post('/episodes/:id/edit/subtitles/suggest', async (c) => {
   try {
     // 写闸门先于请求体解析：off/readonly 必须在读 body 与任何写行之前返回 403。
     getWritableEpisode(episodeId)
+    await assertWorkflowActionReady(episodeId, 'storyboard.edit')
     const body = await readBody(c)
     const project = projectFromBody(c, episodeId, body)
     // 裁定（设计 §6.2、§6.1）：字幕建议不按台词本生成，仅对旧版工程可用。
@@ -340,9 +364,22 @@ app.post('/episodes/:id/edit/render', async (c) => {
   try {
     // 写闸门先于请求体解析：off/readonly 必须在读 body 与任何写入之前返回 403。
     getWritableEpisode(episodeId)
+    await assertWorkflowActionReady(episodeId, 'storyboard.edit')
     const body = await readBody(c)
     const result = await startEditExport(episodeId, body)
-    return success(c, { export_id: result.exportId })
+    return success(c, { export_id: result.exportId, draft_version: result.draftVersion })
+  } catch (error) {
+    return handleEditError(c, error)
+  }
+})
+
+app.post('/episodes/:id/edit/render/:exportId/cancel', async (c) => {
+  const episodeId = parseId(c.req.param('id'))
+  const exportId = parseId(c.req.param('exportId'))
+  if (!episodeId || !exportId) return badRequest(c, '编号无效')
+  try {
+    getWritableEpisode(episodeId)
+    return success(c, cancelEditExport(episodeId, exportId))
   } catch (error) {
     return handleEditError(c, error)
   }

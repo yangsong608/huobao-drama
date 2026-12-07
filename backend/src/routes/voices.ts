@@ -40,6 +40,7 @@ import {
   AUDITION_MAX_CHARS,
   SPEECH_MAX_CHARS,
 } from '../services/voice-samples.js'
+import { workflowGate } from '../utils/workflow-gate.js'
 
 const voices = new Hono()
 const characterVoices = new Hono()
@@ -47,6 +48,34 @@ const characterVoices = new Hono()
 function parseId(raw: string | undefined): number | null {
   const id = Number(raw)
   return Number.isSafeInteger(id) && id > 0 ? id : null
+}
+
+function episodeIdForCharacter(characterId: number, requested?: number | null): number | null {
+  if (requested) {
+    const linked = db.select({ episodeId: schema.episodeCharacters.episodeId })
+      .from(schema.episodeCharacters)
+      .innerJoin(schema.episodes, eq(schema.episodes.id, schema.episodeCharacters.episodeId))
+      .where(and(
+        eq(schema.episodeCharacters.episodeId, requested),
+        eq(schema.episodeCharacters.characterId, characterId),
+        isNull(schema.episodes.deletedAt),
+      ))
+      .get()
+    if (linked) return linked.episodeId
+  }
+  return db.select({ episodeId: schema.episodeCharacters.episodeId })
+    .from(schema.episodeCharacters)
+    .innerJoin(schema.episodes, eq(schema.episodes.id, schema.episodeCharacters.episodeId))
+    .where(and(
+      eq(schema.episodeCharacters.characterId, characterId),
+      isNull(schema.episodes.deletedAt),
+    ))
+    .get()?.episodeId ?? null
+}
+
+function episodeIdForVoice(voiceId: number, requested?: number | null): number | null {
+  const voice = getVoice(voiceId)
+  return voice?.characterId ? episodeIdForCharacter(voice.characterId, requested) : null
 }
 
 function probeAudioDuration(file: string): Promise<number> {
@@ -156,6 +185,15 @@ voices.post('/', async (c) => {
   const dramaId = parseId(String(body.drama_id ?? ''))
   if (!dramaId) return badRequest(c, 'drama_id 必填')
   if (!String(body.name || '').trim()) return badRequest(c, '名称必填')
+  const episodeId = body.episode_id
+    ? Number(body.episode_id)
+    : body.character_id
+      ? episodeIdForCharacter(Number(body.character_id))
+      : null
+  if (episodeId) {
+    const workflowBlocked = await workflowGate(c, episodeId, 'assets.voice')
+    if (workflowBlocked) return workflowBlocked
+  }
   const voice = createVoice({
     dramaId,
     characterId: body.character_id ? Number(body.character_id) : null,
@@ -177,6 +215,11 @@ voices.put('/:id', async (c) => {
   const id = parseId(c.req.param('id'))
   if (!id) return badRequest(c, '音色编号无效')
   const body = await c.req.json().catch(() => ({}))
+  const episodeId = episodeIdForVoice(id, body.episode_id ? Number(body.episode_id) : null)
+  if (episodeId) {
+    const workflowBlocked = await workflowGate(c, episodeId, 'assets.voice')
+    if (workflowBlocked) return workflowBlocked
+  }
   const updated = updateVoice(id, {
     ...(body.name !== undefined ? { name: String(body.name) } : {}),
     ...(body.voice_prompt !== undefined ? { voicePrompt: body.voice_prompt } : {}),
@@ -198,6 +241,11 @@ voices.post('/:id/clone', async (c) => {
   const scope = body.scope === 'narrator' ? 'narrator' : 'character'
   const characterId = scope === 'character' ? parseId(String(body.character_id ?? '')) : null
   if (scope === 'character' && !characterId) return badRequest(c, '目标角色必填')
+  const episodeId = characterId ? episodeIdForCharacter(characterId) : episodeIdForVoice(id)
+  if (episodeId) {
+    const workflowBlocked = await workflowGate(c, episodeId, 'assets.voice')
+    if (workflowBlocked) return workflowBlocked
+  }
   try {
     const voice = cloneVoice(id, {
       characterId,
@@ -219,6 +267,11 @@ voices.post('/:id/activate', async (c) => {
   const body = await c.req.json().catch(() => ({}))
   const characterId = parseId(String(body.character_id ?? voice.characterId ?? ''))
   if (!characterId) return badRequest(c, '该音色未绑定角色，请在角色面板激活')
+  const episodeId = episodeIdForCharacter(characterId)
+  if (episodeId) {
+    const workflowBlocked = await workflowGate(c, episodeId, 'assets.voice')
+    if (workflowBlocked) return workflowBlocked
+  }
   try {
     return success(c, activateVoice(characterId, id))
   } catch (error: any) {
@@ -251,6 +304,11 @@ voices.post('/:id/auditions', async (c) => {
   const id = parseId(c.req.param('id'))
   if (!id) return badRequest(c, '音色编号无效')
   const body = await c.req.json().catch(() => ({}))
+  const episodeId = body.episode_id ? Number(body.episode_id) : episodeIdForVoice(id)
+  if (episodeId) {
+    const workflowBlocked = await workflowGate(c, episodeId, 'assets.voice')
+    if (workflowBlocked) return workflowBlocked
+  }
   try {
     const result = await generateVoiceSample({
       voiceId: id,
@@ -326,6 +384,8 @@ voices.post('/:id/apply-lines', async (c) => {
   const episodeId = parseId(String(body.episode_id ?? ''))
   if (!episodeId) return badRequest(c, 'episode_id 必填')
   const lineIds = Array.isArray(body.line_ids) ? body.line_ids.map(Number) : []
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.voice_assign')
+  if (workflowBlocked) return workflowBlocked
   try {
     return success(c, assignVoiceToLines(id, episodeId, lineIds))
   } catch (error: any) {
@@ -337,6 +397,11 @@ voices.post('/:id/design', async (c) => {
   const id = parseId(c.req.param('id'))
   if (!id) return badRequest(c, '音色编号无效')
   const body = await c.req.json().catch(() => ({}))
+  const episodeId = body.episode_id ? Number(body.episode_id) : episodeIdForVoice(id)
+  if (episodeId) {
+    const workflowBlocked = await workflowGate(c, episodeId, 'assets.voice')
+    if (workflowBlocked) return workflowBlocked
+  }
   try {
     const voice = await redesignVoice(id, {
       episodeId: body.episode_id ? Number(body.episode_id) : undefined,
@@ -354,6 +419,11 @@ voices.post('/:id/sample', async (c) => {
   const id = parseId(c.req.param('id'))
   if (!id) return badRequest(c, '音色编号无效')
   const body = await c.req.json().catch(() => ({}))
+  const episodeId = body.episode_id ? Number(body.episode_id) : episodeIdForVoice(id)
+  if (episodeId) {
+    const workflowBlocked = await workflowGate(c, episodeId, 'assets.voice')
+    if (workflowBlocked) return workflowBlocked
+  }
   try {
     return success(c, await synthesizeSample(id, { text: body.text, seed: body.seed ? Number(body.seed) : undefined }))
   } catch (error: any) {
@@ -362,9 +432,14 @@ voices.post('/:id/sample', async (c) => {
   }
 })
 
-voices.delete('/:id', (c) => {
+voices.delete('/:id', async (c) => {
   const id = parseId(c.req.param('id'))
   if (!id) return badRequest(c, '音色编号无效')
+  const episodeId = episodeIdForVoice(id)
+  if (episodeId) {
+    const workflowBlocked = await workflowGate(c, episodeId, 'assets.voice')
+    if (workflowBlocked) return workflowBlocked
+  }
   if (!deleteVoice(id)) return notFound(c, '音色不存在')
   return success(c, { deleted: true })
 })
@@ -396,6 +471,11 @@ characterVoices.post('/:id/voice-profile', async (c) => {
   const drama = db.select().from(schema.dramas).where(eq(schema.dramas.id, character.dramaId)).get()
 
   const episodeId = body.episode_id ? Number(body.episode_id) : null
+  const linkedEpisodeId = episodeIdForCharacter(characterId, episodeId)
+  if (linkedEpisodeId) {
+    const workflowBlocked = await workflowGate(c, linkedEpisodeId, 'assets.voice')
+    if (workflowBlocked) return workflowBlocked
+  }
   const sampleLine = episodeId ? collectSampleLines(episodeId).get(character.name) : null
 
   const profiles = await generateVoiceProfiles({
@@ -424,6 +504,11 @@ characterVoices.put('/:id/voice-profile', async (c) => {
   const characterId = parseId(c.req.param('id'))
   if (!characterId) return badRequest(c, '角色编号无效')
   const body = await c.req.json().catch(() => ({}))
+  const episodeId = episodeIdForCharacter(characterId, body.episode_id ? Number(body.episode_id) : null)
+  if (episodeId) {
+    const workflowBlocked = await workflowGate(c, episodeId, 'assets.voice')
+    if (workflowBlocked) return workflowBlocked
+  }
   const voiceId = body.voice_id ? Number(body.voice_id) : null
   const target = voiceId
     ? getVoice(voiceId)
@@ -445,9 +530,14 @@ characterVoices.put('/:id/voice-profile', async (c) => {
   return success(c, updated)
 })
 
-characterVoices.delete('/:id/voice-profile', (c) => {
+characterVoices.delete('/:id/voice-profile', async (c) => {
   const characterId = parseId(c.req.param('id'))
   if (!characterId) return badRequest(c, '角色编号无效')
+  const episodeId = episodeIdForCharacter(characterId)
+  if (episodeId) {
+    const workflowBlocked = await workflowGate(c, episodeId, 'assets.voice')
+    if (workflowBlocked) return workflowBlocked
+  }
   return success(c, deactivateVoice(characterId))
 })
 
@@ -457,6 +547,11 @@ characterVoices.post('/:id/voice-profile/activate', async (c) => {
   const body = await c.req.json().catch(() => ({}))
   const voiceId = parseId(String(body.voice_id ?? ''))
   if (!voiceId) return badRequest(c, 'voice_id 必填')
+  const episodeId = episodeIdForCharacter(characterId, body.episode_id ? Number(body.episode_id) : null)
+  if (episodeId) {
+    const workflowBlocked = await workflowGate(c, episodeId, 'assets.voice')
+    if (workflowBlocked) return workflowBlocked
+  }
   try {
     return success(c, activateVoice(characterId, voiceId))
   } catch (error: any) {
@@ -468,6 +563,11 @@ characterVoices.post('/:id/voice-sample', async (c) => {
   const characterId = parseId(c.req.param('id'))
   if (!characterId) return badRequest(c, '角色编号无效')
   const body = await c.req.json().catch(() => ({}))
+  const episodeId = episodeIdForCharacter(characterId, body.episode_id ? Number(body.episode_id) : null)
+  if (episodeId) {
+    const workflowBlocked = await workflowGate(c, episodeId, 'assets.voice')
+    if (workflowBlocked) return workflowBlocked
+  }
   let voice = body.voice_id ? getVoice(Number(body.voice_id)) : null
   if (!voice) {
     voice = getLatestVoiceForCharacter(characterId)
@@ -494,6 +594,11 @@ characterVoices.post('/:id/voice-clone', bodyLimit({
   const character = db.select().from(schema.characters)
     .where(and(eq(schema.characters.id, characterId), isNull(schema.characters.deletedAt))).get()
   if (!character) return notFound(c, '角色不存在')
+  const episodeId = episodeIdForCharacter(characterId)
+  if (episodeId) {
+    const workflowBlocked = await workflowGate(c, episodeId, 'assets.voice')
+    if (workflowBlocked) return workflowBlocked
+  }
 
   try {
     const body = await c.req.parseBody()
@@ -528,6 +633,11 @@ characterVoices.post('/:id/voice-sync', async (c) => {
   const body = await c.req.json().catch(() => ({}))
   const voiceId = parseId(String(body.voice_id ?? ''))
   if (!voiceId) return badRequest(c, 'voice_id 必填')
+  const episodeId = episodeIdForCharacter(characterId, body.episode_id ? Number(body.episode_id) : null)
+  if (episodeId) {
+    const workflowBlocked = await workflowGate(c, episodeId, 'assets.voice')
+    if (workflowBlocked) return workflowBlocked
+  }
   try {
     const url = await syncVoiceToVideoReference(characterId, voiceId)
     return success(c, { voice_audio_url: url })

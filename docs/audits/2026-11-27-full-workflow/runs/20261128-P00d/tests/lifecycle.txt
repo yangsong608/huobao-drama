@@ -1,0 +1,477 @@
+TAP version 13
+# Subtest: 验收音频听审快照包含来源分类、时间窗口和四维待审状态
+ok 1 - 验收音频听审快照包含来源分类、时间窗口和四维待审状态
+  ---
+  duration_ms: 0.9101
+  type: 'test'
+  ...
+# Subtest: 确认听审会把四维匹配置为通过，内容不符保留为 mismatch
+ok 2 - 确认听审会把四维匹配置为通过，内容不符保留为 mismatch
+  ---
+  duration_ms: 0.876
+  type: 'test'
+  ...
+# Subtest: 听审更新落库并按报告读取，未知报告报错
+ok 3 - 听审更新落库并按报告读取，未知报告报错
+  ---
+  duration_ms: 7.2785
+  type: 'test'
+  ...
+# [2m01:52:32[0m [36m[AIConfig][0m probe-start | serviceType=image provider=comfyui method=GET url=http://127.0.0.1:56089/system_stats
+# Subtest: create stores provider_settings, parses JSON strings and exposes temperature
+ok 4 - create stores provider_settings, parses JSON strings and exposes temperature
+  ---
+  duration_ms: 19.5431
+  type: 'test'
+  ...
+# Subtest: create rejects unsupported providers, invalid temperature and oversized settings
+ok 5 - create rejects unsupported providers, invalid temperature and oversized settings
+  ---
+  duration_ms: 3.9461
+  type: 'test'
+  ...
+# Subtest: ComfyUI configs require a valid API-format workflow
+ok 6 - ComfyUI configs require a valid API-format workflow
+  ---
+  duration_ms: 3.322
+  type: 'test'
+  ...
+# Subtest: update replaces provider_settings while preserving temperature unless explicitly changed
+ok 7 - update replaces provider_settings while preserving temperature unless explicitly changed
+  ---
+  duration_ms: 8.9013
+  type: 'test'
+  ...
+# Subtest: update refuses provider switches that invalidate settings
+ok 8 - update refuses provider switches that invalidate settings
+  ---
+  duration_ms: 3.515
+  type: 'test'
+  ...
+# [2m01:52:32[0m [32m[AIConfig][0m DONE probe-done | provider=comfyui status=200 url=http://127.0.0.1:56089/system_stats
+# [2m01:52:32[0m [36m[AIConfig][0m probe-start | serviceType=audio provider=volcengine method=POST url=http://127.0.0.1:56089/api/v3/tts/unidirectional
+# [2m01:52:32[0m [32m[AIConfig][0m DONE probe-done | provider=volcengine status=200 url=http://127.0.0.1:56089/api/v3/tts/unidirectional
+# [2m01:52:32[0m [36m[AIConfig][0m probe-start | serviceType=video provider=aliyun method=POST url=http://127.0.0.1:56089/api/v1/services/aigc/video-generation/video-synthesis
+# [2m01:52:32[0m [32m[AIConfig][0m DONE probe-done | provider=aliyun status=200 url=http://127.0.0.1:56089/api/v1/services/aigc/video-generation/video-synthesis
+# [2m01:52:32[0m [36m[AIConfig][0m probe-start | serviceType=audio provider=volcengine method=POST url=http://127.0.0.1:56089/api/v3/tts/unidirectional
+# Subtest: probe routes target the provider endpoint and send provider-specific auth
+ok 9 - probe routes target the provider endpoint and send provider-specific auth
+  ---
+  duration_ms: 53.6344
+  type: 'test'
+  ...
+# [2m01:52:32[0m [32m[AIConfig][0m DONE probe-done | provider=volcengine status=200 url=http://127.0.0.1:56089/api/v3/tts/unidirectional
+# [2m01:52:32[0m [31m[AIConfig][0m ERROR probe-config-invalid | provider=volcengine error=豆包语音缺少鉴权：请填写语音控制台 API Key，或旧版控制台的 App ID + Access Token
+# [2m01:52:32[0m [36m[AIConfig][0m probe-start | serviceType=audio provider=aliyun method=POST url=http://127.0.0.1:56089/api/v1/services/aigc/multimodal-generation/generation
+# [2m01:52:32[0m [32m[AIConfig][0m DONE probe-done | provider=aliyun status=200 url=http://127.0.0.1:56089/api/v1/services/aigc/multimodal-generation/generation
+# [2m01:52:32[0m [36m[AIConfig][0m probe-start | serviceType=audio provider=openai-compatible method=POST url=http://127.0.0.1:56089/v1/audio/speech
+# [2m01:52:32[0m [32m[AIConfig][0m DONE probe-done | provider=openai-compatible status=200 url=http://127.0.0.1:56089/v1/audio/speech
+# [2m01:52:32[0m [36m[AIConfig][0m probe-start | serviceType=audio provider=volcengine method=POST url=http://127.0.0.1:56089/api/v3/tts/unidirectional
+# [2m01:52:32[0m [31m[AIConfig][0m ERROR probe-unexpected | provider=volcengine status=401 url=http://127.0.0.1:56089/api/v3/tts/unidirectional
+# [2m01:52:32[0m [36m[AIConfig][0m probe-start | serviceType=audio provider=volcengine method=POST url=http://127.0.0.1:56089/api/v3/tts/unidirectional
+# [2m01:52:32[0m [32m[AIConfig][0m DONE probe-done | provider=volcengine status=200 url=http://127.0.0.1:56089/api/v3/tts/unidirectional
+# [2m01:52:32[0m [36m[AIConfig][0m probe-start | serviceType=audio provider=volcengine method=POST url=http://127.0.0.1:56089/api/v3/tts/unidirectional
+# [2m01:52:32[0m [31m[AIConfig][0m ERROR probe-unexpected | provider=volcengine status=401 url=http://127.0.0.1:56089/api/v3/tts/unidirectional
+# [2m01:52:32[0m [36m[AIConfig][0m probe-start | serviceType=video provider=comfyui method=GET url=http://127.0.0.1:56089/v1/workflows
+# Subtest: audio probes exercise the real synthesis contract and reject bad credentials
+ok 10 - audio probes exercise the real synthesis contract and reject bad credentials
+  ---
+  duration_ms: 25.2396
+  type: 'test'
+  ...
+# Subtest: audio-gen 只接受 ComfyUI，且工作流必须含 __PROMPT__
+ok 11 - audio-gen 只接受 ComfyUI，且工作流必须含 __PROMPT__
+  ---
+  duration_ms: 2.0426
+  type: 'test'
+  ...
+# [2m01:52:32[0m [32m[AIConfig][0m DONE probe-done | provider=comfyui status=200 url=http://127.0.0.1:56089/v1/workflows
+# [2m01:52:32[0m [36m[AIConfig][0m workflow-list-start | url=http://127.0.0.1:56089/v1/workflows kind=audio
+# Subtest: ComfyUI 网关配置用 workflow_slug 代替工作流 JSON
+ok 12 - ComfyUI 网关配置用 workflow_slug 代替工作流 JSON
+  ---
+  duration_ms: 6.0161
+  type: 'test'
+  ...
+# [2m01:52:32[0m [32m[AIConfig][0m DONE workflow-list-done | url=http://127.0.0.1:56089/v1/workflows count=1
+# [2m01:52:32[0m [36m[AIConfig][0m workflow-list-start | url=http://127.0.0.1:56089/v1/workflows kind=
+# [2m01:52:32[0m [31m[AIConfig][0m ERROR workflow-list-failed | url=http://127.0.0.1:56089/v1/workflows status=401
+# [2m01:52:32[0m [36m[AIConfig][0m probe-start | serviceType=video-swap provider=comfyui method=GET url=http://127.0.0.1:56089/v1/workflows
+# Subtest: 工作流列表代理按类型返回网关工作流
+ok 13 - 工作流列表代理按类型返回网关工作流
+  ---
+  duration_ms: 38.1121
+  type: 'test'
+  ...
+# [2m01:52:32[0m [32m[AIConfig][0m DONE probe-done | provider=comfyui status=200 url=http://127.0.0.1:56089/v1/workflows
+# Subtest: video-swap 配置只登记命名工作流并走网关探针
+ok 14 - video-swap 配置只登记命名工作流并走网关探针
+  ---
+  duration_ms: 6.9108
+  type: 'test'
+  ...
+# Subtest: 任务运行记录：创建、进度更新、完成与失败
+ok 15 - 任务运行记录：创建、进度更新、完成与失败
+  ---
+  duration_ms: 10.378
+  type: 'test'
+  ...
+# Subtest: 批量 Take 生成落任务表：运行中可见，完成后结算
+ok 16 - 批量 Take 生成落任务表：运行中可见，完成后结算
+  ---
+  duration_ms: 7.1114
+  type: 'test'
+  ...
+# Subtest: 取消批量 Take 将任务记录收尾为失败（已停止）
+ok 17 - 取消批量 Take 将任务记录收尾为失败（已停止）
+  ---
+  duration_ms: 41.85
+  type: 'test'
+  ...
+# Subtest: markInterruptedDubs 只重置重启遗留的 running 配音状态
+ok 18 - markInterruptedDubs 只重置重启遗留的 running 配音状态
+  ---
+  duration_ms: 3.812
+  type: 'test'
+  ...
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=1 dramaId=1 names=动物资产
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=1 created=1 merged=0 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=1 dramaId=1 names=动物资产
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=1 created=0 merged=1 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=1 dramaId=1 names=动物资产
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=1 created=0 merged=1 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=1 dramaId=1 names=物品资产
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=1 created=1 merged=0 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=1 dramaId=1 names=物品资产
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=1 created=0 merged=1 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=1 dramaId=1 names=物品资产
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=1 created=0 merged=1 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=1 dramaId=1 names=系统资产
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=1 created=1 merged=0 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=1 dramaId=1 names=系统资产
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=1 created=0 merged=1 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=1 dramaId=1 names=系统资产
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=1 created=0 merged=1 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-scenes-begin | episodeId=1 dramaId=1 scenes=海边·码头@夜
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-scenes-complete | episodeId=1 created=1 reused=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-scenes-begin | episodeId=2 dramaId=1 scenes=海边码头@夜晚
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-scenes-complete | episodeId=2 created=0 reused=1
+# [2m01:52:34[0m [36m[ExtractTool][0m save-scenes-begin | episodeId=2 dramaId=1 scenes=海边码头@白天
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-scenes-complete | episodeId=2 created=1 reused=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=1 dramaId=1 names=军令牌
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=1 created=1 merged=0 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=2 dramaId=1 names=军 令 牌。
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-reuse | episodeId=2 dramaId=1 extracted=军 令 牌。 reused=军令牌
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=2 created=0 merged=1 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=1 dramaId=1 names=稳定军令牌
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=1 created=1 merged=0 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=1 dramaId=1 names=稳定军令牌
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=1 created=0 merged=1 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=1 dramaId=1 names=稳定军令牌
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=1 created=0 merged=1 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=1 dramaId=1 names=稳定军令牌
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=1 created=0 merged=1 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=1 dramaId=1 names=并发令牌
+# [2m01:52:34[0m [36m[ExtractTool][0m save-props-begin | episodeId=2 dramaId=1 names=并发令牌
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=1 created=1 merged=0 ambiguous=0
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-props-complete | episodeId=2 created=0 merged=1 ambiguous=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-scenes-begin | episodeId=1 dramaId=1 scenes=不刷新场景@夜
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-scenes-complete | episodeId=1 created=1 reused=0
+# [2m01:52:34[0m [36m[ExtractTool][0m save-scenes-begin | episodeId=2 dramaId=1 scenes=不刷新场景@夜晚
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-scenes-complete | episodeId=2 created=0 reused=1
+# [2m01:52:34[0m [36m[ExtractTool][0m save-characters-begin | episodeId=1 dramaId=1 names=不刷新角色
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-characters-complete | episodeId=1 created=1 merged=0 models3d=0 imagesStarted=0 imagesSkipped=0 errors=[]
+# [2m01:52:34[0m [36m[ExtractTool][0m save-characters-begin | episodeId=2 dramaId=1 names=不刷新角色
+# [2m01:52:34[0m [32m[ExtractTool][0m DONE save-characters-complete | episodeId=2 created=0 merged=1 models3d=0 imagesStarted=0 imagesSkipped=0 errors=[]
+# Subtest: 资产按类别保存，但同名跨提取任务复用同一 ID
+ok 19 - 资产按类别保存，但同名跨提取任务复用同一 ID
+  ---
+  duration_ms: 36.5137
+  type: 'test'
+  ...
+# Subtest: 跨集提取同一场景（地点/时段措辞差异）复用已有记录
+ok 20 - 跨集提取同一场景（地点/时段措辞差异）复用已有记录
+  ---
+  duration_ms: 5.2754
+  type: 'test'
+  ...
+# Subtest: 同地点不同大时段仍视为不同场景
+ok 21 - 同地点不同大时段仍视为不同场景
+  ---
+  duration_ms: 1.8696
+  type: 'test'
+  ...
+# Subtest: 跨集提取同一道具（标点/空白差异）合并到已有记录
+ok 22 - 跨集提取同一道具（标点/空白差异）合并到已有记录
+  ---
+  duration_ms: 2.9005
+  type: 'test'
+  ...
+# Subtest: 重复提取未变化道具不刷新 updatedAt，只有描述变化才让最终提示词失效
+ok 23 - 重复提取未变化道具不刷新 updatedAt，只有描述变化才让最终提示词失效
+  ---
+  duration_ms: 14.625
+  type: 'test'
+  ...
+# Subtest: 并发提取同名道具只创建一条记录
+ok 24 - 并发提取同名道具只创建一条记录
+  ---
+  duration_ms: 2.1021
+  type: 'test'
+  ...
+# Subtest: 重复提取未变化场景/角色不刷新 updatedAt
+ok 25 - 重复提取未变化场景/角色不刷新 updatedAt
+  ---
+  duration_ms: 7.4632
+  type: 'test'
+  ...
+# Subtest: PCM 归一化与四层桶数正确
+ok 26 - PCM 归一化与四层桶数正确
+  ---
+  duration_ms: 1.5632
+  type: 'test'
+  ...
+# Subtest: 每层桶数符合 ceil(samples/spp)
+ok 27 - 每层桶数符合 ceil(samples/spp)
+  ---
+  duration_ms: 0.2414
+  type: 'test'
+  ...
+# Subtest: 空输入返回空 levels
+ok 28 - 空输入返回空 levels
+  ---
+  duration_ms: 0.1223
+  type: 'test'
+  ...
+# Subtest: 素材 peaks：解码 8kHz 单声道并带 assetId 与时长
+ok 29 - 素材 peaks：解码 8kHz 单声道并带 assetId 与时长
+  ---
+  duration_ms: 150.1633
+  type: 'test'
+  ...
+# Subtest: 分离入库三条素材并自动建 A1/A2/A3 全片轨道
+ok 30 - 分离入库三条素材并自动建 A1/A2/A3 全片轨道
+  ---
+  duration_ms: 24.04
+  type: 'test'
+  ...
+# Subtest: 同源同引擎重复分离直接复用，不新增素材
+ok 31 - 同源同引擎重复分离直接复用，不新增素材
+  ---
+  duration_ms: 3.7988
+  type: 'test'
+  ...
+# Subtest: force 重新分离保留旧素材并替换自动轨
+ok 32 - force 重新分离保留旧素材并替换自动轨
+  ---
+  duration_ms: 15.5124
+  type: 'test'
+  ...
+# Subtest: 删除素材不删 Take，只移除素材与关联自动轨
+ok 33 - 删除素材不删 Take，只移除素材与关联自动轨
+  ---
+  duration_ms: 3.5699
+  type: 'test'
+  ...
+# Subtest: autoCreateStemTracks 幂等，重复调用不复制轨道
+ok 34 - autoCreateStemTracks 幂等，重复调用不复制轨道
+  ---
+  duration_ms: 3.5075
+  type: 'test'
+  ...
+# Subtest: 自动建轨跳过 soundscape 素材，删除素材清理引用片段但保留空轨
+ok 35 - 自动建轨跳过 soundscape 素材，删除素材清理引用片段但保留空轨
+  ---
+  duration_ms: 4.9074
+  type: 'test'
+  ...
+# [2m01:52:38[0m [36m[AIConfig][0m config-by-id-selected | configId=2 provider=minimax model=MiniMax-H3 serviceType=video
+# [2m01:52:38[0m [36m[Automation][0m START run | episodeId=3 dramaId=1
+# Subtest: 建集：接受原始内容与自动化标记
+ok 36 - 建集：接受原始内容与自动化标记
+  ---
+  duration_ms: 17.8063
+  type: 'test'
+  ...
+# Subtest: 流程规则：默认值、自定义、占位符渲染、重置
+ok 37 - 流程规则：默认值、自定义、占位符渲染、重置
+  ---
+  duration_ms: 5.3204
+  type: 'test'
+  ...
+# Subtest: 分镜视频请求：参考图排序去重，@名字 替换为 @图片N名字
+ok 38 - 分镜视频请求：参考图排序去重，@名字 替换为 @图片N名字
+  ---
+  duration_ms: 32.5431
+  type: 'test'
+  ...
+# Subtest: 分镜视频请求：silent 集透传静音，ambient 集只留环境声
+ok 39 - 分镜视频请求：silent 集透传静音，ambient 集只留环境声
+  ---
+  duration_ms: 25.0481
+  type: 'test'
+  ...
+# Subtest: 动物、物品、系统绑定后进入视频参考图且 @名称转为图片引用
+ok 40 - 动物、物品、系统绑定后进入视频参考图且 @名称转为图片引用
+  ---
+  duration_ms: 7.4357
+  type: 'test'
+  ...
+# Subtest: 启动时把遗留 running 标为 interrupted
+ok 41 - 启动时把遗留 running 标为 interrupted
+  ---
+  duration_ms: 2.6048
+  type: 'test'
+  ...
+# Subtest: 没有原始内容：启动自动化被拒绝
+ok 42 - 没有原始内容：启动自动化被拒绝
+  ---
+  duration_ms: 3.6575
+  type: 'test'
+  ...
+# [2m01:52:38[0m [33m[AIConfig][0m active-config-missing | serviceType=text
+# [2m01:52:38[0m [31m[Automation][0m ERROR run | episodeId=3 error=未配置文本模型，请先到「设置」页添加并启用 AI 服务
+# [2m01:52:38[0m [32m[Automation][0m DONE storyboard-audit-skip-legacy | episodeId=1
+# [2m01:52:38[0m [32m[Automation][0m DONE storyboard-audit-skip-legacy | episodeId=999999
+# Subtest: 有原始内容但缺文本模型：异步失败并记录错误（并发启动只跑一次）
+ok 43 - 有原始内容但缺文本模型：异步失败并记录错误（并发启动只跑一次）
+  ---
+  duration_ms: 116.497
+  type: 'test'
+  ...
+# Subtest: 分镜拆分素材列表取全剧资产（跨集可绑定）
+ok 44 - 分镜拆分素材列表取全剧资产（跨集可绑定）
+  ---
+  duration_ms: 2.9994
+  type: 'test'
+  ...
+# Subtest: 自动化检验阶段跳过旧批量检验，只写进度
+ok 45 - 自动化检验阶段跳过旧批量检验，只写进度
+  ---
+  duration_ms: 2.7961
+  type: 'test'
+  ...
+# Subtest: 自动化检验阶段对未知剧集不抛错
+ok 46 - 自动化检验阶段对未知剧集不抛错
+  ---
+  duration_ms: 0.6333
+  type: 'test'
+  ...
+# Subtest: 画内人物过滤：信息头只列沈砚时，不给画外的阿蛮送参考图
+ok 47 - 画内人物过滤：信息头只列沈砚时，不给画外的阿蛮送参考图
+  ---
+  duration_ms: 6.3939
+  type: 'test'
+  ...
+# Subtest: 场景过渡镜从相邻分镜解析源/目标空间，最终请求保留跨场事实
+ok 48 - 场景过渡镜从相邻分镜解析源/目标空间，最终请求保留跨场事实
+  ---
+  duration_ms: 17.6761
+  type: 'test'
+  ...
+# Subtest: 尾帧链：没有显式首帧时，用上一镜末帧资产作为本镜参考图
+ok 49 - 尾帧链：没有显式首帧时，用上一镜末帧资产作为本镜参考图
+  ---
+  duration_ms: 10.6464
+  type: 'test'
+  ...
+# [2m01:52:39[0m [36m[AIConfig][0m config-by-id-selected | configId=1 provider=comfyui model=h3-test serviceType=video
+# [2m01:52:39[0m [36m[AIConfig][0m config-by-id-selected | configId=3 provider=minimax model=h3-test serviceType=video
+# [2m01:52:39[0m [36m[AIConfig][0m config-by-id-selected | configId=2 provider=comfyui model=h3-test serviceType=video
+# [2m01:52:39[0m [36m[AIConfig][0m config-by-id-selected | configId=4 provider=comfyui model=h3-test serviceType=video
+# [2m01:52:39[0m [36m[AIConfig][0m config-by-id-selected | configId=5 provider=comfyui model=h3-test serviceType=video
+# [2m01:52:39[0m [36m[AIConfig][0m config-by-id-selected | configId=6 provider=comfyui model=h3-test serviceType=video
+# [2m01:52:39[0m [36m[AIConfig][0m config-by-id-selected | configId=7 provider=comfyui model=h3-test serviceType=video
+# [2m01:52:39[0m [36m[AIConfig][0m config-by-id-selected | configId=8 provider=comfyui model=h3-test serviceType=video
+# [2m01:52:39[0m [36m[AIConfig][0m config-by-id-selected | configId=9 provider=comfyui model=h3-test serviceType=video
+# Subtest: 配置优先：集锁定 ComfyUI 配置优先于默认视频配置
+ok 50 - 配置优先：集锁定 ComfyUI 配置优先于默认视频配置
+  ---
+  duration_ms: 28.1269
+  type: 'test'
+  ...
+# Subtest: 映射解析：配置声明优先，E12 工作流自动识别默认映射，缺失节点返回 null
+ok 51 - 映射解析：配置声明优先，E12 工作流自动识别默认映射，缺失节点返回 null
+  ---
+  duration_ms: 1.1551
+  type: 'test'
+  ...
+# Subtest: 工作流快照优先，损坏快照给出可读错误
+ok 52 - 工作流快照优先，损坏快照给出可读错误
+  ---
+  duration_ms: 0.3139
+  type: 'test'
+  ...
+# Subtest: 预览：分镜数 = segments 数，参考图按场景→角色→道具且提示词转 Picture 标记
+ok 53 - 预览：分镜数 = segments 数，参考图按场景→角色→道具且提示词转 Picture 标记
+  ---
+  duration_ms: 16.5502
+  type: 'test'
+  ...
+# Subtest: 预览：缺少视频提示词时给出警告并继续
+ok 54 - 预览：缺少视频提示词时给出警告并继续
+  ---
+  duration_ms: 17.2544
+  type: 'test'
+  ...
+# Subtest: 提交守卫：本集已有运行中的整集任务时拒绝重复提交
+ok 55 - 提交守卫：本集已有运行中的整集任务时拒绝重复提交
+  ---
+  duration_ms: 7.742
+  type: 'test'
+  ...
+# Subtest: 预览：输出节点缺失时在提交前报错
+ok 56 - 预览：输出节点缺失时在提交前报错
+  ---
+  duration_ms: 7.0669
+  type: 'test'
+  ...
+# Subtest: 路由：工作流预览可用，整集任务出现在集任务抽屉
+ok 57 - 路由：工作流预览可用，整集任务出现在集任务抽屉
+  ---
+  duration_ms: 23.0042
+  type: 'test'
+  ...
+# [2m01:52:39[0m [36m[AIConfig][0m config-by-id-selected | configId=10 provider=comfyui model=h3-test serviceType=video
+# [2m01:52:39[0m [36m[AIConfig][0m config-by-id-selected | configId=11 provider=comfyui model=h3-test serviceType=video
+# Subtest: 监控会话：网关配置用 Token 换取带票据地址
+ok 58 - 监控会话：网关配置用 Token 换取带票据地址
+  ---
+  duration_ms: 45.5981
+  type: 'test'
+  ...
+# Subtest: 监控会话：直连 ComfyUI 返回原始地址，网关缺少 Token 时报错
+ok 59 - 监控会话：直连 ComfyUI 返回原始地址，网关缺少 Token 时报错
+  ---
+  duration_ms: 6.9234
+  type: 'test'
+  ...
+# [2m01:52:39[0m [36m[AIConfig][0m config-by-id-selected | configId=12 provider=comfyui model=h3-test serviceType=video
+# Subtest: 预览：网关模式按 slug 拉取工作流并校验 timeline_data 输入
+ok 60 - 预览：网关模式按 slug 拉取工作流并校验 timeline_data 输入
+  ---
+  duration_ms: 15.5838
+  type: 'test'
+  ...
+# [2m01:52:39[0m [36m[AIConfig][0m config-by-id-selected | configId=13 provider=comfyui model=h3-test serviceType=video
+# Subtest: 预览：网关工作流缺少 timeline_data 时给出可读错误
+ok 61 - 预览：网关工作流缺少 timeline_data 时给出可读错误
+  ---
+  duration_ms: 8.9197
+  type: 'test'
+  ...
+# Subtest: 监控会话：网关根地址（workflow_slug）请求 /comfyui/ui-session
+ok 62 - 监控会话：网关根地址（workflow_slug）请求 /comfyui/ui-session
+  ---
+  duration_ms: 8.5936
+  type: 'test'
+  ...
+1..62
+# tests 62
+# suites 0
+# pass 62
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7780.3062

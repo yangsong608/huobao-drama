@@ -1,0 +1,31 @@
+{
+  "externalProviders": false,
+  "tasks": [
+    {
+      "id": 3,
+      "kind": "attach"
+    },
+    {
+      "id": 4,
+      "kind": "not-submitted"
+    },
+    {
+      "id": 5,
+      "kind": "cancel"
+    }
+  ],
+  "responses": [
+    {
+      "id": 3,
+      "suffix": "video-reconciliation",
+      "status": 400,
+      "body": {
+        "code": 400,
+        "message": "[\n  {\n    \"expected\": \"string\",\n    \"code\": \"invalid_type\",\n    \"path\": [\n      \"expectedUpdatedAt\"\n    ],\n    \"message\": \"Invalid input: expected string, received undefined\"\n  }\n]"
+      }
+    }
+  ],
+  "errors": [],
+  "reproducedMissingTimestamp": true,
+  "nonTargetTasksUnchanged": true
+}

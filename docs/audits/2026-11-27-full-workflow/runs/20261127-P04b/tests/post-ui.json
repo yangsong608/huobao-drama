@@ -1,0 +1,17 @@
+{
+  "shot": {
+    "first_frame_image": "static/projects/2/storyboards/frames/ep-3/task-62-98a60a1b8dbfa2c41db7384f9c9057a976be5cf74b9b16a8b376a5d98c141156.png",
+    "first_frame_revision": 1
+  },
+  "adopted": {
+    "id": 3,
+    "media_sha256": "98a60a1b8dbfa2c41db7384f9c9057a976be5cf74b9b16a8b376a5d98c141156",
+    "source_task_id": 62
+  },
+  "preflightStale": true,
+  "staleRevisionStatus": 409,
+  "changedShots": [
+    95
+  ],
+  "tasksUnchanged": true
+}

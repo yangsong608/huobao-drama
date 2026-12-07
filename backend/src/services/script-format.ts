@@ -1,8 +1,21 @@
 const SCENE_HEADER_RE = /^#{1,4}\s*S\s*\d+\b.*\|.*\|/i
+// 风格档位的单元行（如「### U01 | 功能：… | 情绪：…」）；只标节奏骨架，不带秒数与镜头语言。
+const UNIT_HEADER_RE = /^#{1,4}\s*U\s*\d+\b/i
+const UNIT_SECONDS_RE = /\d+(?:\.\d+)?\s*[-–—~至到]\s*\d+(?:\.\d+)?\s*秒/
 const ACTION_LINE_RE = /^\s*[△▲]\s*\S/
 const DIALOGUE_LINE_RE = /^\s*(?:@)?([\u4e00-\u9fa5A-Za-z0-9·]{1,16})\s*(?:[（(][^）)]*[）)])?\s*[：:]\s*\S/
 // 「镜头」也可能是角色手里的相机镜头道具；只拦截明确的分镜/摄影调度词。
 const CAMERA_LANGUAGE_RE = /(景别|机位|运镜|特写|近景|中景|全景|远景|俯拍|仰拍|推镜|拉镜|摇镜|移镜|跟拍|镜头(?:编号|推|拉|摇|移|跟|升|降|切|转|特写|近景|中景|全景|远景|俯|仰))/
+
+export function scriptFormatIssues(messages: string[]) {
+  return messages.map(message => ({
+    ruleId: 'SC-FORMAT',
+    severity: 'error' as const,
+    message,
+    evidence: '剧本格式',
+    action: '按格式化剧本规则修正后重试',
+  }))
+}
 
 /** 从 Agent 回复中截取格式化剧本正文；用于模型忘记调用 save_script 时的服务端兜底。 */
 export function extractFormattedScreenplay(text: string): string {
@@ -37,6 +50,12 @@ export function validateFormattedScript(content: string): string[] {
     for (let index = firstHeader; index < lines.length; index += 1) {
       const line = lines[index].trim()
       if (!line || SCENE_HEADER_RE.test(line)) continue
+      if (UNIT_HEADER_RE.test(line)) {
+        if (UNIT_SECONDS_RE.test(line)) {
+          errors.push(`第 ${index + 1} 行单元头写了秒数区间；单元只标功能与情绪，时长由台词字数预算保证`)
+        }
+        continue
+      }
       if (ACTION_LINE_RE.test(line)) {
         const action = line.replace(/^[△▲]\s*/, '').trim()
         if (!action) {

@@ -7,6 +7,7 @@
         v-for="a in agentDefs"
         :key="a.type"
         :class="['skills-agent-item', { active: agent === a.type }]"
+        :disabled="agentSaving"
         @click="selectAgent(a.type)"
       >
         <span class="agent-type-badge">{{ a.icon }}</span>
@@ -35,6 +36,7 @@
         </button>
       </div>
 
+      <CrewProfileVersions :agent="agent" :load-gate="loadGate" />
       <!-- Prompt 面板（子 tab 作为卡片头，与卡片同宽对齐） -->
       <div v-if="agentPane === 'prompt'" class="card agent-card">
         <div class="agent-pane-tabs">
@@ -56,14 +58,14 @@
             <span class="field-label">System Prompt <span class="dim">({{ t('settings.agents.promptHint', { file: promptFileName }) }})</span>
               <span v-if="agentPromptFallback" class="tag agent-fallback-tag">{{ t('settings.agents.langFallback') }}</span>
             </span>
-            <textarea v-model="agentForm.system_prompt" class="textarea agent-prompt-input" rows="16" :placeholder="t('settings.agents.promptPlaceholder')" />
+            <textarea v-model="agentForm.system_prompt" :disabled="!agentPromptReady || agentSaving" class="textarea agent-prompt-input" rows="16" :placeholder="t('settings.agents.promptPlaceholder')" />
           </label>
           <div class="agent-card-foot">
-            <button class="btn btn-ghost btn-sm" @click="resetAgentPrompt(agent)">{{ t('settings.agents.reset') }}</button>
+            <button class="btn btn-ghost btn-sm" :disabled="!agentPromptReady || agentSaving" @click="resetAgentPrompt(agent)">{{ t('settings.agents.reset') }}</button>
             <span v-if="agentSaved === agent" class="tag tag-success" style="margin-left:8px">
               <Check :size="10" /> {{ t('common.saved') }}
             </span>
-            <button class="btn btn-primary btn-sm ml-auto" :disabled="agentSaving" @click="saveAgentCfg(agent)">
+            <button class="btn btn-primary btn-sm ml-auto" :disabled="agentSaving || !agentPromptReady" @click="saveAgentCfg(agent)">
               <Loader2 v-if="agentSaving" :size="12" class="animate-spin" />
               {{ t('common.save') }}
             </button>
@@ -313,6 +315,7 @@ import { promptAPI, skillsAPI, knowledgeAPI } from '~/composables/useApi'
 import { toast } from 'vue-sonner'
 import { toastError } from '~/composables/useToast'
 import { useI18n } from 'vue-i18n'
+import CrewProfileVersions from './CrewProfileVersions.vue'
 
 const props = defineProps({
   /** 当前选中的 Agent type（页内 selectedAgent 的只读投影） */
@@ -347,15 +350,11 @@ const agentPane = ref('prompt')   // 右侧子 tab：prompt | skills
 const agentSaving = ref(false)
 const agentSaved = ref(null)
 const agentForm = reactive({ system_prompt: '' })
+const agentPromptReady = ref(false)
+let promptSequence = 0
 
-const agentDefs = computed(() => [
-  { type: 'script_rewriter', label: t('settings.agents.scriptRewriter'), icon: '📝' },
-  { type: 'extractor', label: t('settings.agents.extractor'), icon: '🔍' },
-  { type: 'storyboard_director', label: t('settings.agents.storyboardDirector'), icon: '🎬' },
-  { type: 'prompt_generator', label: t('settings.agents.promptGenerator'), icon: '🖼' },
-  { type: 'storyboard_auditor', label: t('settings.agents.storyboardAuditor'), icon: '🛡' },
-  { type: 'voice_designer', label: t('settings.agents.voiceDesigner'), icon: '🎙' },
-])
+const directory = ref([])
+const agentDefs = computed(() => directory.value.map(item => ({ type: item.type, label: item.name, icon: item.name.slice(0, 1) })))
 
 function getAgentCfg(type) {
   return agentCfgs.value.find(a => a.agent_type === type)
@@ -366,49 +365,70 @@ const selectedAgentLabel = computed(() => agentDefs.value.find(a => a.type === p
 const selectedAgentIcon = computed(() => agentDefs.value.find(a => a.type === props.agent)?.icon || '')
 
 async function loadAgents() {
-  try { agentCfgs.value = await promptAPI.list() }
+  try {
+    const [configs, catalog] = await Promise.all([promptAPI.list(), promptAPI.directory()])
+    agentCfgs.value = configs
+    directory.value = catalog.executors
+  }
   catch (e) { toastError(e) }
 }
 
 async function loadAgentPrompt(type) {
+  if (agentSaving.value) return
+  const sequence = ++promptSequence
+  const language = editLang.value
+  agentPromptReady.value = false
+  agentForm.system_prompt = ''
+  agentPromptFallback.value = false
+  agentSaved.value = null
+  if (!props.loadGate) return
   try {
-    const cfg = await promptAPI.get(type, editLang.value)
-    if (props.agent === type) {
+    const cfg = await promptAPI.get(type, language)
+    if (sequence === promptSequence && props.agent === type && editLang.value === language) {
       agentForm.system_prompt = cfg.system_prompt || ''
-      agentPromptFallback.value = editLang.value !== 'zh' && !!cfg.is_default
+      agentPromptFallback.value = language !== 'zh' && !!cfg.is_default
+      agentPromptReady.value = true
     }
-    agentSaved.value = null
-  } catch (e) { toastError(e) }
+  } catch (e) { if (sequence === promptSequence) toastError(e) }
 }
 
 async function resetAgentPrompt(type) {
+  if (agentSaving.value || !agentPromptReady.value || type !== props.agent) return
+  const language = editLang.value
+  agentSaving.value = true
   try {
-    await promptAPI.reset(type, editLang.value)
+    await promptAPI.reset(type, language)
     await loadAgents()
-    const cfg = await promptAPI.get(type, editLang.value)
-    agentForm.system_prompt = cfg.system_prompt || ''
-    agentPromptFallback.value = editLang.value !== 'zh' && !!cfg.is_default
+    agentSaving.value = false
+    await loadAgentPrompt(props.agent)
     toast.success(t('settings.agents.promptReset'))
   } catch (e) { toastError(e) }
+  finally { agentSaving.value = false }
 }
 
 async function saveAgentCfg(type) {
+  if (agentSaving.value || !agentPromptReady.value || type !== props.agent) return
+  const language = editLang.value
+  const systemPrompt = agentForm.system_prompt
+  ++promptSequence
   agentSaving.value = true
   agentSaved.value = null
   try {
     await promptAPI.update(type, {
-      name: agentDefs.value.find(a => a.type === type)?.label || type,
-      system_prompt: agentForm.system_prompt,
-    }, editLang.value)
+      system_prompt: systemPrompt,
+    }, language)
     await loadAgents()
-    agentPromptFallback.value = false
-    agentSaved.value = type
+    if (props.agent === type && editLang.value === language) {
+      agentPromptFallback.value = false
+      agentSaved.value = type
+    }
     toast.success(t('settings.agents.saved', { agent: agentDefs.value.find(a => a.type === type)?.label }))
     setTimeout(() => { if (agentSaved.value === type) agentSaved.value = null }, 3000)
   } catch (e) {
     toastError(e)
   } finally {
     agentSaving.value = false
+    if (props.agent !== type || editLang.value !== language) await loadAgentPrompt(props.agent)
   }
 }
 
@@ -455,13 +475,6 @@ async function selectAgent(type) {
   // 重复点击当前 Agent：按既有语义重载提示词
   await loadAgentPrompt(type)
 }
-
-// Agent 切换由页内 selectedAgent（prop）驱动：变更时清空展开项并加载新提示词
-watch(() => props.agent, (type, prev) => {
-  if (!type || type === prev) return
-  editingSkill.value = null
-  void loadAgentPrompt(type)
-})
 
 function startAddSkill() {
   newSkillForm.id = ''
@@ -615,6 +628,18 @@ async function unassignKnowledge(item) {
 
 const knowledgeCreating = ref(false)
 const knowledgeDraft = reactive({ id: '', name: '', description: '', content: '' })
+let directorySequence = 0
+
+async function loadDirectoryContent(language) {
+  const sequence = ++directorySequence
+  const [skills, knowledge] = await Promise.all([
+    skillsAPI.list(language),
+    knowledgeAPI.list(language),
+  ])
+  if (sequence !== directorySequence || language !== editLang.value || !props.loadGate) return
+  allSkills.value = skills
+  knowledgeItems.value = knowledge
+}
 
 function startAddKnowledge() {
   knowledgeDraft.id = ''
@@ -657,14 +682,23 @@ async function deleteKnowledgeItem(item) {
   } catch (e) { toastError(e) }
 }
 
+watch(() => [props.agent, editLang.value, props.loadGate], ([type]) => {
+  if (!type) return
+  editingSkill.value = null
+  editingKnowledge.value = null
+  void loadAgentPrompt(type)
+  ++directorySequence
+  allSkills.value = []
+  knowledgeItems.value = []
+  addSkillDialog.value = false
+  knowledgeDialog.value = false
+  if (props.loadGate) {
+    void loadAgents()
+    void loadDirectoryContent(editLang.value).catch(toastError)
+  }
+}, { immediate: true, flush: 'sync' })
+
 // 页签入口挂载即自加载（访客/角色未就绪不发起请求，门禁由 loadGate 传入）
-onMounted(() => {
-  if (!props.loadGate) return
-  void loadAgents()
-  void loadAllSkills()
-  void loadKnowledge()
-  void loadAgentPrompt(props.agent)
-})
 
 defineExpose({ loadAgents, loadAllSkills, loadKnowledge, loadAgentPrompt })
 </script>
@@ -810,6 +844,12 @@ defineExpose({ loadAgents, loadAllSkills, loadKnowledge, loadAgentPrompt })
     width: auto; flex-direction: row; overflow-x: auto;
     border-right: none; border-bottom: 1px solid var(--border); padding: 8px 10px;
   }
+  .skills-agent-title { flex: 0 0 auto; align-self: center; white-space: nowrap; }
+  .skills-agent-item { width: auto; flex: 0 0 auto; white-space: nowrap; }
+  .skills-agent-label { flex: none; }
+  .agent-pane-tabs { flex-wrap: wrap; }
+  .agent-pane-tabs-nav { max-width: 100%; }
+  .agent-pane-tab { padding-inline: 10px; }
   .skills-main { flex: 1; min-height: 0; height: auto; }
   .settings-table-scroll { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
   .skill-dialog {

@@ -1,0 +1,47 @@
+{
+  "workId": 2,
+  "status": "cancelled",
+  "revision": 16,
+  "photoAttempts": 2,
+  "taskId": 8,
+  "upstreamStatus": "submission_unknown",
+  "taskCount": 8,
+  "decisions": [
+    {
+      "source": "human",
+      "note": "受控中断夹具：未获取上游任务编号，保留未知并等待人工核对。",
+      "decision": "keep_unknown",
+      "evidence": {
+        "id": 8,
+        "type": "text",
+        "stage": "crew_photography",
+        "status": "submission_unknown",
+        "provider": "openai",
+        "model": "controlled-only",
+        "upstreamTaskId": null,
+        "hasResult": false,
+        "error": null,
+        "updatedAt": "2026-11-28T09:45:20.858Z"
+      },
+      "upstreamCancellationConfirmed": false
+    },
+    {
+      "source": "human",
+      "note": "受控中断夹具：人工决定放弃工单，上游取消未确认，额度继续占用。",
+      "decision": "abandon_work",
+      "evidence": {
+        "id": 8,
+        "type": "text",
+        "stage": "crew_photography",
+        "status": "submission_unknown",
+        "provider": "openai",
+        "model": "controlled-only",
+        "upstreamTaskId": null,
+        "hasResult": false,
+        "error": null,
+        "updatedAt": "2026-11-28T09:45:20.858Z"
+      },
+      "upstreamCancellationConfirmed": false
+    }
+  ]
+}

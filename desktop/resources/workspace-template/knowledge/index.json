@@ -5,7 +5,9 @@
       "id": "novel-to-short-drama",
       "name": "小说改编短剧",
       "description": "小说叙事转短剧剧本：钩子、节拍、对白化、心理外化、集尾钩子。",
-      "agents": ["script_rewriter"],
+      "agents": [
+        "script_rewriter"
+      ],
       "required": true,
       "enabled": true
     },
@@ -13,7 +15,9 @@
       "id": "asset-extraction",
       "name": "角色场景道具提取",
       "description": "角色、场景、道具的提取边界、去重、别名归一和参考图要求。",
-      "agents": ["extractor"],
+      "agents": [
+        "extractor"
+      ],
       "required": true,
       "enabled": true
     },
@@ -21,7 +25,11 @@
       "id": "short-drama-grammar",
       "name": "短剧叙事与节奏",
       "description": "短剧结构、节拍、时长预算、对白容量、竖屏/横屏差异和常见失败模式。",
-      "agents": ["storyboard_breaker", "storyboard_director", "director_planner"],
+      "agents": [
+        "storyboard_breaker",
+        "storyboard_director",
+        "director_planner"
+      ],
       "required": true,
       "enabled": true
     },
@@ -29,7 +37,11 @@
       "id": "storyboard-direction",
       "name": "分镜与导演语法",
       "description": "景别、角度、运镜、构图、轴线、正反打、过肩、反应、动作匹配、场景地理和覆盖模板。",
-      "agents": ["storyboard_breaker", "storyboard_director", "director_planner"],
+      "agents": [
+        "storyboard_breaker",
+        "storyboard_director",
+        "director_planner"
+      ],
       "required": true,
       "enabled": true
     },
@@ -37,7 +49,13 @@
       "id": "continuity-and-transitions",
       "name": "前后镜连贯与过渡分镜",
       "description": "成对合同、尾帧/首帧、六条连贯规则，以及时间/场景/人物过渡空镜的用法。",
-      "agents": ["storyboard_breaker", "storyboard_director", "director_planner", "storyboard_auditor", "prompt_generator"],
+      "agents": [
+        "storyboard_breaker",
+        "storyboard_director",
+        "director_planner",
+        "storyboard_auditor",
+        "prompt_generator"
+      ],
       "required": true,
       "enabled": true
     },
@@ -45,7 +63,9 @@
       "id": "director-treatment",
       "name": "导演预演与改编契约",
       "description": "D0/D1、源文覆盖、关键导演镜头、覆盖阶梯、预览/修复边界。",
-      "agents": ["director_planner"],
+      "agents": [
+        "director_planner"
+      ],
       "required": true,
       "enabled": true
     },
@@ -53,7 +73,9 @@
       "id": "storyboard-validation",
       "name": "分镜校验清单",
       "description": "三层校验、检查矩阵、门禁、证据要求、修复动作和常见误报/漏报。",
-      "agents": ["storyboard_auditor"],
+      "agents": [
+        "storyboard_auditor"
+      ],
       "required": true,
       "enabled": true
     },
@@ -61,7 +83,10 @@
       "id": "video-prompt-consistency",
       "name": "视频提示词一致性",
       "description": "提示词结构、画内人物、参考图、首尾帧、台词/旁白、声音/BGM 和常见生成失败。",
-      "agents": ["prompt_generator"],
+      "agents": [
+        "photography",
+        "prompt_generator"
+      ],
       "required": true,
       "enabled": true
     },
@@ -69,7 +94,79 @@
       "id": "voice-and-narration",
       "name": "声音与旁白设计",
       "description": "音色档案、对白/画外音/内心/旁白分型、跨集一致性和环境声/BGM 边界。",
-      "agents": ["voice_designer"],
+      "agents": [
+        "voice_designer"
+      ],
+      "required": true,
+      "enabled": true
+    },
+    {
+      "id": "photography-opening",
+      "name": "起始构图与参考用途",
+      "description": "",
+      "agents": [
+        "photography"
+      ],
+      "required": true,
+      "enabled": true
+    },
+    {
+      "id": "script-supervision",
+      "name": "连戏证据与独立审核",
+      "description": "",
+      "agents": [
+        "script_supervisor"
+      ],
+      "required": true,
+      "enabled": true
+    },
+    {
+      "id": "action-direction",
+      "name": "动作表演与镜头衔接",
+      "description": "",
+      "agents": [
+        "action_director"
+      ],
+      "required": true,
+      "enabled": true
+    },
+    {
+      "id": "effects-direction",
+      "name": "特效时序与空间锚点",
+      "description": "",
+      "agents": [
+        "effects_director"
+      ],
+      "required": true,
+      "enabled": true
+    },
+    {
+      "id": "production-coordination",
+      "name": "制片派工与交付跟踪",
+      "description": "",
+      "agents": [
+        "producer"
+      ],
+      "required": true,
+      "enabled": true
+    },
+    {
+      "id": "sound-production",
+      "name": "声音设计与混音交付",
+      "description": "",
+      "agents": [
+        "sound_designer"
+      ],
+      "required": true,
+      "enabled": true
+    },
+    {
+      "id": "editing-production",
+      "name": "剪辑节奏与媒体依据",
+      "description": "",
+      "agents": [
+        "editor"
+      ],
       "required": true,
       "enabled": true
     }

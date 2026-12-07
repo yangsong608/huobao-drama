@@ -71,8 +71,9 @@ app.put('/:type', async (c) => {
   const instructions = String(body.system_prompt ?? '').trim()
   if (!instructions) return badRequest(c, 'system_prompt 必填')
   if (lang === 'zh') {
-    const name = String(body.name || DEFAULT_PROMPTS[type].name)
-    const model = String(body.model ?? '').trim()
+    const previous = await loadAgentPromptFile(type)
+    const name = String(body.name || previous?.name || DEFAULT_PROMPTS[type].name)
+    const model = String(body.model ?? previous?.model ?? '').trim()
     await fsm().writeFile(promptFilePath(type), serializePromptFile({ name, model, instructions }), { recursive: true })
     return success(c, { agent_type: type, lang, name, model, is_default: false })
   }

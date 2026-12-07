@@ -1,44 +1,58 @@
 /**
- * 剧集全自动流水线
+ * 剧集全自动流水线。
  *
- * 一次启动，按顺序跑完：
- *   1. AI 改写（script_rewriter）        → episodes.script_content
- *   2. 资产提取（extractor ×3）          → 角色 / 场景 / 道具
- *   3. 资产生图（按 角色 → 场景 → 道具）  → 每个资产轮流生成并等待完成
- *   4. 四段式分镜管线（storyboard_director）→ 骨架 / 逐镜修补 / 逐镜校验 / 声音设计
- *   5. 视频提示词补齐（prompt_generator） → 只补缺
- *   6. 动作检验阶段位保留           → 逐镜校验已在分镜阶段完成，不再创建批量检验
- *   7. 视频生成（逐分镜串行）             → 等每个任务出片再下一个
- *
- * 设计要点：
- * - 幂等：每一步都先看库里已有的结果，已完成的跳过，所以「停止后重跑」是继续而不是重做。
- * - 可停：每个等待循环都检查 stop 标记，停止后保留已完成内容，状态置 stopped。
- * - 进度落库（episodes.automation_*），项目页剧集卡片直接读，不必额外查任务表。
- * - 生成仍走内部 REST（app.fetch），复用资产生图/视频任务里的风格、背景、参考图与音色逻辑。
+ * 只执行 V3 单轨：剧本与资产备料后生成并复核分镜计划，等待同版声音计划
+ * 合审，再从获批计划对原子落镜、审定摄影提示和生成视频。旧四段式分镜
+ * 引擎、落镜后专业补派、生成时提示拼接与质检自动修复均不在此恢复。
  */
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, isNull } from 'drizzle-orm'
 import type { Hono } from 'hono'
 import { db, schema } from '../db/index.js'
 import { now } from '../utils/response.js'
 import { mastra } from '../mastra/index.js'
 import { buildAgentRequestContext } from '../agents/context.js'
+import { selectedCrewProfile } from '../agents/index.js'
+import { startAiTaskRun, finishAiTaskRun, failAiTaskRun } from './ai-task-runs.js'
+import { captureScriptInput } from './script-input-snapshot.js'
+import { createHash } from 'node:crypto'
+import { approveDirectorPlan, getApprovedDirectorPlan, getLatestDirectorPlan } from './director-plan.js'
+import { renderDirectorPlanForScript } from './director-plan-prompt.js'
+import {
+  approveScriptAdaptation,
+  currentApprovedScriptAdaptation,
+  getLatestScriptAdaptation,
+  scriptRewriteInputFingerprint,
+} from './script-adaptation.js'
 import { getExtractionStatus, startExtraction, type ExtractTarget } from './extraction.js'
 import { getVideoPromptBatchStatus, startVideoPromptBatch } from './video-prompts.js'
 import { parsePromptCastNames } from './storyboard-contract.js'
 import { renderPipelineRule } from './pipeline-rules.js'
-import {
-  createStoryboardPipelineJob,
-  getStoryboardPipelineJob,
-  pauseStoryboardPipelineJob,
-  runStoryboardPipelineJob,
-} from './storyboard-pipeline.js'
+import { renderScriptStyleBrief, resolveScriptStyle } from './script-style-presets.js'
+import { createStoryboardPipelineJob } from './storyboard-pipeline.js'
+import { assertStoryboardPlanReviewed, produceCrewStoryboardPlan } from './crew-plan-automation.js'
+import { approvedPair, latestApprovedVideoPrompt } from './production-contracts.js'
+import { getLatestPlanDocument } from './storyboard-plan-document.js'
+import { produceCrewPlanPair } from './crew-plan-pair-automation.js'
+import { produceCrewSoundPlan } from './crew-sound-plan-automation.js'
+import { latestSoundPlanForStoryboardPlan } from './sound-plan-contract.js'
+import { parseScriptSegments } from './script-segments.js'
 import { withStoryBible } from './drama-story-bible.js'
 import { getActiveConfig, getConfigById } from './ai.js'
 import { isLocalShimConfig } from './adapters/minimax-video.js'
 import { deriveProjectNegativeConstraints, formatProjectNegativeAnalysis } from './project-negative-constraints.js'
-import { injectAutoTailPrompt, resolveAutoTailFrame } from './video-auto-frame.js'
+import { resolveExplicitTailFrames } from './video-auto-frame.js'
+import {
+  FIRST_FRAME_REFERENCE_NAME,
+  type ReferenceRole,
+} from './video-reference-guide.js'
+import { buildStoryboardVisualFactContract, compileStoryboardVisualFacts } from './video-visual-facts.js'
 import { extractEpisodeLines } from './dialogue-extract.js'
-import { getDubbingState, startDubbing } from './dubbing.js'
+import { buildDialogueSheet, dialogueSheetReady, episodeDubMode } from './dialogue-sheet.js'
+import {
+  adoptReadyTakesForEpisode,
+  generateTake,
+  takeStatus,
+} from './line-takes.js'
 import { applyVoiceProfiles, generateNarratorProfile, generateVoiceProfiles } from './voice-design.js'
 import { getNarratorVoice, getVoice, listVoiceRows, updateVoice } from './voice-profile.js'
 import { cancelJob, enqueueJob } from './job-queue.js'
@@ -46,26 +60,33 @@ import { emitChange } from './sync-events.js'
 import { getDubbingDefaults, isQueueEnabled, ttsLanguageOf } from './app-settings.js'
 import { getAudioConfig, synthesize } from './tts.js'
 import { normalizeVideoAudioMode } from './video-audio.js'
-import { logTaskError, logTaskProgress, logTaskStart, logTaskSuccess } from '../utils/task-logger.js'
+import { annotateAssetMentions, stripUnresolvedMentions } from './video-prompt-mentions.js'
+import { logTaskError, logTaskProgress, logTaskStart, logTaskSuccess, logTaskWarn } from '../utils/task-logger.js'
+import { currentExtractionDeliveryState, writeCrewState } from './crew-stage-state.js'
+import { recordCrewStageDelivery } from './crew-stage-delivery.js'
+import {
+  PRODUCTION_FLOW_STAGE_WEIGHTS,
+  PRODUCTION_FLOW_STAGES,
+  type ProductionFlowStageId,
+} from './production-flow-definition.js'
+import {
+  actionIsAutoReleased,
+  episodeWorkflowState,
+  finishWorkflowRecoveryRun,
+  findWorkflowAutoRelease,
+  listWorkflowAutoReleases,
+  recordWorkflowAutoRelease,
+  storyboardPlanMappingState,
+  workflowRecoveryRun,
+  workflowRecoveryRunHistory,
+} from './episode-workflow-state.js'
 
-export type AutomationStatus = 'idle' | 'running' | 'done' | 'failed' | 'stopped' | 'interrupted'
-export type AutomationStage = 'rewrite' | 'extract' | 'voices' | 'asset_images' | 'storyboards' | 'video_prompts' | 'storyboard_audit' | 'videos' | 'dub' | 'done'
+export type AutomationStatus = 'idle' | 'running' | 'waiting' | 'done' | 'failed' | 'stopped' | 'interrupted'
+export type AutomationStage = ProductionFlowStageId | 'done'
 
 /** 各阶段占总进度的权重（合计 100） */
-const STAGE_WEIGHT: Record<Exclude<AutomationStage, 'done'>, number> = {
-  rewrite: 8,
-  extract: 10,
-  voices: 8,
-  asset_images: 22,
-  storyboards: 12,
-  video_prompts: 7,
-  storyboard_audit: 6,
-  videos: 19,
-  dub: 8,
-}
-const STAGE_ORDER: Exclude<AutomationStage, 'done'>[] = [
-  'rewrite', 'extract', 'voices', 'asset_images', 'storyboards', 'video_prompts', 'storyboard_audit', 'videos', 'dub',
-]
+const STAGE_WEIGHT = PRODUCTION_FLOW_STAGE_WEIGHTS
+const STAGE_ORDER = PRODUCTION_FLOW_STAGES
 
 /** 等待单个生成任务的超时与轮询间隔 */
 const IMAGE_TASK_TIMEOUT_MS = 15 * 60 * 1000
@@ -83,14 +104,30 @@ interface RunOptions {
 interface RunState {
   stop: boolean
   startedAt: string
+  warnings?: string[]
 }
 
 const runs = new Map<number, RunState>()
+
+function recordAutomationWarning(episodeId: number, stage: string, message: string) {
+  runs.get(episodeId)?.warnings?.push(`${stage}: ${message}`)
+  const key = `crew.automation.warning.${episodeId}.${Date.now()}.${Math.random().toString(36).slice(2)}`
+  const at = now()
+  db.insert(schema.appSettings).values({ key, value: JSON.stringify({ stage, message, at }), updatedAt: at }).run()
+  logTaskProgress('Automation', 'continued-with-warning', { episodeId, stage, message })
+}
 
 class StoppedError extends Error {
   constructor() {
     super('已停止')
     this.name = 'StoppedError'
+  }
+}
+
+class AwaitingConfirmationError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'AwaitingConfirmationError'
   }
 }
 
@@ -155,9 +192,21 @@ async function updateProgress(
 }
 
 export async function finishRun(episodeId: number, status: AutomationStatus, error?: string) {
+  if (status === 'waiting') {
+    await db.update(schema.episodes)
+      .set({
+        automationStatus: 'waiting',
+        automationNote: error || null,
+        automationError: null,
+        automationFinishedAt: now(),
+        updatedAt: now(),
+      })
+      .where(eq(schema.episodes.id, episodeId))
+    return
+  }
   await db.update(schema.episodes)
     .set({
-      ...(status === 'done' ? { sourceStale: false } : {}),
+      ...(status === 'done' && !error ? { sourceStale: false } : {}),
       automationStatus: status,
       // 失败时保留最后阶段，界面才能区分「视频生成失败」并提示图文动画兜底
       automationStage: status === 'done' ? 'done' : (status === 'stopped' ? 'stopped' : undefined),
@@ -275,61 +324,107 @@ function assertRunning(episodeId: number) {
   if (runs.get(episodeId)?.stop) throw new StoppedError()
 }
 
-/** 1. AI 改写：已有格式化剧本则跳过（重跑续跑时不重复花钱） */
-async function stepRewrite(episodeId: number, dramaId: number, opts: RunOptions) {
+/** 1. AI 改写：只有与当前原文、当前导演剧本方案 和当前剧本哈希一致的已发布稿才跳过。 */
+export async function stepRewrite(episodeId: number, dramaId: number, opts: RunOptions) {
   const ep = await loadEpisode(episodeId)
   if (!ep) throw new Error('剧集不存在')
-  if (String(ep.scriptContent || '').trim()) {
-    logTaskProgress('Automation', 'skip-rewrite', { episodeId, reason: 'script exists' })
+  if (ep.dramaId !== dramaId) throw new Error('剧集不属于指定项目')
+  if (currentApprovedScriptAdaptation(episodeId)) {
+    logTaskProgress('Automation', 'skip-rewrite', { episodeId, reason: 'current approved script' })
     return
   }
-  if (!String(ep.content || '').trim()) throw new Error('该集没有原始内容，无法自动改写')
+  if (!String(ep.content || '').trim() && !String(ep.scriptContent || '').trim()) {
+    throw new Error('该集没有原始内容，无法自动改写')
+  }
   assertRunning(episodeId)
+  await (await import('./director-plan-automation.js')).ensureDirectorPlanForEpisode(episodeId, 'preproduction')
+  const rewriteSnapshot = captureScriptInput(episodeId)
+  const d0 = rewriteSnapshot.d0
 
   const agent = mastra.getAgent('script_rewriter')
   if (!agent) throw new Error('改写 Agent 不可用')
   const requestContext = buildAgentRequestContext({
     episodeId,
     dramaId,
-    modelOverride: opts.model || undefined,
-    textConfigId: opts.configId || undefined,
+    scriptBaseVersion: rewriteSnapshot.baseVersion,
+    scriptInputFingerprint: rewriteSnapshot.inputFingerprint,
+    scriptInputSnapshot: { content: rewriteSnapshot.content, script: rewriteSnapshot.script, hash: rewriteSnapshot.hash },
   })
-  await updateProgress(episodeId, 'rewrite', 0, 1, 'AI 改写中')
-  await agent.generate([{ role: 'user', content: withStoryBible(renderPipelineRule('rewrite'), dramaId, 6000) }], { maxSteps: 20, requestContext })
+  const profile = selectedCrewProfile('script_rewriter', requestContext)!
+  // 风格档位：项目未选择预设且题材未命中时保持原有上下文，不注入任何风格段落。
+  const dramaStyle = db.select({
+    genre: schema.dramas.genre,
+    style: schema.dramas.style,
+    metadata: schema.dramas.metadata,
+  }).from(schema.dramas).where(eq(schema.dramas.id, dramaId)).get()
+  const styleResolved = resolveScriptStyle(dramaStyle || null)
+  const styleBlock = styleResolved.main ? renderScriptStyleBrief(styleResolved) : ''
+  const input = `${styleBlock ? `${styleBlock}\n\n` : ''}${renderDirectorPlanForScript(d0)}\n\n${withStoryBible(renderPipelineRule('rewrite'), dramaId, 6000)}`
+  const runTaskId = startAiTaskRun({ type: 'text', stage: 'automation.rewrite', episodeId, dramaId,
+    params: { profileVersionId: profile.id, profileHash: profile.contentHash, tools: profile.content.tools,
+      scriptInputFingerprint: requestContext.get('scriptInputFingerprint'),
+      inputHash: createHash('sha256').update(input).digest('hex') } })
+  try {
+    await updateProgress(episodeId, 'rewrite', 0, 1, 'AI 改写中')
+    const result = await agent.generate([{ role: 'user', content: input }], { maxSteps: 20, requestContext })
+    for (const entry of result.toolResults || []) {
+      const raw = (entry as any)?.payload?.result ?? (entry as any)?.result
+      let output = raw
+      if (typeof raw === 'string') { try { output = JSON.parse(raw) } catch { continue } }
+      if (output?.error_code === 'SCRIPT_VERSION_CONFLICT') throw new Error('自动改写保存冲突：剧本已被其他操作修改，请核对后重新发起')
+      if (String(output?.error || '').includes('编剧输入依据已变化')) throw new Error(output.error)
+    }
 
-  const fresh = await loadEpisode(episodeId)
-  if (!String(fresh?.scriptContent || '').trim()) throw new Error('改写完成但没有生成格式化剧本，请检查改写规则或模型')
+    const fresh = await loadEpisode(episodeId)
+    if (!String(fresh?.scriptContent || '').trim()) throw new Error('改写完成但没有生成格式化剧本，请检查改写规则或模型')
+    await (await import('./crew-script-automation.js')).reviewAndRepairScript(episodeId)
+    finishAiTaskRun(runTaskId)
+  } catch (error) {
+    failAiTaskRun(runTaskId, error instanceof Error ? error.message : String(error))
+    throw error
+  }
 }
 
 /** 2. 资产提取：三类按角色→场景→道具串行；已有该类型资产则跳过。
  *  走 startExtraction 的任务注册表，避免和页面上的手动提取并发重复跑（也复用它的去重保护） */
 async function stepExtract(episodeId: number, dramaId: number, opts: RunOptions) {
-  const targets: ExtractTarget[] = ['characters', 'scenes', 'props']
-  const labels: Record<ExtractTarget, string> = { characters: '角色', scenes: '场景', props: '道具' }
+  const targets: ExtractTarget[] = ['characters', 'scenes', 'props', 'animals', 'items', 'systems']
+  const labels: Record<ExtractTarget, string> = { characters: '角色', scenes: '场景', props: '道具', animals: '动物', items: '物品', systems: '系统' }
+  const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
+  if (!episode || episode.deletedAt) throw new Error('剧集不存在')
+  const segments = parseScriptSegments(episode.scriptContent || episode.content || '')
+  const segmentKeys = segments.map(segment => segment.key)
+  const requiredSegmentKeys = segmentKeys.length ? segmentKeys : ['']
+  const total = targets.length * requiredSegmentKeys.length
+  let completed = 0
   const deadlineMs = 30 * 60 * 1000
-  for (let i = 0; i < targets.length; i++) {
-    assertRunning(episodeId)
-    const target = targets[i]
-    const { characterIds, sceneIds, propIds } = await linkedAssetIds(episodeId)
-    const existing = target === 'characters' ? characterIds.length : target === 'scenes' ? sceneIds.length : propIds.length
-    if (!existing) {
-      await updateProgress(episodeId, 'extract', i, targets.length, `提取${labels[target]}`)
-      startExtraction(episodeId, dramaId, target, opts)
+  for (const target of targets) {
+    for (const segmentKey of requiredSegmentKeys) {
+      assertRunning(episodeId)
+      const segmentLabel = segmentKey || '整集'
+      const state = currentExtractionDeliveryState(episodeId, target, segmentKeys)
+      const delivered = state.receipts.find(row => row.segmentKey === (segmentKey || 'all'))?.receipt
+      if (delivered) {
+        completed += 1
+        await updateProgress(episodeId, 'extract', completed, total, `提取${labels[target]} ${segmentLabel}`)
+        continue
+      }
+      await updateProgress(episodeId, 'extract', completed, total, `提取${labels[target]} ${segmentLabel}`)
+      startExtraction(episodeId, dramaId, target, { ...opts, segmentKey: segmentKey || undefined })
       const deadline = Date.now() + deadlineMs
       while (true) {
         assertRunning(episodeId)
-        const status = getExtractionStatus(episodeId)[target]
+        const status = getExtractionStatus(episodeId, segmentKey)[target]
         if (status?.status === 'done') break
         if (status?.status === 'error') throw new Error(status.error || `${labels[target]}提取失败`)
         if (Date.now() > deadline) throw new Error(`${labels[target]}提取超时（30 分钟）`)
         await sleep(POLL_INTERVAL_MS)
       }
+      completed += 1
+      await updateProgress(episodeId, 'extract', completed, total, `提取${labels[target]} ${segmentLabel}`)
     }
-    await updateProgress(episodeId, 'extract', i + 1, targets.length, `提取${labels[target]}`)
   }
-  // 提取后仍为空说明规则/剧本有问题，提前失败，避免后面全空跑
-  const { characterIds } = await linkedAssetIds(episodeId)
-  if (!characterIds.length) throw new Error('资产提取后仍没有角色，请检查提取规则或剧本内容')
+  // Empty categories are valid deliveries when the current source was read and saved.
 }
 
 /** 轮询单个生成任务直到结束 */
@@ -477,89 +572,122 @@ async function stepAssetImages(episodeId: number, opts: RunOptions) {
   }
 }
 
-/** 4. 四段式分镜管线：预拆 → 逐镜修补 → 逐镜校验 → 声音设计；已有分镜则跳过 */
-async function stepStoryboards(episodeId: number, dramaId: number, opts: RunOptions) {
-  const existing = await episodeStoryboards(episodeId)
-  if (existing.length) {
-    logTaskProgress('Automation', 'skip-storyboards', { episodeId, count: existing.length })
+/** 4. 生成并审核基础计划、专业需求和逐镜专业定稿；计划和声音合审前停止等待确认。 */
+async function stepStoryboardPlan(episodeId: number, _dramaId: number, _opts: RunOptions) {
+  assertRunning(episodeId)
+  await (await import('./director-plan-automation.js')).ensureDirectorPlanForEpisode(episodeId, 'production')
+  let plan = getLatestPlanDocument(episodeId)
+  const needsProduction = !plan
+    || plan.stale
+    || Boolean(plan.document.source.invalidatedReason)
+    || !['draft', 'confirmed'].includes(plan.status)
+  let reviewed = false
+  if (plan && !needsProduction) {
+    try {
+      assertStoryboardPlanReviewed(plan.id)
+      reviewed = true
+    } catch {
+      reviewed = false
+    }
+  }
+  if (needsProduction || !reviewed) {
+    await updateProgress(episodeId, 'storyboard_plan', 0, 1, '生成稳定计划镜、专业需求与逐镜专业定稿')
+    const produced = await produceCrewStoryboardPlan(episodeId)
+    plan = produced.view
+    if (!produced.reviewApproved) {
+      throw new Error(produced.reviewRounds.map(round => round.error || round.summary).filter(Boolean).join('；')
+        || `分镜计划 #${plan.id} 未通过导演复核，相关下游保持阻断`)
+    }
+    assertStoryboardPlanReviewed(plan.id)
+    reviewed = true
+  }
+  if (!plan) throw new Error('分镜计划不存在')
+  plan = getLatestPlanDocument(episodeId)
+  if (!plan) throw new Error('分镜计划生成后无法读取')
+  if (plan.stale || plan.document.source.invalidatedReason) throw new Error('分镜计划输入已变化，相关下游保持阻断')
+  if (!reviewed) throw new Error('分镜计划尚未通过导演复核')
+  if (!['draft', 'confirmed'].includes(plan.status)) {
+    throw new Error(`分镜计划 #${plan.id} v${plan.version} 状态 ${plan.status} 不能进入计划对合审`)
+  }
+  await updateProgress(episodeId, 'storyboard_plan', 1, 1, `计划 #${plan.id} v${plan.version} 已通过导演复核和专业岗位链路，等待同版声音计划合审`)
+}
+
+/** 5. 声音导演只按已复核计划版本生成同版声音计划。 */
+async function stepSoundPlan(episodeId: number, _dramaId: number, _opts: RunOptions) {
+  assertRunning(episodeId)
+  const plan = getLatestPlanDocument(episodeId)
+  if (!plan) throw new Error('分镜计划不存在')
+  if (!['draft', 'confirmed'].includes(plan.status)) throw new Error('分镜计划状态不能生成并合审声音计划')
+  if (plan.stale || plan.document.source.invalidatedReason) throw new Error('分镜计划已过期，不能生成并合审声音计划')
+  assertStoryboardPlanReviewed(plan.id)
+  let sound = latestSoundPlanForStoryboardPlan(plan.id, plan.version)
+  if (!sound) {
+    await updateProgress(episodeId, 'sound_plan', 0, 1, '声音导演生成同版声音计划')
+    sound = (await produceCrewSoundPlan(episodeId, plan.id, plan.version)).soundPlan
+  }
+  await updateProgress(episodeId, 'sound_plan', 1, 1, `声音计划 #${sound.id} v${sound.version}`)
+}
+
+/** 6. 导演合审同版分镜与声音计划；退稿只允许两岗位各直接改定一次。 */
+async function stepPlanPair(episodeId: number, _dramaId: number, _opts: RunOptions) {
+  assertRunning(episodeId)
+  const plan = getLatestPlanDocument(episodeId)
+  if (!plan) throw new Error('分镜计划不存在')
+  if (!['draft', 'confirmed'].includes(plan.status)) throw new Error('分镜计划状态不能合审计划对')
+  if (plan.stale || plan.document.source.invalidatedReason) throw new Error('分镜计划已过期，不能合审计划对')
+  let pair = approvedPair(plan.id, plan.version)
+  if (!pair) {
+    await updateProgress(episodeId, 'plan_pair', 0, 1, '导演合审同版分镜与声音计划')
+    await produceCrewPlanPair(episodeId, plan.id, plan.version)
+    pair = approvedPair(plan.id, plan.version)
+  }
+  if (!pair) throw new Error('分镜与声音计划尚未作为同一版本通过导演合审')
+  await updateProgress(episodeId, 'plan_pair', 1, 1, `计划对 ${plan.id} v${plan.version} 已合审`)
+}
+
+/** 6. 只从已合审计划对原子落镜；重复映射或任一写入失败均整体阻断。 */
+async function stepStoryboards(episodeId: number, dramaId: number, _opts: RunOptions) {
+  assertRunning(episodeId)
+  const plan = getLatestPlanDocument(episodeId)
+  if (!plan || plan.status !== 'confirmed') throw new Error('没有已确认的分镜计划')
+  if (!approvedPair(plan.id, plan.version)) throw new Error('分镜与声音计划尚未同版合审')
+  const before = storyboardPlanMappingState(episodeId, plan)
+  if (before.complete) {
+    logTaskProgress('Automation', 'skip-storyboards', {
+      episodeId,
+      count: before.mappedShots.length,
+      planId: plan.id,
+      mapping: 'one-to-one',
+    })
     return
   }
-  // 分镜管线绑定全剧资产：跨集场景/道具可直接绑定（保存分镜时自动关联到本集）
-  const assets = await dramaAssets(dramaId)
-  const ep = await loadEpisode(episodeId)
-  if (!ep) throw new Error('剧集不存在')
-  const { label } = await videoConfigInfo(ep)
-  const charList = assets.characters.length
-    ? assets.characters.map(c => `${c.name}(ID:${c.id})`).join('、')
-    : '（当前项目还没有角色）'
-  const sceneList = assets.scenes.length
-    ? assets.scenes.map(s => `${s.location} · ${s.time || '未设时间'}(ID:${s.id})`).join('、')
-    : '（当前项目还没有场景）'
-  const propList = assets.props.length
-    ? assets.props.map(p => `${p.name}(ID:${p.id})`).join('、')
-    : '（当前项目还没有道具）'
-
-  assertRunning(episodeId)
-  const projectNegative = await deriveProjectNegativeConstraints(dramaId, episodeId)
-  const message = withStoryBible([
-    renderPipelineRule('storyboards', {
-      videoModel: label,
-      characters: charList,
-      scenes: sceneList,
-      props: propList,
-      projectNegatives: projectNegative.rule,
-    }),
-    formatProjectNegativeAnalysis(projectNegative),
-  ].join('\n\n'), dramaId, 800)
   const { job } = await createStoryboardPipelineJob({
     episodeId,
     dramaId,
-    message,
-    model: opts.model || undefined,
-    configId: opts.configId || undefined,
-  }, { autorun: false })
-  await updateProgress(episodeId, 'storyboards', 0, 1, '预拆分镜骨架')
-  const running = runStoryboardPipelineJob(job.id).catch(error => {
-    throw error instanceof Error ? error : new Error(String(error))
+    planId: plan.id,
+    planVersion: plan.version,
+    message: 'V3 获批计划对落镜',
   })
-  try {
-    while (true) {
-      assertRunning(episodeId)
-      const view = getStoryboardPipelineJob(job.id)
-      if (!view) break
-      if (view.status === 'done') {
-        await updateProgress(episodeId, 'storyboards', 1, 1, `逐镜修补完成：${view.validated_shots} 镜`)
-        break
-      }
-      if (view.status === 'failed' || view.status === 'interrupted') {
-        throw new Error(view.error || '分镜管线未完成')
-      }
-      const ratio = view.stage === 'skeleton'
-        ? Math.min(0.3, (view.completed_chunks || 0) / Math.max(1, view.total_chunks || 1) * 0.3)
-        : view.stage === 'repair'
-          ? 0.3 + Math.min(0.6, (view.validated_shots || 0) / Math.max(1, view.total_shots || 1) * 0.6)
-          : 0.95
-      const note = view.stage === 'skeleton'
-        ? `预拆骨架：第 ${view.completed_chunks || 0}/${view.total_chunks || 0} 段`
-        : view.stage === 'repair'
-          ? `逐镜修补：${view.validated_shots || 0}/${view.total_shots || 0} 镜通过，当前第 ${view.current_shot_number || '-'} 镜`
-          : '声音设计：按场景/剧情分配 BGM 与环境声'
-      await updateProgress(episodeId, 'storyboards', ratio, 1, note)
-      await sleep(POLL_INTERVAL_MS)
-    }
-  } catch (error) {
-    if (error instanceof StoppedError) {
-      try { pauseStoryboardPipelineJob(job.id) } catch {}
-    }
-    throw error
+  const after = storyboardPlanMappingState(episodeId, plan)
+  if (!after.mappedShots.length) {
+    throw new Error('分镜管线完成但没有生成有效分镜映射，请按当前获批计划重新落镜')
   }
-  await running
-  const fresh = await episodeStoryboards(episodeId)
-  if (!fresh.length) throw new Error('分镜管线完成但没有生成分镜，请检查分镜规则或模型')
-  await updateProgress(episodeId, 'storyboards', 1, 1, `分镜 ${fresh.length} 个`)
+  if (!after.complete) {
+    throw new Error(
+      `落镜映射不完整：计划 ${after.planShotCount} 镜，有效唯一映射 ${after.validMappings.length} 镜，`
+      + '重复、缺镜或跨计划版本映射必须先由分镜导演原地重建',
+    )
+  }
+  await updateProgress(
+    episodeId,
+    'storyboards',
+    1,
+    1,
+    `获批计划 #${plan.id} 原子落镜 ${after.mappedShots.length} 个分镜（任务 #${job.id}）`,
+  )
 }
 
-/** 5. 视频提示词：只补缺失，复用批量服务并跟踪其进度 */
+/** 7. 视频提示词：摄影候选、分镜导演审核、一次返修和接管均写入修订表。 */
 async function stepVideoPrompts(episodeId: number, dramaId: number, opts: RunOptions) {
   assertRunning(episodeId)
   const started = await startVideoPromptBatch(episodeId, dramaId, opts)
@@ -586,11 +714,9 @@ async function stepVideoPrompts(episodeId: number, dramaId: number, opts: RunOpt
   throw new Error('视频提示词生成超时')
 }
 
-/** 6. 动作检验已并入四段式管线；自动化保留阶段位以兼容旧进度，不再创建批量检验任务。 */
+/** 旧通用逐镜审核写入已退役；场记只输出提示，不能改写摄影定稿。 */
 export async function stepStoryboardAudit(episodeId: number, _dramaId: number, _opts: RunOptions) {
-  assertRunning(episodeId)
-  await updateProgress(episodeId, 'storyboard_audit', 1, 1, '逐镜校验与声音设计已在分镜阶段完成')
-  logTaskSuccess('Automation', 'storyboard-audit-skip-legacy', { episodeId })
+  throw new Error(`旧通用逐镜审核阶段已下线（episode ${episodeId}）；请从已审定视频提示和实际回片生成质检提示`)
 }
 
 function parseStoredIdList(value: string | null | undefined): number[] {
@@ -606,10 +732,15 @@ function parseStoredIdList(value: string | null | undefined): number[] {
 }
 
 /** 分镜 → 视频请求参数：绑定素材作参考图，@名字 替换为 @图片N名字（导出便于单测与 MCP 复用） */
-export async function buildVideoRequest(episodeId: number, sb: typeof schema.storyboards.$inferSelect) {
+export async function buildVideoRequest(
+  episodeId: number,
+  sb: typeof schema.storyboards.$inferSelect,
+  approvedPrompt: string,
+) {
   const ep = await loadEpisode(episodeId)
   if (!ep) throw new Error('剧集不存在')
-  const { refLimit, isWan3, localShim } = await videoConfigInfo(ep)
+  if (!String(approvedPrompt || '').trim()) throw new Error(`分镜 #${sb.storyboardNumber} 缺少已审定视频提示`)
+  const { refLimit } = await videoConfigInfo(ep)
   // 画面比例固定在项目上（创建项目时选择），视频生成统一沿用
   const [drama] = await db.select().from(schema.dramas).where(eq(schema.dramas.id, ep.dramaId))
 
@@ -624,7 +755,10 @@ export async function buildVideoRequest(episodeId: number, sb: typeof schema.sto
   const props = allProps.filter(p => propLinks.some(l => l.propId === p.id) && !p.deletedAt)
   // 优先用合同落库的画内人物；旧数据回落信息头解析；都没有才送全部绑定角色。
   const contractCastIds = parseStoredIdList(sb.castOnScreen)
-  const promptSource = String(sb.finalPromptOverride || sb.videoPrompt || '')
+  const promptSource = String(approvedPrompt)
+  // Only explicit @镜头N末帧 references are resolved. Adjacent shots are not
+  // an implicit frame dependency, and no frame is extracted during dispatch.
+  const explicitTailFrames = await resolveExplicitTailFrames(episodeId, promptSource)
   const headerCastNames = parsePromptCastNames(promptSource)
   const onScreenChars = contractCastIds.length
     ? chars.filter(c => contractCastIds.includes(c.id))
@@ -633,43 +767,47 @@ export async function buildVideoRequest(episodeId: number, sb: typeof schema.sto
       : chars
 
   const explicitFirstFrame = String(sb.firstFrameImage || '').trim()
-  // 显式首帧优先；没有首帧才用上一镜末帧做普通参考图，且派发时再抽帧。
-  const autoTail = explicitFirstFrame ? null : await resolveAutoTailFrame(episodeId, sb.id)
-  // Wan 3.0 的首帧不能与参考图混用：降级为参考图；其他模型只在显式设置时走首帧。
-  const firstFrameUrl = isWan3 ? '' : explicitFirstFrame
-  const frameReference = isWan3 ? (explicitFirstFrame || autoTail?.url || '') : (autoTail?.url || '')
-  const frameName = explicitFirstFrame ? '首帧' : (autoTail?.token || '上一镜尾帧')
-
-  const ordered: { name: string; url: string }[] = []
+  // 首帧不单独占用 first_frame 通道：H3 收到首帧后会忽略其余参考图，角色/场景/道具图全部失效。
+  // 统一把首帧当第 1 张参考图送进去，由提示词锁定 0 秒构图（见 video-reference-guide）。
+  const ordered: { name: string; url: string; role: ReferenceRole }[] = []
   const seen = new Set<string>()
-  const push = (name: string | null | undefined, url: string | null | undefined) => {
+  const push = (name: string | null | undefined, url: string | null | undefined, role: ReferenceRole = 'reference') => {
     if (!url || seen.has(url) || ordered.length >= refLimit) return
     seen.add(url)
-    ordered.push({ name: name || '', url })
+    ordered.push({ name: name || '', url, role })
   }
-  if (isWan3) {
-    if (frameReference) push(frameName, frameReference)
-    push(scene?.location, scene?.imageUrl)
-    for (const c of onScreenChars) push(c.name, c.imageUrl)
-    for (const p of props) push(p.name, p.imageUrl)
-  } else {
-    // 云端把上一镜尾帧放在最前；本地 H3 放在人物/道具之后，避免挤掉人物参考。
-    if (autoTail && !localShim) push(autoTail.token, autoTail.url)
-    push(scene?.location, scene?.imageUrl)
-    for (const c of onScreenChars) push(c.name, c.imageUrl)
-    for (const p of props) push(p.name, p.imageUrl)
-    if (autoTail && localShim) push(autoTail.token, autoTail.url)
-  }
+  push(FIRST_FRAME_REFERENCE_NAME, explicitFirstFrame, 'first_frame')
+  push(scene?.location, scene?.imageUrl, 'scene')
+  for (const c of onScreenChars) push(c.name, c.imageUrl, 'character')
+  for (const p of props) push(p.name, p.imageUrl, 'prop')
+  for (const tail of explicitTailFrames) push(tail.token, tail.url, 'tail_frame')
 
   const nameToIndex: Record<string, number> = {}
   ordered.forEach((item, i) => {
     if (item.name && !(item.name in nameToIndex)) nameToIndex[item.name] = i + 1
   })
+  for (const tail of explicitTailFrames) {
+    const index = ordered.findIndex(item => item.url === tail.url)
+    if (index < 0) {
+      throw new Error(`分镜 #${sb.storyboardNumber} 显式引用了 @${tail.token}，但参考图位不足，无法绑定该末帧`)
+    }
+    if (!(tail.token in nameToIndex)) nameToIndex[tail.token] = index + 1
+  }
   const names = Object.keys(nameToIndex).sort((a, b) => b.length - a.length)
-  const rawPrompt = autoTail && !explicitFirstFrame
-    ? injectAutoTailPrompt(promptSource, `@${autoTail.token}`)
-    : promptSource
-  const prompt = names.length
+  // 已定稿的旧提示词可能没写 @；这里按真正进了参考图的素材名补一次，保证模型知道第 N 张图是谁。
+  const annotated = annotateAssetMentions(promptSource, names) || promptSource
+  // 摄影岗自己写的 @名字 若没有进参考图，就是空引用：发送稿里必须剥掉 @，只留名字。
+  // 只改请求稿，不动用户已审定的定稿（定稿哈希不变，历史稿也不会被改写）。
+  const { prompt: rawPrompt, stripped } = stripUnresolvedMentions(annotated, names)
+  if (stripped.length) {
+    logTaskWarn('VideoRequest', 'unresolved-mention-stripped', {
+      episodeId,
+      storyboardId: sb.id,
+      storyboardNumber: sb.storyboardNumber,
+      names: stripped,
+    })
+  }
+  const mappedPrompt = names.length
     ? rawPrompt.replace(/@([^\s@#]+)/g, (match, raw: string) => {
       for (const name of names) {
         if (raw.startsWith(name)) return `@图片${nameToIndex[name]}${name}${raw.slice(name.length)}`
@@ -677,11 +815,14 @@ export async function buildVideoRequest(episodeId: number, sb: typeof schema.sto
       return match
     })
     : rawPrompt
+  const compiled = compileStoryboardVisualFacts(mappedPrompt, await buildStoryboardVisualFactContract(sb.id))
+  if (compiled.errors.length) throw new Error(`分镜 #${sb.storyboardNumber} 视觉事实冲突：${compiled.errors.join('；')}`)
 
   return {
-    prompt,
+    prompt: compiled.prompt,
     referenceImageUrls: ordered.map(item => item.url),
-    firstFrameUrl,
+    // 首帧已并入参考图首位，不能再走 first_frame 通道。
+    firstFrameUrl: '',
     duration: Number(sb.duration || 10),
     aspectRatio: drama?.aspectRatio || '16:9',
     // 后期配音的集：让模型只出环境声；静音集明确不要音轨
@@ -703,27 +844,42 @@ async function stepVideos(episodeId: number, dramaId: number) {
     assertRunning(episodeId)
     const sb = pending[i]
     await updateProgress(episodeId, 'videos', i, pending.length, `视频 ${i + 1}/${pending.length}：分镜 #${sb.storyboardNumber}`)
+    const approved = latestApprovedVideoPrompt(sb.id)
+    const request = await buildVideoRequest(episodeId, sb, approved.prompt)
 
-    // 复用该分镜最近一次视频任务：运行中直接等；失败先恢复（不新建、不重复计费）
+    // 只复用与当前审定稿同修订、同哈希的任务；旧任务只能查询或由用户明确处理。
     const [latest] = await db.select().from(schema.sysTask)
       .where(and(eq(schema.sysTask.type, 'video'), eq(schema.sysTask.storyboardId, sb.id)))
       .orderBy(desc(schema.sysTask.id))
       .limit(1)
     let taskId: number | null = null
-    if (latest?.status === 'processing') {
-      taskId = latest.id
-    } else if (latest?.status === 'failed') {
-      await callApi('POST', `/api/v1/tasks/${latest.id}/recover`)
-      taskId = latest.id
+    if (latest) {
+      let latestParams: Record<string, any> = {}
+      try { latestParams = JSON.parse(latest.params || '{}') } catch { latestParams = {} }
+      const samePrompt = Number(latestParams.promptRevision) === approved.revision
+        && String(latestParams.promptHash || '') === approved.promptHash
+      if (!samePrompt) {
+        throw new Error(
+          `分镜 #${sb.storyboardNumber} 的最近视频任务不是当前审定提示，旧任务保持历史`
+          + '且系统不会自动再次付费提交；请先核对或恢复原任务',
+        )
+      }
+      if (latest.status === 'processing') {
+        taskId = latest.id
+      } else if (latest.status === 'failed') {
+        await callApi('POST', `/api/v1/tasks/${latest.id}/recover`)
+        taskId = latest.id
+      } else {
+        throw new Error(`分镜 #${sb.storyboardNumber} 的最新视频任务状态为 ${latest.status}，不能重复提交`)
+      }
     }
     if (taskId == null) {
-      const request = await buildVideoRequest(episodeId, sb)
-      if (!request.prompt.trim()) throw new Error(`分镜 #${sb.storyboardNumber} 没有视频提示词`)
       const created = await callApi('POST', '/api/v1/tasks', {
         type: 'video',
         storyboard_id: sb.id,
         drama_id: dramaId,
-        prompt: request.prompt,
+        prompt_revision: approved.revision,
+        prompt_hash: approved.promptHash,
         duration: request.duration,
         aspect_ratio: request.aspectRatio,
         generate_audio: request.generateAudio,
@@ -741,44 +897,494 @@ async function stepVideos(episodeId: number, dramaId: number) {
   }
 }
 
-/** 8. 配音：先抽台词，再跑整集配音；未开自动配音或没有语音服务时跳过 */
-async function stepDub(episodeId: number, dramaId: number) {
+/**
+ * 8a. Generate missing line-audio candidates. Candidate generation never
+ * adopts audio and therefore cannot complete the `dub` stage by itself.
+ */
+async function stepGenerateSoundCandidates(episodeId: number, dramaId: number) {
   assertRunning(episodeId)
   const ep = await loadEpisode(episodeId)
   if (!ep) throw new Error('剧集不存在')
-  if (!ep.autoDub) {
-    await updateProgress(episodeId, 'dub', 1, 1, '未开启自动配音，已跳过')
-    logTaskProgress('Automation', 'skip-dub', { episodeId, reason: 'auto_dub=0' })
-    return
-  }
-  const audio = await getActiveConfig('audio')
-  if (!audio) {
-    await updateProgress(episodeId, 'dub', 1, 1, '未配置语音服务，已跳过配音')
-    return
-  }
-
-  await updateProgress(episodeId, 'dub', 0, 1, '抽取台词')
-  extractEpisodeLines(episodeId, {})
-  assertRunning(episodeId)
-
-  // 字幕/混音参数交给设置页「配音默认值」解析，自动化不再写死
-  const state = startDubbing(episodeId, {})
-  await updateProgress(episodeId, 'dub', 0, 1, state.note || '配音中')
-  const deadline = Date.now() + 60 * 60 * 1000
-  while (Date.now() < deadline) {
-    assertRunning(episodeId)
-    const current = getDubbingState(episodeId)
-    const ratio = Math.min(0.99, (current.progress || 0) / 100)
-    await updateProgress(episodeId, 'dub', ratio, 1, current.note || '配音中')
-    if (current.status === 'done') {
-      await updateProgress(episodeId, 'dub', 1, 1, current.note || '配音完成')
-      return
+  // 文本模式：配音交付物是「配音对白表」，不生成录音候选、不调用 TTS。
+  if (episodeDubMode(ep) === 'text') {
+    const sheet = buildDialogueSheet(episodeId)
+    if (sheet.rows.length && !dialogueSheetReady(sheet)) {
+      throw new AwaitingConfirmationError(
+        `配音对白还有 ${sheet.summary.needsReviewCount} 句缺少说话人或音色，请先在配音页补齐`,
+      )
     }
-    if (current.status === 'failed') throw new Error(current.error || '配音失败')
-    if (current.status === 'stopped') throw new StoppedError()
-    await sleep(POLL_INTERVAL_MS)
+    const seconds = Math.round(sheet.summary.estimatedMs / 1000)
+    db.update(schema.episodes)
+      .set({ dubStatus: 'done', dubProgress: 100, dubNote: `配音对白 ${sheet.rows.length} 句（文本交付，未合成语音）` })
+      .where(eq(schema.episodes.id, episodeId))
+      .run()
+    await updateProgress(episodeId, 'dub', 1, 1, `配音对白已生成：${sheet.rows.length} 句，预估 ${seconds} 秒`)
+    return { mode: 'text', lines: sheet.rows.length, estimatedMs: sheet.summary.estimatedMs }
   }
-  throw new Error('配音超时（60 分钟）')
+  const lines = db.select().from(schema.storyboardLines)
+    .where(and(
+      eq(schema.storyboardLines.episodeId, episodeId),
+      isNull(schema.storyboardLines.deletedAt),
+    ))
+    .all()
+  const status = takeStatus(episodeId)
+  const currentCandidates = new Set(status.candidateLineIds)
+  const pending = lines.filter(line => (
+    String(line.speakText || line.text || '').trim()
+    && !currentCandidates.has(line.id)
+  ))
+  if (!pending.length) {
+    await updateProgress(episodeId, 'dub', 1, 1, '全部台词已有当前录音候选')
+    return { generated: 0, covered: status.candidateReady, total: lines.length }
+  }
+  if (!ep.autoDub) {
+    throw new AwaitingConfirmationError(
+      `还有 ${pending.length} 句缺少当前录音候选，自动配音已关闭；请在配音页生成候选后继续采用`,
+    )
+  }
+  const audio = await getAudioConfig()
+  if (!audio) {
+    throw new AwaitingConfirmationError(
+      `还有 ${pending.length} 句缺少当前录音候选，但未配置可用的语音服务`,
+    )
+  }
+
+  const errors: string[] = []
+  let generated = 0
+  for (let index = 0; index < pending.length; index += 1) {
+    assertRunning(episodeId)
+    const line = pending[index]
+    await updateProgress(
+      episodeId,
+      'dub',
+      index,
+      pending.length,
+      `生成录音候选 ${index + 1}/${pending.length}：台词 #${line.id}`,
+    )
+    try {
+      await generateTake({
+        lineId: line.id,
+        contextMode: 'light',
+        reuse: true,
+        activate: false,
+      }, { config: audio })
+      generated += 1
+    } catch (error) {
+      errors.push(`台词 #${line.id}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+  const latest = takeStatus(episodeId)
+  if (errors.length || latest.candidateReady < lines.filter(line => (
+    String(line.speakText || line.text || '').trim()
+  )).length) {
+    throw new Error(
+      `录音候选仍有缺口（${latest.candidateReady}/${lines.length}）：${errors.slice(0, 5).join('；')}`,
+    )
+  }
+  await updateProgress(episodeId, 'dub', 1, 1, `录音候选已齐：${latest.candidateReady}/${lines.length}`)
+  logTaskProgress('Automation', 'sound-candidates', {
+    episodeId,
+    dramaId,
+    generated,
+    covered: latest.candidateReady,
+    total: lines.length,
+  })
+  return { generated, covered: latest.candidateReady, total: lines.length }
+}
+
+/** 8b. Adopt existing current candidates. This must never call a paid TTS provider. */
+async function stepAdoptDubCandidates(episodeId: number) {
+  assertRunning(episodeId)
+  const ep = await loadEpisode(episodeId)
+  if (!ep) throw new Error('剧集不存在')
+  // 文本模式：确认「配音对白表」即视为配音交付完成，不采用任何录音。
+  if (episodeDubMode(ep) === 'text') {
+    const sheet = buildDialogueSheet(episodeId)
+    if (sheet.rows.length && !dialogueSheetReady(sheet)) {
+      throw new AwaitingConfirmationError(
+        `配音对白还有 ${sheet.summary.needsReviewCount} 句缺少说话人或音色，请先在配音页补齐`,
+      )
+    }
+    db.update(schema.episodes)
+      .set({ dubStatus: 'done', dubProgress: 100, dubNote: `配音对白已确认 ${sheet.rows.length} 句（文本交付）` })
+      .where(eq(schema.episodes.id, episodeId))
+      .run()
+    await updateProgress(episodeId, 'dub', 1, 1, `配音对白已确认：${sheet.rows.length} 句（文本交付，未合成语音）`)
+    return { mode: 'text', adopted: 0, lines: sheet.rows.length }
+  }
+  await updateProgress(episodeId, 'dub', 0, 1, '采用当前录音候选')
+  const result = adoptReadyTakesForEpisode(episodeId)
+  if (result.failed) {
+    throw new AwaitingConfirmationError(
+      result.errors.map(item => `台词 #${item.lineId}: ${item.message}`).join('；')
+      || `还有 ${result.failed} 句没有可采用的当前录音候选`,
+    )
+  }
+  await updateProgress(
+    episodeId,
+    'dub',
+    1,
+    1,
+    `采用录音完成：新采用 ${result.adopted}，已采用 ${result.skipped}`,
+  )
+  return result
+}
+
+type ApprovalIssue = {
+  severity: string
+  ruleId: string
+  message: string
+}
+
+function nonBlockingWarningNote(scope: string, version: number, issues: ApprovalIssue[]) {
+  const warnings = issues.filter(issue => issue.severity === 'warning')
+  if (!warnings.length) return ''
+  const details = warnings
+    .slice(0, 12)
+    .map(issue => `${issue.ruleId}: ${issue.message}`)
+    .join('；')
+  const more = warnings.length > 12 ? `；另有 ${warnings.length - 12} 条` : ''
+  return `${scope} v${version} 通过结构门禁；以下警告仅作为责任岗位后续跟踪项，不冒充已修改内容：${details}${more}`
+}
+
+/**
+ * Executes one state-machine recovery action through the same business
+ * services used by the production UI. Recovery never accepts a caller-provided
+ * input hash, role, prompt, or version.
+ */
+export async function runWorkflowRecoveryAction(episodeId: number, actionId: string) {
+  const episode = await loadEpisode(episodeId)
+  if (!episode) throw new Error('剧集不存在')
+  const dramaId = episode.dramaId
+
+  if (actionId === 'd0.generate' || actionId === 'd0.repair') {
+    const { ensureDirectorPlanForEpisode } = await import('./director-plan-automation.js')
+    return ensureDirectorPlanForEpisode(episodeId, 'preproduction')
+  }
+  if (actionId === 'd0.approve') {
+    const plan = getLatestDirectorPlan(episodeId, 'preproduction')
+    if (!plan) throw new Error('当前没有可批准的导演剧本方案')
+    const { reviewAndAdoptDirectorPlan } = await import('./director-plan-automation.js')
+    return reviewAndAdoptDirectorPlan(plan.id)
+  }
+  if (actionId === 'd1.generate' || actionId === 'd1.repair') {
+    const { ensureDirectorPlanForEpisode } = await import('./director-plan-automation.js')
+    return ensureDirectorPlanForEpisode(episodeId, 'production')
+  }
+  if (actionId === 'd1.approve') {
+    const plan = getLatestDirectorPlan(episodeId, 'production')
+    if (!plan) throw new Error('当前没有可批准的导演拍摄方案')
+    const { reviewAndAdoptDirectorPlan } = await import('./director-plan-automation.js')
+    return reviewAndAdoptDirectorPlan(plan.id)
+  }
+  if (actionId === 'script.rewrite') {
+    return stepRewrite(episodeId, dramaId, {})
+  }
+  if (actionId === 'script.review') {
+    const { reviewAndRepairScript } = await import('./crew-script-automation.js')
+    return reviewAndRepairScript(episodeId)
+  }
+  if (actionId === 'script.approve') {
+    const adaptation = getLatestScriptAdaptation(episodeId)
+    if (!adaptation) throw new Error('当前没有可发布的剧本')
+    const approved = approveScriptAdaptation(adaptation.id, {
+      approvedBy: 'crew_automation',
+      note: nonBlockingWarningNote('剧本', adaptation.version, adaptation.issues),
+    })
+    // 文档阶段归位：专业需求标记 + 武指/特效段落候选 + 导演审核属于剧本预演阶段（H→K），
+    // 在剧本发布后立即准备，分镜阶段只按获批段落候选逐镜派工（Q→U）。
+    // 候选生成幂等（同名主体复用已批准稿），失败按通用放行规则由状态机记录，不阻断剧本发布。
+    try {
+      const { prepareScriptStageSpecialists } = await import('./crew-specialist-automation.js')
+      const prepared = await prepareScriptStageSpecialists(episodeId)
+      logTaskProgress('Automation', 'script-specialist-candidates-ready', {
+        episodeId, ...prepared,
+      })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      // 段级候选准备失败不回滚剧本发布；记录为可追溯警告，后续阶段按放行规则继续。
+      recordAutomationWarning(episodeId, 'script.specialists', `段落候选准备未完成：${message}`)
+    }
+    return approved
+  }
+  if (actionId === 'assets.extract') {
+    return stepExtract(episodeId, dramaId, {})
+  }
+  if (actionId === 'assets.voice') {
+    return stepVoices(episodeId, dramaId, {})
+  }
+  if (actionId === 'assets.generate_images') {
+    return stepAssetImages(episodeId, {})
+  }
+  if (actionId === 'storyboard.plan') {
+    return produceCrewStoryboardPlan(episodeId)
+  }
+
+  const plan = getLatestPlanDocument(episodeId)
+  if (['storyboard.specialists', 'storyboard.sound_plan', 'storyboard.approve_pair'].includes(actionId)) {
+    if (!plan) throw new Error('当前没有可分派的分镜计划')
+  }
+  if (actionId === 'storyboard.specialists' && plan) {
+    const { produceCrewPlanSpecialists } = await import('./crew-specialist-automation.js')
+    return produceCrewPlanSpecialists(episodeId, plan.id, plan.version)
+  }
+  if (actionId === 'storyboard.sound_plan' && plan) {
+    return produceCrewSoundPlan(episodeId, plan.id, plan.version)
+  }
+  if (actionId === 'storyboard.approve_pair' && plan) {
+    return produceCrewPlanPair(episodeId, plan.id, plan.version)
+  }
+  if (actionId === 'storyboard.split' && plan) {
+    return createStoryboardPipelineJob({
+      episodeId,
+      dramaId,
+      planId: plan.id,
+      planVersion: plan.version,
+      message: '页面状态机原地恢复落镜',
+    })
+  }
+  if (actionId === 'storyboard.first_frames') {
+    const { ensureCrewOpeningFrame } = await import('./crew-automation.js')
+    const shots = (await episodeStoryboards(episodeId))
+      .filter(shot => Number(shot.planId) === Number(plan?.id) && Number(shot.planVersion) === Number(plan?.version))
+    if (!shots.length) throw new Error('当前计划没有已落镜镜头')
+    const ready: number[] = []
+    for (const shot of shots) {
+      await ensureCrewOpeningFrame(shot.id)
+      ready.push(shot.id)
+    }
+    return { storyboards: ready.length }
+  }
+  if (actionId === 'storyboard.video_prompts') {
+    return stepVideoPrompts(episodeId, dramaId, {})
+  }
+  if (actionId === 'storyboard.videos') {
+    return stepVideos(episodeId, dramaId)
+  }
+  if (actionId === 'storyboard.lines_prepare') {
+    return extractEpisodeLines(episodeId, {})
+  }
+  if (actionId === 'storyboard.voice_assign') {
+    return stepVoices(episodeId, dramaId, {})
+  }
+  if (actionId === 'storyboard.sound_generate') {
+    return stepGenerateSoundCandidates(episodeId, dramaId)
+  }
+  if (actionId === 'storyboard.dub') {
+    return stepAdoptDubCandidates(episodeId)
+  }
+  if (actionId === 'storyboard.mix') {
+    const { mergeEpisodeVideos, waitForMergeCompletion } = await import('./ffmpeg-merge.js')
+    const mergeId = await mergeEpisodeVideos(
+      episodeId,
+      dramaId,
+      undefined,
+      `第 ${episode.episodeNumber || '-'} 集自动恢复混音源片`,
+    )
+    await waitForMergeCompletion(mergeId, { timeoutMs: VIDEO_TASK_TIMEOUT_MS })
+    const { persistMixSource } = await import('./mix-source.js')
+    const { createMixRevision } = await import('./mix-plan.js')
+    await persistMixSource(episodeId, mergeId)
+    const revision = await createMixRevision(episodeId, '页面状态机原地恢复：当前采用录音与混音计划')
+    return { mergeId, mixRevisionId: revision.id, revisionNo: revision.revisionNo }
+  }
+  if (actionId === 'storyboard.subtitles') {
+    const { renderSubtitles } = await import('./dubbing.js')
+    return renderSubtitles(episodeId, dramaId)
+  }
+  if (actionId === 'storyboard.edit') {
+    const { prepareCrewEditing } = await import('./crew-edit-automation.js')
+    await prepareCrewEditing(episodeId)
+    const { getEpisodeEditState } = await import('./edit-service.js')
+    const editState = await getEpisodeEditState(episodeId)
+    if (!editState.project) throw new Error('当前混音成片尚不能建立剪辑工程')
+    const { requireEditProject } = await import('./edit-project-service.js')
+    const { createEditRevision } = await import('./edit-revision-service.js')
+    const created = createEditRevision(requireEditProject(episodeId, editState.project.id), {
+      plan: editState.plan,
+      note: '页面状态机原地恢复：当前剪辑工程初始修订',
+      force: true,
+    })
+    return {
+      projectId: editState.project.id,
+      revisionId: created.revision.id,
+      revisionNo: created.revision.revision_no,
+    }
+  }
+  if (actionId === 'storyboard.export') {
+    const projectId = Number(episode.editProjectId)
+    if (!Number.isSafeInteger(projectId) || projectId <= 0) throw new Error('当前集没有可导出的剪辑工程')
+    const {
+      getEditExportStatus,
+      startEditExport,
+      waitForEditExportCompletion,
+    } = await import('./edit-export-service.js')
+    const { projectFilmFromExport, setCurrentFilm } = await import('./film-hub.js')
+    const active = db.select().from(schema.episodeExports)
+      .where(and(
+        eq(schema.episodeExports.episodeId, episodeId),
+        eq(schema.episodeExports.projectId, projectId),
+        eq(schema.episodeExports.kind, 'edit'),
+        isNull(schema.episodeExports.deletedAt),
+      ))
+      .all()
+      .sort((left, right) => right.id - left.id)
+      .find(row => ['pending', 'running', 'rendering'].includes(String(row.status || '')))
+    let exportId = active?.id ?? 0
+    if (!exportId) {
+      const draft = db.select().from(schema.episodeEditDrafts)
+        .where(eq(schema.episodeEditDrafts.projectId, projectId)).get()
+      const started = await startEditExport(episodeId, {
+        project_id: projectId,
+        preset: 'vertical-hd',
+        subtitle_mode: 'soft',
+        set_current: false,
+        base_version: draft?.version ?? 0,
+      })
+      exportId = started.exportId
+    }
+    await waitForEditExportCompletion(episodeId, exportId, { timeoutMs: VIDEO_TASK_TIMEOUT_MS })
+    const filmId = projectFilmFromExport(exportId, episodeId, { promoteExport: true })
+    setCurrentFilm(episodeId, filmId, { promoteExport: true })
+    return getEditExportStatus(episodeId, exportId)
+  }
+  if (actionId === 'storyboard.confirm') {
+    throw new Error('最终交付确认只能由可信用户在指定文件版本上完成')
+  }
+  throw new Error(`当前动作没有自动恢复执行器：${actionId}`)
+}
+
+function workflowActionById(state: Awaited<ReturnType<typeof episodeWorkflowState>>, actionId: string) {
+  return Object.values(state.nodes)
+    .flatMap(node => [
+      ...node.actions,
+      ...(node.substages || []).flatMap(stage => stage.actions),
+    ])
+    .find(item => item.id === actionId) || null
+}
+
+/**
+ * The whole-episode run is only a consumer of the same page state machine.
+ * Each pass reads the authoritative state, executes one exposed recovery
+ * action, and then re-evaluates. It never carries a second stage order or a
+ * second set of retry rules.
+ */
+async function runAutomationStateMachine(
+  episodeId: number,
+  markChanged: () => void,
+) {
+  const finalSubstages = new Set(['mix', 'subtitles', 'edit', 'export', 'confirm'])
+  let previousSignature = ''
+  let unchangedPasses = 0
+  // 自修一次→仍失败即显式放行：按 action+指纹统计本轮失败次数，第 2 次失败放行。
+  const selfRepairFailures = new Map<string, number>()
+  const responsibilityOf = (stage: string, actionId: string | null): string => {
+    if (actionId?.startsWith('storyboard.')) return '分镜导演'
+    if (actionId?.startsWith('d0.')) return '导演'
+    if (actionId?.startsWith('d1.')) return '导演'
+    if (actionId?.startsWith('script.')) return '编剧'
+    if (actionId?.startsWith('assets.')) return '制片/场务'
+    return stage || '系统'
+  }
+  while (true) {
+    assertRunning(episodeId)
+    const state = await episodeWorkflowState(episodeId)
+    const executionStage = state.executionStages.find(row => !['current', 'complete'].includes(row.state))
+    const finalSubstage = executionStage
+      ? null
+      : state.nodes.storyboard.substages.find(row => finalSubstages.has(row.id)
+        && !['current', 'complete'].includes(row.state))
+    if (!executionStage && !finalSubstage) return
+    const target = executionStage
+      ? {
+          id: executionStage.id,
+          state: executionStage.state,
+          recovery: executionStage.recovery,
+          blockedReason: executionStage.blockedReason,
+          progressStage: executionStage.id,
+        }
+      : {
+          id: finalSubstage!.id,
+          state: finalSubstage!.state,
+          recovery: finalSubstage!.recovery,
+          blockedReason: finalSubstage!.recovery.reason,
+          progressStage: 'dub' as const,
+        }
+
+    const recovery = target.recovery
+    const actionRow = recovery.action ? workflowActionById(state, recovery.action) : null
+    const fingerprint = actionRow?.inputFingerprint || null
+
+    // A+B 融合：AI 自产步骤自修（现有重试/恢复动作）仍失败时，显式放行并记录，流程继续。
+    // 只放行系统自产的步骤；真正需要用户输入的（原文、交付确认）仍走等待，绝不代用户确认。
+    const release = (reason: string): void => {
+      if (recovery.mode === 'needs_user_input') {
+        throw new AwaitingConfirmationError(reason || `${target.id} 需要用户提供输入`)
+      }
+      const already = findWorkflowAutoRelease(episodeId, recovery.action || target.id, fingerprint)
+      if (already && selfRepairFailures.get(`${target.id}:${recovery.action}`)) {
+        // 已放行仍回到同一步，说明放行未让流程前进；避免忙等，明确停止并暴露问题。
+        throw new Error(`${target.id} 已显式放行但流程仍未前进（责任岗：${already.responsibility}）：${already.reason}`)
+      }
+      recordWorkflowAutoRelease(episodeId, {
+        stageKey: recovery.action || target.id,
+        actionId: recovery.action,
+        fingerprint,
+        reason: reason.slice(0, 600),
+        responsibility: responsibilityOf(target.id, recovery.action),
+      })
+      selfRepairFailures.set(`${target.id}:${recovery.action}`, 1)
+      recordAutomationWarning(episodeId, target.id, `${recovery.action || '-'} 自修后仍未解决，已显式放行继续：${reason.slice(0, 200)}`)
+      markChanged()
+    }
+
+    if (!recovery.action) {
+      release(`${target.id} 没有可执行的流程动作：${recovery.reason || target.blockedReason || target.state}`)
+      await sleep(300)
+      continue
+    }
+    if (!recovery.automatic) {
+      release(recovery.reason || `${target.id} 自动恢复已停止：${recovery.mode}`)
+      await sleep(300)
+      continue
+    }
+
+    const signature = `${target.id}:${target.state}:${recovery.action}`
+    unchangedPasses = signature === previousSignature ? unchangedPasses + 1 : 0
+    previousSignature = signature
+    if (unchangedPasses > 4) {
+      release(`${target.id} 连续执行 ${recovery.action} 但流程状态没有前进`)
+      unchangedPasses = 0
+      await sleep(300)
+      continue
+    }
+
+    const run = workflowRecoveryRun(
+      episodeId,
+      recovery.action,
+      fingerprint,
+    )
+    await updateProgress(episodeId, target.progressStage, 0, 1, `${target.id} 自动恢复：${recovery.action}`)
+    try {
+      await runWorkflowRecoveryAction(episodeId, recovery.action)
+      finishWorkflowRecoveryRun(episodeId, run.id, 'succeeded')
+      markChanged()
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      finishWorkflowRecoveryRun(episodeId, run.id, 'failed', message.slice(0, 1000))
+      markChanged()
+      if (error instanceof StoppedError || error instanceof AwaitingConfirmationError) throw error
+      recordAutomationWarning(episodeId, target.id, `${recovery.action}: ${message}`)
+      // 自修一次后再次失败：显式放行，让流程继续（下一轮状态投影会把本步标为已放行）。
+      const failKey = `${target.id}:${recovery.action}`
+      const failures = (selfRepairFailures.get(failKey) || 0) + 1
+      selfRepairFailures.set(failKey, failures)
+      if (failures >= 2) {
+        release(`${recovery.action} 连续失败：${message}`)
+      }
+      await sleep(500)
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -794,6 +1400,9 @@ export async function startAutomation(episodeId: number, opts: RunOptions = {}):
 
   let ep: typeof schema.episodes.$inferSelect
   try {
+    if (workflowRecoveryRunHistory(episodeId).some(run => run.status === 'running')) {
+      throw new Error('当前已有页面自动恢复任务在执行，请等待完成后再启动整集自动化')
+    }
     const found = await loadEpisode(episodeId)
     if (!found) throw new Error('剧集不存在')
     if (!String(found.content || '').trim() && !String(found.scriptContent || '').trim()) {
@@ -851,32 +1460,26 @@ export async function startAutomation(episodeId: number, opts: RunOptions = {}):
   }
   void (async () => {
     try {
-      await stepRewrite(episodeId, ep.dramaId, opts)
-      await updateProgress(episodeId, 'rewrite', 1, 1)
-      markChanged()
-      await stepExtract(episodeId, ep.dramaId, opts)
-      markChanged()
-      await stepVoices(episodeId, ep.dramaId, opts)
-      markChanged()
-      await stepAssetImages(episodeId, opts)
-      await stepStoryboards(episodeId, ep.dramaId, opts)
-      markChanged()
-      await stepVideoPrompts(episodeId, ep.dramaId, opts)
-      markChanged()
-      await stepStoryboardAudit(episodeId, ep.dramaId, opts)
-      markChanged()
-      await stepVideos(episodeId, ep.dramaId)
-      await stepDub(episodeId, ep.dramaId)
-      markChanged()
+      const warnings: string[] = []
+      runs.get(episodeId)!.warnings = warnings
+      await runAutomationStateMachine(episodeId, markChanged)
+      writeCrewState(`crew.automation.delivery.${episodeId}`, { episodeId, executionFinished: true,
+        deliveryCompleted: false, userConfirmed: false, warnings, at: now(),
+        note: '自动化只表示生产执行结束；正式交付仍需用户对实际导出文件版本确认' })
       await updateProgress(episodeId, 'done')
       await finishRun(episodeId, 'done')
       logTaskSuccess('Automation', 'run', { episodeId })
     } catch (error: any) {
       const stopped = error instanceof StoppedError || runs.get(episodeId)?.stop
       const message = error?.message || String(error)
-      await finishRun(episodeId, stopped ? 'stopped' : 'failed', stopped ? undefined : message)
-      if (stopped) logTaskProgress('Automation', 'stopped', { episodeId })
-      else logTaskError('Automation', 'run', { episodeId, error: message })
+      if (error instanceof AwaitingConfirmationError) {
+        await finishRun(episodeId, 'waiting', message)
+        logTaskProgress('Automation', 'waiting-confirmation', { episodeId, message })
+      } else {
+        await finishRun(episodeId, stopped ? 'stopped' : 'failed', stopped ? undefined : message)
+        if (stopped) logTaskProgress('Automation', 'stopped', { episodeId })
+        else logTaskError('Automation', 'run', { episodeId, error: message })
+      }
     } finally {
       runs.delete(episodeId)
     }
@@ -921,6 +1524,7 @@ export async function getAutomationState(episodeId: number) {
     started_at: ep.automationStartedAt || null,
     finished_at: ep.automationFinishedAt || null,
     running: runs.has(episodeId),
+    delivery: (await import('./crew-stage-state.js')).readCrewState(`crew.automation.delivery.${episodeId}`),
   }
 }
 

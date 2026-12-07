@@ -19,6 +19,13 @@ export class OpenAIImageAdapter implements ImageProviderAdapter {
   provider = 'openai'
   supportsReferenceImages = true
 
+  compatibleSizeAfterRejection(status: number, error: string, size?: string | null): string | null {
+    if (status !== 400 || !/(?:size|尺寸|分辨率|计费矩阵价格)/i.test(error)
+      || !/(?:unsupported|not supported|invalid|不支持|未找到|计费矩阵价格)/i.test(error)) return null
+    const compatible = this.normalizeGptImageSize(size)
+    return compatible !== this.normalizeGptImage2Size(size) && compatible !== 'auto' ? compatible : null
+  }
+
   buildGenerateRequest(config: AIConfig, record: ImageGenerationRecord): ProviderRequest {
     const model = record.model || config.model || 'gpt-image-2'
     const isGptImage = model.startsWith('gpt-image-')
@@ -139,9 +146,6 @@ export class OpenAIImageAdapter implements ImageProviderAdapter {
 
   parseGenerateResponse(result: any): ImageGenResponse {
     // OpenAI DALL-E 3 目前是同步返回，但规范上也有异步 task 模式
-    if (result.task_id || result.id) {
-      return { isAsync: true, taskId: result.task_id || result.id }
-    }
     const imageUrl = result.data?.[0]?.url || result.url
     if (imageUrl) {
       return { isAsync: false, imageUrl }
@@ -151,6 +155,9 @@ export class OpenAIImageAdapter implements ImageProviderAdapter {
     if (b64) {
       // 对于 base64，返回特殊标记，实际处理在 extractImageBase64
       return { isAsync: false, imageUrl: undefined }
+    }
+    if (result.task_id || result.id) {
+      return { isAsync: true, taskId: result.task_id || result.id }
     }
     throw new Error('No image URL in response')
   }

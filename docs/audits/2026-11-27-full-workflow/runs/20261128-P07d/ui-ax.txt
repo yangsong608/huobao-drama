@@ -1,0 +1,118 @@
+Browser tab: 62, Title: "火宝短剧", URL: "http://127.0.0.1:5694/drama/1/episode/1".
+0 AXWebArea 火宝短剧, URL: 127.0.0.1:5694/drama/1/episode/1
+	1 container
+		2 button 返回项目
+			3 image
+			4 text 返回项目
+		5 heading 隔离工单验证, Value: 1
+			6 text 隔离工单验证
+		7 text 第 1 集 制作阶段 · 资产制作 1/2 0 角色 · 3 段落 文本
+		84 button 默认 · gpt-4o
+			85 text 默认 · gpt-4o
+			86 image
+		87 text 图片
+		88 button 默认 · gpt-image-2
+			89 text 默认 · gpt-image-2
+			90 image
+		91 text 分辨率
+		8 button 720p · 高清
+			9 text 720p · 高清
+			10 image
+		11 button 切换界面语言 中文
+			12 image
+			13 text 切换界面语言
+			14 text 中文
+		15 button 使用引导
+			16 image
+		17 button 交付版本
+			18 image
+			19 text 交付版本
+		20 button 刷新
+			21 image
+			22 text 刷新
+		23 button 任务
+			24 image
+			25 text 任务
+		26 container
+			27 image
+			28 text 剧本
+			29 button 原始内容
+				30 image
+				31 text 原始内容
+			32 button AI 剧本
+				33 image
+				34 text AI 剧本
+			35 text 制作 进行中
+			36 button 资产制作
+			37 button 视频制作
+			38 text 配音
+			39 button 台词准备
+				40 image
+				41 text 台词准备
+			42 button 音色分配
+				43 image
+				44 text 音色分配
+			45 button 生成
+				46 image
+				47 text 生成
+			48 button 预览与混音
+				49 image
+				50 text 预览与混音
+			51 button 导出
+				52 image
+				53 text 导出
+			54 text 导出
+			55 button 拼接导出
+				56 image
+				57 text 拼接导出
+		58 button 收起侧栏
+			59 image
+			60 text 收起侧栏
+		92 text 制作阶段 · 资产制作 2/5
+		62 button 剧本
+		63 button 资产制作
+		64 button 视频制作
+		65 button 配音
+		66 button 导出
+		67 text 剧本 资产制作 视频制作 配音 导出
+		68 button 刷新数据
+			69 image
+			70 text 刷新数据
+		93 container
+			94 text 资产制作 0/0 已就绪
+			95 button 提取角色
+				96 image
+				97 text 提取角色
+			98 button 提取场景
+				99 image
+				100 text 提取场景
+			101 button 提取道具
+				102 image
+				103 text 提取道具
+			104 button 提取动物
+				105 image
+				106 text 提取动物
+			107 button 提取物品
+				108 image
+				109 text 提取物品
+			110 button 提取系统
+				111 image
+				112 text 提取系统
+			113 button 批量角色
+				114 image
+				115 text 批量角色
+			116 button 批量场景
+				117 image
+				118 text 批量场景
+			119 button 批量道具
+				120 image
+				121 text 批量道具
+			122 image
+			123 text 开始提取资产 角色、场景和道具会在提取后显示在这里，可分别单独提取，也可一键并行提取全部。
+			124 button 开始提取
+				125 image
+				126 text 开始提取
+		82 container Notifications alt+T
+			83 content list
+
+The focused UI element is 36 button 资产制作

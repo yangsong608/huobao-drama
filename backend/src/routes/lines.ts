@@ -15,7 +15,6 @@ import { and, asc, eq, isNull, or, sql } from 'drizzle-orm'
 import { db, getInsertId, schema } from '../db/index.js'
 import { badRequest, notFound, now, success } from '../utils/response.js'
 import { extractEpisodeLines } from '../services/dialogue-extract.js'
-import { synthesizeEpisodeLines, getDubbingState } from '../services/dubbing.js'
 import { generateTake } from '../services/line-takes.js'
 import {
   addLine,
@@ -35,6 +34,7 @@ import {
   type MergePlan,
 } from '../services/dialogue-merge.js'
 import { deleteVoice } from '../services/voice-profile.js'
+import { workflowGate } from '../utils/workflow-gate.js'
 
 const lines = new Hono()
 const episodeLines = new Hono()
@@ -42,6 +42,13 @@ const episodeLines = new Hono()
 function parseId(raw: string | undefined): number | null {
   const id = Number(raw)
   return Number.isSafeInteger(id) && id > 0 ? id : null
+}
+
+function episodeIdForLine(lineId: number): number | null {
+  return db.select({ episodeId: schema.storyboardLines.episodeId })
+    .from(schema.storyboardLines)
+    .where(eq(schema.storyboardLines.id, lineId))
+    .get()?.episodeId ?? null
 }
 
 function characterName(characterId: number | null | undefined): string | null {
@@ -67,6 +74,7 @@ function listEpisodeLines(episodeId: number, options: {
   const rows = db.select().from(schema.storyboardLines)
     .where(and(...conditions))
     .orderBy(
+      sql`(select ${schema.storyboards.storyboardNumber} from ${schema.storyboards} where ${schema.storyboards.id} = ${schema.storyboardLines.storyboardId})`,
       asc(schema.storyboardLines.storyboardId),
       asc(schema.storyboardLines.sortOrder),
       asc(schema.storyboardLines.lineNo),
@@ -173,6 +181,8 @@ episodeLines.get('/:id/lines', (c) => {
 episodeLines.post('/:id/lines', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   if (!episodeId) return badRequest(c, '集编号无效')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.lines_prepare')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   try {
     return success(c, lineResponse(addLine(episodeId, mapAddInput(body))))
@@ -184,6 +194,8 @@ episodeLines.post('/:id/lines', async (c) => {
 episodeLines.post('/:id/lines/reorder', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   if (!episodeId) return badRequest(c, '集编号无效')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.lines_prepare')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   const raw = body?.ids ?? body?.line_ids ?? body?.lineIds
   if (!Array.isArray(raw)) return badRequest(c, '请提供台词顺序')
@@ -197,6 +209,8 @@ episodeLines.post('/:id/lines/reorder', async (c) => {
 episodeLines.post('/:id/lines/extract/preview', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   if (!episodeId) return badRequest(c, '集编号无效')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.lines_prepare')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   const rawIds = body?.storyboard_ids ?? body?.storyboardIds
   try {
@@ -214,6 +228,8 @@ episodeLines.post('/:id/lines/extract/preview', async (c) => {
 episodeLines.post('/:id/lines/extract/apply', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   if (!episodeId) return badRequest(c, '集编号无效')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.lines_prepare')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   const supplied = body?.plan
   const plan: MergePlan | null = supplied && Array.isArray(supplied.groups)
@@ -231,9 +247,11 @@ episodeLines.post('/:id/lines/extract/apply', async (c) => {
   }
 })
 
-episodeLines.post('/:id/lines/extract', (c) => {
+episodeLines.post('/:id/lines/extract', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   if (!episodeId) return badRequest(c, '集编号无效')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.lines_prepare')
+  if (workflowBlocked) return workflowBlocked
   try {
     const result = extractEpisodeLines(episodeId, { force: Boolean((c.req.query('force') || '') === '1') })
     return success(c, result)
@@ -245,23 +263,10 @@ episodeLines.post('/:id/lines/extract', (c) => {
 episodeLines.post('/:id/lines/synthesize', async (c) => {
   const episodeId = parseId(c.req.param('id'))
   if (!episodeId) return badRequest(c, '集编号无效')
-  const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
-  if (!episode) return notFound(c, '集不存在')
-  const body = await c.req.json().catch(() => ({}))
-  try {
-    const result = await synthesizeEpisodeLines(episodeId, episode.dramaId, {
-      force: Boolean(body.force),
-      limit: body.limit ? Number(body.limit) : undefined,
-    })
-    return success(c, {
-      ok: result.ok,
-      failed: result.failed,
-      skipped: result.skipped,
-      failures: result.outcomes.filter((o) => !o.ok).slice(0, 20),
-    })
-  } catch (error: any) {
-    return badRequest(c, error?.message || '批量合成失败')
-  }
+  return c.json({
+    success: false,
+    error: '旧整集合成入口已退役，请使用 /episodes/:id/takes/batch 生成候选，再显式采用',
+  }, 410)
 })
 
 episodeLines.get('/:id/lines/status', (c) => {
@@ -281,7 +286,6 @@ episodeLines.get('/:id/lines/status', (c) => {
     stale: rows.filter((r) => r.stale).length,
     audio_stale: rows.filter((r) => r.audioStale).length,
     needs_review: rows.filter((r) => r.needsReview).length,
-    dubbing: getDubbingState(episodeId),
   })
 })
 
@@ -291,6 +295,8 @@ episodeLines.post('/:id/lines/bind-speaker', async (c) => {
   if (!episodeId) return badRequest(c, '集编号无效')
   const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
   if (!episode) return notFound(c, '集不存在')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.lines_prepare')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   const speakerName = String(body?.speaker_name ?? body?.speakerName ?? '').trim()
   if (!speakerName) return badRequest(c, '说话人名不能为空')
@@ -303,13 +309,15 @@ episodeLines.post('/:id/lines/bind-speaker', async (c) => {
     if (!character) return notFound(c, '角色不存在')
     if (character.dramaId !== episode.dramaId) return badRequest(c, '角色不属于该剧集')
   } else {
-    const existing = db.select().from(schema.characters)
+    const existingRows = db.select().from(schema.characters)
       .where(and(
         eq(schema.characters.dramaId, episode.dramaId),
         eq(schema.characters.name, speakerName),
         isNull(schema.characters.deletedAt),
       ))
-      .get()
+      .all()
+    if (existingRows.length > 1) return badRequest(c, '存在同名角色，请明确选择角色身份后再绑定')
+    const existing = existingRows[0]
     if (existing) {
       characterId = existing.id
     } else {
@@ -327,27 +335,34 @@ episodeLines.post('/:id/lines/bind-speaker', async (c) => {
     eq(schema.storyboardLines.speakerName, speakerName),
     isNull(schema.storyboardLines.characterId),
   ]
-  const bound = db.update(schema.storyboardLines)
-    .set({ characterId, speakerName: character.name, updatedAt: now() })
-    .where(and(...baseConditions))
+  const bound = db.transaction(tx => {
+  const targetIds = tx.select({ id: schema.storyboardLines.id }).from(schema.storyboardLines).where(and(...baseConditions)).all()
+  let count = 0
+  for (const target of targetIds) {
+  count += tx.update(schema.storyboardLines)
+    .set({ characterId, speakerName: character.name, audioStale: true, updatedAt: now() })
+    .where(eq(schema.storyboardLines.id, target.id))
     .run().changes
   // 绑定后跟随角色激活音色；用户显式锁定的行不动
-  db.update(schema.storyboardLines)
+  tx.update(schema.storyboardLines)
     .set({ voiceId: null, updatedAt: now() })
     .where(and(
-      ...baseConditions,
+      eq(schema.storyboardLines.id, target.id),
       or(eq(schema.storyboardLines.voiceLocked, false), isNull(schema.storyboardLines.voiceLocked)),
     ))
     .run()
+  }
 
-  const cast = db.select().from(schema.episodeCharacters)
+  const cast = tx.select().from(schema.episodeCharacters)
     .where(and(eq(schema.episodeCharacters.episodeId, episodeId), eq(schema.episodeCharacters.characterId, characterId)))
     .get()
   if (!cast) {
-    db.insert(schema.episodeCharacters)
+    tx.insert(schema.episodeCharacters)
       .values({ episodeId, characterId, createdAt: now() })
       .run()
   }
+  return count
+  }, { behavior: 'immediate' })
 
   return success(c, { character_id: characterId, bound })
 })
@@ -358,6 +373,8 @@ episodeLines.post('/:id/lines/reset-voices', async (c) => {
   if (!episodeId) return badRequest(c, '集编号无效')
   const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
   if (!episode) return notFound(c, '集不存在')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.voice_assign')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   const characterId = Number(body?.character_id ?? body?.characterId ?? 0) || null
 
@@ -392,6 +409,8 @@ episodeLines.post('/:id/lines/detach-speaker', async (c) => {
     .where(and(eq(schema.characters.id, characterId), isNull(schema.characters.deletedAt)))
     .get()
   if (!character) return notFound(c, '角色不存在')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.lines_prepare')
+  if (workflowBlocked) return workflowBlocked
 
   const unbind = (episodeOnly: boolean) => {
     const conditions = [
@@ -442,7 +461,17 @@ episodeLines.post('/:id/lines/detach-speaker', async (c) => {
 lines.put('/:id', async (c) => {
   const id = parseId(c.req.param('id'))
   if (!id) return badRequest(c, '台词编号无效')
+  const episodeId = episodeIdForLine(id)
+  if (!episodeId) return notFound(c, '台词不存在')
   const body = await c.req.json().catch(() => ({}))
+  const changesVoice = ['voice_id', 'voiceId', 'voice_locked', 'voiceLocked']
+    .some(key => Object.prototype.hasOwnProperty.call(body, key))
+  const workflowBlocked = await workflowGate(
+    c,
+    episodeId,
+    changesVoice ? 'storyboard.voice_assign' : 'storyboard.lines_prepare',
+  )
+  if (workflowBlocked) return workflowBlocked
   try {
     return success(c, lineResponse(updateLine(id, mapUpdatePatch(body))))
   } catch (error: any) {
@@ -450,9 +479,13 @@ lines.put('/:id', async (c) => {
   }
 })
 
-lines.post('/:id/restore', (c) => {
+lines.post('/:id/restore', async (c) => {
   const id = parseId(c.req.param('id'))
   if (!id) return badRequest(c, '台词编号无效')
+  const episodeId = episodeIdForLine(id)
+  if (!episodeId) return notFound(c, '台词不存在')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.lines_prepare')
+  if (workflowBlocked) return workflowBlocked
   try {
     return success(c, lineResponse(restoreLine(id)))
   } catch (error: any) {
@@ -465,6 +498,8 @@ lines.post('/:id/synthesize', async (c) => {
   if (!id) return badRequest(c, '台词编号无效')
   const row = db.select().from(schema.storyboardLines).where(eq(schema.storyboardLines.id, id)).get()
   if (!row) return notFound(c, '台词不存在')
+  const workflowBlocked = await workflowGate(c, row.episodeId, 'storyboard.sound_generate')
+  if (workflowBlocked) return workflowBlocked
   const body = await c.req.json().catch(() => ({}))
   const voice = body?.voice_id ?? body?.voiceId
   const force = Boolean(body?.force)
@@ -476,7 +511,7 @@ lines.post('/:id/synthesize', async (c) => {
       force,
       reuse: !force,
       varySeed: force,
-      activate: true,
+      activate: false,
     })
     return success(c, {
       ...lineResponse(result.line),
@@ -488,9 +523,13 @@ lines.post('/:id/synthesize', async (c) => {
   }
 })
 
-lines.delete('/:id', (c) => {
+lines.delete('/:id', async (c) => {
   const id = parseId(c.req.param('id'))
   if (!id) return badRequest(c, '台词编号无效')
+  const episodeId = episodeIdForLine(id)
+  if (!episodeId) return notFound(c, '台词不存在')
+  const workflowBlocked = await workflowGate(c, episodeId, 'storyboard.lines_prepare')
+  if (workflowBlocked) return workflowBlocked
   try {
     return success(c, softDeleteLine(id))
   } catch (error: any) {

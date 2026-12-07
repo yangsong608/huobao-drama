@@ -1,0 +1,22 @@
+{
+  "workId": 2,
+  "revision": 17,
+  "status": "submission_unknown",
+  "taskId": 8,
+  "taskStatus": "submission_unknown",
+  "errorCode": "submission_unknown",
+  "controls": [
+    {
+      "enabled": true,
+      "reason": "user",
+      "maxRepairRounds": 2
+    },
+    {
+      "enabled": false,
+      "reason": "status:submission_unknown",
+      "maxRepairRounds": 2
+    }
+  ],
+  "providerCalls": 1,
+  "mode": "controlled-http503-full-worker"
+}

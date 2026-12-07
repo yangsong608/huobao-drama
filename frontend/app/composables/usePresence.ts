@@ -18,14 +18,25 @@ const STAGE_MAX = 40
 const STAGE_LABEL_KEYS: Record<string, string> = {
   'script:raw': 'episode.script.raw',
   'script:rewrite': 'episode.script.rewrite',
-  'prod:assets': 'episode.prod.assets',
-  'prod:videos': 'episode.prod.videos',
+  'storyboard:assets': 'episode.prod.assets',
+  'video:generate': 'episode.prod.videos',
+  'video:export': 'episode.stage.mergeExport',
   'dub:lines': 'workbench.stepLines',
   'dub:voices': 'workbench.stepVoices',
   'dub:generate': 'workbench.stepGenerate',
   'dub:preview': 'workbench.stepPreview',
   'dub:export': 'workbench.stepExport',
-  'export:merge': 'episode.stage.mergeExport',
+}
+
+const LEGACY_STAGE_ALIASES: Record<string, string> = {
+  'prod:assets': 'storyboard:assets',
+  'prod:videos': 'video:generate',
+  'export:merge': 'video:export',
+}
+
+function canonicalPresenceStage(value?: string | null): string {
+  if (!value) return ''
+  return LEGACY_STAGE_ALIASES[value] || value
 }
 
 export interface PresenceViewContext {
@@ -187,9 +198,10 @@ export function schedulePresenceReport(delay = PRESENCE_ROUTE_DEBOUNCE_MS): void
 
 /** 页面设置当前工作阶段；空字符串表示清除 */
 export function setPresenceStage(value: string | null | undefined): void {
-  const next = typeof value === 'string'
+  const raw = typeof value === 'string'
     ? value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, STAGE_MAX)
     : ''
+  const next = canonicalPresenceStage(raw)
   if (next === stage) return
   stage = next
   schedulePresenceReport()
@@ -275,7 +287,8 @@ export function usePresence() {
 }
 
 export function presenceStageLabel(value?: string | null): string {
-  const key = value ? STAGE_LABEL_KEYS[value] : ''
+  const stageKey = canonicalPresenceStage(value)
+  const key = stageKey ? STAGE_LABEL_KEYS[stageKey] : ''
   return key ? String(i18n.global.t(key)) : ''
 }
 

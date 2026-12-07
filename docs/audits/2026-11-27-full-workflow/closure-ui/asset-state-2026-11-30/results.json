@@ -1,0 +1,16 @@
+{
+  "isolated": true,
+  "userDatabaseModified": false,
+  "externalProviders": false,
+  "fixture": {
+    "dramaId": 3,
+    "episodeId": 6
+  },
+  "screenshots": [
+    "project-states-1440.png",
+    "project-states-390.png",
+    "episode-states-1440.png",
+    "episode-states-390.png"
+  ],
+  "errors": []
+}

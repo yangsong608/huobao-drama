@@ -55,7 +55,8 @@
       "audioGen": "声音生成",
       "videoSwap": "视频换人"
     },
-    "edit": "编辑"
+    "edit": "编辑",
+    "saving": "保存中…"
   },
   "layout": {
     "nav": {
@@ -334,6 +335,19 @@
       "narration": "旁白驱动小说改编（任意镜可配改写式旁白，时长随字数）",
       "hint": "只影响之后的拆分与修补；切换后需重新拆分才生效。旁白驱动形态建议在旁白音色中绑定解说音色。"
     },
+    "scriptStyle": {
+      "field": "剧本主风格",
+      "subField": "叠加小风格（最多 {max} 种）",
+      "subHint": "小风格只叠加质感与题材外壳，不改变主风格的情绪承诺；留空即只用主风格。",
+      "auto": "按题材自动推断",
+      "off": "显式关闭（不注入风格）",
+      "autoHint": "未选择主风格：按题材关键词推断；未命中时按默认规则改写。",
+      "autoResolved": "当前按题材自动命中：{preset}",
+      "offHint": "已显式关闭：不注入任何风格段落，剧本改写按默认规则执行。",
+      "presetHint": "情绪承诺 {emotion}；单句上限 {max} 字；台词按 {cps} 字/秒折算。冲突形态：{conflict}。集尾落点：{ending}。降级路径：{fallback}。风格不改写逐字对白，也不规定横屏或竖屏。",
+      "unitOn": "{seconds} 秒单元制",
+      "unitOff": "不按单元划分"
+    },
     "background": {
       "label": "背景",
       "visualLabel": "视觉背景",
@@ -408,7 +422,8 @@
       "openDialog": "扫码接力",
       "hint": "手机与电脑需在同一局域网；每次接入都需要在这台电脑上确认。",
       "settingsHint": "设备名、端口与登录有效期；绑定地址在下次开启时生效。",
-      "devicesTitle": "已连接设备"
+      "devicesTitle": "已连接设备",
+      "managementUnavailable": "当前为服务器模式，本机手机接力管理不可用；请在桌面版中使用。"
     },
     "novel": {
       "title": "小说生成",
@@ -725,7 +740,10 @@
         "itemShot": "第 {n} 镜",
         "empty": "暂无步骤记录"
       },
-      "inherit": "跟随剧集设置"
+      "inherit": "跟随剧集设置",
+      "v3Title": "分镜计划与落镜",
+      "v3Desc": "旧链模板、参数覆盖、暂停、续跑、跳镜和自动跳过均已下线。剧集工作台只执行固定分镜流程。",
+      "v3Readonly": "此页只说明唯一有效流程，不再提供旧流水线参数编辑。"
     },
     "agents": {
       "promptHint": "保存为 {file}",
@@ -1058,7 +1076,24 @@
       "custom": "自定义",
       "customized": "已自定义",
       "usage": "{count} 集使用中",
-      "methodCount": "{count} 个方案"
+      "methodCount": "{count} 个方案",
+      "planKicker": "分镜生产准则",
+      "planTitle": "已获批分镜计划是唯一生产依据",
+      "readOnly": "只读",
+      "planIntro": "剧本、分镜、声音、专业岗位和质检共享稳定身份与版本依赖。任何页面、接口、Agent 或任务恢复都必须消费同一套获批计划。",
+      "ruleScript": "剧本按地点、时间和连续行动划分场次；字数和预计片长只作参考，不按固定字数或固定 15 秒切段。",
+      "rulePlan": "分镜导演先分配稳定计划镜号，再按镜调度武术、特效；逐镜最终描述只合入同一份分镜计划。",
+      "ruleSpecialists": "武指和特效的段落候选只用于可行性与分工。段落稿二次复核仍失败时，由分镜导演接管并交导演复核。",
+      "ruleDownstream": "声音导演使用同版剧本和同一组计划镜号。分镜与声音计划必须作为一对获批后才能落镜。",
+      "ruleQuality": "质检只给带镜号、时间码、期望、实见和覆盖度的提示；不自动改稿、不付费重生成，也不能代替用户确认。",
+      "sceneRuleLabel": "场次与分集",
+      "sceneRule": "按剧情地点、时间和连续行动分场；一集可包含多场，不以 5,000 字或固定时长机械切分。",
+      "shotRuleLabel": "最小镜头",
+      "shotRule": "一个分镜 = 一个机位 + 一个主体 + 一段连续动作。换机位、主体或动作节点必须新开分镜。",
+      "durationRuleLabel": "镜头时长",
+      "durationRule": "由获批计划的预计时长与所选生成模型能力共同约束；超限切成生成片段，不改变原计划镜头身份。",
+      "approvalRuleLabel": "生效条件",
+      "approvalRule": "只消费当前获批的 planId + planVersion + planShotId，并绑定唯一 storyboardId、提示修订和声音版本。"
     },
     "styleRef": {
       "title": "从参考图生成风格",
@@ -1119,10 +1154,32 @@
       "saving": "保存中…",
       "saved": "检验策略已保存",
       "loadFailed": "检验策略加载失败，请切换到其他页签后重试"
+    },
+    "snapshot": {
+      "recoveryApplication": "恢复后启动此恢复点保留的旧版程序副本",
+      "recoveryTitle": "桌面恢复点",
+      "recoveryList": "读取恢复点",
+      "recoveryCreate": "创建恢复点",
+      "recoveryChoose": "选择恢复点",
+      "recoveryConfirm": "确认回退数据库和工作区；当前状态将另存恢复点",
+      "recoveryRestore": "恢复并重新载入",
+      "recoveryScope": "保存数据库与工作区，媒体继续引用原位置。回退后新媒体不会删除，外置媒体目录须保持可用。",
+      "title": "设置备份与恢复",
+      "export": "导出设置",
+      "import": "选择设置备份",
+      "resetBindings": "有 {n} 个模型绑定无法确认匹配，将清除草稿绑定；发布前请重新选择模型。",
+      "changes": "将变更 {preferences} 项偏好、{drafts} 个岗位草稿",
+      "scope": "包含岗位草稿、旧提示词、知识、Skill及小说偏好。文件按预览覆盖；岗位草稿需另行发布。新增模型停用且不含凭据，需重新配置；项目固定版、发布历史与媒体保留。",
+      "restore": "确认恢复设置",
+      "done": "设置已恢复",
+      "tooLarge": "设置备份不能超过5 MB"
     }
   },
   "episode": {
-    "loadError": { "title": "无法打开当前剧集", "back": "返回项目列表" },
+    "loadError": {
+      "title": "无法打开当前剧集",
+      "back": "返回项目列表"
+    },
     "loadingTitle": "正在打开剧集…",
     "loadingHint": "正在读取剧本、分镜与制作状态，请稍候。",
     "topbar": {
@@ -1148,7 +1205,18 @@
       "inProgress": "进行中",
       "refreshData": "刷新数据",
       "collapse": "收起侧栏",
-      "expand": "展开侧栏"
+      "expand": "展开侧栏",
+      "mainChain": "制作主链",
+      "workbenches": {
+        "title": "独立工作台",
+        "export": "拼接导出",
+        "exportDesc": "查看全部已生成分镜并选择拼接",
+        "dubbing": "配音工作台",
+        "dubbingDesc": "依据当前成片处理台词、音色与混音",
+        "edit": "剪辑工作台",
+        "editDesc": "依据当前成片编排镜头与导出版本",
+        "currentFilmRequired": "请先在拼接导出中生成并采用一个成片版本"
+      }
     },
     "nav": {
       "prev": "上一步",
@@ -1173,7 +1241,11 @@
       "workbench": "工作台",
       "dubbing": "配音",
       "dubbingDesc": "台词、音色、合成与混音",
-      "dubStage": "配音阶段 · {step}"
+      "dubStage": "配音阶段 · {step}",
+      "storyboard": "分镜",
+      "storyboardDesc": "共享资产、计划与镜头设计",
+      "exportConfirmed": "导出阶段 · 已确认交付",
+      "exportConfirmPending": "导出阶段 · 等待用户确认"
     },
     "script": {
       "raw": "原始内容",
@@ -1265,7 +1337,14 @@
       "noAssets": "暂无可绑定资产",
       "generateVideoHint": "为当前分镜直接生成视频",
       "simultaneous": "同时",
-      "innerOs": "内心OS"
+      "innerOs": "内心OS",
+      "conflictTitle": "剧本已在其他窗口更新",
+      "conflictMessage": "你的修改尚未保存。可刷新查看最新内容，或明确选择用当前草稿覆盖最新版本。",
+      "conflictAgentMessage": "AI 保存前剧本已被其他窗口更新。本次结果未写入，请刷新查看最新内容后重新发起。",
+      "conflictVersion": "保存时版本 {local} · 最新版本 {remote}",
+      "conflictReload": "刷新查看最新",
+      "conflictOverwrite": "覆盖保存",
+      "rewritePrereq": "先完成「导演剧本方案」并采用，再到右上角「岗位设置」发布编剧工作包，之后即可改写剧本。"
     },
     "prod": {
       "assets": "资产制作",
@@ -1582,7 +1661,16 @@
         "competition": "比拼",
         "memory": "回忆"
       },
-      "transitionSeamless": "长镜头无缝拼接（生成段接缝）"
+      "transitionSeamless": "长镜头无缝拼接（生成段接缝）",
+      "formalPromptApproved": "正式提示已审定",
+      "formalPromptPending": "待摄影生成并由分镜导演审定",
+      "formalPromptRevision": "修订 {n}",
+      "formalPromptHash": "哈希 {hash}",
+      "requestRefs": "发送时参考图（不参与审定）",
+      "notSpecified": "未指定",
+      "readonlyPlanHint": "分镜内容、转场、时长和素材绑定只由获批计划产生，不能在这里直写。",
+      "openPlanRevision": "去分镜计划修订",
+      "promptAlreadyCurrent": "当前提示词已是最新，无需重复生成"
     },
     "soundPanel": {
       "button": "声音计划",
@@ -1640,7 +1728,11 @@
       "dialogueCount": "范围内台词 {n} 句",
       "generationBasis": "生成依据",
       "promptPlaceholder": "留空则按分镜内容自动编译英文提示词",
-      "promptHint": "编辑只影响本次生成，不修改声音计划。"
+      "promptHint": "编辑只影响本次生成，不修改声音计划。",
+      "retire": "停用此线索",
+      "retireReason": "停用原因",
+      "retireImpact": "将保存新计划版本，历史线索及素材保留。已加入混音时需先处理引用。",
+      "retireConfirm": "确认停用并保存新版本"
     },
     "ref": {
       "title": "参考素材",
@@ -1659,7 +1751,16 @@
       "notReady": "未生成",
       "unbound": "未绑定",
       "gotoGenerate": "去生成 →",
-      "empty": "当前集还没有场景、角色或道具，先到「资产」提取素材后即可绑定。"
+      "empty": "当前集还没有场景、角色或道具，先到「资产」提取素材后即可绑定。",
+      "openPlan": "去分镜计划修改参考素材",
+      "picked": "已选",
+      "noImageHint": "这个素材还没有图片，请先到「资产」页生成或上传",
+      "packCount": "{n} 张可选",
+      "packTitle": "选资产包里的图",
+      "packHint": "这个素材有多张图，点一张作为本镜参考",
+      "primary": "主资产",
+      "pickSaved": "本镜参考素材已更新",
+      "boundInPlanHint": "这个素材由分镜计划绑定，请到「去分镜计划修改参考素材」调整"
     },
     "sliceMerge": {
       "requested": "请求接缝",
@@ -1754,7 +1855,23 @@
       "selectMissing": "选未生成",
       "aspectRatio": "画面比例",
       "dbShotNumber": "数据库镜头号（删除后不重排）",
-      "regenerateVideo": "重新生成视频"
+      "regenerateVideo": "重新生成视频",
+      "autoPrompt": "该镜还没有最终提示词，正在自动生成；完成后会直接开始生成视频",
+      "promptAutoDone": "提示词已生成，正在开始生成视频",
+      "promptAutoFailed": "自动生成提示词没有成功：{reason}",
+      "alreadyPending": "该镜正在生成中，请稍候",
+      "shotBusy": "第 {n} 镜正在生成或验收，请等待本镜完成",
+      "skipBusyShots": "已跳过 {n} 个正在出片的镜头，其余镜头继续提交",
+      "allShotsBusy": "所选镜头都正在出片，请等待本镜完成后再提交",
+      "skippedBusyShots": "以下镜头正在出片，未重复提交：{list}",
+      "batchAutoPrompt": "有 {n} 个镜头还没有最终提示词，正在自动生成；完成后会自动开始生成视频",
+      "batchAutoPromptFail": "提示词生成没有完成，请稍后重试",
+      "prepareStart": "正在同步镜头合同并检查视觉预检（共 {n} 个）…",
+      "prepareProgress": "准备中 {done}/{total}",
+      "prepareFailed": "生成前准备失败：{reason}",
+      "promptRequired": "该镜还没有审定的最终提示词，请先生成提示词",
+      "needPromptFirst": "这些镜头还没有最终提示词，请先生成提示词",
+      "skippedNoPrompt": "已跳过 {n} 个还没有最终提示词的镜头"
     },
     "frameAssets": {
       "title": "分镜资产",
@@ -1785,7 +1902,11 @@
       "firstFrameClearFailed": "清除首帧失败",
       "deleteFailed": "删除分镜资产失败",
       "firstFrameContinuation": "首帧承接：已使用上一镜末帧作为首帧，保持其人物身份、姿势、视线和道具位置。",
-      "firstShot": "当前镜是第一个分镜，没有上一分镜"
+      "firstShot": "当前镜是第一个分镜，没有上一分镜",
+      "useGeneratedFirstFrame": "使用已生成的首帧",
+      "crewAdoption": "岗位采用",
+      "candidateRegistered": "首帧候选已登记，等待采用",
+      "firstFrameTaskStarted": "首帧生成任务已发起"
     },
     "comfy": {
       "modelLabel": "ComfyUI 配置",
@@ -2010,7 +2131,12 @@
       "wholeEpisode": "整集生成",
       "transitionKind": "过渡",
       "transitionPair": "过渡 S{from}→S{to}",
-      "transitionShort": "过渡 #{id}"
+      "transitionShort": "过渡 #{id}",
+      "ttsTitle": "语音合成",
+      "ttsReview": "核对语音提交",
+      "ttsNote": "备注",
+      "ttsConsequence": "确认后本任务按已提交处理，不再重试；仅在平台已产出音频时使用。",
+      "ttsAllowRetry": "确认并允许重试"
     },
     "export": {
       "notReadyDesc": "请先完成分镜和制作流程",
@@ -2142,7 +2268,10 @@
           "skipped": "已跳过",
           "stale": "已过期"
         }
-      }
+      },
+      "userConfirmed": "已确认交付",
+      "pendingUserConfirm": "待确认交付",
+      "nothingToConfirm": "暂无可确认的导出"
     },
     "image": {
       "generatingChar": "角色图片生成中",
@@ -2263,6 +2392,8 @@
       "runningAcceptance": "验收中…",
       "preflightResult": "预览结论",
       "acceptanceResult": "验收结论",
+      "retryHint": "验收未通过：{items}。系统没有自动重出，确认后点「重新生成」。",
+      "retryNow": "重新生成",
       "notRun": "未运行",
       "stale": "已过期",
       "verdictPass": "通过",
@@ -2287,7 +2418,11 @@
       "audioContent": "内容",
       "audioTiming": "时序",
       "audioOverlap": "重叠",
-      "audioMatch": { "pending": "待核", "ok": "通过", "mismatch": "不符" },
+      "audioMatch": {
+        "pending": "待核",
+        "ok": "通过",
+        "mismatch": "不符"
+      },
       "audioAction": {
         "pending": "待审",
         "accepted": "确认通过",
@@ -2305,6 +2440,705 @@
         "narrator": "旁白"
       },
       "generationGateUnavailable": "V3 生成门禁暂不可用，请检查服务后重试"
+    },
+    "productionFlow": {
+      "eyebrow": "整集生产主干",
+      "title": "制作流程",
+      "subtitle": "从剧本改写到配音的 11 个阶段按固定顺序展示。导演剧本方案、导演拍摄方案与同版计划对合审只作为所属阶段的门禁，不单独占据流程阶段。",
+      "open": "制作流程",
+      "refresh": "刷新流程",
+      "loading": "正在读取 11 阶段制作状态与岗位执行记录…",
+      "loadFailed": "制作流程读取失败",
+      "retry": "重试",
+      "summary": "已完成 {done} / {total}",
+      "attentionCount": "{n} 个阶段待处理",
+      "activeCount": "{n} 个阶段执行中",
+      "gate": "阶段门禁",
+      "gateD0": "导演剧本方案",
+      "gateD1": "导演拍摄方案",
+      "gatePlanPair": "同版计划对合审",
+      "gateVersion": "第 {v} 版",
+      "gateState": {
+        "approved": "已通过",
+        "pending": "未通过",
+        "stale": "已过期"
+      },
+      "openStage": "打开工作区",
+      "records": "岗位记录",
+      "stageInput": "输入",
+      "stageOutput": "输出",
+      "blockers": "阻断项",
+      "blockedBy": "前序阶段尚未完成：{stage}",
+      "roleTitle": "岗位工作记录",
+      "roleHint": "列出全部岗位。选择岗位可查看每次模型执行、专业稿、提示词、合审与交付记录。",
+      "roleFilter": "按岗位筛选执行记录",
+      "allRoles": "全部岗位",
+      "noRoleRecords": "该岗位暂无执行记录。",
+      "lastAt": "最近执行 {time}",
+      "model": "模型",
+      "provider": "供应商",
+      "startedAt": "开始",
+      "finishedAt": "结束",
+      "yes": "是",
+      "no": "否",
+      "evidenceKind": {
+        "input": "模型输入",
+        "prompt": "提示词",
+        "output": "模型输出",
+        "result": "结果文件",
+        "error": "错误",
+        "content": "专业稿全文",
+        "requirement": "专业需求",
+        "review": "审核结论",
+        "artifact": "工单产物",
+        "events": "工单事件",
+        "metadata": "技术参数"
+      },
+      "states": {
+        "pending": "未开始",
+        "active": "执行中",
+        "attention": "待处理",
+        "done": "已完成"
+      },
+      "sources": {
+        "agent_task": "岗位 AI 任务",
+        "media_task": "媒体任务",
+        "specialist": "专业稿",
+        "review": "合审",
+        "prompt": "提示词",
+        "delivery": "阶段交付",
+        "crew_work": "工单"
+      },
+      "recordStatus": {
+        "pending": "待处理",
+        "reserved": "已预留",
+        "queued": "排队中",
+        "ready": "就绪",
+        "processing": "执行中",
+        "running": "执行中",
+        "completed": "已完成",
+        "done": "已完成",
+        "approved": "已通过",
+        "draft": "草稿",
+        "rejected": "已退回",
+        "failed": "失败",
+        "cancelled": "已取消",
+        "interrupted": "已中断",
+        "stale": "已过期",
+        "superseded": "已被替代",
+        "attention": "待处理",
+        "delivered": "已交付",
+        "adopted": "已采用",
+        "signed": "已签核",
+        "expired": "已过期",
+        "waiting_human": "等待人工",
+        "submission_unknown": "提交状态待核对",
+        "awaiting_visual_review": "等待画面审核"
+      },
+      "roles": {
+        "producer": "制片",
+        "writer": "编剧",
+        "director": "导演",
+        "storyboard": "分镜导演",
+        "photography": "摄影（摄像）",
+        "stage_management": "场务",
+        "script_supervisor": "场记",
+        "art": "美术",
+        "action": "武术指导",
+        "effects": "特效",
+        "voice": "配音",
+        "sound": "声音导演",
+        "editing": "剪辑",
+        "quality_control": "质检"
+      },
+      "stages": {
+        "rewrite": {
+          "name": "剧本改写",
+          "description": "导演先形成导演剧本方案并自动复核采用，编剧据此形成可拍剧本。",
+          "input": "原文、制作要求、章节上下文",
+          "output": "采用的导演剧本方案、分场剧本与对白"
+        },
+        "extract": {
+          "name": "六类资产提取",
+          "description": "制片与场务分别提取角色、场景、道具、动物、物品、系统及其状态。",
+          "input": "已发布的当前剧本",
+          "output": "六类资产身份、状态与来源证据"
+        },
+        "voices": {
+          "name": "音色",
+          "description": "配音岗按角色与旁白建立音色方案并生成样音。",
+          "input": "角色、对白、项目声音要求",
+          "output": "激活音色、样音与角色绑定"
+        },
+        "asset_images": {
+          "name": "设定图",
+          "description": "美术依据资产身份与状态统一生成参考图和最终提示。",
+          "input": "资产主体、状态、视觉要求",
+          "output": "角色、场景、道具等设定图"
+        },
+        "storyboard_plan": {
+          "name": "分镜计划",
+          "description": "分镜导演依据剧本与资产形成导演拍摄方案，调度武指与特效逐镜定稿，再建立稳定镜号计划。",
+          "input": "剧本、六类资产、导演拍摄方案",
+          "output": "稳定镜号计划、武指与特效逐镜描述"
+        },
+        "sound_plan": {
+          "name": "声音计划",
+          "description": "声音导演按同一计划版本设计对白、环境、音乐和声音 cue。",
+          "input": "同版剧本、同组计划镜号、音色",
+          "output": "同版声音计划与声音 cue"
+        },
+        "plan_pair": {
+          "name": "同版计划对合审",
+          "description": "导演合审同一版本的分镜计划与声音计划；返修由责任导演直接改定。",
+          "input": "同版分镜计划、同版声音计划",
+          "output": "获批计划对与合审证据"
+        },
+        "storyboards": {
+          "name": "落镜",
+          "description": "按获批计划对写入真实分镜，并建立唯一计划镜头映射。",
+          "input": "获批计划对、稳定镜号",
+          "output": "真实分镜、计划镜头到分镜的唯一映射"
+        },
+        "video_prompts": {
+          "name": "视频提示词",
+          "description": "摄影统一生成视频提示词，分镜导演审核后冻结提示与哈希。",
+          "input": "获批计划、资产、上下镜、专业描述",
+          "output": "已审定视频提示词与哈希"
+        },
+        "videos": {
+          "name": "视频",
+          "description": "摄影按已审定提示词、首帧和参考素材生成单镜视频。",
+          "input": "提示词、首帧、参考素材、视频配置",
+          "output": "单镜视频与生成回执"
+        },
+        "dub": {
+          "name": "配音",
+          "description": "配音与声音导演完成台词、Take、混音和成片声音。",
+          "input": "声音计划、镜头、台词、激活音色",
+          "output": "台词 Take、混音结果与成片声音"
+        }
+      },
+      "counts": {
+        "rawChars": "原文字数",
+        "scriptChars": "剧本字数",
+        "d0Version": "导演剧本方案版本",
+        "d0Status": "导演剧本方案状态",
+        "characters": "角色",
+        "scenes": "场景",
+        "props": "道具",
+        "animals": "动物",
+        "items": "物品",
+        "systems": "系统",
+        "required": "需要音色",
+        "activeCharacters": "已激活角色音色",
+        "narrator": "旁白音色",
+        "total": "总数",
+        "ready": "已就绪",
+        "charactersReady": "角色图就绪",
+        "scenesReady": "场景图就绪",
+        "propsReady": "其他资产图就绪",
+        "planId": "计划 ID",
+        "planVersion": "计划版本",
+        "planStatus": "计划状态",
+        "stale": "输入过期",
+        "shots": "计划镜头",
+        "specialists": "专业稿",
+        "d1Version": "导演拍摄方案版本",
+        "d1Status": "导演拍摄方案状态",
+        "status": "状态",
+        "reviewId": "合审 ID",
+        "revisions": "合审轮次",
+        "storyboards": "真实分镜",
+        "mapped": "当前映射",
+        "approved": "已批准提示词",
+        "lines": "台词",
+        "readyTakes": "可用 Take",
+        "enabled": "启用配音"
+      }
+    },
+    "v3": {
+      "title": "分镜计划与落镜流程",
+      "subtitle": "显式生成分镜计划、逐镜专业稿、同版声音计划和导演合审；只有获批计划对可以落镜。",
+      "compact": {
+        "subtitle": "分镜制作共 2 段：点开一段看细节，镜头板就在下方。",
+        "done": "步已完成",
+        "openFlow": "完整流程",
+        "groupsLabel": "分镜制作阶段",
+        "groups": {
+          "plan": "计划与落镜",
+          "picture": "镜头画面",
+          "sound": "声音制作",
+          "delivery": "混音与交付"
+        },
+        "emptyGroup": "暂无步骤",
+        "groupDone": "本段已完成",
+        "groupBlocked": "卡在 {stage}：{reason}",
+        "blockedAt": "卡在 {stage}：{reason}",
+        "nextStep": "下一步：{stage}",
+        "groupStuck": "卡在 {stage}",
+        "waitingPrev": "等前序完成",
+        "blockedCta": {
+          "d0": "更新导演剧本方案",
+          "script": "去改写并发布剧本",
+          "assets": "去提取资产",
+          "d1": "重新生成导演拍摄方案",
+          "d1Busy": "正在重新生成导演拍摄方案…"
+        },
+        "blockedTitle": "分镜计划还不能生成",
+        "collapse": "收起",
+        "flowPage": {
+          "back": "返回制作页",
+          "project": "项目",
+          "title": "分镜制作流程",
+          "subtitle": "17 个内部步骤按 4 段展开。这里只看进度与卡点，处理动作回到制作页。",
+          "retry": "重试",
+          "notFound": "未找到这一集",
+          "attention": "待处理 {n} 项",
+          "attentionHint": "点击任意一项，直接回到对应步骤处理。",
+          "more": "另有 {n} 项",
+          "handle": "去处理",
+          "foot": "这里只展示流程状态；生成、审核、导出等动作都在制作页完成，处理完回来刷新即可。",
+          "groupHints": {
+            "plan": "分镜计划、武指与特效、声音计划、同版合审、落镜",
+            "picture": "首帧、视频提示词、单镜视频",
+            "sound": "台词准备、音色分配、录音生成、配音采用",
+            "delivery": "混音、字幕、剪辑、导出、用户确认"
+          },
+          "groupStates": {
+            "blocked": "有卡点",
+            "running": "进行中",
+            "complete": "已完成",
+            "ready": "可继续"
+          }
+        },
+        "segment": {
+          "cta": "按剧本段补齐拍摄方案",
+          "busy": "正在按剧本段补齐拍摄方案…",
+          "hint": "还有 {missing} 段没有定「这一段怎么拍」。补齐后分镜按它的切换点划分，不再切碎。",
+          "done": "段级拍摄方案已补齐并采用：{segments}",
+          "failed": "段级拍摄方案没有全部产出，原方案保持不变"
+        }
+      },
+      "refresh": "刷新状态",
+      "shotCount": "{n} 镜",
+      "status": {
+        "approved": "已通过",
+        "draft": "草稿",
+        "stale": "已过期",
+        "rejected": "已退回",
+        "superseded": "已被替代",
+        "pending": "等待中",
+        "running": "执行中",
+        "done": "已完成",
+        "failed": "失败",
+        "interrupted": "已中断",
+        "cancelled": "已取消",
+        "approved_with_open_issues": "通过·有未决项"
+      },
+      "plan": {
+        "title": "生成分镜计划",
+        "current": "当前第 {v} 版",
+        "empty": "尚未生成分镜计划",
+        "stale": "输入已变化",
+        "generate": "生成分镜计划",
+        "regenerate": "生成新版本",
+        "regenerateConfirm": "当前第 {v} 版将保留为历史。确认生成新的分镜计划？",
+        "generated": "分镜计划已生成",
+        "preview": "只读预览",
+        "revise": "分镜导演直接修订",
+        "revisionTitle": "基于第 {version} 版建立不可变新版本",
+        "revisionReason": "修订原因",
+        "revisionReasonPlaceholder": "说明为何必须直接修订",
+        "revisionReasonRequired": "必须填写修订原因",
+        "shot": "计划镜",
+        "cameraSize": "景别",
+        "cameraAngle": "角度",
+        "cameraMovement": "运镜",
+        "durationIntent": "内容时长",
+        "subject": "主体",
+        "gazeTarget": "视线对象",
+        "screenLeft": "画面左",
+        "screenRight": "画面右",
+        "blockingStart": "起幅走位",
+        "blockingEnd": "落幅走位",
+        "castOnScreen": "画内人物",
+        "castOffScreen": "画外人物",
+        "props": "道具",
+        "commaHint": "用逗号分隔",
+        "reason": "镜头理由",
+        "coverageReason": "覆盖理由",
+        "transition": "镜头转场",
+        "identityLocked": "计划镜、场次、Beat 归属、对白和顺序均已锁定；保存后旧版本、专业稿、声音计划和落镜映射保留为历史，所有下游按新版本重开。",
+        "revising": "正在保存并复核",
+        "reviseSubmit": "保存新版本并交导演复核",
+        "revisionReviewed": "新版本已保存，导演复核通过",
+        "revisionBlocked": "新版本已保存，但导演复核未通过；下游保持阻断，可继续修订",
+        "status": {
+          "draft": "草稿",
+          "approved": "已通过导演合审",
+          "confirmed": "已由导演合审确认",
+          "superseded": "历史版本"
+        }
+      },
+      "specialists": {
+        "title": "武指与特效逐镜定稿",
+        "requirements": "需求 {n} 项",
+        "submissions": "专业稿 {n} 份",
+        "waitPlan": "先生成分镜计划",
+        "ready": "本版所需逐镜专业稿已齐",
+        "pending": "仍有逐镜专业稿未通过",
+        "generate": "生成逐镜专业稿",
+        "generated": "武指与特效逐镜专业稿已更新",
+        "detail": "逐镜专业稿 {n} 项",
+        "revision": "第 {n} 稿",
+        "finalConsumed": "已合入计划",
+        "requirement": "需求：",
+        "reviewNote": "分镜导演审核：",
+        "submission": "查看逐镜专业稿",
+        "noRows": "暂无逐镜专业需求",
+        "roles": {
+          "action": "武术指导",
+          "effects": "特效",
+          "action_director": "武术指导",
+          "effects_director": "特效"
+        },
+        "states": {
+          "notRequired": "不适用",
+          "missing": "待专业岗提交",
+          "delivered": "待分镜导演审核",
+          "approved": "已通过",
+          "rejected": "已退回"
+        }
+      },
+      "sound": {
+        "title": "生成同版声音计划",
+        "ready": "第 {v} 版声音计划已就绪",
+        "empty": "尚未生成同版声音计划",
+        "generate": "生成声音计划",
+        "regenerate": "生成新声音计划",
+        "generated": "同版声音计划已生成",
+        "produce": "进入声音制作"
+      },
+      "review": {
+        "title": "导演合审计划对",
+        "waitPlans": "等待同版分镜与声音计划",
+        "approved": "计划对已获批",
+        "rejected": "计划对未通过，请责任岗直接改定",
+        "pending": "等待导演合审",
+        "approve": "提交导演合审",
+        "approvedAction": "计划对已获批",
+        "approvedAfterRepair": "一次改定后计划对已获批",
+        "history": "导演合审记录 {n} 次",
+        "repairedOnce": "已执行一次改定",
+        "issueCount": "问题 {n} 项",
+        "inputStale": "审核输入已变化",
+        "superseded": "已被后续合审替代",
+        "evidence": "依据：",
+        "responsibility": {
+          "storyboard": "分镜导演",
+          "sound": "声音导演"
+        }
+      },
+      "stages": {
+        "first_frames": {
+          "title": "采用首帧",
+          "summary": "{ready}/{total} 镜已确认"
+        },
+        "video_prompts": {
+          "title": "视频提示词",
+          "summary": "{ready}/{total} 镜已审定"
+        },
+        "videos": {
+          "title": "视频回片",
+          "summary": "{ready}/{total} 镜已生成"
+        }
+      },
+      "apply": {
+        "title": "落镜并建立唯一映射",
+        "waitReview": "只有获批计划对可以落镜",
+        "ready": "获批计划对可以落镜",
+        "failed": "落镜失败",
+        "done": "落镜完成：{n} 个分镜",
+        "progress": "落镜执行中",
+        "run": "任务 #{id}",
+        "start": "执行落镜",
+        "trace": "查看追踪",
+        "traceTitle": "落镜追踪",
+        "traceEmpty": "暂无追踪步骤",
+        "confirm": "将按获批计划对写入 {n} 个真实分镜；已存在的旧版映射保留为历史。继续？",
+        "defaultMessage": "按获批分镜计划与声音计划执行落镜",
+        "finished": "落镜任务已完成"
+      }
+    },
+    "crewStatus": {
+      "title": "AI 剧组",
+      "hint": "岗位记录说明执行过程；能否落镜和进入下游，只以当前计划对门禁为准。",
+      "empty": "暂无当前岗位记录。",
+      "history": "历史提示",
+      "attention": "待办",
+      "planVersion": "第 {v} 版计划",
+      "gate": {
+        "awaiting_plan": "尚未形成计划对",
+        "blocked": "下游阻断",
+        "stale": "输入已变化",
+        "approved": "计划对已获批"
+      },
+      "gateMessage": {
+        "awaiting_plan": "尚未形成分镜与声音计划对，落镜及下游尚未开放。",
+        "blocked": "当前计划对未获批，落镜、视频、混音和导出保持阻断。",
+        "stale": "当前计划输入已变化，必须重新生成并合审后才能继续。",
+        "approved": "当前计划对已获批，可以按获批版本继续后续步骤。"
+      }
+    },
+    "deliveryReview": {
+      "title": "成片质检提示与交付确认",
+      "hint": "质检只记录带镜号、时间码、期望、实见、责任岗和检查覆盖的提示；只有当前 Web/Desktop 用户实际确认才签发该文件版本。",
+      "refresh": "刷新",
+      "loading": "正在读取成片与质检状态…",
+      "film": "成片版本",
+      "chooseFilm": "选择成片",
+      "fileHash": "文件哈希",
+      "exportVersion": "导出版本",
+      "qualityRevision": "质检提示版本",
+      "confirmed": "当前文件已由用户确认",
+      "pending": "当前文件待用户确认",
+      "reportTitle": "记录质检提示",
+      "reportHint": "每个问题记录一个可执行的镜号、时间窗和责任岗。",
+      "storyboard": "镜号",
+      "chooseStoryboard": "选择真实分镜",
+      "responsibility": "责任岗",
+      "startTimecode": "开始时间码",
+      "endTimecode": "结束时间码（可选）",
+      "timecode": "时间码",
+      "expected": "期望",
+      "observed": "实见",
+      "coverage": "检查覆盖",
+      "coverageHint": "勾选实际看过的维度；未勾选项会作为“未检查”随提示保存。",
+      "checked": "已检查",
+      "unchecked": "未检查",
+      "mediaReviewed": "我已观看或听取当前文件，并据实填写上述提示。",
+      "save": "记录质检提示",
+      "latestTitle": "查看第 {n} 版质检提示",
+      "observedAt": "观察时间",
+      "historyCount": "当前文件共保留 {n} 版质检提示。",
+      "confirmTitle": "用户确认当前文件",
+      "confirmHint": "确认只针对当前文件哈希和导出版本；新增质检提示不会改变文件身份，也不会触发返工。",
+      "confirmUser": "确认用户",
+      "confirm": "确认当前成片",
+      "confirmedAction": "已确认当前文件",
+      "errors": {
+        "storyboard": "请选择真实镜号。",
+        "start": "开始时间码格式应为 mm:ss.mmm。",
+        "end": "结束时间码格式应为 mm:ss.mmm。",
+        "range": "结束时间码不能早于开始时间码。",
+        "expected": "请填写期望。",
+        "observed": "请填写实际看到或听到的问题。",
+        "coverage": "至少勾选一个实际检查的维度。",
+        "reviewed": "请确认已观看或听取当前文件。"
+      },
+      "dimensions": {
+        "visual": "画面及动作",
+        "dialogue": "对白与声音",
+        "subtitles": "字幕",
+        "timing": "时长与时间窗",
+        "readability": "字幕与画面可读性"
+      },
+      "responsibilities": {
+        "storyboard_director": "分镜导演",
+        "action_director": "武术指导",
+        "effects_director": "特效",
+        "photography": "摄影",
+        "generation": "生成服务",
+        "sound_designer": "声音导演",
+        "voice_designer": "配音导演",
+        "editor": "剪辑",
+        "subtitle_editor": "字幕",
+        "producer": "制片"
+      }
+    },
+    "specialists": {
+      "title": "专业附件 · 人工接管",
+      "action": "武术指导",
+      "effects": "特效指导",
+      "skipped": "未指定需求",
+      "required": "待交付",
+      "delivered": "待复核",
+      "approved": "已通过",
+      "rejected": "已退回",
+      "stale": "输入已过期",
+      "manage": "处理",
+      "operation": "操作",
+      "request": "指定需求 / 新建返修",
+      "deliver": "提交附件",
+      "review": "独立复核",
+      "person": "处理人姓名",
+      "brief": "需求及来源依据",
+      "content": "专业附件内容",
+      "note": "复核依据",
+      "verdict": "复核结论"
+    },
+    "workflowState": {
+      "title": "当前对象状态",
+      "currentObject": "当前业务对象",
+      "worker": "当前岗位",
+      "waiting": "等待岗位执行",
+      "noWorkResult": "暂无岗位工作结果",
+      "allowedActions": "允许操作",
+      "redoInvalidates": "重做会作废",
+      "noInvalidation": "不会作废下游",
+      "version": "版本 {version}",
+      "loading": "正在读取流程状态…",
+      "retry": "重试",
+      "noNode": "当前页面没有可用的流程状态",
+      "recoverNow": "立即自动恢复",
+      "recoveryStarted": "已交给责任岗位自动恢复",
+      "recoveryStartFailed": "启动自动恢复失败",
+      "recoveryPollingStopped": "自动恢复仍在后台执行，可稍后刷新查看结果",
+      "stageLabel": "{node} · {state}",
+      "actionBlocked": "当前状态不允许执行该操作",
+      "responsibleRoles": "责任岗位：{roles}",
+      "attempts": "已尝试 {n} 次",
+      "retryBudget": "已尝试 {attempts}/{limit} 次，剩余 {remaining} 次",
+      "workResult": "工作结果",
+      "blockedReason": "阻断原因",
+      "recoveryLabel": "恢复",
+      "executionTitle": "11 个执行阶段",
+      "executionCount": "{n} 个阶段",
+      "executionEmpty": "暂无执行阶段状态",
+      "substageTitle": "分镜内部步骤",
+      "substageCount": "{n} 个步骤",
+      "dependsOn": "前置步骤",
+      "noDependency": "无",
+      "nodes": {
+        "source": "原文",
+        "d0": "导演",
+        "script": "剧本",
+        "assets": "资产",
+        "d1": "镜头",
+        "storyboard": "分镜"
+      },
+      "descriptions": {
+        "source": "章节原文与全流程事实基准",
+        "d0": "导演在改写前确定场次、Beats、关键镜头与叙事意图",
+        "script": "可拍剧本与当前改编版本",
+        "assets": "六类资产身份、音色与设定图",
+        "d1": "导演在计划前确定空间、覆盖、镜头映射与连续性",
+        "storyboard": "分镜计划、声音计划、落镜、视频与配音"
+      },
+      "states": {
+        "missing": "未生成",
+        "draft": "草稿",
+        "ready": "可审核",
+        "current": "当前版本",
+        "running": "执行中",
+        "stale": "已过期",
+        "blocked": "已阻断",
+        "complete": "已完成",
+        "recovering": "自动恢复中"
+      },
+      "actions": {
+        "source.save": "保存原文",
+        "source.restart": "按新原文重做",
+        "d0.generate": "生成导演剧本方案",
+        "d0.repair": "返修导演剧本方案",
+        "d0.save": "保存导演剧本方案",
+        "d0.approve": "复核并采用导演剧本方案",
+        "script.rewrite": "改写剧本",
+        "script.save": "保存剧本",
+        "script.review": "审核剧本",
+        "script.approve": "发布剧本",
+        "assets.extract": "提取六类资产",
+        "assets.edit": "编辑资产",
+        "assets.voice": "管理角色音色",
+        "assets.generate_images": "生成或重做设定图",
+        "assets.resolve_identity": "调整资产身份",
+        "d1.generate": "生成导演拍摄方案",
+        "d1.repair": "返修导演拍摄方案",
+        "d1.save": "保存导演拍摄方案",
+        "d1.approve": "复核并采用导演拍摄方案",
+        "storyboard.plan": "生成分镜计划",
+        "storyboard.specialists": "调度武指与特效",
+        "storyboard.sound_plan": "生成同版声音计划",
+        "storyboard.approve_pair": "合审计划对",
+        "storyboard.split": "按获批计划对落镜",
+        "storyboard.first_frames": "确认全部采用首帧",
+        "storyboard.video_prompts": "生成并审定视频提示词",
+        "storyboard.videos": "生成单镜视频",
+        "storyboard.lines_prepare": "准备对白与说话人",
+        "storyboard.voice_assign": "分配音色",
+        "storyboard.sound_generate": "生成录音候选",
+        "storyboard.dub": "采用配音",
+        "storyboard.mix": "完成整集混音",
+        "storyboard.subtitles": "生成并校对字幕",
+        "storyboard.edit": "完成剪辑单",
+        "storyboard.export": "导出成片版本",
+        "storyboard.confirm": "记录用户确认",
+        "automation.start": "开始自动制作"
+      },
+      "downstream": {
+        "d0": "导演剧本方案",
+        "script": "剧本",
+        "assets": "资产",
+        "d1": "导演拍摄方案",
+        "storyboard": "分镜计划",
+        "sound_plan": "声音计划",
+        "plan_pair": "同版计划对合审",
+        "storyboards": "真实分镜与计划映射",
+        "first_frames": "首帧",
+        "video_prompts": "视频提示词",
+        "videos": "视频",
+        "dub": "配音与混合音频",
+        "plan": "分镜计划",
+        "specialists": "逐镜专业定稿",
+        "approve_pair": "同版计划对合审",
+        "split": "落镜映射",
+        "lines_prepare": "台词准备",
+        "voice_assign": "音色分配",
+        "sound_generate": "录音候选",
+        "mix": "混音",
+        "subtitles": "字幕",
+        "edit": "剪辑",
+        "export": "导出",
+        "confirm": "用户确认"
+      },
+      "substages": {
+        "plan": "分镜计划",
+        "specialists": "武指与特效",
+        "sound_plan": "声音计划",
+        "approve_pair": "同版计划合审",
+        "split": "落镜",
+        "first_frames": "首帧",
+        "video_prompts": "视频提示词",
+        "videos": "视频",
+        "lines_prepare": "台词准备",
+        "voice_assign": "音色分配",
+        "sound_generate": "录音生成",
+        "dub": "配音采用",
+        "mix": "混音",
+        "subtitles": "字幕",
+        "edit": "剪辑",
+        "export": "导出",
+        "confirm": "用户确认"
+      },
+      "recovery": {
+        "not_needed": "无需恢复",
+        "ready": "可原地自动恢复",
+        "running": "正在原地恢复",
+        "blocked": "等待上游恢复",
+        "auto": "自动执行"
+      },
+      "recoveryModes": {
+        "automatic_rebuild": "自动重建",
+        "reconcile_submission": "核对已提交任务",
+        "waiting_upstream": "等待上游恢复",
+        "needs_user_input": "需要用户输入",
+        "manual_takeover": "责任岗位接管",
+        "exhausted": "重试已用尽"
+      },
+      "nodeStates": {
+        "ready": "可开始"
+      }
     }
   },
   "errors": {
@@ -2688,7 +3522,29 @@
     "mergeSkipHint": "勾选「忽略」的变更不会应用；其余按预览写入。",
     "mergeApplying": "应用中…",
     "voiceViewProfiles": "音色档案",
-    "voiceViewLines": "逐句音色"
+    "voiceViewLines": "逐句音色",
+    "dialogueSheet": "配音对白表",
+    "dialogueSheetHint": "逐镜列出角色、原文、配音文本、音色与情绪，核对后再进入配音。",
+    "dialogueSheetRefresh": "刷新对白表",
+    "sheetLine": "台词",
+    "sheetSpeaker": "角色",
+    "sheetShot": "镜号",
+    "sheetSpeakText": "配音文本",
+    "sheetVoice": "音色",
+    "sheetEmotion": "情绪",
+    "sheetEstimate": "预估时长",
+    "sheetEmpty": "还没有可核对的对白，先完成台词拆分。",
+    "dialogueSheetDone": "核对无误后继续下一步。",
+    "readyToAdopt": "全部可采纳",
+    "inProgress": "部分就绪",
+    "pending": "待生成",
+    "adoptReady": "采纳已就绪的配音",
+    "candidateProgress": "候选就绪",
+    "adoptedProgress": "已采纳",
+    "candidateGap": "共 {total} 句，还有 {pending} 句没有候选音频；可先采纳其余部分。",
+    "adoptReadyDone": "已采纳 {adopted} 句配音，跳过 {skipped} 句",
+    "adoptReadyCurrent": "没有新的可采纳配音",
+    "summaryDetailed": "共 {total} 句 · 候选 {candidate} · 已采纳 {adopted} · 失败 {failed}"
   },
   "queue": {
     "title": "任务队列",
@@ -2807,7 +3663,10 @@
     "setCurrent": "设为当前版本",
     "switching": "切换中…",
     "switched": "已切换成片版本",
-    "foot": "「设为当前版本」会把该版本写回集的成片地址"
+    "foot": "「设为当前版本」会把该版本写回集的成片地址",
+    "formalOnlyHint": "只列出正式导出的成片；临时预览不计入交付。",
+    "kindEdit": "剪辑成片",
+    "kindImport": "导入成片"
   },
   "novels": {
     "title": "小说工坊",
@@ -3802,8 +4661,18 @@
     "lineageHint": "比对当前镜头/台词/混音/剪辑与已产出成片/导出的来源；stale 项按动作恢复。",
     "lineageSummary": "stale {stale} 项 · 正常 {ok} 项",
     "lineageOk": "来源一致",
-    "lineageTargets": { "film": "当前成片", "mix": "混音版本", "edit": "剪辑工程", "export": "导出记录" },
-    "lineageActions": { "film": "重新拼接或重新导出成片", "mix": "重新编译并保存混音版本", "edit": "重新渲染剪辑版本", "export": "重新导出该版本" },
+    "lineageTargets": {
+      "film": "当前成片",
+      "mix": "混音版本",
+      "edit": "剪辑工程",
+      "export": "导出记录"
+    },
+    "lineageActions": {
+      "film": "重新拼接或重新导出成片",
+      "mix": "重新编译并保存混音版本",
+      "edit": "重新渲染剪辑版本",
+      "export": "重新导出该版本"
+    },
     "lineageReasons": {
       "shotsChanged": "镜头媒体已变化",
       "audioModeChanged": "原声策略已变化",
@@ -4312,7 +5181,11 @@
     "transitionPickerTitle": "转场库",
     "transitionPickerHint": "点卡片应用到当前交界，转场时长即预览重叠时长",
     "transitionAfter": "后段画面",
-    "transitionBefore": "前段画面"
+    "transitionBefore": "前段画面",
+    "exportCancel": "取消导出",
+    "exportCancelling": "正在取消导出…",
+    "exportCancelled": "导出已取消",
+    "loadFailedHint": "工程加载失败，可重试；已保存的剪辑记录不受影响。"
   },
   "tablet": {
     "more": "更多",
@@ -4762,7 +5635,9 @@
       "videoFormat": "请选择 MP4、MOV、WebM 或 M4V 视频",
       "videoTooLarge": "视频不能超过 256MB",
       "faceFormat": "请选择 PNG、JPG 或 WebP 图片",
-      "faceTooLarge": "人脸图片不能超过 20MB"
+      "faceTooLarge": "人脸图片不能超过 20MB",
+      "version": "版本",
+      "uploading": "上传中…"
     }
   },
   "storyboardV2": {
@@ -5045,7 +5920,78 @@
       "directorLegacySeedHint": "只读取现有剧本/分镜，生成草案；不改写旧分镜，不自动批准。",
       "directorLegacySeeded": "迁移草案已生成，请预览并批准",
       "directorLegacyNoScript": "该集没有格式化剧本，无法建立 D0 草案；请先完成剧本。",
-      "directorLegacyNeedD0": "需要先批准 D0，才能建立 D1 草案。"
+      "directorLegacyNeedD0": "需要先批准 D0，才能建立 D1 草案。",
+      "directorStaleHint": "这份草案基于旧输入生成，规则门禁虽已通过，但不能直接采纳，请重新生成。",
+      "issuesWithCount": "待处理问题（{n}）",
+      "globalScope": "全局",
+      "issueSeparator": "：",
+      "evidenceOpen": "（依据：",
+      "evidenceClose": "）",
+      "speakerFlow": "说：{speaker}｜听：{listener}",
+      "castFlow": "画面内：{cast}",
+      "directorMappingsWithCount": "导演映射（{n}）",
+      "slicesWithCount": "剪辑切片（{n}）",
+      "planPairGateNotice": "分镜计划与声音计划需同版齐备后才能合审",
+      "planStatus": {
+        "draft": "草案",
+        "confirmed": "已确认",
+        "superseded": "已被替代"
+      }
     }
+  },
+  "assetPack": {
+    "title": "资产包",
+    "entryHint": "资产包 = 一个稳定身份（如「程铮」）。下面每个卡片是一个资产包，点开可管理同一身份下的多个资产（程铮18岁、程铮成年…），可新增、修改、设为主资产、移出。拍摄与分镜仍按单个资产走。",
+    "sub": "另有 {n} 个变体",
+    "hint": "同一主体的不同年龄、穿着、状态共用一个资产。分镜引用时优先用选中的变体，找不到自动回退主资产。",
+    "add": "添加变体",
+    "labelPlaceholder": "变体名，如「童年」「冬装」",
+    "agePlaceholder": "年龄（可选）",
+    "outfitPlaceholder": "穿着（可选）",
+    "statePlaceholder": "状态（可选）",
+    "imagePlaceholder": "图片地址，或点右侧上传",
+    "upload": "上传图片",
+    "uploading": "上传中…",
+    "saving": "保存中…",
+    "confirmAdd": "加入资产包",
+    "empty": "还没有变体；点「添加变体」可以给同一主体补不同年龄或穿着的图。",
+    "noImage": "无图片",
+    "primary": "主资产",
+    "primaryHint": "默认引用",
+    "promote": "设为主资产",
+    "remove": "移除",
+    "added": "已加入资产包",
+    "promoted": "已把「{label}」设为主资产",
+    "removed": "已移除",
+    "labelRequired": "请填写变体名",
+    "imageRequired": "请先上传或填写图片地址",
+    "uploadFailed": "上传未返回图片地址",
+    "primaryNotRemovable": "主资产不能移除；请先把另一张变体设为主资产",
+    "filterAll": "全部",
+    "newPackage": "新建资产包",
+    "memberCount": "{n} 个资产",
+    "nameRequired": "请填写资产包名称",
+    "assetNameRequired": "请填写资产名称",
+    "created": "资产包已创建",
+    "firstMember": "首个资产（同一身份的一个属性形态）",
+    "packageNameLabel": "资产包名称（身份名，如「程铮」）",
+    "packageNamePlaceholder": "例如：程铮",
+    "membersTitle": "包内资产",
+    "addMember": "新增关联资产",
+    "editMember": "修改资产",
+    "member": "资产",
+    "setPrimary": "设为主资产",
+    "primarySet": "已设为主资产",
+    "removeMemberConfirm": "确定移出这个资产？原资产记录保留可追溯。",
+    "removePackage": "删除资产包",
+    "removePackageConfirm": "确定删除这个资产包？需先移出所有资产。",
+    "rename": "改名",
+    "emptyFirst": "需先移出全部资产才能删除包",
+    "voicePrompt": "音色提示词（角色专属）",
+    "finalPrompt": "最终提示词（生图用）",
+    "uploadImage": "上传图片",
+    "generateImage": "AI 生成图片",
+    "imageUploaded": "图片已上传",
+    "imageReady": "图片已生成"
   }
 }

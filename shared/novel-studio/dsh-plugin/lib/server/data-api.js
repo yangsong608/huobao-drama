@@ -4,6 +4,7 @@ import { resolve, relative, isAbsolute } from 'node:path'
 import { fail, json, id } from './store.js'
 import { normalizeAttitudes } from './attitudes.js'
 import { scenesPerChapter } from './config.js'
+import { createWorldReset } from './world-reset.js'
 
 const ROLE_ROWS = [
   ['chief', '总编', '定世界、定文风、补全空白'],
@@ -27,6 +28,7 @@ export const roles = ROLE_ROWS.map(([key, label, hint], i) => ({
   group: i < 7 ? '演剧' : 'A 线与对话',
 }))
 export const defaultGlobal = {
+  models: { work: null, character: null },
   prompts: Object.fromEntries(roles.map((r) => [r.key, ''])),
   style: { tone: '', pov: '', pacing: '', taboo: [], sample: '', skills: [] },
   knowledge: [],
@@ -106,7 +108,8 @@ const kindSet = new Set([
     'clue',
   ]),
   sourceSet = new Set(['witnessed', 'heard', 'guessed', 'told'])
-export function createDataApi({ store, workshop }) {
+export function createDataApi({ store, workshop, agent, isEvolutionBusy, resetNow }) {
+  const resetWorld = createWorldReset({ store, agent, isEvolutionBusy, now: resetNow })
   const { db, one, all, getWorld, getEvolution, getNovel, transaction } = store
   const run = (sql, ...args) => db.prepare(sql).run(...args)
   const response = (body, status = 200) => ({ status, body })
@@ -385,6 +388,10 @@ export function createDataApi({ store, workshop }) {
       query instanceof URLSearchParams ? query.get(key) : query?.[key]
     const need = (key) => q(key) || fail(422, `缺少参数 ${key}`)
     const ok = (payload, status) => response(payload, status)
+    if (path === '/api/worlds/reset-preview' && ['GET', 'POST'].includes(method))
+      return ok(resetWorld.preview(body.user_id || q('user_id'), body.world_id || q('world_id')))
+    if (path === '/api/worlds/reset' && method === 'POST')
+      return ok(resetWorld.reset(body))
     if (path === '/api/auth/login' && method === 'POST') {
       const nickname = body.nickname?.trim()
       if (!nickname || nickname.length > 50)
@@ -478,8 +485,10 @@ export function createDataApi({ store, workshop }) {
     }
     if (path === '/api/evolutions/detail' && method === 'GET') {
       const e = getEvolution(need('evolution_id'), need('user_id'))
+      const latestCompleted = store.db.prepare("SELECT chapter FROM scene_specs WHERE evolution_id=? GROUP BY chapter HAVING COUNT(*)>0 AND SUM(CASE WHEN status IN ('done','closed') THEN 1 ELSE 0 END)=COUNT(*) ORDER BY chapter DESC LIMIT 1").get(e.evolution_id)?.chapter || 0
       return ok({
         ...e,
+        latest_completed_chapter: latestCompleted,
         world_config: store.worldConfig(e.world_id),
         character_names: store.characters(e.world_id).map((c) => c.name),
       })
@@ -511,17 +520,22 @@ export function createDataApi({ store, workshop }) {
     }
     if (path === '/api/evolutions/scene-spec' && method === 'GET') {
       const e = getEvolution(need('evolution_id'), need('user_id'))
-      let scene = e.current_scene_id
-        ? one(
-            'SELECT * FROM scene_specs WHERE scene_id=? AND evolution_id=?',
-            e.current_scene_id,
-            e.evolution_id,
-          )
-        : null
-      scene ||= one(
-        "SELECT * FROM scene_specs WHERE evolution_id=? ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END,CASE WHEN status='pending' THEN chapter ELSE -chapter END,seq LIMIT 1",
-        e.evolution_id,
-      )
+      const requestedChapter = q('chapter')
+      const chapter = Number(requestedChapter)
+      if (requestedChapter !== undefined && requestedChapter !== null && (!Number.isInteger(chapter) || chapter < 1))
+        fail(422, '章节必须是正整数')
+      let scene
+      if (requestedChapter !== undefined && requestedChapter !== null) {
+        scene = one('SELECT * FROM scene_specs WHERE evolution_id=? AND chapter=? ORDER BY seq,created_at,rowid LIMIT 1', e.evolution_id, chapter)
+      } else {
+        scene = e.current_scene_id
+          ? one('SELECT * FROM scene_specs WHERE scene_id=? AND evolution_id=?', e.current_scene_id, e.evolution_id)
+          : null
+        scene ||= one(
+          "SELECT * FROM scene_specs WHERE evolution_id=? ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END,CASE WHEN status='pending' THEN chapter ELSE -chapter END,seq LIMIT 1",
+          e.evolution_id,
+        )
+      }
       if (!scene) fail(404, '本会话还没有局面卡')
       const out = { ...scene }
       delete out.facts_locked
@@ -601,12 +615,12 @@ export function createDataApi({ store, workshop }) {
       return ok({ ...task, result: json(task.result, null) })
     }
     if (path === '/api/novels/check-task' && method === 'GET') {
-      const task =
-        one(
-          "SELECT * FROM novel_tasks WHERE evolution_id=? AND status='processing' ORDER BY created_at DESC LIMIT 1",
-          need('evolution_id'),
-        ) || null
-      return ok({ has_task: !!task, task })
+      const e = store.getEvolution(need('evolution_id'), q('user_id'))
+      const task = one('SELECT t.* FROM novel_tasks t JOIN novels n ON n.novel_id=t.novel_id WHERE t.evolution_id=? AND n.evolution_id=? AND n.user_id=? AND n.world_id=? AND n.is_deleted=0 ORDER BY t.created_at DESC,t.rowid DESC LIMIT 1', e.evolution_id, e.evolution_id, e.user_id, e.world_id) || null
+      const saved = new Set(task ? store.chapterFiles(task.task_id).map(chapter => chapter.index) : [])
+      const chapters = all('SELECT chapter,status FROM scene_specs WHERE evolution_id=?', e.evolution_id)
+      const ready = [...new Set(chapters.map(scene => scene.chapter))].filter(chapter => chapters.filter(scene => scene.chapter === chapter).every(scene => ['done','closed'].includes(scene.status)))
+      return ok({ has_task: !!task, task, novel_id: task?.novel_id || null, up_to_date: !!task && ready.length > 0 && ready.every(chapter => saved.has(chapter)) })
     }
     if (path === '/api/novels/delete' && method === 'POST') {
       const n = getNovel(need('novel_id'))
@@ -745,6 +759,10 @@ export function createDataApi({ store, workshop }) {
       })
       return ok({ status: 'cleared', deleted_count: result.changes })
     }
+    if (path === '/api/agent-models' && method === 'GET') {
+      if (!agent?.models) fail(503, 'DSH 模型目录服务未就绪')
+      return ok(await agent.models())
+    }
     if (path === '/api/settings/global' && method === 'GET') {
       const settings = safeSettings(
         merge(defaultGlobal, readSettings('global')),
@@ -770,7 +788,26 @@ export function createDataApi({ store, workshop }) {
         (k) => !(k in defaultGlobal),
       )
       if (unknown.length) fail(400, `未知设置项：${unknown.join(',')}`)
-      transaction(() => saveSettings('global', '', body.settings || {}))
+      const settings = { ...body.settings }
+      if (Object.hasOwn(settings, 'models')) {
+        const models = settings.models
+        if (!models || typeof models !== 'object' || Array.isArray(models) || Object.keys(models).some(key => !['work', 'character'].includes(key))) fail(422, '模型设置只支持 work 和 character')
+        const normalized = {}
+        for (const key of ['work', 'character']) {
+          if (!Object.hasOwn(models, key)) continue
+          if (models[key] === null) normalized[key] = null
+          else {
+            if (!agent?.validateSelection) fail(503, 'DSH 模型目录服务未就绪')
+            normalized[key] = await agent.validateSelection(models[key])
+          }
+        }
+        settings.models = normalized
+      }
+      transaction(() => {
+        if (Object.hasOwn(settings, 'models'))
+          settings.models = { ...merge(defaultGlobal, readSettings('global')).models, ...settings.models }
+        saveSettings('global', '', settings)
+      })
       return ok({
         status: 'saved',
         keys: Object.keys(body.settings || {}),

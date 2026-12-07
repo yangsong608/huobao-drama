@@ -18,7 +18,7 @@ export class ExportCancelledError extends Error {
 
 export interface RenderExportVideoInput {
   videoPath: string
-  mixPath: string
+  mixPath: string | null
   durationMs: number
   preset: ExportPreset
   subtitleMode: ExportSubtitleMode
@@ -95,11 +95,11 @@ export async function renderExportVideo(input: RenderExportVideoInput): Promise<
 
   await runFfmpeg((cmd) => {
     cmd.input(input.videoPath)
-    cmd.input(input.mixPath)
+    if (input.mixPath) cmd.input(input.mixPath)
     if (input.subtitleMode === 'soft') cmd.input(input.srtPath!).inputOptions(['-f', 'srt'])
     cmd.videoFilters(burn ? `${scale},${burn}` : scale)
     const outputOptions = [
-      '-map', '0:v:0', '-map', '1:a:0',
+      '-map', '0:v:0',
       '-c:v', 'libx264', '-preset', 'fast',
       '-b:v', `${preset.videoBitrateKbps ?? 10000}k`,
       '-maxrate', `${preset.maxrateKbps ?? 12000}k`,
@@ -110,8 +110,10 @@ export async function renderExportVideo(input: RenderExportVideoInput): Promise<
       '-t', durationSec.toFixed(3),
       '-movflags', '+faststart',
     ]
+    if (input.mixPath) outputOptions.push('-map', '1:a:0')
+    else outputOptions.push('-an')
     if (input.subtitleMode === 'soft') {
-      outputOptions.push('-map', '2:s:0', '-c:s', 'mov_text', '-metadata:s:s:0', 'language=chi')
+      outputOptions.push('-map', `${input.mixPath ? 2 : 1}:s:0`, '-c:s', 'mov_text', '-metadata:s:s:0', 'language=chi')
     }
     cmd.outputOptions(outputOptions)
     cmd.output(input.outputPath)

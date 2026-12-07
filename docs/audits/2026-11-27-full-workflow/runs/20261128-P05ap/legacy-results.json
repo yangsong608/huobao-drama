@@ -1,0 +1,12 @@
+{
+  "taskId": 8,
+  "before": {
+    "url": "static/projects/1/storyboards/frames/ep-1/crew-2-task-6-58bd30d541cf309883cc89ca3db9465e1af05f5705cb27e994b9ba7825585ac7.png",
+    "revision": 3
+  },
+  "after": {
+    "url": "static/projects/1/storyboards/frames/ep-1/crew-2-task-6-58bd30d541cf309883cc89ca3db9465e1af05f5705cb27e994b9ba7825585ac7.png",
+    "revision": 3,
+    "composedImage": "static/projects/1/images/f0eeb605-1903-4214-b108-797bebdda2e3.png"
+  }
+}

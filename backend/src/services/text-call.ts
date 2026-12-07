@@ -8,6 +8,8 @@
 import { getConfigById, getTextConfig, getTextProviderBaseUrl } from './ai.js'
 import { joinProviderUrl } from './adapters/url.js'
 import { callDshBridgeText, isDshBridgeEnabled, readDshBridgeDescriptor } from './dsh-bridge.js'
+import { createHash } from 'node:crypto'
+import { startAiTaskRun, patchAiTaskRun, failAiTaskRun } from './ai-task-runs.js'
 
 export interface TextCallOptions {
   system?: string
@@ -21,6 +23,8 @@ export interface TextCallOptions {
   /** DSH 桥角色；未设置时用 generic。桥不可用/未开启时忽略。 */
   role?: string
   fetchImpl?: typeof fetch
+  dramaId?: number
+  episodeId?: number
 }
 
 export interface TextCallResult {
@@ -41,7 +45,35 @@ function chatUrl(baseUrl: string): string {
 
 /** 调用一次文本模型；返回纯文本 */
 export async function callText(options: TextCallOptions): Promise<TextCallResult> {
-  if (options.fetchImpl === undefined && await isDshBridgeEnabled()) {
+  const taskId = startAiTaskRun({ type: 'text', stage: 'text.call', dramaId: options.dramaId, episodeId: options.episodeId,
+    params: { role: options.role || 'generic', configId: options.configId ?? null,
+      inputHash: createHash('sha256').update(JSON.stringify({ system: options.system || '', prompt: options.prompt,
+        model: options.model, maxTokens: options.maxTokens, temperature: options.temperature,
+        responseFormat: options.responseFormat })).digest('hex'), completionMeaning: 'provider_response_only' } })
+  try {
+    const result = await executeText(options, taskId)
+    patchAiTaskRun(taskId, { status: 'completed', provider: result.provider, model: result.model })
+    return result
+  } catch (error) {
+    failAiTaskRun(taskId, error instanceof Error ? error.message : String(error))
+    throw error
+  }
+}
+
+async function executeText(options: TextCallOptions, taskId: number): Promise<TextCallResult> {
+  const { usesPublishedCrewProfile } = await import('../agents/crew-runtime.js')
+  const publishedRole = usesPublishedCrewProfile(options.role || '')
+  let roleConfig: import('./ai.js').AIConfig | null = null
+  if (publishedRole) {
+    const { readProjectProfile } = await import('./crew-profiles.js')
+    const { configuredCrewModel, crewBindingModel } = await import('./crew-model.js')
+    const profile = readProjectProfile(options.role!, options.dramaId)
+    if (!profile?.content.modelBindings?.textConfigId) throw new Error('岗位未绑定已启用的文本服务')
+    roleConfig = await getConfigById(profile.content.modelBindings.textConfigId)
+    if (!roleConfig) throw new Error('岗位文本服务不可用')
+    options = { ...options, configId: roleConfig.id, model: configuredCrewModel(roleConfig, crewBindingModel(profile.content, 'text')) }
+  }
+  if (!publishedRole && options.fetchImpl === undefined && await isDshBridgeEnabled()) {
     const descriptor = readDshBridgeDescriptor()
     if (descriptor === null) {
       if (process.env.DSH_BRIDGE_STRICT === '1') {
@@ -65,9 +97,11 @@ export async function callText(options: TextCallOptions): Promise<TextCallResult
     }
   }
 
-  const config = (options.configId ? await getConfigById(options.configId) : null) || (await getTextConfig())
+  const config = roleConfig || (options.configId ? await getConfigById(options.configId) : await getTextConfig())
+  if (!config) throw new Error('指定文本服务不可用')
   const model = options.model || config.model
   if (!model) throw new Error('文本模型未配置')
+  patchAiTaskRun(taskId, { configId: config.id, provider: config.provider, model })
   const baseUrl = getTextProviderBaseUrl(config)
   const fetchImpl = options.fetchImpl ?? fetch
 
@@ -112,13 +146,20 @@ export async function callText(options: TextCallOptions): Promise<TextCallResult
         messages,
         temperature: options.temperature ?? 0.6,
         max_tokens: options.maxTokens ?? 4096,
+        ...(options.responseFormat === 'json' ? { response_format: { type: 'json_object' } } : {}),
       }),
       signal: controller.signal,
     })
     if (!resp.ok) throw new Error(`文本模型返回 ${resp.status}：${(await resp.text()).slice(0, 300)}`)
     const json = (await resp.json()) as any
-    const text = json?.choices?.[0]?.message?.content ?? json?.choices?.[0]?.text ?? ''
-    return { text: String(text), provider: config.provider, model }
+    const choice = json?.choices?.[0]
+    const content = choice?.message?.content ?? choice?.text ?? ''
+    const text = Array.isArray(content)
+      ? content.map((part: any) => typeof part === 'string' ? part : part?.text || '').join('')
+      : String(content)
+    if (choice?.finish_reason === 'length') throw new Error(`文本模型 ${model} 输出达到长度上限，未取得完整结果；请缩小修复范围或提高输出上限`)
+    if (!text.trim()) throw new Error(`文本模型 ${model} 未返回正文（结束原因：${choice?.finish_reason || 'unknown'}）`)
+    return { text, provider: config.provider, model }
   } finally {
     clearTimeout(timer)
   }
@@ -128,14 +169,42 @@ export async function callText(options: TextCallOptions): Promise<TextCallResult
 export function extractJson<T>(text: string): T {
   const raw = (text || '').trim()
   const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i)
-  const candidate = fenced ? fenced[1] : raw
-  const start = candidate.search(/[[{]/)
-  if (start < 0) throw new Error('模型返回不含 JSON')
-  const openChar = candidate[start]
-  const closeChar = openChar === '{' ? '}' : ']'
-  const end = candidate.lastIndexOf(closeChar)
-  if (end <= start) throw new Error('模型返回的 JSON 不完整')
-  return JSON.parse(candidate.slice(start, end + 1)) as T
+  const candidates = [fenced?.[1], raw].filter((item): item is string => Boolean(item?.trim()))
+  let lastError: unknown = null
+
+  for (const candidate of candidates) {
+    for (let start = 0; start < candidate.length; start += 1) {
+      const openChar = candidate[start]
+      if (openChar !== '{' && openChar !== '[') continue
+      const closeChar = openChar === '{' ? '}' : ']'
+      let depth = 0
+      let inString = false
+      let escaped = false
+      for (let index = start; index < candidate.length; index += 1) {
+        const char = candidate[index]
+        if (inString) {
+          if (escaped) escaped = false
+          else if (char === '\\') escaped = true
+          else if (char === '"') inString = false
+          continue
+        }
+        if (char === '"') { inString = true; continue }
+        if (char === openChar) depth += 1
+        else if (char === closeChar) {
+          depth -= 1
+          if (depth !== 0) continue
+          try {
+            return JSON.parse(candidate.slice(start, index + 1)) as T
+          } catch (error) {
+            lastError = error
+          }
+          break
+        }
+      }
+    }
+  }
+  if (lastError) throw new Error(`模型返回的 JSON 无法解析：${(lastError as Error)?.message || lastError}`)
+  throw new Error('模型返回不含 JSON')
 }
 
 /** 调一次模型并解析 JSON；解析失败重试 1 次（设计 5.3） */

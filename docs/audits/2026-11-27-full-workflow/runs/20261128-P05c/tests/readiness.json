@@ -1,0 +1,20 @@
+{
+  "workId": 3,
+  "checks": [
+    {
+      "agent": "photography",
+      "versionId": 4,
+      "model": "",
+      "ready": false,
+      "reason": "模型 deepseek-flash 未确认支持图片理解"
+    },
+    {
+      "agent": "script_supervisor",
+      "versionId": 5,
+      "model": "",
+      "ready": false,
+      "reason": "模型 deepseek-flash 未确认支持图片理解"
+    }
+  ],
+  "capabilityReady": false
+}

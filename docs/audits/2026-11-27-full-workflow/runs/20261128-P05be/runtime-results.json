@@ -1,0 +1,11 @@
+{
+  "workId": 2,
+  "status": "signed",
+  "revision": 19,
+  "quota": {
+    "scope": "storyboard_input_repair",
+    "limit": 2,
+    "used": 2,
+    "remaining": 0
+  }
+}

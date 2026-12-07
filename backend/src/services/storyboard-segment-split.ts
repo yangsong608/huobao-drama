@@ -2,6 +2,9 @@ import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
 import { now } from '../utils/response.js'
 import { cleanupFrameAssetsForStoryboard } from './storyboard-frame-assets.js'
+import { assertStoryboardReplacementAllowed } from './storyboard-manual-protection.js'
+import { storyboardScopeFingerprint } from './storyboard-scope-fingerprint.js'
+
 import {
   STORYBOARD_REFERENCE_FIELDS,
   rewriteStoryboardReferences,
@@ -9,12 +12,22 @@ import {
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
+export class SegmentDependencyConflict extends Error {}
+
+export class SegmentSoundDependencyConflict extends SegmentDependencyConflict {
+  constructor(message: string) {
+    super(message)
+    this.name = 'SegmentSoundDependencyConflict'
+  }
+}
+
 export interface SegmentStageScope {
   segmentKey: string
   shotNumberBase: number
   oldStoryboardIds: number[]
   oldStoryboardNumbers: number[]
   previousStoryboardNumber: number | null
+  expectedFingerprint?: string
 }
 
 interface LiveStoryboardRow {
@@ -27,6 +40,8 @@ interface LiveStoryboardRow {
   result: string | null
   continuity: string | null
   imagePrompt: string | null
+  segmentKey: string | null
+  stagingJobId: number | null
 }
 
 function liveRowsForEpisode(exec: Tx | typeof db, episodeId: number): LiveStoryboardRow[] {
@@ -40,6 +55,8 @@ function liveRowsForEpisode(exec: Tx | typeof db, episodeId: number): LiveStoryb
     result: schema.storyboards.result,
     continuity: schema.storyboards.continuity,
     imagePrompt: schema.storyboards.imagePrompt,
+    segmentKey: schema.storyboards.segmentKey,
+    stagingJobId: schema.storyboards.stagingJobId,
   }).from(schema.storyboards)
     .where(and(eq(schema.storyboards.episodeId, episodeId), isNull(schema.storyboards.deletedAt)))
     .all()
@@ -69,7 +86,22 @@ function deleteStoryboards(exec: Tx, rows: LiveStoryboardRow[], ts: string) {
 export function cleanupStagingStoryboards(episodeId: number): number {
   const ts = now()
   return db.transaction((tx) => {
-    const rows = liveRowsForEpisode(tx, episodeId).filter(row => String(row.status || '') === 'staging')
+    const skeletons = tx.select().from(schema.storyboardSkeletons)
+      .where(eq(schema.storyboardSkeletons.episodeId, episodeId)).all()
+    const jobs = tx.select().from(schema.storyboardPipelineJobs)
+      .where(eq(schema.storyboardPipelineJobs.episodeId, episodeId)).all()
+    const jobsById = new Map(jobs.map(job => [job.id, job]))
+    const rows = liveRowsForEpisode(tx, episodeId).filter(row => {
+      if (String(row.status || '') !== 'staging') return false
+      const owners = new Set(skeletons.filter(item => item.storyboardId === row.id).map(item => item.jobId))
+      const tagged = stagingJobOf(row)
+      if (tagged) owners.add(tagged)
+      // Unknown ownership is not evidence that a draft is disposable.
+      return owners.size > 0 && [...owners].every(id => {
+        const job = jobsById.get(id)
+        return job && ['failed', 'cancelled', 'done'].includes(String(job.status))
+      })
+    })
     if (!rows.length) return 0
     const ids = rows.map(row => row.id)
     deleteStoryboards(tx, rows, ts)
@@ -83,6 +115,10 @@ export function cleanupStagingStoryboards(episodeId: number): number {
   })
 }
 
+function stagingJobOf(row: LiveStoryboardRow): number | null {
+  return row.stagingJobId
+}
+
 export interface ScopedSplitResult {
   segment_key: string
   old_shots: number
@@ -94,13 +130,23 @@ export interface ScopedSplitResult {
  * 把 staging 分镜从临时高编号合并进目标场次原位置：
  * 删除该场次旧分镜、按顺序重排整集编号、同步改写镜头引用与末帧资产。
  */
-export function finalizeScopedSegmentSplit(
+export function finalizeScopedSegmentSplitInTransaction(
+  tx: Tx,
   episodeId: number,
   jobId: number,
   scope: SegmentStageScope,
 ): ScopedSplitResult {
   const ts = now()
-  const result = db.transaction((tx) => {
+  const result = (() => {
+    const job = tx.select().from(schema.storyboardPipelineJobs)
+      .where(eq(schema.storyboardPipelineJobs.id, jobId)).get()
+    if (!job || job.episodeId !== episodeId) throw new Error('分段任务不存在或不属于本集')
+    let state: Record<string, unknown> = {}
+    try { state = JSON.parse(job.stateJson || '{}') } catch { /* Preserve legacy empty state. */ }
+    if (state.segmentCommitted === true) throw new SegmentDependencyConflict('分段任务已经提交，拒绝重复合并旧结果。')
+    if (scope.expectedFingerprint && scope.expectedFingerprint !== storyboardScopeFingerprint(tx, episodeId, scope.oldStoryboardIds)) {
+      throw new SegmentDependencyConflict('目标段内容或剧本已变化，拒绝覆盖较新版本；旧镜头与校验草稿已保留，请重新核对拆分范围。')
+    }
     const jobSkeletons = tx.select().from(schema.storyboardSkeletons)
       .where(eq(schema.storyboardSkeletons.jobId, jobId))
       .all()
@@ -109,15 +155,45 @@ export function finalizeScopedSegmentSplit(
       .filter((id): id is number => typeof id === 'number'))]
     const all = liveRowsForEpisode(tx, episodeId)
     const newRows = all
-      .filter(row => newIds.includes(row.id) || String(row.status || '') === 'staging')
+      .filter(row => newIds.includes(row.id)
+        || (String(row.status || '') === 'staging' && stagingJobOf(row) === jobId))
       .sort((a, b) => a.storyboardNumber - b.storyboardNumber)
     if (!newRows.length) throw new Error('单段拆分没有产出可合并的分镜')
 
-    const oldRows = all.filter(row =>
-      scope.oldStoryboardIds.includes(row.id) || scope.oldStoryboardNumbers.includes(row.storyboardNumber))
+    const oldRows = all.filter(row => scope.oldStoryboardIds.includes(row.id))
+    if (oldRows.length !== new Set(scope.oldStoryboardIds).size
+      || oldRows.some(row => row.status === 'staging' || (row.segmentKey && row.segmentKey !== scope.segmentKey))) {
+      throw new SegmentDependencyConflict('目标段镜头已变化，拒绝合并旧结果；请重新核对拆分范围。')
+    }
+    if (newRows.some(row => row.status !== 'staging'
+      || (row.stagingJobId != null && row.stagingJobId !== jobId)
+      || (row.segmentKey && row.segmentKey !== scope.segmentKey))) {
+      throw new SegmentDependencyConflict('拆分草稿归属或状态已变化，拒绝合并旧结果。')
+    }
     const oldIds = new Set(oldRows.map(row => row.id))
+    assertStoryboardReplacementAllowed(tx, episodeId, [...oldIds])
+    const latestSoundPlan = tx.select().from(schema.soundPlans)
+      .where(eq(schema.soundPlans.episodeId, episodeId)).all()
+      .sort((a, b) => b.id - a.id)[0]
+    if (oldRows.length && latestSoundPlan) {
+      const currentRows = all.filter(row => String(row.status || '') !== 'staging')
+      const currentById = new Map(currentRows.map(row => [row.id, row]))
+      const cues = tx.select().from(schema.soundCues)
+        .where(eq(schema.soundCues.planId, latestSoundPlan.id)).all()
+      for (const cue of cues) {
+        const from = cue.fromShotId == null ? undefined : currentById.get(cue.fromShotId)
+        const to = cue.toShotId == null ? undefined : currentById.get(cue.toShotId)
+        if (!from || !to) continue
+        const min = Math.min(from.storyboardNumber, to.storyboardNumber)
+        const max = Math.max(from.storyboardNumber, to.storyboardNumber)
+        const covered = currentRows.filter(row => row.storyboardNumber >= min && row.storyboardNumber <= max)
+        if (covered.some(row => oldIds.has(row.id)) && covered.some(row => !oldIds.has(row.id))) {
+          throw new SegmentSoundDependencyConflict(`拒绝合并单段分镜：声音线索 #${cue.id}「${cue.unitLabel || cue.unitKey}」跨越 ${scope.segmentKey} 与保留段；请先处理跨段声音或使用整集重新设计，旧镜头尚未替换。`)
+        }
+      }
+    }
     const newIdSet = new Set(newRows.map(row => row.id))
-    const existing = all.filter(row => !oldIds.has(row.id) && !newIdSet.has(row.id))
+    const existing = all.filter(row => String(row.status || '') !== 'staging' && !oldIds.has(row.id) && !newIdSet.has(row.id))
 
     const cutoff = oldRows.length
       ? Math.min(...oldRows.map(row => row.storyboardNumber)) - 1
@@ -152,7 +228,10 @@ export function finalizeScopedSegmentSplit(
         storyboardNumber: nextNumber,
         updatedAt: ts,
       }
-      if (newIdSet.has(row.id)) patch.status = 'pending'
+      if (newIdSet.has(row.id)) {
+        patch.status = 'pending'
+        patch.stagingJobId = null
+      }
       for (const field of STORYBOARD_REFERENCE_FIELDS) {
         const before = row[field]
         if (typeof before !== 'string' || !before) continue
@@ -164,7 +243,7 @@ export function finalizeScopedSegmentSplit(
         .run()
     }
 
-    const shiftedOldIds = existing
+    const shiftedOldIds = ordered
       .map((row, index) => ({ row, nextNumber: numberById.get(row.id) as number }))
       .filter(({ row, nextNumber }) => nextNumber !== row.storyboardNumber)
     if (shiftedOldIds.length) {
@@ -208,29 +287,53 @@ export function finalizeScopedSegmentSplit(
       updatedAt: ts,
     }).where(eq(schema.episodes.id, episodeId)).run()
 
+    tx.update(schema.storyboardPipelineJobs).set({
+      stateJson: JSON.stringify({ ...state, scope, segmentCommitted: true }),
+      updatedAt: ts,
+    }).where(eq(schema.storyboardPipelineJobs.id, jobId)).run()
+
     return {
       segment_key: scope.segmentKey,
       old_shots: oldRows.length,
       new_shots: newRows.length,
       total_shots: ordered.length,
     }
-  })
+  })()
   return result
+}
+
+export function finalizeScopedSegmentSplit(
+  episodeId: number,
+  jobId: number,
+  scope: SegmentStageScope,
+): ScopedSplitResult {
+  return db.transaction(
+    tx => finalizeScopedSegmentSplitInTransaction(tx, episodeId, jobId, scope),
+    { behavior: 'immediate' },
+  )
 }
 
 /** 失败时丢弃 staging 分镜；旧场次分镜从未被移动，因此可以直接恢复。 */
 export function rollbackScopedSegmentSplit(episodeId: number, jobId: number): number {
   const ts = now()
   return db.transaction((tx) => {
+    const job = tx.select({ stateJson: schema.storyboardPipelineJobs.stateJson })
+      .from(schema.storyboardPipelineJobs)
+      .where(eq(schema.storyboardPipelineJobs.id, jobId))
+      .get()
+    try {
+      if (JSON.parse(job?.stateJson || '{}').segmentCommitted === true) return 0
+    } catch { /* Legacy state may be missing. */ }
     const jobSkeletons = tx.select().from(schema.storyboardSkeletons)
       .where(eq(schema.storyboardSkeletons.jobId, jobId))
       .all()
     const ids = new Set(jobSkeletons
       .map(item => item.storyboardId)
       .filter((id): id is number => typeof id === 'number'))
-    // 极端情况下保存工具已插入 staging 行但骨架尚未回写 storyboard_id；按状态兜底清理。
+    // Only this job's skeleton links or staging owner column establish ownership.
     const rows = liveRowsForEpisode(tx, episodeId).filter(row =>
-      ids.has(row.id) || String(row.status || '') === 'staging')
+      ids.has(row.id)
+      || (String(row.status || '') === 'staging' && stagingJobOf(row) === jobId))
     if (!rows.length) return 0
     deleteStoryboards(tx, rows, ts)
     return rows.length

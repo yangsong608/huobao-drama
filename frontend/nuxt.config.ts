@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 
 export default defineNuxtConfig({
+  ...(process.env.HUOBAO_NUXT_BUILD_DIR ? { buildDir: process.env.HUOBAO_NUXT_BUILD_DIR } : {}),
   srcDir: 'app/',
   ssr: false,
   devtools: { enabled: false },
@@ -12,8 +13,21 @@ export default defineNuxtConfig({
   },
   experimental: {
     appManifest: false,
+    defaults: {
+      nuxtLink: {
+        prefetchOn: {
+          visibility: false,
+          interaction: true,
+        },
+      },
+    },
   },
   hooks: {
+    'build:manifest'(manifest) {
+      for (const resource of Object.values(manifest)) {
+        if (resource.resourceType === 'style') resource.prefetch = false
+      }
+    },
     // 动态路由页面统一放在 app/views/ 手动注册，避免文件路径中出现 [id] 方括号
     // （方括号路径在 git/shell 中需转义，且部分部署环境不兼容）。URL 保持不变。
     'pages:extend'(pages) {
@@ -32,6 +46,11 @@ export default defineNuxtConfig({
           name: 'drama-episode-edit',
           path: '/drama/:id/episode/:episodeNumber/edit',
           file: fileURLToPath(new URL('./app/views/drama/edit.vue', import.meta.url)),
+        },
+        {
+          name: 'drama-episode-flow',
+          path: '/drama/:id/episode/:episodeNumber/flow',
+          file: fileURLToPath(new URL('./app/views/drama/storyboard-flow.vue', import.meta.url)),
         },
         {
           name: 'novel-detail',
@@ -73,8 +92,8 @@ export default defineNuxtConfig({
     server: {
       proxy: {
         '/yinghui': { target: 'http://localhost:5679', changeOrigin: false },
-        '/api': { target: 'http://localhost:5679', changeOrigin: true },
-        '/static': { target: 'http://localhost:5679', changeOrigin: true },
+        '/api': { target: 'http://127.0.0.1:5679', changeOrigin: true },
+        '/static': { target: 'http://127.0.0.1:5679', changeOrigin: true },
       },
     },
   },

@@ -6,7 +6,6 @@ import {
   dubbingAPI,
   episodeAPI,
   settingsAPI,
-  type DubState,
   type DubbingDefaults,
   type MergeDecision,
   type MergePlan,
@@ -51,7 +50,6 @@ export function useDubbingSession(options: {
   const { t } = useI18n()
 
   const lines = ref<StoryboardLine[]>([])
-  const state = ref<DubState | null>(null)
   const loading = ref(false)
   const synthesizing = ref(false)
   const saving = ref(false)
@@ -90,22 +88,39 @@ export function useDubbingSession(options: {
   const voiceLoading = voiceStore.loading
   const voiceGeneratingAll = voiceStore.batchRunning
   let defaultsAppliedFor: number | null = null
-  let timer: ReturnType<typeof setTimeout> | null = null
 
   function maxCueEnd(cues: TimelineCue[]) {
     return cues.reduce((max, cue) => Math.max(max, Number(cue.endMs) || 0), 0)
   }
 
-  const busy = computed(() => loading.value || synthesizing.value || saving.value || state.value?.status === 'running')
-  const readyCount = computed(() => lines.value.filter(line => line.status === 'ready' && line.audioUrl).length)
-  const failedCount = computed(() => lines.value.filter(line => line.status === 'failed').length)
-  const pendingCount = computed(() => Math.max(lines.value.length - readyCount.value - failedCount.value, 0))
+  const busy = computed(() => loading.value || synthesizing.value || saving.value || takeStore.batchRunning.value)
+  const candidateReadyCount = computed(() =>
+    takeStore.statusSummary.value?.candidateReady
+      ?? lines.value.filter(line => Boolean(line.audioUrl)).length)
+  const readyCount = computed(() =>
+    takeStore.statusSummary.value?.ready
+      ?? lines.value.filter(line => line.status === 'ready' && Boolean(line.audioUrl)).length)
+  const candidatePendingCount = computed(() =>
+    takeStore.statusSummary.value?.candidatePending
+      ?? Math.max(lines.value.length - candidateReadyCount.value, 0))
+  const failedCount = computed(() => takeStore.statusSummary.value?.failed ?? 0)
+  const pendingCount = computed(() => candidatePendingCount.value)
   const statusLabel = computed(() => {
-    const status = state.value?.status
-    return status === 'running' ? t('workbench.running')
-      : status === 'done' ? t('workbench.done')
-        : status === 'failed' ? t('workbench.failed')
-          : t('workbench.idle')
+    const total = lines.value.length
+    if (!total) return t('workbench.idle')
+    if (readyCount.value === total) return t('workbench.done')
+    if (candidateReadyCount.value === total) return t('workbench.readyToAdopt')
+    if (failedCount.value > 0) return t('workbench.failed')
+    if (candidateReadyCount.value > 0) return t('workbench.inProgress')
+    return t('workbench.pending')
+  })
+  const statusTone = computed(() => {
+    const total = lines.value.length
+    if (!total) return 'idle'
+    if (readyCount.value === total) return 'done'
+    if (candidateReadyCount.value === total) return 'review'
+    if (failedCount.value > 0) return 'failed'
+    return 'pending'
   })
   const subtitleOptions = computed(() => [
     { label: t('workbench.soft'), value: 'soft' },
@@ -177,15 +192,16 @@ export function useDubbingSession(options: {
     return [...map.values()].sort((a, b) => b.lineCount - a.lineCount)
   })
   const unassignedLineCount = computed(() => unassignedSpeakers.value.reduce((sum, speaker) => sum + speaker.lineCount, 0))
-  const narratorReady = computed(() => Boolean(narratorVoice.value?.id))
+  const isVoiceReady = (voice: any) => Boolean(voice?.status === 'ready' && (voice.sampleUrl || voice.refAudioUrl || voice.externalVoiceId))
+  const narratorReady = computed(() => isVoiceReady(narratorVoice.value))
   const narratorMissingVoice = computed(() => narratorLineCount.value > 0 && !narratorReady.value)
-  const missingVoiceSpeakers = computed(() => dialogueSpeakers.value.filter(speaker => !speaker.voice))
+  const missingVoiceSpeakers = computed(() => dialogueSpeakers.value.filter(speaker => !isVoiceReady(speaker.voice)))
   const missingVoiceCharacterIds = computed(() => missingVoiceSpeakers.value.map(speaker => speaker.characterId))
   const longLines = computed(() => lines.value.filter(line => [...line.text].length > 80))
   const emptyLines = computed(() => lines.value.filter(line => !line.text.trim()))
   const voiceFallbackNotice = computed(() => missingVoiceSpeakers.value.length > 0 || narratorMissingVoice.value)
   const voiceReadyCount = computed(() =>
-    dialogueSpeakers.value.filter(speaker => speaker.voice).length + (narratorLineCount.value > 0 && narratorReady.value ? 1 : 0))
+    dialogueSpeakers.value.filter(speaker => isVoiceReady(speaker.voice)).length + (narratorLineCount.value > 0 && narratorReady.value ? 1 : 0))
   const voiceTotalCount = computed(() => dialogueSpeakers.value.length + (narratorLineCount.value > 0 ? 1 : 0))
 
   /** 批量/逐句改派可选的项目音色（自动 + 角色版本 + 旁白） */
@@ -282,9 +298,9 @@ export function useDubbingSession(options: {
     if (!episodeId) return
     loading.value = true
     try {
-      const [list, dubState, timeline, episode, settings, cfgList, dubbingStatus] = await Promise.all([
+      const [list, takeStatus, timeline, episode, settings, cfgList, dubbingStatus] = await Promise.all([
         dubbingAPI.lines(episodeId),
-        dubbingAPI.dubState(episodeId).catch(() => null),
+        takeStore.loadStatus(),
         dubbingAPI.timeline(episodeId).catch(() => null),
         episodeAPI.get(episodeId).catch(() => null),
         settingsAPI.dubbing().catch(() => null),
@@ -292,10 +308,10 @@ export function useDubbingSession(options: {
         dubbingAPI.status().catch(() => null),
       ])
       lines.value = list.items || []
-      state.value = dubState
+      void takeStatus
       timelineCues.value = Array.isArray(timeline?.cues) ? timeline.cues : []
       timelineTotalMs.value = Number(timeline?.totalDurationMs) || maxCueEnd(timelineCues.value)
-      videoUrl.value = dubState?.outputUrl || episode?.video_url || episode?.videoUrl || ''
+      videoUrl.value = episode?.video_url || episode?.videoUrl || ''
       defaults.value = settings?.defaults || null
       if (cfgList !== null) {
         audioConfigs.value = Array.isArray(cfgList) ? cfgList : (cfgList?.items || [])
@@ -317,30 +333,11 @@ export function useDubbingSession(options: {
       if (originalAudioLocked.value) originalAudio.value = 'mute'
 
       await Promise.all([loadBgm(episode), loadVoices()])
-      if (dubState?.status === 'running') schedule()
     } catch (error) {
       toastError(error)
     } finally {
       loading.value = false
     }
-  }
-
-  function schedule() {
-    if (timer) clearTimeout(timer)
-    timer = setTimeout(async () => {
-      const episodeId = options.episodeId()
-      if (!episodeId) return
-      try {
-        state.value = await dubbingAPI.dubState(episodeId)
-        if (state.value?.status === 'running') schedule()
-        else {
-          await load()
-          options.onUpdated?.()
-        }
-      } catch {
-        // 轮询失败忽略，下次再试
-      }
-    }, 3000)
   }
 
   async function extract() {
@@ -561,38 +558,6 @@ export function useDubbingSession(options: {
     toast.success(t('workbench.batchAssigned', { n: ok }))
   }
 
-  async function startDub() {
-    const episodeId = options.episodeId()
-    if (!episodeId) return
-    try {
-      const result = await dubbingAPI.startDub(episodeId, {
-        subtitle_mode: subtitleMode.value,
-        original_audio: originalAudio.value,
-        bgm_url: selectedBgm.value?.url || null,
-        bgm_volume: bgmVolumePct.value / 100,
-        ducking_ratio: duckingRatio.value,
-      })
-      serviceError.value = ''
-      state.value = result.state
-      schedule()
-      options.onUpdated?.()
-    } catch (error) {
-      if (!noteServiceError(error)) toastError(error)
-    }
-  }
-
-  async function stopDub() {
-    const episodeId = options.episodeId()
-    if (!episodeId) return
-    try {
-      await dubbingAPI.stopDub(episodeId)
-      state.value = await dubbingAPI.dubState(episodeId)
-      options.onUpdated?.()
-    } catch (error) {
-      toastError(error)
-    }
-  }
-
   async function exportSubtitle(format: 'srt' | 'ass') {
     const episodeId = options.episodeId()
     if (!episodeId) return
@@ -651,15 +616,13 @@ export function useDubbingSession(options: {
   }
 
   function dispose() {
-    if (timer) clearTimeout(timer)
-    timer = null
+    takeStore.dispose()
   }
 
   onBeforeUnmount(dispose)
 
   return {
     lines,
-    state,
     loading,
     synthesizing,
     saving,
@@ -687,10 +650,13 @@ export function useDubbingSession(options: {
     voiceLoading,
     voiceGeneratingAll,
     busy,
+    candidateReadyCount,
     readyCount,
+    candidatePendingCount,
     failedCount,
     pendingCount,
     statusLabel,
+    statusTone,
     subtitleOptions,
     originalOptions,
     bgmOptions,
@@ -733,8 +699,6 @@ export function useDubbingSession(options: {
     saveLineText,
     assignLineVoice,
     assignVoiceToLines,
-    startDub,
-    stopDub,
     exportSubtitle,
     generateMissingVoices,
     bindSpeaker,

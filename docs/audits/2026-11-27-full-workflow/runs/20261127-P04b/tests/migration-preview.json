@@ -1,0 +1,20 @@
+{
+  "oldAssets": [
+    {
+      "id": 1,
+      "storyboard_id": 95,
+      "url": "static/projects/2/images/a0152bf7-0aa7-44fa-a726-3b94b8ca4959.png"
+    }
+  ],
+  "classification": "legacy_unknown; no automatic source backfill",
+  "addedAssetColumns": [
+    "source_kind",
+    "source_task_id",
+    "source_fingerprint",
+    "media_sha256"
+  ],
+  "addedShotColumns": [
+    "first_frame_revision"
+  ],
+  "root": "C:/Users/Administrator/.codex/qoder-runs/repair-20261127-P04b"
+}

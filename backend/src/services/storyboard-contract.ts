@@ -42,12 +42,18 @@ export interface ContractCharacter {
 /** 从视频提示词信息头解析画内人物名；没有信息头或解析失败返回空 */
 export function parsePromptCastNames(videoPrompt: string | null | undefined): string[] {
   const first = String(videoPrompt || '').split(/\r?\n/, 1)[0]?.trim() || ''
-  const match = /^(?:出场人物|登场人物|登場人物|人物|characters?|인물|등장인물)\s*[：:]\s*(.*?)(?:[｜|]\s*(?:场景|scene|シーン|장면)\s*[：:]|$)/i.exec(first)
-  if (!match) return []
-  return match[1]
+  const split = (value: string) => value
     .split(/[、，,；;｜|／/]+/)
     .map(name => name.trim().replace(/^@+/, '').trim())
     .filter(Boolean)
+  // 结构化定稿：首行是【信息头】…｜画面内：郑铎、陆昭｜…
+  if (first.startsWith('【信息头】')) {
+    const inFrame = /画面内\s*[：:]\s*([^｜|]+)/.exec(first)
+    if (inFrame) return split(inFrame[1])
+  }
+  const match = /^(?:出场人物|登场人物|登場人物|人物|characters?|인물|등장인물)\s*[：:]\s*(.*?)(?:[｜|]\s*(?:场景|scene|シーン|장면)\s*[：:]|$)/i.exec(first)
+  if (!match) return []
+  return split(match[1])
 }
 
 function parseNames(text: string): string[] {
@@ -164,6 +170,58 @@ function matchCharacterIds(names: string[], characters: ContractCharacter[]): nu
   return ids
 }
 
+function baseCharacterName(name: string): string {
+  return name.replace(/[（(][^）)]*[）)]/g, '').trim()
+}
+
+/** 前景肩可能写成“黑衣人（右前景肩）”或“黑衣人、沈砚”，拆成可解析的人名。 */
+function splitShoulderNames(value: unknown): string[] {
+  const raw = typeof value === 'string' ? value : ''
+  return raw.split(/[、,，/]/).map(item => item.trim()).filter(Boolean)
+}
+
+/** 原始合同 JSON 里的角色名 → ID：只认全名或去掉括注的基名，不做模糊包含匹配。 */
+function resolveCharacterIdsByName(names: string[], characters: ContractCharacter[]): number[] {
+  const ids: number[] = []
+  for (const raw of names) {
+    const name = String(raw || '').trim().replace(/^@+/, '')
+    if (!name) continue
+    const base = baseCharacterName(name)
+    const hit = characters.find(character =>
+      character.name === name
+      || baseCharacterName(character.name) === (base || name),
+    )
+    if (hit && !ids.includes(hit.id)) ids.push(hit.id)
+  }
+  return ids
+}
+
+function jsonStringValues(value: unknown): string[] {
+  let parsed: unknown = value
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value)
+    } catch {
+      return []
+    }
+  }
+  return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+}
+
+function jsonNumberValues(value: unknown): number[] {
+  let parsed: unknown = value
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value)
+    } catch {
+      return []
+    }
+  }
+  return Array.isArray(parsed)
+    ? parsed.filter((item): item is number => typeof item === 'number' && Number.isInteger(item) && item > 0)
+    : []
+}
+
 /** 纯函数：从提示词解析合同；boundCharacterIds 用于计算画外人物 */
 export function parseContractFromPrompt(
   videoPrompt: string | null | undefined,
@@ -213,43 +271,182 @@ function jsonArray(value: unknown): string | null {
   return Array.isArray(value) ? JSON.stringify(value) : null
 }
 
-/** 重新解析并写回分镜合同字段；失败不抛给保存链路 */
-export async function syncStoryboardContract(storyboardId: number): Promise<void> {
-  const [storyboard] = await db.select().from(schema.storyboards)
+/** 同步解析并写回分镜合同字段（better-sqlite3 同步事务，供落镜等同步链路复用） */
+export function syncStoryboardContractSync(storyboardId: number): ParsedContract | null {
+  const storyboard = db.select().from(schema.storyboards)
     .where(and(eq(schema.storyboards.id, storyboardId), isNull(schema.storyboards.deletedAt)))
-  if (!storyboard) return
-  const links = await db.select().from(schema.storyboardCharacters)
+    .get()
+  if (!storyboard) return null
+  const approvedPrompt = db.select({ prompt: schema.videoPromptRevisions.prompt })
+    .from(schema.videoPromptRevisions)
+    .where(and(
+      eq(schema.videoPromptRevisions.storyboardId, storyboardId),
+      eq(schema.videoPromptRevisions.status, 'approved'),
+    ))
+    .orderBy(desc(schema.videoPromptRevisions.revision))
+    .get()
+  // V3 landed rows intentionally have no video prompt until photography
+  // submits and the storyboard director approves a revision. Keep the
+  // immutable plan projection intact in the meantime instead of parsing an
+  // empty prompt over cast, axis and blocking fields.
+  if (!approvedPrompt && (storyboard.planKind === 'v3' || Number(storyboard.planId) > 0)) {
+    return null
+  }
+  const effectivePrompt = approvedPrompt?.prompt
+    || (storyboard.planKind === 'v3' || Number(storyboard.planId) > 0
+      ? ''
+      : storyboard.finalPromptOverride || storyboard.videoPrompt)
+  const episode = db.select({ dramaId: schema.episodes.dramaId })
+    .from(schema.episodes)
+    .where(eq(schema.episodes.id, storyboard.episodeId))
+    .get()
+  const links = db.select().from(schema.storyboardCharacters)
     .where(eq(schema.storyboardCharacters.storyboardId, storyboardId))
-  const boundIds = links.map(link => link.characterId)
-  const characters = boundIds.length
-    ? await db.select({ id: schema.characters.id, name: schema.characters.name })
+    .all()
+  const linkedIds = [...new Set(links.map(link => link.characterId).filter(Boolean))]
+  let characters: ContractCharacter[] = episode?.dramaId
+    ? db.select({ id: schema.characters.id, name: schema.characters.name })
       .from(schema.characters)
-      .where(and(inArray(schema.characters.id, boundIds), isNull(schema.characters.deletedAt)))
+      .where(and(eq(schema.characters.dramaId, episode.dramaId), isNull(schema.characters.deletedAt)))
+      .all()
     : []
-  const parsed = parseContractFromPrompt(storyboard.videoPrompt, characters, boundIds)
-  const [geography] = storyboard.sceneId
-    ? await db.select({ id: schema.sceneGeographies.id })
+  if (!characters.length && linkedIds.length) {
+    characters = db.select({ id: schema.characters.id, name: schema.characters.name })
+      .from(schema.characters)
+      .where(and(inArray(schema.characters.id, linkedIds), isNull(schema.characters.deletedAt)))
+      .all()
+  }
+  if (!characters.length && (linkedIds.length || parsePromptCastNames(effectivePrompt).length)) {
+    // 没有可解析角色时保持原字段，避免把既有合同擦成空
+    return null
+  }
+  const characterIds = new Set(characters.map(character => character.id))
+  const promptCastNames = parsePromptCastNames(effectivePrompt)
+  const promptCastIds = resolveCharacterIdsByName(promptCastNames, characters)
+  // 旧 V3 行可能只有原始名合同、没有 junction；仅在完全无绑定时按合同 JSON 精确回填
+  const repairedIds = linkedIds.length
+    ? []
+    : [
+      ...resolveCharacterIdsByName(jsonStringValues(storyboard.castOnScreen), characters),
+      ...resolveCharacterIdsByName(jsonStringValues(storyboard.castOffScreen), characters),
+      ...jsonNumberValues(storyboard.castOnScreen),
+      ...jsonNumberValues(storyboard.castOffScreen),
+    ]
+  const boundIds = [...new Set([...linkedIds, ...promptCastIds, ...repairedIds])]
+    .filter(id => characterIds.has(id))
+  const parsed = parseContractFromPrompt(effectivePrompt, characters, boundIds)
+  // 视频提示词没有「出场人物：」信息头时，解析不到人名不代表镜头里没人：
+  // V3 的镜头合同来自计划投影，提示词只写画面段落。此时若按解析结果落库，
+  // castOnScreen 会被擦成 []、castOffScreen 变成全员，首帧与验收都会误判“空镜/多人”。
+  const declaresCast = promptCastNames.length > 0
+  const projectedOnScreen = [...new Set([
+    ...jsonNumberValues(storyboard.castOnScreen),
+    ...resolveCharacterIdsByName(jsonStringValues(storyboard.castOnScreen), characters),
+  ])].filter(id => characterIds.has(id))
+  const projectedOffScreen = [...new Set([
+    ...jsonNumberValues(storyboard.castOffScreen),
+    ...resolveCharacterIdsByName(jsonStringValues(storyboard.castOffScreen), characters),
+  ])].filter(id => characterIds.has(id))
+  if (!declaresCast && projectedOnScreen.length) {
+    parsed.castOnScreen = projectedOnScreen
+    parsed.castOffScreen = projectedOffScreen.filter(id => !projectedOnScreen.includes(id))
+  }
+  // 摄影岗交付的提示词常常是散文式（没有【画面调度】【负面约束】这些固定合同标记），
+  // 这种提示词解析不出合同。若照写会把落镜时的计划投影合同（动作端点、负面约束、
+  // 合同版本）擦成空，首帧随即报 OPENING_INPUT_MISSING 再也出不来图。
+  // V3 行的合同以计划投影为准：解析不到完整固定合同时保持原字段不动。
+  if ((storyboard.planKind === 'v3' || Number(storyboard.planId) > 0) && !parsed.contractVersion) {
+    return parsed
+  }
+  // 屏幕左右与前景肩点名的人，必须能在画内/画外归属里找到。否则首帧构图岗会判
+  // “画内/画外归属冲突”并拒绝出图（例如“桥尾的黑衣人站在画面右”但他不入画）。
+  // 这里只往画外补，绝不把人塞进画内，避免凭空造出不该出现的人物。
+  const onScreenIds = new Set(parsed.castOnScreen)
+  const namedButUnassigned = [
+    ...parsed.screenLeft,
+    ...parsed.screenRight,
+    ...splitShoulderNames(parsed.foregroundShoulder),
+  ]
+  const namedIds = resolveCharacterIdsByName(namedButUnassigned, characters)
+    .filter(id => characterIds.has(id) && !onScreenIds.has(id))
+  if (namedIds.length) {
+    parsed.castOffScreen = [...new Set([...parsed.castOffScreen, ...namedIds])]
+      .filter(id => !onScreenIds.has(id))
+  }
+  // 散文式提示词经常不写“画面左/右”，解析结果为空。V3 的左右位是落镜时由计划
+  // 投影的确定性事实，空解析不能把已有轴线擦成 []，否则首帧会自由换边。
+  const projectedLeft = jsonStringValues(storyboard.screenLeft)
+  const projectedRight = jsonStringValues(storyboard.screenRight)
+  if (!parsed.screenLeft.length && projectedLeft.length) parsed.screenLeft = projectedLeft
+  if (!parsed.screenRight.length && projectedRight.length) parsed.screenRight = projectedRight
+  if (!parsed.axisSide && storyboard.axisSide) parsed.axisSide = storyboard.axisSide
+  if (!parsed.foregroundShoulder && storyboard.foregroundShoulder) parsed.foregroundShoulder = storyboard.foregroundShoulder
+  // 负面约束是“基线 + 本镜补充”，不是二选一：摄影提示词只写项目级约束时，
+  // 不能把基线里的左右位与面部可读要求覆盖掉。
+  const baselineConstraints = String(storyboard.negativeConstraints || '')
+    .split(/[；;]/)
+    .map(item => item.trim())
+    .filter(Boolean)
+  const parsedConstraints = String(parsed.negativeConstraints || '')
+    .split(/[；;]/)
+    .map(item => item.trim())
+    .filter(Boolean)
+  if (baselineConstraints.length) {
+    parsed.negativeConstraints = [...new Set([...baselineConstraints, ...parsedConstraints])].join('；')
+  }
+  // 旧行连投影都没有时，按画内人物顺序补一条确定轴线；只补两人及以上同框，
+  // 单人镜不需要“屏幕右”。
+  if (!parsed.screenLeft.length && !parsed.screenRight.length) {
+    const onScreenNames = parsed.castOnScreen
+      .map(id => characters.find(character => character.id === id)?.name)
+      .filter((name): name is string => Boolean(name))
+    const fallback = onScreenNames.length >= 2
+      ? onScreenNames
+      : jsonStringValues(storyboard.castOnScreen).filter(name => !/^\d+$/.test(name))
+    if (fallback.length >= 2) {
+      parsed.screenLeft = [fallback[0]]
+      parsed.screenRight = [fallback[1]]
+      parsed.axisSide ||= 'A'
+    }
+  }
+  const geography = storyboard.sceneId
+    ? db.select({ id: schema.sceneGeographies.id })
       .from(schema.sceneGeographies)
       .where(eq(schema.sceneGeographies.sceneId, storyboard.sceneId))
       .orderBy(desc(schema.sceneGeographies.version), desc(schema.sceneGeographies.id))
       .limit(1)
-    : []
-  await db.update(schema.storyboards).set({
-    castOnScreen: jsonArray(parsed.castOnScreen),
-    castOffScreen: jsonArray(parsed.castOffScreen),
-    screenLeft: jsonArray(parsed.screenLeft),
-    screenRight: jsonArray(parsed.screenRight),
-    foregroundShoulder: parsed.foregroundShoulder,
-    axisSide: parsed.axisSide,
-    backgroundLandmarks: jsonArray(parsed.backgroundLandmarks),
-    negativeConstraints: parsed.negativeConstraints,
-    actionStart: parsed.actionStart,
-    actionEnd: parsed.actionEnd,
-    segmentPlan: jsonArray(parsed.segments),
-    sceneGeographyId: geography?.id ?? null,
-    contractVersion: parsed.contractVersion,
-    updatedAt: storyboard.updatedAt,
-  }).where(eq(schema.storyboards.id, storyboardId))
+      .get()
+    : undefined
+  const missingLinks = boundIds.filter(id => !linkedIds.includes(id))
+  db.transaction((tx) => {
+    if (missingLinks.length) {
+      tx.insert(schema.storyboardCharacters)
+        .values(missingLinks.map(characterId => ({ storyboardId, characterId })))
+        .run()
+    }
+    tx.update(schema.storyboards).set({
+      castOnScreen: jsonArray(parsed.castOnScreen),
+      castOffScreen: jsonArray(parsed.castOffScreen),
+      screenLeft: jsonArray(parsed.screenLeft),
+      screenRight: jsonArray(parsed.screenRight),
+      foregroundShoulder: parsed.foregroundShoulder,
+      axisSide: parsed.axisSide,
+      backgroundLandmarks: jsonArray(parsed.backgroundLandmarks),
+      negativeConstraints: parsed.negativeConstraints,
+      actionStart: parsed.actionStart,
+      actionEnd: parsed.actionEnd,
+      segmentPlan: jsonArray(parsed.segments),
+      sceneGeographyId: geography?.id ?? null,
+      contractVersion: parsed.contractVersion,
+      updatedAt: storyboard.updatedAt,
+    }).where(eq(schema.storyboards.id, storyboardId)).run()
+  })
+  return parsed
+}
+
+/** 重新解析并写回分镜合同字段；失败不抛给保存链路 */
+export async function syncStoryboardContract(storyboardId: number): Promise<void> {
+  syncStoryboardContractSync(storyboardId)
 }
 
 /** 回填一集所有存活分镜的合同字段；幂等，用于升级旧数据 */

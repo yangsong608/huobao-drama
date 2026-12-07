@@ -1,0 +1,235 @@
+TAP version 13
+# Subtest: 产品岗位完整且八种旧执行器与摄影场记各有唯一归属
+ok 1 - 产品岗位完整且八种旧执行器与摄影场记各有唯一归属
+  ---
+  duration_ms: 1.3705
+  type: 'test'
+  ...
+# Subtest: 独立互审不是派工循环；必需岗停用仅有明确人工接手才有效
+ok 2 - 独立互审不是派工循环；必需岗停用仅有明确人工接手才有效
+  ---
+  duration_ms: 0.6389
+  type: 'test'
+  ...
+# Subtest: 拒绝自审、不可用审核者、不可用依赖和派工依赖环
+ok 3 - 拒绝自审、不可用审核者、不可用依赖和派工依赖环
+  ---
+  duration_ms: 0.2598
+  type: 'test'
+  ...
+# Subtest: 完整提案拒绝重复、缺失和未知岗位
+ok 4 - 完整提案拒绝重复、缺失和未知岗位
+  ---
+  duration_ms: 0.2483
+  type: 'test'
+  ...
+# [2m01:34:31[0m [36m[Knowledge][0m loaded | agent=photography ids=["photography-opening"] version=b8e036a13b2a
+# [2m01:34:31[0m [36m[Knowledge][0m loaded | agent=script_supervisor ids=["script-supervision"] version=fe2014a8f876
+# Subtest: 岗位运行消费冻结合同量表样例，协议拒绝旧字段、漏审与无缺件阻断
+ok 5 - 岗位运行消费冻结合同量表样例，协议拒绝旧字段、漏审与无缺件阻断
+  ---
+  duration_ms: 120.2814
+  type: 'test'
+  ...
+# Subtest: 冻结A、草稿B、发布并发冲突、回滚与发布表不可变；迁移重放
+ok 6 - 冻结A、草稿B、发布并发冲突、回滚与发布表不可变；迁移重放
+  ---
+  duration_ms: 71.4772
+  type: 'test'
+  ...
+# Subtest: 发布拒绝非法工具、自审、缺视觉及错语言；四语言全文冻结
+ok 7 - 发布拒绝非法工具、自审、缺视觉及错语言；四语言全文冻结
+  ---
+  duration_ms: 47.1031
+  type: 'test'
+  ...
+# [2m01:34:32[0m [36m[AIConfig][0m active-config-selected | serviceType=text configId=1 provider=openai model=gpt-4o priority=100
+# Subtest: 工单输入与岗位版本冻结、幂等、领取预算事务、取消与过期拒绝
+ok 8 - 工单输入与岗位版本冻结、幂等、领取预算事务、取消与过期拒绝
+  ---
+  duration_ms: 145.9179
+  type: 'test'
+  ...
+# Subtest: 默认包补缺可重放且不覆盖用户知识、Skill与分配
+ok 9 - 默认包补缺可重放且不覆盖用户知识、Skill与分配
+  ---
+  duration_ms: 176.8036
+  type: 'test'
+  ...
+# [2m01:34:32[0m [36m[AIConfig][0m active-config-selected | serviceType=text configId=1 provider=openai model=deepseek-flash priority=100
+# [2m01:34:32[0m [36m[AIConfig][0m active-config-selected | serviceType=text configId=1 provider=openai model=gpt-4o priority=100
+# Subtest: 工单保存完整合同与媒体字节指纹，同地址换图拒绝领取且不增任务
+ok 10 - 工单保存完整合同与媒体字节指纹，同地址换图拒绝领取且不增任务
+  ---
+  duration_ms: 39.3907
+  type: 'test'
+  ...
+# Subtest: 专业视觉门控拒绝纯文本和未知模型，不改变兼容入口默认策略
+ok 11 - 专业视觉门控拒绝纯文本和未知模型，不改变兼容入口默认策略
+  ---
+  duration_ms: 0.3746
+  type: 'test'
+  ...
+# Subtest: 有效构图交付只进入待媒体，不冒充视觉通过；来源及schema严格检查
+ok 12 - 有效构图交付只进入待媒体，不冒充视觉通过；来源及schema严格检查
+  ---
+  duration_ms: 29.7462
+  type: 'test'
+  ...
+# Subtest: 同镜同输入跨工单共享三次额度，取消不释放，另一镜独立
+ok 13 - 同镜同输入跨工单共享三次额度，取消不释放，另一镜独立
+  ---
+  duration_ms: 68.5434
+  type: 'test'
+  ...
+# Subtest: 模型能力阻断发生在次数预占之前
+ok 14 - 模型能力阻断发生在次数预占之前
+  ---
+  duration_ms: 8.9956
+  type: 'test'
+  ...
+# Subtest: 图片绑定必须有工单来源和相同字节，不自动采用
+ok 15 - 图片绑定必须有工单来源和相同字节，不自动采用
+  ---
+  duration_ms: 98.0722
+  type: 'test'
+  ...
+# Subtest: 抽取末帧生成本集资产，不改动下一分镜首帧
+ok 16 - 抽取末帧生成本集资产，不改动下一分镜首帧
+  ---
+  duration_ms: 338.2778
+  type: 'test'
+  ...
+# Subtest: 下一分镜已有首帧时抽帧也不改动分镜首帧
+ok 17 - 下一分镜已有首帧时抽帧也不改动分镜首帧
+  ---
+  duration_ms: 248.6589
+  type: 'test'
+  ...
+# Subtest: 源视频变化后新增尾帧候选，保留原候选与已采用首帧
+ok 18 - 源视频变化后新增尾帧候选，保留原候选与已采用首帧
+  ---
+  duration_ms: 564.4735
+  type: 'test'
+  ...
+# [2m01:34:33[0m [36m[StoryboardTool][0m save-begin | episodeId=8 dramaId=7 replaceExisting=true count=1 shotNumbers=1
+# [2m01:34:33[0m [32m[StoryboardTool][0m DONE save-complete | episodeId=8 count=1 totalDuration=10
+# Subtest: 重新抽取只同步旧地址引用，不覆盖下一镜手工首帧
+ok 19 - 重新抽取只同步旧地址引用，不覆盖下一镜手工首帧
+  ---
+  duration_ms: 546.0084
+  type: 'test'
+  ...
+# Subtest: 删除本集资产不清除其他剧集同地址首帧
+ok 20 - 删除本集资产不清除其他剧集同地址首帧
+  ---
+  duration_ms: 13.9819
+  type: 'test'
+  ...
+# Subtest: 列表隐藏来源分镜已删除的资产
+ok 21 - 列表隐藏来源分镜已删除的资产
+  ---
+  duration_ms: 3.6775
+  type: 'test'
+  ...
+# Subtest: 重新拆分旧分镜时清理其分镜资产
+ok 22 - 重新拆分旧分镜时清理其分镜资产
+  ---
+  duration_ms: 36.1245
+  type: 'test'
+  ...
+# Subtest: 按新原文重做时清理分镜资产
+ok 23 - 按新原文重做时清理分镜资产
+  ---
+  duration_ms: 4.5599
+  type: 'test'
+  ...
+# Subtest: 缺少 asset_id 的首帧请求被拒绝且不清空首帧
+ok 24 - 缺少 asset_id 的首帧请求被拒绝且不清空首帧
+  ---
+  duration_ms: 3.2047
+  type: 'test'
+  ...
+# Subtest: 已删除来源分镜不可抽取末帧
+ok 25 - 已删除来源分镜不可抽取末帧
+  ---
+  duration_ms: 2.1693
+  type: 'test'
+  ...
+# [2m01:34:33[0m [36m[StoryboardAPI][0m START delete | storyboardId=22 episodeId=15
+# [2m01:34:33[0m [32m[StoryboardAPI][0m DONE delete | storyboardId=22 episodeId=15 durationMinutes=0 removedAssets=1
+# Subtest: 设置与清除首帧，跨剧集资产被拒绝
+ok 26 - 设置与清除首帧，跨剧集资产被拒绝
+  ---
+  duration_ms: 26.7926
+  type: 'test'
+  ...
+# Subtest: 删除资产后清除本集已引用的首帧
+ok 27 - 删除资产后清除本集已引用的首帧
+  ---
+  duration_ms: 7.5511
+  type: 'test'
+  ...
+# Subtest: 删除来源分镜时清理其分镜资产与首帧引用
+ok 28 - 删除来源分镜时清理其分镜资产与首帧引用
+  ---
+  duration_ms: 4.8525
+  type: 'test'
+  ...
+# Subtest: 没有视频的分镜返回可操作错误
+ok 29 - 没有视频的分镜返回可操作错误
+  ---
+  duration_ms: 1.5637
+  type: 'test'
+  ...
+# Subtest: 尾帧后登记PNG首帧独立且幂等，登记不采用，旧选择冲突拒绝
+ok 30 - 尾帧后登记PNG首帧独立且幂等，登记不采用，旧选择冲突拒绝
+  ---
+  duration_ms: 340.2911
+  type: 'test'
+  ...
+# Subtest: 拒绝未完成、错镜头、错集、缺文件和已删除镜头来源，拒绝缺少并发条件
+ok 31 - 拒绝未完成、错镜头、错集、缺文件和已删除镜头来源，拒绝缺少并发条件
+  ---
+  duration_ms: 7.1651
+  type: 'test'
+  ...
+# Subtest: 空镜只编译起始状态，不泄漏样例或未来动作；风格来自输入
+ok 32 - 空镜只编译起始状态，不泄漏样例或未来动作；风格来自输入
+  ---
+  duration_ms: 1.1073
+  type: 'test'
+  ...
+# Subtest: 仅画外音不送人物参考，不强制第二人物或左右站位
+ok 33 - 仅画外音不送人物参考，不强制第二人物或左右站位
+  ---
+  duration_ms: 0.7537
+  type: 'test'
+  ...
+# Subtest: 单人镜头保持画内身份与起势，变更参考或合同导致指纹变化
+ok 34 - 单人镜头保持画内身份与起势，变更参考或合同导致指纹变化
+  ---
+  duration_ms: 0.369
+  type: 'test'
+  ...
+# Subtest: 缺合同与画内外冲突明确拒绝
+ok 35 - 缺合同与画内外冲突明确拒绝
+  ---
+  duration_ms: 0.4806
+  type: 'test'
+  ...
+# Subtest: 真实路由只读准备；旧指纹提交返回409且无任务；删除镜头拒绝
+ok 36 - 真实路由只读准备；旧指纹提交返回409且无任务；删除镜头拒绝
+  ---
+  duration_ms: 23.2251
+  type: 'test'
+  ...
+1..36
+# tests 36
+# suites 0
+# pass 36
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5940.8393

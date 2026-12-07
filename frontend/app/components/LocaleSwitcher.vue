@@ -4,9 +4,9 @@
       <button
         type="button"
         class="locale-trigger"
-        :aria-label="t('components.localeSwitcher.label')"
       >
         <Languages :size="15" :stroke-width="1.8" />
+        <span class="sr-only">{{ t('components.localeSwitcher.label') }}</span>
         <span class="locale-current">{{ currentLabel }}</span>
       </button>
     </template>

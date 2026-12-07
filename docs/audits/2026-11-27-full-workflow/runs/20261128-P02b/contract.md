@@ -1,0 +1,13 @@
+# P02b岗位工作包合同
+
+目录唯一入口GET /crew/directory，返回产品roles及可运行executors。设置页不再复制六岗目录；旧八岗全部可见，增加photography/script_supervisor。未实现岗位仍无执行器。
+
+现有prompt/skills/knowledge文件继续作为编辑源；本子批不改变旧八岗实时读取语义。POST /crew/:type/capture带expected_draft_revision，将已保存文件的四语言有效全文捕获到一个草稿。编辑器未保存内容不包含在捕获中。捕获保留prompt回退语言；knowledge和skills以实际注入后的全文和顺序存储，尚无逐条语言回退元数据。
+
+GET state返回草稿、选择头和历史版摘要。POST publish要求draft_revision与expected_generation，事务验证后新增不可变版本并推进头generation；冲突409 CREW_REVISION_CHANGED且草稿保留。POST select带version_id/expected_generation，只改变未来选择，头代次递增防止ABA。GET effective和versions/:id返回完整包及SHA256。数据库触发器拒绝UPDATE/DELETE版本，启动DDL可重放。
+
+包schemaVersion=1：agentType、roleId、model名称、服务端工具白名单、reviewerRoleId、capabilities、outputContract、rubric、正反examples、maxAttempts，以及zh/en/ja/ko四份base/knowledge/knowledgeIds/skills。严格结构不接收自由配置对象；不复制供应商密钥或配置对象。用户自行写入文本的敏感信息不由该结构自动识别。
+
+摄影/场记实际Agent instruction/model读取同一RequestContext首次解析的发布版本并缓存，设置crewProfileVersionId/crewProfileHash；未发布或缺上下文拒绝。两岗无原生workspace及写工具，避免在途重新读取草稿Skill。当前RC选择尚非持久工单，不声称进程重启可恢复同一选版。能力字段目前只验证声明，实际模型能力预检、项目固定、预算预占由后续工单整合。
+
+旧八岗仍实时读取，设置发布目前不切换它们；这是明确未完成的兼容迁移。调用层直接callText/callVision及L2/L3尚未接入，不应显示专业岗位已参与。导演/编剧等默认交付合同和量表还需逐岗专业化，当前通用占位不能作为正式工作包放行。

@@ -1,0 +1,14 @@
+{
+  "isolated": true,
+  "bindingMismatch": true,
+  "downloadObserved": true,
+  "restored": {
+    "code": 200,
+    "data": {
+      "restored": true,
+      "state": "2f10b05be25afea5d0eff10c97484ac01a946ce203c74681ca5e8385461eda05"
+    },
+    "message": "success"
+  },
+  "persistedLanguage": "ja"
+}

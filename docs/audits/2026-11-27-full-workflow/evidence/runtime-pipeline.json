@@ -1,0 +1,119 @@
+{
+  "capturedAt": "2026-11-26T21:31:29.702Z",
+  "endpoint": "/pipelines/runs/latest/3",
+  "status": 200,
+  "body": {
+    "code": 200,
+    "data": {
+      "job": {
+        "id": 11,
+        "episode_id": 3,
+        "drama_id": 2,
+        "status": "done",
+        "stage": "sound",
+        "chain_key": "v3-five-layer",
+        "chain_version": "1",
+        "current_step_key": null,
+        "parameters": {
+          "planner": "v3",
+          "planId": 45,
+          "planVersion": 13,
+          "replace": true,
+          "segmentKey": "S01",
+          "legacyBackfilled": 0,
+          "legacyAmbiguous": 0
+        },
+        "snapshot": null,
+        "total_shots": 4,
+        "repaired_shots": 0,
+        "validated_shots": 4,
+        "failed_shots": 0,
+        "current_shot_number": null,
+        "sound_units": 2,
+        "sound_status": "done",
+        "skipped_shots": 0,
+        "skipped_shot_numbers": [],
+        "segment_key": "S01",
+        "scope_rolled_back": false,
+        "error": null,
+        "pause_requested": false,
+        "chunks": [
+          {
+            "index": 0,
+            "label": "V3 S01",
+            "status": "done",
+            "shots": 4,
+            "error": null
+          }
+        ],
+        "shots": [
+          {
+            "number": 1,
+            "title": "S01-01",
+            "scene_id": 4,
+            "storyboard_id": 95,
+            "duration": 6,
+            "status": "validated",
+            "attempts": 0,
+            "issues": [],
+            "source_excerpt": "碎石坡上，左侧一块断水泥板斜插在坡面，右后方立着一根白色标记桩。 / 裂背兽从坡顶迈步，向坡脚走来，碎石在兽爪下滚动。 / 陆昭站在水泥板后，举起步枪，枪口朝向坡顶。",
+            "speech_segments": []
+          },
+          {
+            "number": 2,
+            "title": "S01-02",
+            "scene_id": 4,
+            "storyboard_id": 96,
+            "duration": 4,
+            "status": "validated",
+            "attempts": 0,
+            "issues": [],
+            "source_excerpt": "陆昭（压低声音，短促）：别出来。 / 郑铎站在标记桩旁，目光越过陆昭，盯住坡顶的裂背兽。 / 郑铎（沉声）：我看着。",
+            "speech_segments": [
+              {
+                "speaker": "陆昭",
+                "text": "别出来。"
+              },
+              {
+                "speaker": "郑铎",
+                "text": "我看着。"
+              }
+            ]
+          },
+          {
+            "number": 3,
+            "title": "S01-03",
+            "scene_id": 4,
+            "storyboard_id": 97,
+            "duration": 4,
+            "status": "validated",
+            "attempts": 0,
+            "issues": [],
+            "source_excerpt": "陆昭扣下扳机，子弹击中兽爪前的碎石，碎石迸溅。 / 裂背兽前爪踩上被打松的碎石，向坡侧滑倒。",
+            "speech_segments": []
+          },
+          {
+            "number": 4,
+            "title": "S01-04",
+            "scene_id": 4,
+            "storyboard_id": 98,
+            "duration": 2,
+            "status": "validated",
+            "attempts": 0,
+            "issues": [],
+            "source_excerpt": "陆昭放低枪口，看向标记桩。",
+            "speech_segments": []
+          }
+        ],
+        "completed_chunks": 1,
+        "total_chunks": 1,
+        "shot_count": 4,
+        "coverage": null,
+        "created_at": "2026-11-26T21:00:19.680Z",
+        "updated_at": "2026-11-26T21:00:30.747Z",
+        "finished_at": "2026-11-26T21:00:30.746Z"
+      }
+    },
+    "message": "success"
+  }
+}

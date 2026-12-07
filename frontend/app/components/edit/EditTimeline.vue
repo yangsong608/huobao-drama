@@ -112,6 +112,10 @@
               v-for="view in clipViews"
               :key="view.clip_id"
               class="ed-tl-clip"
+              role="button"
+              tabindex="0"
+              :aria-label="`${view.label} · ${formatPrecise(view.content_duration_ms)}`"
+              :aria-pressed="view.clip_id === selectedClipId"
               data-long-press
               :class="{
                 'is-selected': view.clip_id === selectedClipId,
@@ -119,6 +123,7 @@
               }"
               :style="clipStyle(view)"
               @pointerdown.stop="onClipPointerDown($event, view)"
+              @keydown="onClipKeydown($event, view)"
               @contextmenu.prevent.stop="onClipContextMenu($event, view)"
             >
               <span class="ed-tl-clip-label">{{ view.label }}</span>
@@ -142,9 +147,14 @@
               v-for="cue in cueViews"
               :key="cue.id"
               class="ed-tl-cue"
+              role="button"
+              tabindex="0"
+              :aria-label="`${cue.text?.trim() || t('edit.untitled')} · ${formatPrecise(cue.startMs)}`"
+              :aria-pressed="cue.id === selectedCueId"
               :class="{ 'is-selected': cue.id === selectedCueId, 'is-follow': cue.follow }"
               :style="{ left: `${cue.left}px`, width: `${cue.width}px` }"
               @pointerdown.stop="startDrag($event, 'cue', { cueId: cue.id, startMs: cue.startMs, endMs: cue.endMs })"
+              @keydown="onCueKeydown($event, cue)"
               @contextmenu.prevent.stop="openCueMenu($event, cue)"
             >
               <span>{{ cue.text }}</span>
@@ -905,6 +915,18 @@ function onClipContextMenu(event, view) {
   openClipMenu(event, view)
 }
 
+function onClipKeydown(event, view) {
+  if (event.key !== 'Enter' && event.key !== ' ') return
+  event.preventDefault()
+  emit('select-clip', view.clip_id)
+}
+
+function onCueKeydown(event, cue) {
+  if (event.key !== 'Enter' && event.key !== ' ') return
+  event.preventDefault()
+  emit('select-cue', cue.id)
+}
+
 // 转场库：工具栏按选中片段/播放头找交界，时间线转场块按自身两端点定位（emit 给工作台）
 function planTransition(fromClipId, toClipId) {
   return props.plan.transitions.find(
@@ -1070,6 +1092,7 @@ onBeforeUnmount(() => {
 }
 .ed-tl-clip:hover { border-color: var(--accent); }
 .ed-tl-clip.is-selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ed-tl-clip:focus-visible { outline: 2px solid var(--text-0); outline-offset: 2px; }
 .ed-tl-clip.is-dragging { opacity: .82; cursor: grabbing; z-index: 4; }
 .ed-tl-clip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: 600; pointer-events: none; }
 .ed-tl-clip-time { font-size: 9px; color: var(--text-2); pointer-events: none; }
@@ -1090,6 +1113,7 @@ onBeforeUnmount(() => {
 }
 .ed-tl-cue.is-follow { border-style: dashed; }
 .ed-tl-cue.is-selected { box-shadow: 0 0 0 1px #d7a24a; }
+.ed-tl-cue:focus-visible { outline: 2px solid var(--text-0); outline-offset: 2px; }
 .ed-tl-audio-clip {
   position: absolute; top: 1px; height: 20px; overflow: hidden;
   display: flex; align-items: center;

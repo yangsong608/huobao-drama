@@ -1,0 +1,11 @@
+{
+  "workId": 2,
+  "revision": 15,
+  "workStatus": "submission_unknown",
+  "taskId": 8,
+  "taskStatus": "submission_unknown",
+  "errorCode": "submission_unknown",
+  "error": "API error 503: controlled uncertain submission",
+  "photoAttempts": 2,
+  "taskCount": 8
+}

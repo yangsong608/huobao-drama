@@ -48,6 +48,30 @@ export function markInterruptedMerges(): number {
   return Number(result.changes || 0)
 }
 
+export async function waitForMergeCompletion(
+  mergeId: number,
+  options: { timeoutMs?: number; pollMs?: number } = {},
+): Promise<typeof schema.videoMerges.$inferSelect> {
+  const timeoutMs = options.timeoutMs ?? 90 * 60 * 1000
+  const pollMs = options.pollMs ?? 1000
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const row = db.select().from(schema.videoMerges)
+      .where(eq(schema.videoMerges.id, mergeId))
+      .get()
+    if (!row || row.deletedAt) throw new Error(`拼接任务 #${mergeId} 不存在`)
+    if (row.status === 'completed') {
+      if (!row.mergedUrl) throw new Error(`拼接任务 #${mergeId} 已完成但没有输出文件`)
+      return row
+    }
+    if (row.status === 'failed') {
+      throw new Error(row.errorMsg || `拼接任务 #${mergeId} 失败`)
+    }
+    await new Promise(resolve => setTimeout(resolve, pollMs))
+  }
+  throw new Error(`拼接任务 #${mergeId} 超时，仍可在任务中心继续查看`)
+}
+
 /**
  * 拼接一集的镜头视频。
  * 优先使用视频生成产物，兼容历史的 composedVideoUrl 数据。
@@ -60,6 +84,7 @@ export async function mergeEpisodeVideos(
   title?: string,
   options: MergeOptions = {},
 ): Promise<number> {
+  await (await import('./crew-edit-automation.js')).prepareCrewEditing(episodeId)
   const episode = await db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
   const audioMode = normalizeVideoAudioMode(episode?.videoAudioMode)
 

@@ -12,7 +12,7 @@
         <div class="wb-title">
           <Mic :size="15" />
           <span>{{ t('workbench.quickPreview') }}</span>
-          <span v-if="state" :class="['wb-chip', `is-${state.status}`]">{{ statusLabel }}</span>
+          <span v-if="lines.length" :class="['wb-chip', `is-${statusTone}`]">{{ statusLabel }}</span>
         </div>
         <button class="wb-close" type="button" :aria-label="t('common.cancel')" @click="close">×</button>
       </header>
@@ -26,7 +26,12 @@
       </div>
 
       <div class="wb-toolbar">
-        <span class="wb-summary">{{ t('workbench.summary', { total: lines.length, ready: readyCount, failed: failedCount }) }}</span>
+        <span class="wb-summary">{{ t('workbench.summaryDetailed', {
+          total: lines.length,
+          candidate: candidateReadyCount,
+          adopted: readyCount,
+          failed: failedCount,
+        }) }}</span>
         <span class="wb-spacer" />
         <button class="btn btn-sm" type="button" :disabled="loading" @click="load">
           <RefreshCw :size="11" :class="{ 'animate-spin': loading }" />
@@ -38,17 +43,13 @@
         </button>
       </div>
 
-      <div v-if="state?.status === 'running'" class="wb-progress">
-        <div class="wb-bar"><span :style="{ width: (state.progress || 0) + '%' }" /></div>
-        <span>{{ state.progress }}% · {{ state.note }}</span>
-      </div>
-      <p v-else-if="state?.error" class="wb-error">{{ state.error }}</p>
-      <p v-else-if="state?.status === 'done'" class="wb-ok">{{ t('workbench.doneHint') }}</p>
+      <p v-if="candidatePendingCount" class="wb-progress-copy">
+        {{ t('workbench.candidateGap', { pending: candidatePendingCount, total: lines.length }) }}
+      </p>
 
       <SubtitlePreview v-if="videoUrl || timelineCues.length" ref="preview" :src="videoUrl" :cues="timelineCues" />
 
-      <div v-if="state?.outputUrl" class="wb-output">
-        <a class="wb-link" :href="'/' + state.outputUrl" target="_blank" rel="noreferrer">{{ t('workbench.openVideo') }}</a>
+      <div v-if="timelineCues.length" class="wb-output">
         <button class="wb-link as-btn" type="button" :disabled="busy || !lines.length" @click="exportSubtitle('srt')">SRT</button>
         <button class="wb-link as-btn" type="button" :disabled="busy || !lines.length" @click="exportSubtitle('ass')">ASS</button>
       </div>
@@ -100,13 +101,15 @@ const session = useDubbingSession({
 
 const {
   lines,
-  state,
   loading,
   saving,
   busy,
+  candidateReadyCount,
   readyCount,
+  candidatePendingCount,
   failedCount,
   statusLabel,
+  statusTone,
   serviceBanner,
   timelineCues,
   videoUrl,
@@ -215,6 +218,7 @@ watch(() => props.open, (open) => {
 .wb-banner-btn:hover { background: rgba(127, 127, 127, .1); }
 .wb-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .wb-summary { font-size: 11.5px; color: var(--text-2); }
+.wb-progress-copy { margin: 0; font-size: 11px; line-height: 1.55; color: var(--text-3); }
 .wb-spacer { flex: 1; }
 .wb-chip { font-size: 10px; padding: 1px 7px; border-radius: 999px; background: rgba(127,127,127,.14); color: var(--text-2); }
 .wb-chip.is-done { color: #2e9e5b; background: rgba(46,158,91,.14); }

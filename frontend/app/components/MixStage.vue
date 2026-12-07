@@ -344,9 +344,9 @@
     <footer class="mx-transport">
       <div class="mx-transport-group">
         <span class="mx-transport-label">{{ t('mix.range') }}</span>
-        <input class="mx-time-input" type="number" min="0" step="0.1" :value="toSec(rangeStartMs)" :aria-label="t('mix.rangeStart')" @change="setRangeStart" />
+        <input class="mx-time-input" type="number" min="0" :max="toSec(totalDuration)" step="0.1" :value="toSec(rangeStartMs)" :aria-label="t('mix.rangeStart')" @change="setRangeStart" />
         <span class="mx-muted">–</span>
-        <input class="mx-time-input" type="number" min="0" step="0.1" :value="toSec(rangeEndMs)" :aria-label="t('mix.rangeEnd')" @change="setRangeEnd" />
+        <input class="mx-time-input" type="number" min="0" :max="toSec(totalDuration)" step="0.1" :value="toSec(rangeEndMs)" :aria-label="t('mix.rangeEnd')" @change="setRangeEnd" />
         <button class="mx-btn" type="button" :disabled="previewing || !episodeId || !hasAnyAudio || soundscapeRunning" @click="generatePreview()">
           <Loader2 v-if="previewing" :size="12" class="animate-spin" />
           <AudioLines v-else :size="12" />
@@ -396,6 +396,7 @@
             class="mx-time-input"
             type="number"
             min="0"
+            :max="toSec(totalDuration)"
             step="0.1"
             :value="toSec(playheadMs)"
             :aria-label="t('mix.playheadTime')"
@@ -1829,7 +1830,7 @@ defineExpose({ seekTo, pause, play: togglePlay })
   outline: none;
   container: mx-stage / inline-size;
 }
-.mx-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 42px; padding: 5px 10px; border-bottom: 1px solid var(--border); background: var(--bg-1); }
+.mx-top { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 42px; padding: 5px 10px; border-bottom: 1px solid var(--border); background: var(--bg-1); }
 .mx-top-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .mx-title { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--text-0); }
 .mx-title svg { color: var(--accent-text); }
@@ -1912,6 +1913,9 @@ defineExpose({ seekTo, pause, play: togglePlay })
 .mx-target b { color: var(--text-1); font-variant-numeric: tabular-nums; }
 .mx-goto { display: inline-flex; align-items: center; gap: 4px; }
 .mx-hidden-audio { display: none; }
+@media (max-width: 520px) {
+  .mx-stage { overflow-x: hidden; overflow-y: auto; }
+}
 @container mx-stage (max-width: 1180px) {
   .mx-body { grid-template-columns: 232px minmax(0, 1fr) 272px; }
   .mx-body.is-inspector-closed { grid-template-columns: 232px minmax(0, 1fr); }
@@ -1934,11 +1938,11 @@ defineExpose({ seekTo, pause, play: togglePlay })
 @media (max-width: 1180px) {
   @container mx-stage (max-width: 900px) {
     .mx-body {
-      grid-template-columns: clamp(96px, 18cqi, 180px) minmax(0, 1fr);
+      grid-template-columns: clamp(144px, 18cqi, 180px) minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr);
     }
     .mx-body.is-inspector-closed {
-      grid-template-columns: clamp(96px, 18cqi, 180px) minmax(0, 1fr);
+      grid-template-columns: clamp(144px, 18cqi, 180px) minmax(0, 1fr);
       grid-template-rows: minmax(0, 1fr);
     }
     .mx-heads, .mx-canvas { grid-row: 1; }
@@ -1976,9 +1980,10 @@ defineExpose({ seekTo, pause, play: togglePlay })
   .mx-time-input { height: 44px; width: 72px; font-size: 16px; }
   .mx-master-range { width: 140px; height: 20px; }
   .mx-transport-group.is-master { gap: 8px; }
-  .mx-heads-label { position: relative; z-index: 2; }
-  .mx-heads-fold { position: relative; }
-  .mx-heads-fold::after { content: ''; position: absolute; inset: -10px -10px -12px -10px; }
+  .mx-heads-fold { min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 900px) and (min-height: 701px) {
+  .mx-body, .mx-body.is-inspector-closed { min-height: 220px; }
 }
 @media (max-width: 1180px) and (max-height: 700px) {
   .mx-monitor { padding: 3px 8px; gap: 8px; }
@@ -1986,11 +1991,11 @@ defineExpose({ seekTo, pause, play: togglePlay })
   .mx-monitor-stage :deep(.sub-stage) { max-height: 90px; }
   .mx-monitor-hint { display: none; }
   .mx-body {
-    grid-template-columns: clamp(96px, 18cqi, 180px) minmax(0, 1fr);
+    grid-template-columns: clamp(144px, 18cqi, 180px) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }
   .mx-body.is-inspector-closed {
-    grid-template-columns: clamp(96px, 18cqi, 180px) minmax(0, 1fr);
+    grid-template-columns: clamp(144px, 18cqi, 180px) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }
   .mx-heads, .mx-canvas { grid-row: 1; }

@@ -75,6 +75,11 @@ export const episodes = sqliteTable('episodes', {
   automationFinishedAt: text('automation_finished_at'),
   /** 建集时是否同时生成配音（V2） */
   autoDub: integer('auto_dub', { mode: 'boolean' }).default(false),
+  /**
+   * 配音交付形态：audio 生成真实录音并采用；text 只交付「配音对白」文本，
+   * 不调用任何 TTS 供应商。文本模式下 dub 阶段的完成依据是当前剧本对白表。
+   */
+  dubMode: text('dub_mode').default('audio'),
   /** 配音状态：idle / running / done / failed / stopped */
   dubStatus: text('dub_status'),
   dubProgress: integer('dub_progress').default(0),
@@ -121,6 +126,9 @@ export const characters = sqliteTable('characters', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   dramaId: integer('drama_id').notNull(),
   name: text('name').notNull(),
+  canonicalName: text('canonical_name'),
+  identityKey: text('identity_key'),
+  assetState: text('asset_state'),
   role: text('role'),
   description: text('description'),
   appearance: text('appearance'),
@@ -175,6 +183,9 @@ export const scenes = sqliteTable('scenes', {
   dramaId: integer('drama_id').notNull(),
   episodeId: integer('episode_id'),
   location: text('location').notNull(),
+  canonicalName: text('canonical_name'),
+  identityKey: text('identity_key'),
+  assetState: text('asset_state'),
   time: text('time').notNull(),
   prompt: text('prompt').notNull(),
   lighting: text('lighting'),
@@ -197,7 +208,9 @@ export const storyboards = sqliteTable('storyboards', {
   title: text('title'),
   location: text('location'),
   time: text('time'),
+  /** V3 里 shot_type 存的是镜头功能（master/ots/insert），不是景别；景别独立存这里。 */
   shotType: text('shot_type'),
+  shotSize: text('shot_size'),
   angle: text('angle'),
   movement: text('movement'),
   result: text('result'),
@@ -216,8 +229,20 @@ export const storyboards = sqliteTable('storyboards', {
   duration: integer('duration').default(0),
   composedImage: text('composed_image'),
   firstFrameImage: text('first_frame_image'),
+  firstFrameRevision: integer('first_frame_revision').notNull().default(0),
   lastFrameImage: text('last_frame_image'),
   referenceImages: text('reference_images'),
+  /**
+   * 分镜级参考素材覆盖（人工在「参考素材」区直接改引用，不需要重生成计划）。
+   *
+   * JSON：`{ variants: { [assetKind:assetId]: variantId }, pinned: [{ kind, assetId, variantId?, url, name }] }`
+   * - `variants`：为某个已绑定主体指定用资产包里的哪张变体图；未命中自动回退主资产。
+   * - `pinned`：额外钉进本镜的参考图（可以是资产包变体、任意项目资产或上传图）。
+   *
+   * 落镜（storyboard-plan-apply）会清空重建 storyboard_characters / storyboard_props，
+   * 但**不会**动这一列——覆盖是人工决策，重跑计划不应把它抹掉。
+   */
+  referenceOverrides: text('reference_overrides'),
   videoUrl: text('video_url'),
   subtitleUrl: text('subtitle_url'),
   composedVideoUrl: text('composed_video_url'),
@@ -251,6 +276,12 @@ export const storyboards = sqliteTable('storyboards', {
   tags: text('tags'),
   /** JSON：[{ name, side }]；画面调度里可读的背景地标与屏幕侧 */
   backgroundLandmarks: text('background_landmarks'),
+  /**
+   * JSON：[{ name, side, depth }]；D1 段级拍摄方案建立的站位与纵深。
+   * 分镜计划直接继承，视频提示按它写「谁在近处、谁在最远端」，
+   * 不允许再由提示层猜谁远谁近。
+   */
+  stagingJson: text('staging_json'),
   /** JSON：[{ start, end, text }]；与 video_prompt 时间帧同源 */
   segmentPlan: text('segment_plan'),
   /** 0 = 旧数据未解析；1 = 已从固定分区/旧格式解析 */
@@ -265,6 +296,9 @@ export const storyboards = sqliteTable('storyboards', {
   generationSlicesJson: text('generation_slices_json'),
   /** D1 关键导演镜头映射到本分镜的 JSON string[] */
   directorShotIdsJson: text('director_shot_ids_json'),
+  /** 持久化所属剧本段（集内唯一，如 S01）；旧行为空时按原文摘录显式回填。 */
+  segmentKey: text('segment_key'),
+  stagingJobId: integer('staging_job_id'),
   /** 第四步声音增量：{ plan_id, unit_key, cue_ids, delta_text }；不是完整 BGM 风格 */
   soundCue: text('sound_cue'),
   /** 声音单元键：同场景/剧情跨镜共享，用于检查 BGM 重启与风格重复 */
@@ -309,6 +343,69 @@ export const storyboardProps = sqliteTable('storyboard_props', {
 }, (table) => [
   primaryKey({ columns: [table.storyboardId, table.propId] }),
 ])
+
+/**
+ * 资产包变体：同一主体（人物 / 场景 / 道具）的不同年龄、穿着、状态。
+ *
+ * - `assetKind` + `assetId` 指向主体；主体表本身仍保留 `image_url` 作为**主资产**，
+ *   变体表里 `isPrimary=1` 的那行与之镜像同步，删变体不会让主体丢图。
+ * - 分镜引用优先按 `variantId` 取变体；未指定、变体已删或图缺失时**一律回退主资产**。
+ *   这条回退是硬规则：资产包只能让引用更精确，不能让任何镜头的参考图变空。
+ */
+export const assetVariants = sqliteTable('asset_variants', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  dramaId: integer('drama_id').notNull(),
+  /** character | scene | prop */
+  assetKind: text('asset_kind').notNull(),
+  assetId: integer('asset_id').notNull(),
+  /** 变体名，如「童年」「冬装」「受伤后」 */
+  label: text('label').notNull(),
+  /** JSON：{ age?, outfit?, state?, note? }，仅供筛选与提示词点名，不参与判定 */
+  attributes: text('attributes_json'),
+  imageUrl: text('image_url').notNull(),
+  localPath: text('local_path'),
+  isPrimary: integer('is_primary', { mode: 'boolean' }).notNull().default(false),
+  sortOrder: integer('sort_order').notNull().default(0),
+  sourceKind: text('source_kind'),
+  sourceTaskId: integer('source_task_id'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+  deletedAt: text('deleted_at'),
+})
+
+/**
+ * 资产包：稳定身份/容器（如「程铮」），只服务资产页面。
+ * 资产表（characters/scenes/props）结构不动；包与资产通过 asset_package_members 关联。
+ * 拍摄方案 / 分镜计划 / 落镜 / 参考素材仍按资产 ID 走，不读这两张表。
+ */
+export const assetPackages = sqliteTable('asset_packages', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  dramaId: integer('drama_id').notNull(),
+  /** character | scene | prop */
+  assetKind: text('asset_kind').notNull(),
+  /** 包名 / 身份名，如「程铮」 */
+  name: text('name').notNull(),
+  /** 稳定身份键，与成员资产的 identityKey 一致；同一项目内唯一 */
+  identityKey: text('identity_key'),
+  canonicalName: text('canonical_name'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+  deletedAt: text('deleted_at'),
+})
+
+/** 资产包 → 资产成员：一个资产至多属于一个包；包内至多一个 is_primary。 */
+export const assetPackageMembers = sqliteTable('asset_package_members', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  packageId: integer('package_id').notNull(),
+  assetKind: text('asset_kind').notNull(),
+  assetId: integer('asset_id').notNull(),
+  isPrimary: integer('is_primary', { mode: 'boolean' }).notNull().default(false),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+  deletedAt: text('deleted_at'),
+})
 
 /** 场景地理卡：俯视布局、地标、机位 A/B、轴线；一个 canonical 场景一张卡 */
 export const sceneGeographies = sqliteTable('scene_geographies', {
@@ -545,17 +642,17 @@ export const storyboardSplitJobs = sqliteTable('storyboard_split_jobs', {
   finishedAt: text('finished_at'),
 })
 
-// 四段式分镜管线：预拆骨架 → 逐镜修补 → 逐镜校验 → 声音设计
+// V3 落镜任务：把获批的分镜/声音计划对同步写入真实分镜
 export const storyboardPipelineJobs = sqliteTable('storyboard_pipeline_jobs', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   episodeId: integer('episode_id').notNull(),
   dramaId: integer('drama_id').notNull(),
   /** pending / running / interrupted / done / failed */
   status: text('status').default('pending'),
-  /** skeleton / repair / sound / done */
-  stage: text('stage').default('skeleton'),
-  /** 链式流水线：链 key/版本、生效参数与运行快照 */
-  chainKey: text('chain_key').notNull().default('standard-four-stage'),
+  /** apply：唯一落镜阶段 */
+  stage: text('stage').default('apply'),
+  /** 唯一 V3 五层计划链 */
+  chainKey: text('chain_key').notNull().default('v3-five-layer'),
   chainVersion: text('chain_version').default('1'),
   parametersJson: text('parameters_json'),
   snapshotJson: text('snapshot_json'),
@@ -604,6 +701,13 @@ export const storyboardV2Plans = sqliteTable('storyboard_v2_plans', {
   approvedBy: text('approved_by'),
   approvedAt: text('approved_at'),
   approvalNote: text('approval_note'),
+  /** V3 不可变修订谱系：新计划引用被修订版本，原行与 plan_json 永不覆盖。 */
+  revisionOfPlanId: integer('revision_of_plan_id'),
+  revisionOfPlanVersion: integer('revision_of_plan_version'),
+  revisionReason: text('revision_reason'),
+  revisionDiffJson: text('revision_diff_json'),
+  revisedBy: text('revised_by'),
+  revisedAt: text('revised_at'),
   /** 每集同 kind/stage 递增的计划版本 */
   version: integer('version').notNull().default(1),
   /** draft / reviewed / confirmed / approved / superseded */
@@ -720,6 +824,10 @@ export const storyboardSkeletons = sqliteTable('storyboard_skeletons', {
   actionSummary: text('action_summary').notNull(),
   /** 本镜覆盖的小说/剧本原文摘录，逐字截取；修补阶段据此补台词，禁止创作 */
   sourceExcerpt: text('source_excerpt').notNull(),
+  /** 持久化所属剧本段；与分镜行同一身份，避免同物理场景跨段误归属。 */
+  segmentKey: text('segment_key'),
+  /** JSON string[]：本镜覆盖的 V3 Beat，供下游按身份而非文本相似度复用。 */
+  beatIdsJson: text('beat_ids_json'),
   /** draft / repairing / repaired / validated / manual / skipped */
   status: text('status').notNull().default('draft'),
   storyboardId: integer('storyboard_id'),
@@ -857,8 +965,13 @@ export const soundCues = sqliteTable('sound_cues', {
   unitLabel: text('unit_label'),
   /** bgm / ambience / sfx / silence */
   kind: text('kind').notNull(),
-  fromShotId: integer('from_shot_id').notNull(),
-  toShotId: integer('to_shot_id').notNull(),
+  /** 计划阶段稳定镜号；落镜前即可保存。 */
+  planShotId: text('plan_shot_id'),
+  /** 计划阶段稳定结束镜号；跨镜 cue 不得用真实编号代替。 */
+  toPlanShotId: text('to_plan_shot_id'),
+  /** 落镜后才建立真实分镜关系。 */
+  fromShotId: integer('from_shot_id'),
+  toShotId: integer('to_shot_id'),
   fromShotNumber: integer('from_shot_number'),
   toShotNumber: integer('to_shot_number'),
   startMs: integer('start_ms'),
@@ -1023,6 +1136,9 @@ export const props = sqliteTable('props', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   dramaId: integer('drama_id').notNull(),
   name: text('name').notNull(),
+  canonicalName: text('canonical_name'),
+  identityKey: text('identity_key'),
+  assetState: text('asset_state'),
   type: text('type'),
   description: text('description'),
   prompt: text('prompt'),
@@ -1056,6 +1172,10 @@ export const assets = sqliteTable('assets', {
   format: text('format'),
   imageGenId: integer('image_gen_id'),
   videoGenId: integer('video_gen_id'),
+  sourceKind: text('source_kind'),
+  sourceTaskId: integer('source_task_id'),
+  sourceFingerprint: text('source_fingerprint'),
+  mediaSha256: text('media_sha256'),
   isFavorite: integer('is_favorite', { mode: 'boolean' }).default(false),
   viewCount: integer('view_count').default(0),
   createdAt: text('created_at').notNull(),
@@ -1812,6 +1932,238 @@ export const videoSwapChunks = sqliteTable('video_swap_chunks', {
 })
 
 /** 运行日志：run 级必填，shot/chunk 可选 */
+export const crewProfileDrafts = sqliteTable('crew_profile_drafts', {
+  agentType: text('agent_type').primaryKey(), revision: integer('revision').notNull(),
+  contentJson: text('content_json').notNull(), updatedAt: text('updated_at').notNull(),
+})
+export const crewProfileTrials = sqliteTable('crew_profile_trials', {
+  id: integer('id').primaryKey({ autoIncrement: true }), agentType: text('agent_type').notNull(),
+  draftRevision: integer('draft_revision').notNull(), contentHash: text('content_hash').notNull(),
+  language: text('language').notNull(), model: text('model').notNull(), configId: integer('config_id').notNull(),
+  status: text('status').notNull(), resultJson: text('result_json').notNull(), createdAt: text('created_at').notNull(),
+})
+export const shotSpecialistWorks = sqliteTable('shot_specialist_works', {
+  id: integer('id').primaryKey({ autoIncrement: true }), storyboardId: integer('storyboard_id').notNull(),
+  role: text('role').notNull(), inputHash: text('input_hash').notNull(), brief: text('brief').notNull(),
+  status: text('status').notNull(), revision: integer('revision').notNull().default(0),
+  producer: text('producer'), content: text('content'), reviewer: text('reviewer'), reviewNote: text('review_note'),
+  createdAt: text('created_at').notNull(), updatedAt: text('updated_at').notNull(),
+})
+
+/**
+ * 剧本阶段的专业段落候选。候选只证明可行性与分工，不是逐镜视频提示。
+ * 每行是一个不可覆盖的候选版本；最终职镜描述另存
+ * plan_shot_specialist_submissions。
+ */
+export const specialistSegmentCandidates = sqliteTable('specialist_segment_candidates', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  episodeId: integer('episode_id').notNull(),
+  dramaId: integer('drama_id').notNull(),
+  segmentId: text('segment_id').notNull(),
+  role: text('role').notNull(),
+  needKey: text('need_key').notNull(),
+  sourceScriptHash: text('source_script_hash').notNull(),
+  candidateVersion: integer('candidate_version').notNull(),
+  content: text('content').notNull(),
+  contentHash: text('content_hash').notNull(),
+  status: text('status').notNull().default('draft'),
+  producer: text('producer'),
+  reviewer: text('reviewer'),
+  reviewNote: text('review_note'),
+  repairCount: integer('repair_count').notNull().default(0),
+  takeoverFromId: integer('takeover_from_id'),
+  takeoverDiff: text('takeover_diff'),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})
+
+/**
+ * 导演对每个计划镜的正式专业需求结论。每个计划版本、计划镜和岗位必须有
+ * 且只有一条记录；applicable=0 也是正式结论，不能用缺记录代替“不适用”。
+ */
+export const planShotSpecialistRequirements = sqliteTable('plan_shot_specialist_requirements', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  episodeId: integer('episode_id').notNull(),
+  planId: integer('plan_id').notNull(),
+  planVersion: integer('plan_version').notNull(),
+  planShotId: text('plan_shot_id').notNull(),
+  role: text('role').notNull(),
+  applicable: integer('applicable').notNull(),
+  needKey: text('need_key'),
+  requirement: text('requirement').notNull(),
+  sourceCandidateId: integer('source_candidate_id'),
+  sourceCandidateVersion: integer('source_candidate_version'),
+  sourceScriptHash: text('source_script_hash').notNull(),
+  decidedBy: text('decided_by').notNull(),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})
+
+/** 分镜计划内的唯一逐镜专业终稿；同一计划版本/镜/岗位只有一行。 */
+export const planShotSpecialistSubmissions = sqliteTable('plan_shot_specialist_submissions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  planId: integer('plan_id').notNull(),
+  planVersion: integer('plan_version').notNull(),
+  planShotId: text('plan_shot_id').notNull(),
+  role: text('role').notNull(),
+  segmentCandidateId: integer('segment_candidate_id'),
+  segmentCandidateVersion: integer('segment_candidate_version'),
+  content: text('content').notNull(),
+  contentHash: text('content_hash').notNull(),
+  status: text('status').notNull().default('delivered'),
+  producer: text('producer').notNull(),
+  reviewer: text('reviewer'),
+  reviewNote: text('review_note'),
+  revision: integer('revision').notNull().default(1),
+  isFinalConsumed: integer('is_final_consumed').notNull().default(0),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+})
+
+/** 历史追加保留；同一计划版本与计划镜最多一个 active 映射。 */
+export const planStoryboardMappings = sqliteTable('plan_storyboard_mappings', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  planId: integer('plan_id').notNull(),
+  planVersion: integer('plan_version').notNull(),
+  planShotId: text('plan_shot_id').notNull(),
+  storyboardId: integer('storyboard_id').notNull(),
+  status: text('status').notNull().default('active'),
+  createdAt: text('created_at').notNull(),
+  supersededAt: text('superseded_at'),
+})
+
+/** 摄影提交、分镜导演审定的视频提示版本。storyboards.videoPrompt 只做投影。 */
+export const videoPromptRevisions = sqliteTable('video_prompt_revisions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  episodeId: integer('episode_id').notNull(),
+  storyboardId: integer('storyboard_id').notNull(),
+  planId: integer('plan_id').notNull(),
+  planVersion: integer('plan_version').notNull(),
+  planShotId: text('plan_shot_id').notNull(),
+  revision: integer('revision').notNull(),
+  prompt: text('prompt').notNull(),
+  promptHash: text('prompt_hash').notNull(),
+  status: text('status').notNull().default('candidate'),
+  producer: text('producer').notNull(),
+  reviewer: text('reviewer'),
+  reviewNote: text('review_note'),
+  createdAt: text('created_at').notNull(),
+  approvedAt: text('approved_at'),
+})
+
+/** 声音导演提交、声音导演审核/接管的声音提示版本；不得写 video_prompt。 */
+export const soundPromptRevisions = sqliteTable('sound_prompt_revisions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  episodeId: integer('episode_id').notNull(),
+  soundPlanId: integer('sound_plan_id').notNull(),
+  soundPlanVersion: integer('sound_plan_version').notNull(),
+  cueId: integer('cue_id'),
+  planShotId: text('plan_shot_id'),
+  storyboardId: integer('storyboard_id'),
+  revision: integer('revision').notNull(),
+  content: text('content').notNull(),
+  contentHash: text('content_hash').notNull(),
+  status: text('status').notNull().default('candidate'),
+  producer: text('producer').notNull(),
+  reviewer: text('reviewer'),
+  reviewNote: text('review_note'),
+  createdAt: text('created_at').notNull(),
+  approvedAt: text('approved_at'),
+})
+
+/** 分镜计划与声音计划的同版联合门禁。 */
+export const planPairReviews = sqliteTable('plan_pair_reviews', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  episodeId: integer('episode_id').notNull(),
+  planId: integer('plan_id').notNull(),
+  planVersion: integer('plan_version').notNull(),
+  planHash: text('plan_hash').notNull(),
+  soundPlanId: integer('sound_plan_id').notNull(),
+  soundPlanVersion: integer('sound_plan_version').notNull(),
+  soundPlanHash: text('sound_plan_hash').notNull(),
+  status: text('status').notNull().default('pending'),
+  reviewer: text('reviewer'),
+  reviewNote: text('review_note'),
+  /** 审核时冻结的计划输入、声音输入与岗位版本，不能只依赖调用方自报。 */
+  planInputHash: text('plan_input_hash'),
+  soundInputHash: text('sound_input_hash'),
+  storyboardProfileVersionId: integer('storyboard_profile_version_id'),
+  soundProfileVersionId: integer('sound_profile_version_id'),
+  reviewTaskId: integer('review_task_id'),
+  reviewResultJson: text('review_result_json'),
+  evidenceJson: text('evidence_json'),
+  createdAt: text('created_at').notNull(),
+  approvedAt: text('approved_at'),
+})
+
+/** 质检提示独立版本；不参与成片文件身份或用户确认资格。 */
+export const qualityHintRevisions = sqliteTable('quality_hint_revisions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  episodeId: integer('episode_id').notNull(),
+  filmId: integer('film_id'),
+  exportId: integer('export_id'),
+  fileHash: text('file_hash').notNull(),
+  revision: integer('revision').notNull(),
+  reportJson: text('report_json').notNull(),
+  createdAt: text('created_at').notNull(),
+})
+
+/** 只由可信交互会话写入的正式交付确认。 */
+export const userConfirmationEvents = sqliteTable('user_confirmation_events', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  episodeId: integer('episode_id').notNull(),
+  filmId: integer('film_id').notNull(),
+  exportId: integer('export_id'),
+  fileHash: text('file_hash').notNull(),
+  userId: text('user_id').notNull(),
+  interactionSessionId: text('interaction_session_id').notNull(),
+  idempotencyKey: text('idempotency_key').notNull(),
+  confirmedAt: text('confirmed_at').notNull(),
+})
+
+/** 短期、单次、同源签发的交互票据；正式确认必须消费该记录。 */
+export const trustedInteractionTickets = sqliteTable('trusted_interaction_tickets', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  ticketHash: text('ticket_hash').notNull(),
+  nonceHash: text('nonce_hash').notNull(),
+  source: text('source').notNull(),
+  interactionSessionId: text('interaction_session_id').notNull(),
+  origin: text('origin').notNull(),
+  action: text('action').notNull(),
+  episodeId: integer('episode_id').notNull(),
+  filmId: integer('film_id').notNull(),
+  exportId: integer('export_id'),
+  fileHash: text('file_hash').notNull(),
+  expiresAt: text('expires_at').notNull(),
+  usedAt: text('used_at'),
+  createdAt: text('created_at').notNull(),
+})
+
+export const crewWorks = sqliteTable('crew_works', {
+  id: integer('id').primaryKey({ autoIncrement: true }), storyboardId: integer('storyboard_id').notNull(),
+  episodeId: integer('episode_id').notNull(), dramaId: integer('drama_id').notNull(),
+  profileVersionId: integer('profile_version_id').notNull(), reviewerProfileVersionId: integer('reviewer_profile_version_id').notNull(),
+  inputJson: text('input_json').notNull(), inputHash: text('input_hash').notNull(), idempotencyKey: text('idempotency_key').notNull(),
+  status: text('status').notNull(), revision: integer('revision').notNull().default(0),
+  maxAttempts: integer('max_attempts').notNull(), reservedAttempts: integer('reserved_attempts').notNull().default(0),
+  activeTaskId: integer('active_task_id'), artifactJson: text('artifact_json'), reviewJson: text('review_json'),
+  createdAt: text('created_at').notNull(), updatedAt: text('updated_at').notNull(),
+})
+export const crewWorkEvents = sqliteTable('crew_work_events', {
+  id: integer('id').primaryKey({ autoIncrement: true }), workId: integer('work_id').notNull(),
+  taskId: integer('task_id').notNull(), kind: text('kind').notNull(), payloadJson: text('payload_json').notNull(),
+  eventKey: text('event_key').notNull(), createdAt: text('created_at').notNull(),
+})
+export const crewProfileVersions = sqliteTable('crew_profile_versions', {
+  id: integer('id').primaryKey({ autoIncrement: true }), agentType: text('agent_type').notNull(),
+  revision: integer('revision').notNull(), contentJson: text('content_json').notNull(),
+  contentHash: text('content_hash').notNull(), createdAt: text('created_at').notNull(),
+})
+export const crewProfileHeads = sqliteTable('crew_profile_heads', {
+  agentType: text('agent_type').primaryKey(), generation: integer('generation').notNull(),
+  versionId: integer('version_id').notNull().references(() => crewProfileVersions.id), updatedAt: text('updated_at').notNull(),
+})
+
 export const videoSwapRunLogs = sqliteTable('video_swap_run_logs', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   runId: integer('run_id').notNull().references(() => videoSwapRuns.id, { onDelete: 'cascade' }),

@@ -1,0 +1,40 @@
+{
+  "controlledMedia": true,
+  "realContentReview": false,
+  "operations": [
+    {
+      "route": "/episodes/1/delivery-review",
+      "status": 400
+    },
+    {
+      "route": "/episodes/1/delivery-review",
+      "status": 200
+    },
+    {
+      "route": "/films/1/legacy-review",
+      "status": 400
+    },
+    {
+      "route": "/films/1/legacy-review",
+      "status": 400
+    },
+    {
+      "route": "/films/1/legacy-review",
+      "status": 200
+    },
+    {
+      "route": "/films/1/legacy-review",
+      "status": 400
+    }
+  ],
+  "errors": [],
+  "unreviewedExportRejected": true,
+  "staleDraftPreserved": true,
+  "adoptClearedOldConfirmations": true,
+  "legacyMissingLineRejected": true,
+  "legacyInvalidWindowRejected": true,
+  "controlledManifestSaved": true,
+  "reloadDraftPersisted": true,
+  "staleLegacyRejectedAndPreserved": true,
+  "inputChanged": true
+}

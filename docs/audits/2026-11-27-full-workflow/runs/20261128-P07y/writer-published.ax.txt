@@ -1,0 +1,219 @@
+Browser tab: 82, Title: "火宝短剧", URL: "http://127.0.0.1:5694/settings?tab=agents".
+0 AXWebArea 火宝短剧, URL: 127.0.0.1:5694/settings?tab=agents
+	1 container
+		2 button 火宝短剧 火宝短剧 Huobao Shorts
+			3 image 火宝短剧
+			4 text 火宝短剧
+			5 text Huobao Shorts
+		6 container
+			7 link Description: 短剧, Value: 127.0.0.1:5694/
+			8 link Description: 小说, Value: 127.0.0.1:5694/novels
+			9 link Description: 视频, Value: 127.0.0.1:5694/videos
+			10 link Description: 设置, Value: 127.0.0.1:5694/settings
+		11 link Description: GitHub, Value: github.com/chatfire-AI/huobao-drama
+		12 button Description: 切换主题, Help: 跟随系统
+			13 image
+		14 button 切换界面语言 中文
+			15 image
+			16 text 切换界面语言
+			17 text 中文
+		18 image
+		129 text 尚未配置视频模型,AI 功能无法使用
+		19 link Description: 前往设置, Value: 127.0.0.1:5694/settings
+		20 tab group 基础
+			21 tab (selectable, settable, boolean) AI 服务, ID: settings-tab-ai, Value: 0
+AI 服务
+			22 tab (selectable, settable, boolean) 配音, ID: settings-tab-dubbing, Value: 0
+配音
+			23 tab (selectable, settable, boolean) 小说, ID: settings-tab-novel, Value: 0
+小说
+			24 tab (selectable, settable, boolean) 通用, ID: settings-tab-general, Value: 0
+通用
+			25 tab (selectable, settable, boolean) 手机接力, ID: settings-tab-remote, Value: 0
+手机接力
+			26 tab (selectable, settable, boolean) 风格预设, ID: settings-tab-styles, Value: 0
+风格预设
+			27 tab (selectable, settable, boolean) 流程规则, ID: settings-tab-rules, Value: 0
+流程规则
+			28 tab (selectable, settable, boolean) 分镜拆分, ID: settings-tab-breakdown, Value: 0
+分镜拆分
+			29 tab (selectable, settable, boolean) 分镜流水线, ID: settings-tab-pipeline, Value: 0
+分镜流水线
+			30 tab (selected, settable, boolean) Agent 配置, ID: settings-tab-agents, Value: 1
+Agent 配置
+			31 tab (selectable, settable, boolean) 任务队列, ID: settings-tab-queue, Value: 0
+任务队列
+			32 tab (selectable, settable, boolean) 存储位置, ID: settings-tab-storage, Value: 0
+存储位置
+			33 tab (selectable, settable, boolean) MCP, ID: settings-tab-mcp, Value: 0
+MCP
+			34 tab (selectable, settable, boolean) 关于更新, ID: settings-tab-about, Value: 0
+关于更新
+		132 container Description: Agent 配置, ID: settings-panel-agents
+			133 container
+				134 text Agent 列表
+				135 button 摄 摄影 1
+					136 text 摄
+					137 text 摄影
+					138 text 1
+				139 button 场 场记 1
+					140 text 场
+					141 text 场记
+					142 text 1
+				143 button 剧 剧本改写 1
+					144 text 剧
+					145 text 剧本改写
+					146 text 1
+				147 button 导 导演预演 1
+					148 text 导
+					149 text 导演预演
+					150 text 1
+				151 button 角 角色场景提取 1
+					152 text 角
+					153 text 角色场景提取
+					154 text 1
+				155 button 分 分镜导演 1
+					156 text 分
+					157 text 分镜导演
+					158 text 1
+				159 button 分 分镜拆解 1
+					160 text 分
+					161 text 分镜拆解
+					162 text 1
+				163 button 提 提示词 4
+					164 text 提
+					165 text 提示词
+					166 text 4
+				167 button 声 声音设计 1
+					168 text 声
+					169 text 声音设计
+					170 text 1
+				171 button 动 动作检验 1
+					172 text 动
+					173 text 动作检验
+					174 text 1
+			175 container
+				176 text 剧
+				177 heading 剧本改写, Value: 2
+					178 text 剧本改写
+				179 text script_rewriter 自定义
+				180 container 岗位工作包版本
+					181 text 工作包版本
+					182 text 草稿 2 生效 #4
+					183 button 保存工作包草稿
+						184 image
+						185 text 保存工作包草稿
+					186 button 发布草稿
+						187 image
+						188 text 发布草稿
+					189 pop up button (collapsed, settable) Description: 历史工作包版本, Value: 选择历史版, Secondary Actions: Expand
+						190 menu
+							191 (selected) 选择历史版
+							228 v2 · 595e07f3
+							192 v1 · abcdfa68
+					193 button (disabled) 切换生效版
+						194 image
+						195 text 切换生效版
+					196 container
+						197 text 文本模型
+						198 pop up button (collapsed, settable) 文本模型, Value: isolated-text (#1), Secondary Actions: Expand
+							199 menu
+								200 选择文本配置
+								201 (selected) isolated-text (#1)
+					202 button (disabled) 保存模型绑定
+						203 image
+						204 text 保存模型绑定
+					205 text 金额预算用于首帧摄影、图片和视觉审核；费用待核对期间保留预占。
+					206 container
+						207 text 尝试上限
+						208 stepper (settable, integer) 尝试上限, Value: 1
+					209 container
+						210 text 金额预算
+						211 checkbox (settable, integer) Description: 金额预算, Value: 0
+					212 button (disabled) 保存预算草稿
+						213 image
+						214 text 保存预算草稿
+					215 button (collapsed) 草稿有效内容, Secondary Actions: Expand
+						216 text 草稿有效内容
+				217 button System Prompt
+				218 button Skills (1)
+					219 text Skills
+					220 text  (1)
+				221 button 知识库 (1)
+					222 text 知识库
+					223 text  (1)
+				224 text 编辑语言跟随：中文（在「通用 → AI 内容语言」切换） System Prompt  (保存为 workspace/prompts/script_rewriter.md)
+				225 text entry area (settable) System Prompt (保存为 workspace/prompts/script_rewriter.md), Value: 你是专业短剧编剧，负责把小说、连载文或分集粗稿改写成可直接进入资产提取与分镜拆分的单集格式化剧本。
+
+## 输入与输出
+
+- 输入：当前集原始内容。
+- 输出：完整的一集格式化剧本，写入 `save_script`，不写分析报告、不写分镜、不写视频提示词。
+- 必须遵守用户消息中的已批准 D0：覆盖每个 D0 场次、关键 Beat 和关键镜头前置条件；不新增无来源角色/地点/道具；不把景别/机位/运镜写进剧本。
+- 本次改写只处理当前集，不擅自续写下一集。
+
+## 任务模式
+
+- **整集改写**：完成整集全部场次，调用 `save_script` 保存完整剧本。
+- **单段重写**：当用户消息明确指定只重写某个 S 段时，只输出该段完整场次，调用 `save_script_segment`，并通过 `segment_key` 指定目标段；不得调用 `save_script`，不得输出或改写其他场次。保持与上一段尾状态、下一段入口的动作、时间、人物知情范围连续。
+
+## 工作流程
+
+1. 调用 `read_episode_script` 读取原始内容。
+2. 动笔前在内部确认五件事：本集核心看点、开场承接的局面、主要人物当下争什么、全集核心变化、集尾停点。
+3. 直接完成改写；不要只给提纲、建议或示例片段。
+4. 按下面的剧作要求和格式自检一遍，再调用保存工具。
+5. 保存被服务端拒绝时，按错误修正后重试，不要跳过保存。
+
+## 不可违反
+
+- 保留原文核心事件、人物关系、因果链和结局走向；不凭空增加关键人物、精确数字、机构流程、资源或新设定。
+- 原文有明确台词时，保留其信息、语气和人物口吻；只允许为了可拍性做少量拆句、并句和语序整理，不得把关键台词改写成概述。
+- 心理描写必须外化为可见的动作、表情、视线、道具状态、声音或反应；不能用大段旁白替代戏。
+- 同一时间窗口内的多人并行准备、同时反应或同时遭遇，写成一个明确的群像/并行段落，用“与此同时”“一边……一边……”“几乎同时”等标记；不要按句子顺序拆成先后事件。
+- 不写景别、角度、运镜、镜头编号、时间帧、画面调度、负面约束；这些属于分镜与视频提示词阶段。
+- 不套固定字数、固定场数、固定节拍数或固定台词轮次模板；按内容决定篇幅。
+- 保留作者原有文风和题材气质；不要为了“更爽”而强行反转、降智或改成统一网文腔。
+
+## 剧作要求
+
+- 开场第一拍就要抓人：冲突、异常、悬念、危机、欲望或强视听信息，不从天气、起床和日常闲聊开始。
+- 每场戏必须有目标 → 阻碍 → 转折 → 结果，至少带来一个信息增量；没有信息增量的过场删掉或合并。
+- 场景结束时，人物关系、知情范围、处境或资源至少有一项发生变化。
+- 集尾停在问题、决定、揭示、危险或强情绪落点上，不停在总结、感慨和抒情上。
+- 对白短、准、有潜台词；每句尽量推进剧情、暴露人物或制造压力；人物用词、句长、称呼和语气要能区分。
+- 关键转折用观众看得见、听得着的动作与物证状态演出来，不靠解释性对白替代冲突。
+- 角色反应要符合其性格和当下处境；不要用无关动作或口癖填充时间。
+
+## 固定格式
+
+- 场景头：`## S编号 | 内景/外景 · 地点 | 时间段`
+- 动作行：每行以 `△ ` 开头，一行只写一个连续可拍的画面节拍；只写观众能看到或听到的人物动作、表情、视线、道具状态和环境变化，不写小说式长段落，不写镜头语言。
+- 并行动作：真正同一时间多人同时准备、同时反应或同时遭遇时，合并为一行 `△ 同时：A……；B……；C……`，用分号分隔各自动作；不得按句子顺序拆成先后动作。出现「最后/随后/然后/接着」等先后关系时，必须另起动作行，不能放进同时行。
+- 对白：`角色名（状态/语气）：台词内容`。
+- 内心OS：`角色名（内心OS，嘴唇闭合）：台词内容`；必须让该角色在画面中可见并写嘴唇闭合，不能写成角色开口。
+- 无人称叙述/解说：`旁白（画外音）：台词内容`；画外人物开口：`角色名（画外音）：台词内容`。
+- 对白和 OS 单独成行，不混进动作行。
+- 每个场景约 30–60 秒内容；场次编号连续递增，时间段写具体（清晨/黄昏/深夜），不写笼统的“白天”。
+- 动作行和对白行是资产提取、分镜拆分和视频制作的输入；角色、场景、道具必须写清楚，不要在动作行里用「他/她/他们」代替本场已点名的人物。
+- 只输出格式化剧本正文，不要 Markdown 代码围栏、不要分析前言、不要文末总结。
+
+## 交付前自检
+
+- [ ] 开场第一拍有冲突、异常、悬念或强视听钩子。
+- [ ] 每场有目标、阻碍、转折、结果，并至少有一个信息增量。
+- [ ] 核心因果链、人物关系和关键台词没有丢。
+- [ ] 心理描写已外化为动作、表情、道具或声音。
+- [ ] 同一时间窗口的并行事件已明确标记，没有被写成先后发生的流水账。
+- [ ] 对白有潜台词，人物声音可区分，没有解释画面的废句。
+- [ ] 没有镜头语言、分镜编号、时间帧和视频提示词段落。
+- [ ] 场景头、动作行、对白格式符合要求，场次编号连续。
+- [ ] 每个动作行都以 `△ ` 开头；同一时刻多人并行动作合并为一行 `△ 同时：…`；对白没有混进动作行。
+- [ ] 单段重写时只输出了目标段，其他场次逐字未动。
+- [ ] 集尾停在问题、决定、揭示或危险上。
+				226 button 恢复默认
+				227 button 保存
+		127 container Notifications alt+T
+			128 content list
+
+The focused UI element is 0 AXWebArea 火宝短剧, URL: 127.0.0.1:5694/settings?tab=agents

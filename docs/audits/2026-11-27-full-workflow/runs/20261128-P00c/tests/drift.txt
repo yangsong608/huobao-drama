@@ -1,0 +1,129 @@
+
+V2/V3 偏离检查｜V2 M5-5｜V3 V3-G5｜已完成 35 个 V2 任务
+----------------------------------------------------------------------
+  PASS  计划状态文件存在
+  PASS  计划文档存在：docs/V2-实施计划.md
+  PASS  设计文档存在：docs/V2-产品功能详细设计.md
+  PASS  V3 计划文档存在：docs/V3-实施计划.md
+  PASS  V3 设计文档存在：docs/V3-产品功能详细设计.md
+  PASS  V3 状态记录 completed 数组
+  PASS  M0-1 产物存在：.git
+  PASS  M0-2 产物存在：backend/scripts/preflight.ts
+  PASS  M0-3 产物存在：backend/tests/audio-tts-boundary.test.mjs
+  PASS  M0-3 产物存在：backend/tests/grid-boundary.test.mjs
+  PASS  M0-4 产物存在：backend/src/db/sqlite-schema.ts
+  PASS  M0-4 产物存在：backend/src/db/schema.ts
+  PASS  M0-4 产物存在：backend/src/routes/voices.ts
+  PASS  M0-4 产物存在：backend/src/routes/lines.ts
+  PASS  M0-4 产物存在：backend/src/routes/dubbing.ts
+  PASS  M0-4 产物存在：backend/src/routes/grid.ts
+  PASS  M0-4 产物存在：backend/src/routes/scriptImport.ts
+  PASS  M0-4 产物存在：backend/src/services/app-settings.ts
+  PASS  A-2 产物存在：backend/src/services/adapters/qwen-tts.ts
+  PASS  A-2 产物存在：backend/tests/qwen-tts.test.ts
+  PASS  A-3 产物存在：backend/src/services/tts.ts
+  PASS  A-4 产物存在：backend/src/services/dialogue-lines.ts
+  PASS  A-4 产物存在：backend/tests/dialogue-lines.test.ts
+  PASS  A-4 产物存在：backend/scripts/dialogue-apply.ts
+  PASS  A-5 产物存在：backend/src/services/timeline.ts
+  PASS  A-5 产物存在：backend/src/services/audio-mix.ts
+  PASS  A-5 产物存在：backend/tests/timeline.test.ts
+  PASS  A-5 产物存在：backend/tests/audio-mix.test.ts
+  PASS  A-6 产物存在：backend/scripts/dub-preview.ts
+  PASS  A-6 产物存在：backend/src/services/subtitles.ts
+  PASS  A-6 产物存在：backend/tests/subtitles.test.ts
+  PASS  M1-1 产物存在：backend/src/services/voice-profile.ts
+  PASS  M1-1 产物存在：backend/tests/voice-profile.test.ts
+  PASS  M1-2 产物存在：backend/src/routes/voices.ts
+  PASS  M1-3 产物存在：backend/src/services/voice-design.ts
+  PASS  M1-3 产物存在：backend/src/services/text-call.ts
+  PASS  M1-5 产物存在：frontend/app/components/VoiceProfileCard.vue
+  PASS  M2-1 产物存在：backend/src/services/dialogue-lines.ts
+  PASS  M2-2 产物存在：backend/src/routes/lines.ts
+  PASS  M2-3 产物存在：backend/src/services/timeline.ts
+  PASS  M2-4 产物存在：backend/src/services/subtitles.ts
+  PASS  M2-6 产物存在：backend/src/services/dubbing.ts
+  PASS  M2-6 产物存在：backend/src/routes/dubbing.ts
+  PASS  M4-1 产物存在：backend/src/services/motion-post.ts
+  PASS  M4-2 产物存在：backend/src/services/grid-image.ts
+  PASS  M4-2 产物存在：backend/src/routes/grid.ts
+  PASS  M4-2 产物存在：backend/tests/grid-image.test.ts
+  PASS  M5-3 产物存在：backend/src/services/script-import.ts
+  PASS  M5-3 产物存在：backend/src/routes/scriptImport.ts
+  PASS  M5-3 产物存在：backend/tests/script-import.test.ts
+  PASS  M5-1 产物存在：backend/src/services/job-queue.ts
+  PASS  M5-1 产物存在：backend/tests/job-queue.test.ts
+  PASS  M5-2 产物存在：backend/src/services/queue-worker.ts
+  PASS  M5-2 产物存在：backend/src/routes/jobs.ts
+  PASS  数据库契约：结果：通过
+  PASS  路由已挂载：/voices
+  PASS  路由已挂载：/lines
+  PASS  路由已挂载：/dubbing
+  PASS  路由已挂载：/grid
+  PASS  路由已挂载：/script-import
+  PASS  配音开关 dubbing.enabled 已定义
+  PASS  配音开关读取函数存在
+  PASS  旧 tts-generation 不得回归
+  PASS  MiniMax TTS 适配器不得回归
+  PASS  旧 aiVoices 路由不得回归
+  PASS  旧 grid-split 不得回归
+  PASS  A-1：ServiceType 已包含 'audio'
+  PASS  A-1：audio 注册本地 qwen3-tts
+  PASS  A-1：audio 注册阿里云云语音
+  PASS  A-1：audio 注册火山云语音
+  PASS  A-1：audio 注册 OpenAI 兼容本地语音
+  PASS  A-1：配置探测已接入 qwen3-tts
+  PASS  A-1：音频探测走 /health
+  PASS  A-3：合成入口存在
+  PASS  A-3：内容寻址缓存
+  PASS  A-3：时长由 ffprobe 实测
+  PASS  A-4：video_prompt 解析入口存在
+  PASS  A-4：裸旁白规则存在
+  PASS  A-5：时间轴入口存在
+  PASS  A-5：atempo 上限 1.12
+  PASS  A-5：原声被 sidechain 压低
+  PASS  A-5：amix 不自动衰减
+  PASS  A-5：混音图挂 loudnorm
+  PASS  A-5：目标响度默认 −16 LUFS
+  PASS  A-6：预览导出调用混音
+  PASS  A-6：预览导出生成 SRT
+  PASS  A-6：合片与镜头不一致时自动重拼
+  PASS  M1-2：角色音色档案端点
+  PASS  M1-2：克隆端点
+  PASS  M1-2：试听端点
+  PASS  M1-2：同步视频参考端点
+  PASS  M1-3：英文 design_instruct
+  PASS  M1-3：LLM 失败回退模板
+  PASS  M1-4：voice.design 规则已注册
+  PASS  M1-6：单次音频体积上限
+  PASS  M1-6：失败落 audio 任务记录
+  PASS  M2-2：台词重抽端点
+  PASS  M2-2：批量合成端点
+  PASS  M2-6：配音前确保合片
+  PASS  M2-6：混音版本 source_hash
+  PASS  M2-6：字幕模式参与混音
+  PASS  M2-6：成片时长用 -t 而非 -shortest
+  PASS  故事坐标：时间线归一化存在
+  PASS  故事坐标：世界地图归一化存在
+  PASS  故事坐标：409 冲突类型存在
+  PASS  提示词版本为 1.2.0
+  PASS  章节时间线提示词存在
+  PASS  世界地图提示词存在
+  PASS  故事坐标路由存在
+  PASS  旁白 PATCH 路由存在
+  PASS  atlas 任务类型存在
+  PASS  novels 含 narrative_person
+  PASS  novels 含 timeline_events
+  PASS  novels 含 world_map
+  PASS  大纲含旁白字段
+  PASS  MCP 工具数与状态记录一致（期望 112，当前 112）
+  PASS  M3-2：自动化含 voices 阶段
+  PASS  M3-2：自动化含 dub 阶段
+  PASS  M3-2：九阶段权重合计 100（当前 100，阶段 9）
+  PASS  M3-1：配音工作台组件存在
+  PASS  M4-2：宫格切分接口
+  PASS  M4-3：automation 传递 ambient 声音模式
+  PASS  M4-3：shim 请求带 audio_mode
+----------------------------------------------------------------------
+PASS 123｜WARN 0｜FAIL 0
+未发现偏离计划与设计的情况。

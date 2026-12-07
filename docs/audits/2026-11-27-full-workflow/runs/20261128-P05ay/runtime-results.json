@@ -1,0 +1,10 @@
+{
+  "workId": 2,
+  "revision": 16,
+  "status": "submission_unknown",
+  "taskId": 8,
+  "provider": "openai",
+  "model": "gpt-4o",
+  "configId": 1,
+  "modelFingerprint": "eac02ee4b9c5ae5ebc37915b2b75e3499e485a259427ceda7f4e7cccee1fde1f"
+}

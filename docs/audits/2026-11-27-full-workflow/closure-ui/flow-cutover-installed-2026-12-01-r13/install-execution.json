@@ -1,0 +1,41 @@
+{
+  "candidate": "desktop/release/flow-cutover-2026-12-01-r13-final/HuobaoDrama Setup 4.3.9.exe",
+  "attempts": [
+    {
+      "command": "/S /currentuser",
+      "exitCode": 2,
+      "result": "failed before replacing the installed app.asar"
+    },
+    {
+      "command": "/S",
+      "exitCode": 2,
+      "result": "the installer displayed: Failed to uninstall old application files. Please try running the installer again.: 2"
+    },
+    {
+      "command": "previous Uninstall HuobaoDrama.exe /currentuser /S",
+      "exitCode": 0,
+      "result": "previous program files removed; user database and workspace were left intact"
+    },
+    {
+      "command": "candidate installer /S",
+      "exitCode": 0,
+      "result": "candidate installed successfully"
+    }
+  ],
+  "installedApp": {
+    "pid": 20248,
+    "windowTitle": "火宝短剧",
+    "responding": true,
+    "backendPort": 64677,
+    "healthStatus": 200,
+    "healthBody": {
+      "status": "ok"
+    }
+  },
+  "hashes": {
+    "installerSha256": "377fb86969c410108a0a5d47163f56ee4a1706755aa3907cc1e3ebd39c1a2735",
+    "candidateAppAsarSha256": "9f58900506eb2328da62f912bfa9291daa1dc4bd5b0f96eb5792695f497fb131",
+    "installedAppAsarSha256": "9f58900506eb2328da62f912bfa9291daa1dc4bd5b0f96eb5792695f497fb131"
+  },
+  "dataPreservationEvidence": "installation.json"
+}

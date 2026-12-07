@@ -17,12 +17,11 @@ import {
   storyboardAuditRuleOptions,
   type StoryboardAuditPolicy,
 } from './app-settings.js'
-import { getMaxSegmentSeconds } from './breakdown-methods.js'
+import { resolveEpisodeGenerationSource } from './storyboard-generation-source.js'
 import {
   parsePromptSegments,
   planAuditWindows,
   type AuditAssetCatalog,
-  type AuditIssue,
   type AuditLineInput,
   type AuditShotInput,
   type AuditWindowPlan,
@@ -80,11 +79,13 @@ export interface AuditShotProtection {
 export interface AuditContextShot {
   id: number
   storyboardNumber: number
+  planShotId: string | null
   title: string | null
   sceneId: number | null
   location: string | null
   time: string | null
   shotType: string | null
+  shotSize: string | null
   angle: string | null
   movement: string | null
   result: string | null
@@ -155,7 +156,7 @@ export interface AuditEpisodeContext {
   episodeTitle: string
   episodeDuration: number
   /** 当前拆分方式单段时长上限，修复延长时长时不得突破 */
-  maxSegmentSeconds: number
+  maxShotSeconds: number
   script: string
   scriptTruncated: boolean
   cast: CastMember[]
@@ -390,10 +391,32 @@ function loadEpisode(episodeId: number) {
 }
 
 function liveStoryboards(episodeId: number) {
-  return db.select().from(schema.storyboards)
+  const rows = db.select().from(schema.storyboards)
     .where(and(eq(schema.storyboards.episodeId, episodeId), isNull(schema.storyboards.deletedAt)))
     .orderBy(schema.storyboards.storyboardNumber, schema.storyboards.id)
     .all()
+  // 正式提示词只存在 video_prompt_revisions，storyboards.video_prompt 是历史字段。
+  // 规则检查若按该字段读，会把所有已审定提示词的镜头误判成"提示词为空"。
+  const approved = db.select({
+    storyboardId: schema.videoPromptRevisions.storyboardId,
+    revision: schema.videoPromptRevisions.revision,
+    prompt: schema.videoPromptRevisions.prompt,
+  }).from(schema.videoPromptRevisions).where(and(
+    eq(schema.videoPromptRevisions.episodeId, episodeId),
+    eq(schema.videoPromptRevisions.status, 'approved'),
+  )).all()
+  const latest = new Map<number, { revision: number; prompt: string }>()
+  for (const row of approved) {
+    const current = latest.get(row.storyboardId)
+    if (!current || row.revision > current.revision) {
+      latest.set(row.storyboardId, { revision: row.revision, prompt: row.prompt })
+    }
+  }
+  return rows.map(row => {
+    if (String(row.videoPrompt || '').trim()) return row
+    const prompt = latest.get(row.id)?.prompt
+    return prompt ? { ...row, videoPrompt: prompt } : row
+  })
 }
 
 function loadBindings(table: typeof schema.storyboardCharacters | typeof schema.storyboardProps, shotIds: number[]) {
@@ -662,11 +685,13 @@ export function buildAuditEpisodeContext(
     shots.push({
       id: row.id,
       storyboardNumber: row.storyboardNumber,
+      planShotId: row.planUnitId ?? null,
       title: row.title,
       sceneId: row.sceneId,
       location: row.location,
       time: row.time,
       shotType: row.shotType,
+      shotSize: row.shotSize ?? null,
       angle: row.angle,
       movement: row.movement,
       result: row.result,
@@ -707,10 +732,12 @@ export function buildAuditEpisodeContext(
       ruleInput: {
         id: row.id,
         storyboardNumber: row.storyboardNumber,
+        planShotId: row.planUnitId ?? null,
         duration: row.duration ?? 0,
         description: row.description,
         videoPrompt: row.videoPrompt,
         shotType: row.shotType,
+        shotSize: row.shotSize ?? null,
         angle: row.angle,
         movement: row.movement,
         continuity: row.continuity,
@@ -835,7 +862,7 @@ export function buildAuditEpisodeContext(
     dramaId: episode.dramaId,
     episodeTitle: episode.title,
     episodeDuration: episode.duration ?? 0,
-    maxSegmentSeconds: getMaxSegmentSeconds(episode.breakdownMethod),
+    maxShotSeconds: resolveEpisodeGenerationSource(episodeId).maxSeconds,
     script,
     scriptTruncated,
     cast,
@@ -989,16 +1016,10 @@ function characterGroupText(shot: AuditContextShot): string {
 export function buildAuditContinuityPrompt(
   context: AuditEpisodeContext,
   pair: AuditContinuityPair,
-  options: { recheck?: boolean } = {},
 ): string {
   const total = context.continuityPairs.length || 1
-  const autoInsert = context.policy.autoRepair.enabled
-    && context.policy.autoRepair.semanticFix
-    && context.policy.autoRepair.autoInsertTransition
   const lines: string[] = []
-  lines.push(options.recheck
-    ? '你是短剧分镜动作检验员。本次是修复后的成对复查：只判定这一对相邻真实分镜的衔接是否已经修好。'
-    : '你是短剧分镜动作检验员。本次只判定一对相邻真实分镜的衔接：上一镜的动作结果必须由下一镜的首段画面承接。')
+  lines.push('你是短剧分镜动作检验员。本次只判定一对相邻真实分镜的衔接：上一镜的动作结果必须由下一镜的首段画面承接。')
   lines.push('')
   lines.push(`## 成对连贯判定 ${pair.index + 1}/${total}：#${pair.from.storyboardNumber} → #${pair.to.storyboardNumber}`)
   lines.push('')
@@ -1031,12 +1052,10 @@ export function buildAuditContinuityPrompt(
   lines.push('- 只看这一对，不评价其他分镜，不修改分镜；证据必须引用两侧提示词里的具体差异。')
   if (pair.crossCard) {
     lines.push('- 本对跨过已存在的过渡分镜，suggestedTransition 必须为 null，服务端不会再次插入。')
-  } else if (autoInsert) {
-    lines.push('- 判 broken 且确实需要过渡时，填写 suggestedTransition（empty 空镜 / scene 场景 / text 文字卡）；服务端只会为这一对插入 1 个过渡分镜。')
-    lines.push('- 过渡类型按断点性质选择，不要一律填 empty：时间/年代/时刻明确跳变 → text；地点明确变化且下一镜有场景资产 → scene；同地点同时间只缺动作缓冲 → empty。')
-    lines.push('- 同一集连续多个断点不要重复同一种类型：能用 scene 或 text 合理交代时优先换用，只有同场景动作缓冲才继续 empty；空镜拍法由服务端轮换，不要重复描述同一种空镜。')
   } else {
-    lines.push('- 本次不自动插入过渡分镜，suggestedTransition 一律填 null，由人工处理。')
+    lines.push('- 判 broken 且确实需要过渡时，可填写 suggestedTransition（empty 空镜 / scene 场景 / text 文字卡）作为提示；质检不会插入分镜。')
+    lines.push('- 过渡类型按断点性质选择，不要一律填 empty：时间/年代/时刻明确跳变 → text；地点明确变化且下一镜有场景资产 → scene；同地点同时间只缺动作缓冲 → empty。')
+    lines.push('- 同一集连续多个断点不要重复同一种类型：能用 scene 或 text 合理交代时优先换用，只有同场景动作缓冲才继续 empty。')
   }
   lines.push('')
   lines.push('## 结论提交')
@@ -1049,17 +1068,12 @@ export function buildAuditContinuityPrompt(
 export function buildAuditWindowPrompt(
   context: AuditEpisodeContext,
   window: AuditWindowContext,
-  options: { recheck?: boolean } = {},
 ): string {
   const total = context.windows.length
   const lines: string[] = []
-  if (options.recheck) {
-    lines.push('你是短剧分镜动作检验员。本次是修复后的复查：只复查目标分镜，重点确认修复没有引入新的动作、表情或资产问题。')
-  } else {
-    lines.push('你是短剧分镜动作检验员。只检查「目标分镜」，窗口外分镜只读，不要对它们报问题。')
-  }
+  lines.push('你是短剧分镜动作检验员。只检查「目标分镜」，窗口外分镜只读，不要对它们报问题。')
   lines.push('')
-  lines.push(`## 动作检验${options.recheck ? '复查' : ''}窗口 ${window.index}/${total}`)
+  lines.push(`## 动作检验窗口 ${window.index}/${total}`)
   lines.push(`- 目标：第 ${window.fromShotNumber}–${window.toShotNumber} 镜（${window.targets.length} 个）`)
   const reportable: string[] = []
   if (context.policy.checks.shot) reportable.push('semantic_shot_description（检查 1）')
@@ -1070,14 +1084,9 @@ export function buildAuditWindowPrompt(
   if (context.policy.checks.continuity) {
     lines.push('- 检查 2（相邻连贯）由逐对判定单独完成：本窗口不要报检查 2，也不要调用 report_continuity_verdict。')
   }
-  const autoRepair = context.policy.autoRepair
-  if (autoRepair.enabled && autoRepair.semanticFix) {
-    lines.push('- 只做判断，不修改分镜；repairable 可省略，服务端按策略判定是否进入受控修复。')
-  } else {
-    lines.push('- 只做判断，不修改分镜；repairable 一律填 false。')
-  }
+  lines.push('- 只做判断，不修改分镜、不派工、不提交生成；每条问题只作为带证据的质检提示。')
   if (window.targets.some((shot) => shot.protection.readOnly)) {
-    lines.push('- 目标中带「只读」的分镜仍可报问题，但后续不会自动修复。')
+    lines.push('- 目标中带「只读」的分镜仍可报问题；只读状态只说明已有受保护产物。')
   }
   lines.push('')
   lines.push('## 剧本（节选）')
@@ -1112,64 +1121,6 @@ export function buildAuditWindowPrompt(
     lines.push('- 无')
   } else {
     for (const entry of contextShots) lines.push(...shotBlock(entry.shot, entry.suffix))
-  }
-  return lines.join('\n')
-}
-
-const REPAIR_ACTION_GUIDE: Record<string, string> = {
-  fill_camera_fields: '补全镜头字段：shotType、angle、movement，只能从已有描述和提示词归纳',
-  normalize_video_prompt: '规范化视频提示词：videoPrompt，必要时同步 description；保留全部真实台词与旁白',
-  rewrite_description: '重写画面描述：description、videoPrompt、result；不新增角色、道具、剧情，不改台词文本',
-  fix_continuity: '补连贯性：后一镜的 continuity、transition，必要时 description、videoPrompt',
-  extend_duration: '延长镜头时长：duration 与 videoPrompt（时间轴必须同步）；只能增加，且不超过当前拆分方式单段上限',
-}
-
-export function buildAuditRepairPrompt(context: AuditEpisodeContext, issues: AuditIssue[]): string {
-  const repairable = issues.filter((issue) => (
-    issue.status === 'open'
-    && issue.repairable
-    && issue.check !== 5
-    && issue.repairAction !== 'insert_transition_shot'
-  ))
-  const shotById = new Map(context.shots.map((shot) => [shot.id, shot]))
-  const shotIds = [...new Set(repairable.map((issue) => issue.storyboardId))]
-  const lines: string[] = []
-  lines.push('你是短剧分镜受控修复员。下面列出本轮可自动修复的问题，请只针对这些问题提交修复动作。')
-  lines.push('')
-  lines.push('## 修复规则')
-  lines.push('- 每条动作必须调用 apply_storyboard_repair 提交，只需引用问题编号 issueId；storyboardId 可省略，服务端按 issueId 定位分镜。')
-  lines.push('- 把本轮所有有把握的动作放在一次 apply_storyboard_repair 调用里批量提交；不要分批提交，也不要只处理一部分就结束。')
-  lines.push('- 没有把握、需要创作判断或证据不足的问题不要提交动作，交给人工处理；若确实没有任何可安全执行的动作，直接结束本轮。')
-  lines.push('- 不新增角色、场景、道具、台词或旁白；不改台词文本与说话人。')
-  lines.push(`- 延长时长只能增加且不得超过 ${context.maxSegmentSeconds} 秒（当前拆分方式单段上限）；超出上限的台词容量问题不要提交动作，交人工拆分到其他分镜；任何情况下都不得删字、改字或丢标点。`)
-  lines.push('- 过渡分镜插入由服务端内部完成；你不要提交或描述任何插卡动作，也不要改变分镜数量或分镜号。')
-  lines.push('- 带「只读」的分镜不允许修改；检查 5 的资产问题不允许自动修复。')
-  lines.push('- 同一分镜最多 3 条动作，同一字段只能修改一次。')
-  lines.push('')
-  lines.push('## 动作与允许字段')
-  for (const [action, guide] of Object.entries(REPAIR_ACTION_GUIDE)) lines.push(`- ${action}：${guide}`)
-  lines.push('')
-  lines.push(`## 待修复问题（${repairable.length} 条）`)
-  for (const issue of repairable) {
-    const shot = shotById.get(issue.storyboardId)
-    lines.push(`- ${issue.id}｜第 ${issue.storyboardNumber} 镜｜检查 ${issue.check}｜${issue.severity}｜${issue.code}`)
-    lines.push(`  - 问题：${issue.message}`)
-    if (issue.evidence) lines.push(`  - 证据：${issue.evidence}`)
-    if (issue.suggestion) lines.push(`  - 建议：${issue.suggestion}`)
-    if (issue.repairAction) lines.push(`  - 指定动作：${issue.repairAction}`)
-    if (issue.suggestedTransition) lines.push(`  - 过渡类型：${issue.suggestedTransition}`)
-    if (issue.relatedStoryboardIds?.length) {
-      lines.push(`  - 相关分镜 ID：${issue.relatedStoryboardIds.join('、')}`)
-    }
-    if (shot?.protection.readOnly) {
-      lines.push(`  - 只读：该镜受保护（${shot.protection.reasons.map((reason) => PROTECTION_LABELS[reason]).join('、')}），不要提交动作`)
-    }
-  }
-  lines.push('')
-  lines.push(`## 涉及分镜（${shotIds.length} 个）`)
-  for (const shotId of shotIds) {
-    const shot = shotById.get(shotId)
-    if (shot) lines.push(...shotBlock(shot))
   }
   return lines.join('\n')
 }

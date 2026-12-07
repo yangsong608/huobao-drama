@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "date": "2026-11-23",
+  "purpose": "S0.1 隔离 fixture 清单；只证明可复现的占位媒体/临时数据库，不代表真实表演或成片质量",
+  "seed_script": {
+    "path": "backend/scripts/seed-video-audit-fixture.ts",
+    "sha256": "78c71c747207b83164a1a786eb80849aed084fdaa0c51afe7086a507769705d6"
+  },
+  "command": "cd backend && HUOBAO_FIXTURE_ROOT=<temp-root> node --import tsx scripts/seed-video-audit-fixture.ts",
+  "environment": {
+    "node": "v22.16.0",
+    "ffmpeg": "6.0 (ffmpeg-static)",
+    "ffprobe": "4.4-tessus (ffprobe-static)",
+    "sqlite": "better-sqlite3 via Node 22"
+  },
+  "generated_root": "tmp/s0-fixture.xPh9jr (generated, not committed)",
+  "ids": {
+    "drama_id": 1,
+    "episode_id": 1,
+    "film_id": 1,
+    "url": "http://127.0.0.1:5791/drama/1/episode/1"
+  },
+  "database": {
+    "engine": "sqlite",
+    "row_counts": {
+      "dramas": 1,
+      "episodes": 1,
+      "storyboards": 3,
+      "storyboard_lines": 2,
+      "storyboard_v2_plans": 2
+    },
+    "notes": "D0/D1 各 1 条；D1 含 2 条 continuityStates；当前 seed 不含 actionChains，T01/T04/T06 需要时另加样例数据"
+  },
+  "media": [
+    {
+      "path": "static/videos/fixture-film.mp4",
+      "duration_seconds": 4.0,
+      "sha256": "0b57027be8e422f2b1ca3f64187fe50912add5bb47641b8493009ce0090cba84",
+      "role": "layout/film placeholder"
+    },
+    {
+      "path": "static/tts/fixture-line.mp3",
+      "duration_seconds": 1.044898,
+      "sha256": "84da01af0e543c44ee71320b00d8454a928a83badee9f793610b6d72011c133e",
+      "role": "line audio placeholder"
+    }
+  ],
+  "declared_duration_mismatch": {
+    "video_merges.duration": 12,
+    "actual_media_duration_seconds": 4.0,
+    "rule": "仅供页面布局与存在性检查；不得用于 T07/T09/T10 的时长、音画同步或成片质量断言"
+  },
+  "safety": {
+    "isolated_root": true,
+    "production_data_read": false,
+    "external_model_called": false,
+    "paid_generation_called": false
+  },
+  "reproducibility_notes": [
+    "媒体 hash 由本次生成结果记录；重新生成后若字节不同，应更新本清单而不是沿用旧 hash",
+    "Node 22.16 用于 better-sqlite3 ABI；前端构建用项目现有 Node 版本",
+    "生成脚本会创建临时 DB、视频、音频；使用后应清理临时根目录"
+  ]
+}

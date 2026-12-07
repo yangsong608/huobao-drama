@@ -1,9 +1,11 @@
 import fs from 'node:fs'
+import crypto from 'node:crypto'
 import path from 'node:path'
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { db, schema } from '../db/index.js'
 import { getAbsolutePath } from '../utils/storage.js'
 import { probeMedia } from './export-validation.js'
+import { deliveryStateFingerprint } from './delivery-state.js'
 
 export type FilmKind = 'concat' | 'mix' | 'edit' | 'import'
 export type FilmOrigin = 'concat' | 'export' | 'import' | 'legacy'
@@ -168,7 +170,11 @@ export async function getFilmDetail(filmId: number): Promise<FilmDetail> {
   }
 }
 
-export function setCurrentFilm(episodeId: number, filmId: number) {
+export function setCurrentFilm(
+  episodeId: number,
+  filmId: number,
+  options: { promoteExport?: boolean } = {},
+) {
   const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
   if (!episode || episode.deletedAt) throw new FilmError(404, 'EPISODE_NOT_FOUND', '集不存在')
   const film = getFilmRow(filmId)
@@ -176,10 +182,35 @@ export function setCurrentFilm(episodeId: number, filmId: number) {
   if (film.status !== 'completed' || !film.mergedUrl) {
     throw new FilmError(409, 'FILM_NOT_READY', '成片尚未完成')
   }
+  if (!film.exportId) {
+    throw new FilmError(409, 'FILM_NOT_FORMAL_EXPORT', '只有正式导出产生的成片可以设为当前版本')
+  }
   if (!fs.existsSync(getAbsolutePath(film.mergedUrl))) {
     throw new FilmError(422, 'FILM_UNREADABLE', '成片文件无法读取，请重新生成')
   }
-  const subtitleUrl = film.subtitleBurned ? null : (film.subtitleUrl ?? null)
+  if (film.exportId) {
+    const record = db.select().from(schema.episodeExports).where(eq(schema.episodeExports.id, film.exportId)).get()
+    if (!record || record.deletedAt || record.status !== 'completed' || record.episodeId !== episodeId) {
+      throw new FilmError(409, 'FILM_EXPORT_INVALID', '正式导出记录无效，请重新导出')
+    }
+    if (!options.promoteExport && !record.isCurrent) {
+      throw new FilmError(409, 'FILM_HISTORICAL_EXPORT', '该成片不是当前正式导出，请重新导出最新版本')
+    }
+    let params: { deliveryStateFingerprint?: string; outputFingerprint?: string }
+    try { params = JSON.parse(record.paramsJson || '{}') }
+    catch { throw new FilmError(409, 'FILM_EXPORT_INVALID', '导出依据无法读取，请重新导出') }
+    if (!params.deliveryStateFingerprint || !params.outputFingerprint) throw new FilmError(409, 'FILM_EXPORT_INVALID', '正式导出缺少冻结交付依据，请重新导出')
+    if (params.deliveryStateFingerprint !== deliveryStateFingerprint(
+      episodeId, record.kind === 'edit' ? record.projectId : null,
+    )) throw new FilmError(409, 'FILM_DELIVERY_STALE', '正式成片依赖已变化，请重新导出后再设为当前')
+    if (params.outputFingerprint !== crypto.createHash('sha256')
+      .update(fs.readFileSync(getAbsolutePath(film.mergedUrl))).digest('hex')) {
+      throw new FilmError(409, 'FILM_OUTPUT_CHANGED', '正式成片文件已变化，请重新导出')
+    }
+  }
+  // 成片自身没有字幕时保留本集字幕指针：episode.subtitle_url 是本集字幕产物，
+  // 不能因为切换到一个未烧字幕的成片就把它清空（会导致后续软字幕导出丢字幕）。
+  const subtitleUrl = film.subtitleBurned ? null : (film.subtitleUrl ?? episode.subtitleUrl ?? null)
   const duration = film.duration && film.duration > 0
     ? film.duration
     : Math.round((episode.duration || 0))
@@ -195,7 +226,6 @@ export function setCurrentFilm(episodeId: number, filmId: number) {
       tx.update(schema.episodeExports).set({ isCurrent: false })
         .where(and(
           eq(schema.episodeExports.episodeId, episodeId),
-          eq(schema.episodeExports.kind, 'video'),
           eq(schema.episodeExports.isCurrent, true),
         )).run()
       tx.update(schema.episodeExports).set({ isCurrent: true })
@@ -208,10 +238,12 @@ export function setCurrentFilm(episodeId: number, filmId: number) {
 export function bootstrapCurrentFilmIfEmpty(episodeId: number, filmId: number): boolean {
   const film = getFilmRow(filmId)
   if (film.status !== 'completed' || !film.mergedUrl) return false
+  const current = db.select({ subtitleUrl: schema.episodes.subtitleUrl })
+    .from(schema.episodes).where(eq(schema.episodes.id, episodeId)).get()
   const result = db.update(schema.episodes).set({
     currentFilmId: film.id,
     videoUrl: film.mergedUrl,
-    subtitleUrl: film.subtitleBurned ? null : (film.subtitleUrl ?? null),
+    subtitleUrl: film.subtitleBurned ? null : (film.subtitleUrl ?? current?.subtitleUrl ?? null),
     duration: film.duration && film.duration > 0 ? film.duration : undefined,
     updatedAt: new Date().toISOString(),
   }).where(and(
@@ -278,7 +310,11 @@ function exportKindOf(record: typeof schema.episodeExports.$inferSelect): FilmKi
   return record.projectId ? 'edit' : 'mix'
 }
 
-export function projectFilmFromExport(exportId: number, episodeId?: number): number {
+export function projectFilmFromExport(
+  exportId: number,
+  episodeId?: number,
+  options: { promoteExport?: boolean } = {},
+): number {
   const record = db.select().from(schema.episodeExports).where(eq(schema.episodeExports.id, exportId)).get()
   if (!record) throw new FilmError(404, 'EXPORT_NOT_FOUND', '导出记录不存在')
   if (episodeId && record.episodeId !== episodeId) {
@@ -291,18 +327,27 @@ export function projectFilmFromExport(exportId: number, episodeId?: number): num
   if (record.status !== 'completed' || !record.outputUrl) {
     throw new FilmError(409, 'EXPORT_NOT_COMPLETED', '导出尚未完成')
   }
+  const currentEpisode = db.select().from(schema.episodes).where(eq(schema.episodes.id, record.episodeId)).get()
+  if (!currentEpisode || currentEpisode.deletedAt) {
+    throw new FilmError(404, 'EPISODE_NOT_FOUND', '集不存在')
+  }
+  if (!options.promoteExport && !record.isCurrent) {
+    throw new FilmError(409, 'EXPORT_HISTORICAL', '只有当前正式导出可以生成当前成片')
+  }
   if (!fs.existsSync(getAbsolutePath(record.outputUrl))) {
     throw new FilmError(422, 'FILM_UNREADABLE', '成片文件无法读取，请重新生成')
   }
-  const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, record.episodeId)).get()
-  if (!episode) throw new FilmError(404, 'EPISODE_NOT_FOUND', '集不存在')
+  const episode = currentEpisode
   const params = (() => {
     try { return JSON.parse(record.paramsJson || '{}') } catch { return {} }
   })() as Record<string, unknown>
   const kind = exportKindOf(record)
-  const title = kind === 'edit'
-    ? `第 ${episode.episodeNumber} 集 剪辑成片（${localMinute()}）`
-    : `第 ${episode.episodeNumber} 集 混音成片（${localMinute()}）`
+  const requestedTitle = typeof params.title === 'string' ? params.title.trim() : ''
+  const title = requestedTitle
+    ? requestedTitle.slice(0, 80)
+    : kind === 'edit'
+      ? `第 ${episode.episodeNumber} 集 剪辑成片（${localMinute()}）`
+      : `第 ${episode.episodeNumber} 集 混音成片（${localMinute()}）`
   const subtitleMode = String(params.subtitleMode ?? record.subtitleMode ?? 'none')
   const subtitleBurned = subtitleMode === 'burn' || subtitleMode === 'hard'
   const durationSeconds = Math.max(0, Math.round((record.durationMs || 0) / 1000))
@@ -312,8 +357,8 @@ export function projectFilmFromExport(exportId: number, episodeId?: number): num
         episodeId: record.episodeId,
         dramaId: episode.dramaId,
         title,
-        provider: 'ffmpeg',
-        model: 'ffmpeg-export',
+        provider: kind === 'edit' ? 'edit' : 'ffmpeg',
+        model: kind === 'edit' ? (record.preset || 'edit-export') : 'ffmpeg-export',
         status: 'completed',
         mergedUrl: record.outputUrl!,
         duration: durationSeconds,
@@ -333,7 +378,9 @@ export function projectFilmFromExport(exportId: number, episodeId?: number): num
         .where(eq(schema.episodeExports.id, record.id)).run()
       return inserted.id
     }, { behavior: 'immediate' })
-    if (params.setCurrent === true) setCurrentFilm(record.episodeId, filmId)
+    if (params.setCurrent === true) {
+      setCurrentFilm(record.episodeId, filmId, { promoteExport: true })
+    }
     return filmId
   } catch (error) {
     if (error instanceof FilmError) throw error

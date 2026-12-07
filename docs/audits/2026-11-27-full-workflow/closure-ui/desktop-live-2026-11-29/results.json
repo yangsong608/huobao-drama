@@ -1,0 +1,18 @@
+{
+  "packagedMainWindow": true,
+  "isolatedRoot": "C:/Users/Administrator/AppData/Local/Temp/huobao-desktop-isolated-20261129",
+  "errors": [],
+  "actions": [
+    {
+      "action": "create-and-restore-through-normal-ui",
+      "recoveryId": "502eaf01-9ccf-4da8-978e-9662825de3e6",
+      "workspaceRestored": true,
+      "databaseRestored": true,
+      "projectId": 1,
+      "externalPath": "F:\\work\\huobao\\huobao-drama\\tmp\\desktop-external-media\\acceptance-media.bin",
+      "externalMediaUnchanged": true
+    }
+  ],
+  "bridgePresent": true,
+  "url": "http://127.0.0.1:63456/settings?tab=storage"
+}

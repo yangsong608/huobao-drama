@@ -46,12 +46,12 @@ const DEFAULT_INDEX: KnowledgeIndex = {
   items: [
     { id: 'novel-to-short-drama', name: '小说改编短剧', description: '小说叙事转短剧剧本。', agents: ['script_rewriter'], required: true, enabled: true },
     { id: 'asset-extraction', name: '角色场景道具提取', description: '资产提取边界与去重。', agents: ['extractor'], required: true, enabled: true },
-    { id: 'short-drama-grammar', name: '短剧叙事与节奏', description: '结构、节拍、时长、对白容量。', agents: ['storyboard_breaker', 'storyboard_director', 'director_planner'], required: true, enabled: true },
-    { id: 'storyboard-direction', name: '分镜与导演语法', description: '景别、轴线、正反打、场景地理。', agents: ['storyboard_breaker', 'storyboard_director', 'director_planner'], required: true, enabled: true },
-    { id: 'continuity-and-transitions', name: '前后镜连贯与过渡分镜', description: '成对合同、尾帧/首帧、过渡空镜。', agents: ['storyboard_breaker', 'storyboard_director', 'director_planner', 'storyboard_auditor', 'prompt_generator'], required: true, enabled: true },
+    { id: 'short-drama-grammar', name: '短剧叙事与节奏', description: '结构、节拍、时长、对白容量。', agents: ['storyboard_director', 'director_planner'], required: true, enabled: true },
+    { id: 'storyboard-direction', name: '分镜与导演语法', description: '景别、轴线、正反打、场景地理。', agents: ['storyboard_director', 'director_planner'], required: true, enabled: true },
+    { id: 'continuity-and-transitions', name: '前后镜连贯与过渡分镜', description: '成对合同、尾帧/首帧、过渡空镜。', agents: ['storyboard_director', 'director_planner', 'storyboard_auditor', 'photography'], required: true, enabled: true },
     { id: 'director-treatment', name: '导演预演与改编契约', description: 'D0/D1、源文覆盖、关键导演镜头、覆盖阶梯、预览/修复边界。', agents: ['director_planner'], required: true, enabled: true },
     { id: 'storyboard-validation', name: '分镜校验清单', description: '三层校验、门禁、证据、修复。', agents: ['storyboard_auditor'], required: true, enabled: true },
-    { id: 'video-prompt-consistency', name: '视频提示词一致性', description: '提示词结构、画内人物、首尾帧、声音。', agents: ['prompt_generator'], required: true, enabled: true },
+    { id: 'video-prompt-consistency', name: '视频提示词一致性', description: '提示词结构、画内人物、首尾帧、声音。', agents: ['photography', 'storyboard_director'], required: true, enabled: true },
     { id: 'voice-and-narration', name: '声音与旁白设计', description: '音色档案、四型声音、跨集一致性。', agents: ['voice_designer'], required: true, enabled: true },
   ],
 }
@@ -133,7 +133,7 @@ async function readKnowledgeContent(id: string, lang?: string | null): Promise<{
 }
 
 /** 读取指定 Agent 分配的知识库；每次重新读文件，设置保存后下一次调用生效 */
-const CRITICAL_AGENTS = new Set(['director_planner', 'storyboard_breaker', 'storyboard_director', 'storyboard_auditor', 'prompt_generator'])
+const CRITICAL_AGENTS = new Set(['director_planner', 'storyboard_breaker', 'storyboard_director', 'storyboard_auditor', 'photography', 'prompt_generator'])
 const DIRECTOR_DEFAULT_KNOWLEDGE = ['short-drama-grammar', 'storyboard-direction', 'continuity-and-transitions']
 
 export async function loadAssignedKnowledge(agentType: string, lang?: string | null): Promise<LoadedKnowledge> {  const index = await loadKnowledgeIndex()
@@ -323,6 +323,16 @@ export async function createKnowledge(input: {
   await writeIndex(index)
   const loaded = await readKnowledgeContent(id, 'zh')
   return { ...item, fileExists: Boolean(loaded), contentHash: loaded?.hash ?? null }
+}
+
+/** Register a bundled or existing file without replacing its contents. */
+export async function registerExistingKnowledge(item: KnowledgeIndexItem): Promise<void> {
+  assertId(item.id)
+  const index = await loadKnowledgeIndex()
+  if (index.items.some(entry => entry.id === item.id)) return
+  if (!await fsm().exists(`knowledge/${item.id}.md`)) throw new Error('知识正文不存在')
+  index.items.push(item)
+  await writeIndex(index)
 }
 
 export async function deleteKnowledge(id: string): Promise<void> {

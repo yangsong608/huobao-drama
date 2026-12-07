@@ -1,0 +1,4773 @@
+{
+  "workflowState": {
+    "episode_id": 6,
+    "generated_at": "2026-12-01T02:58:57.563Z",
+    "nodeOrder": [
+      "source",
+      "d0",
+      "script",
+      "assets",
+      "d1",
+      "storyboard"
+    ],
+    "executionOrder": [
+      "rewrite",
+      "extract",
+      "voices",
+      "asset_images",
+      "storyboard_plan",
+      "sound_plan",
+      "plan_pair",
+      "storyboards",
+      "video_prompts",
+      "videos",
+      "dub"
+    ],
+    "nodes": {
+      "source": {
+        "id": "source",
+        "state": "current",
+        "possibleStates": [
+          "missing",
+          "current",
+          "stale"
+        ],
+        "version": "817d497205d7",
+        "currentId": null,
+        "currentHash": "817d497205d719b7d5a476c6287eccaff2b068f5721253c2e1ce5150d94f170b",
+        "producerRoles": [],
+        "currentRole": null,
+        "dependencies": [],
+        "invalidation": [
+          "d0",
+          "script",
+          "assets",
+          "d1",
+          "storyboard",
+          "plan",
+          "specialists",
+          "sound_plan",
+          "approve_pair",
+          "split",
+          "first_frames",
+          "video_prompts",
+          "videos",
+          "lines_prepare",
+          "voice_assign",
+          "sound_generate",
+          "dub",
+          "mix",
+          "subtitles",
+          "edit",
+          "export",
+          "confirm"
+        ],
+        "result": {
+          "role": null,
+          "status": null,
+          "summary": null,
+          "at": null,
+          "taskId": null
+        },
+        "actions": [
+          {
+            "id": "source.save",
+            "enabled": true,
+            "reason": null,
+            "invalidates": [
+              "d0",
+              "script",
+              "assets",
+              "d1",
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "58294e6802063eb5e8171d015b96b4c42fa82191c7b56f32714dd009178e4b1c"
+          },
+          {
+            "id": "source.restart",
+            "enabled": true,
+            "reason": null,
+            "invalidates": [
+              "d0",
+              "script",
+              "assets",
+              "d1",
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "58294e6802063eb5e8171d015b96b4c42fa82191c7b56f32714dd009178e4b1c"
+          },
+          {
+            "id": "automation.start",
+            "enabled": true,
+            "reason": null,
+            "invalidates": [],
+            "inputFingerprint": "58294e6802063eb5e8171d015b96b4c42fa82191c7b56f32714dd009178e4b1c"
+          }
+        ],
+        "recovery": {
+          "status": "not_needed",
+          "mode": "none",
+          "action": null,
+          "reason": null,
+          "attempts": 0,
+          "limit": null,
+          "remaining": null,
+          "automatic": false
+        },
+        "summary": {
+          "chars": 5829,
+          "sourceStale": false
+        },
+        "substages": []
+      },
+      "d0": {
+        "id": "d0",
+        "state": "current",
+        "possibleStates": [
+          "missing",
+          "ready",
+          "current",
+          "running",
+          "stale",
+          "blocked",
+          "recovering"
+        ],
+        "version": 5,
+        "currentId": 41,
+        "currentHash": "5f04f10da0b9b9cca0511bc472f44e8d96fa1ec3c08591a9fa8fffbb251ed0d0",
+        "producerRoles": [
+          "director",
+          "photography",
+          "art"
+        ],
+        "currentRole": "director",
+        "dependencies": [
+          "source"
+        ],
+        "invalidation": [
+          "script",
+          "assets",
+          "d1",
+          "storyboard",
+          "plan",
+          "specialists",
+          "sound_plan",
+          "approve_pair",
+          "split",
+          "first_frames",
+          "video_prompts",
+          "videos",
+          "lines_prepare",
+          "voice_assign",
+          "sound_generate",
+          "dub",
+          "mix",
+          "subtitles",
+          "edit",
+          "export",
+          "confirm"
+        ],
+        "result": {
+          "role": "director",
+          "status": null,
+          "summary": null,
+          "at": null,
+          "taskId": null
+        },
+        "actions": [
+          {
+            "id": "d0.generate",
+            "enabled": true,
+            "reason": null,
+            "invalidates": [
+              "script",
+              "assets",
+              "d1",
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "58294e6802063eb5e8171d015b96b4c42fa82191c7b56f32714dd009178e4b1c"
+          },
+          {
+            "id": "d0.repair",
+            "enabled": true,
+            "reason": null,
+            "invalidates": [
+              "script",
+              "assets",
+              "d1",
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "58294e6802063eb5e8171d015b96b4c42fa82191c7b56f32714dd009178e4b1c"
+          },
+          {
+            "id": "d0.save",
+            "enabled": true,
+            "reason": null,
+            "invalidates": [
+              "script",
+              "assets",
+              "d1",
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "000bb613372ffb3a1d58b460337c9f1f8ba5873527366b196de1d21b8595dcdc"
+          },
+          {
+            "id": "d0.approve",
+            "enabled": false,
+            "reason": "当前没有需要批准的新 D0",
+            "invalidates": [
+              "script",
+              "assets",
+              "d1",
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "000bb613372ffb3a1d58b460337c9f1f8ba5873527366b196de1d21b8595dcdc"
+          }
+        ],
+        "recovery": {
+          "status": "not_needed",
+          "mode": "none",
+          "action": null,
+          "reason": null,
+          "attempts": 0,
+          "limit": null,
+          "remaining": null,
+          "automatic": false
+        },
+        "summary": {
+          "status": "approved",
+          "gateErrors": 0,
+          "sourcePlanId": null,
+          "latestId": 41,
+          "latestStatus": "approved",
+          "latestGateErrors": 0,
+          "approvedId": 41,
+          "approvedVersion": 5
+        },
+        "substages": []
+      },
+      "script": {
+        "id": "script",
+        "state": "stale",
+        "possibleStates": [
+          "missing",
+          "draft",
+          "ready",
+          "current",
+          "running",
+          "stale",
+          "blocked",
+          "recovering"
+        ],
+        "version": 1,
+        "currentId": 14,
+        "currentHash": "4722ea65815d430fa058f12563681f7734dae63cf6b0a9f6f53c916e42f05d38",
+        "producerRoles": [
+          "writer",
+          "director",
+          "script_supervisor"
+        ],
+        "currentRole": "writer",
+        "dependencies": [
+          "source",
+          "d0"
+        ],
+        "invalidation": [
+          "assets",
+          "d1",
+          "storyboard",
+          "plan",
+          "specialists",
+          "sound_plan",
+          "approve_pair",
+          "split",
+          "first_frames",
+          "video_prompts",
+          "videos",
+          "lines_prepare",
+          "voice_assign",
+          "sound_generate",
+          "dub",
+          "mix",
+          "subtitles",
+          "edit",
+          "export",
+          "confirm"
+        ],
+        "result": {
+          "role": "writer",
+          "status": null,
+          "summary": null,
+          "at": null,
+          "taskId": null
+        },
+        "actions": [
+          {
+            "id": "script.rewrite",
+            "enabled": true,
+            "reason": null,
+            "invalidates": [
+              "assets",
+              "d1",
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "000bb613372ffb3a1d58b460337c9f1f8ba5873527366b196de1d21b8595dcdc"
+          },
+          {
+            "id": "script.save",
+            "enabled": true,
+            "reason": null,
+            "invalidates": [
+              "assets",
+              "d1",
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "3ba6c44994399badbfa0c0da977e1ec384243bfe01e63de3f9bb07696a18c1d8"
+          },
+          {
+            "id": "script.review",
+            "enabled": true,
+            "reason": null,
+            "invalidates": [
+              "assets",
+              "d1",
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "3ba6c44994399badbfa0c0da977e1ec384243bfe01e63de3f9bb07696a18c1d8"
+          },
+          {
+            "id": "script.approve",
+            "enabled": true,
+            "reason": null,
+            "invalidates": [
+              "assets",
+              "d1",
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "3ba6c44994399badbfa0c0da977e1ec384243bfe01e63de3f9bb07696a18c1d8"
+          }
+        ],
+        "recovery": {
+          "status": "ready",
+          "mode": "automatic_rebuild",
+          "action": "script.rewrite",
+          "reason": "上游已就绪，可直接重建当前对象；旧版本保留但不会再被下游消费",
+          "attempts": 0,
+          "limit": 3,
+          "remaining": 3,
+          "automatic": true
+        },
+        "summary": {
+          "chars": 6128,
+          "status": "draft",
+          "d0PlanId": 37,
+          "d0Version": 2,
+          "gateErrors": 0,
+          "speakers": 3,
+          "segments": 3
+        },
+        "substages": []
+      },
+      "assets": {
+        "id": "assets",
+        "state": "blocked",
+        "possibleStates": [
+          "missing",
+          "ready",
+          "running",
+          "stale",
+          "blocked",
+          "complete",
+          "recovering"
+        ],
+        "version": 0,
+        "currentId": null,
+        "currentHash": null,
+        "producerRoles": [
+          "producer",
+          "stage_management",
+          "art",
+          "voice"
+        ],
+        "currentRole": "producer",
+        "dependencies": [
+          "script"
+        ],
+        "invalidation": [
+          "d1",
+          "storyboard",
+          "plan",
+          "specialists",
+          "sound_plan",
+          "approve_pair",
+          "split",
+          "first_frames",
+          "video_prompts",
+          "videos",
+          "lines_prepare",
+          "voice_assign",
+          "sound_generate",
+          "dub",
+          "mix",
+          "subtitles",
+          "edit",
+          "export",
+          "confirm"
+        ],
+        "result": {
+          "role": "producer",
+          "status": null,
+          "summary": null,
+          "at": null,
+          "taskId": null
+        },
+        "actions": [
+          {
+            "id": "assets.extract",
+            "enabled": false,
+            "reason": "请先发布当前剧本",
+            "invalidates": [
+              "d1",
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "7bed61d4979a62d27da902b392daaf2e44ed1152e5db1f9681a3282b39993027"
+          },
+          {
+            "id": "assets.edit",
+            "enabled": false,
+            "reason": "请先发布当前剧本",
+            "invalidates": [
+              "d1",
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "6244b6461449cbace8717e677e202d5d28df5a2630adf4254a4e6e1615c08cbf"
+          },
+          {
+            "id": "assets.voice",
+            "enabled": false,
+            "reason": "请先发布当前剧本并完成六类资产提取",
+            "invalidates": [
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "6244b6461449cbace8717e677e202d5d28df5a2630adf4254a4e6e1615c08cbf"
+          },
+          {
+            "id": "assets.generate_images",
+            "enabled": false,
+            "reason": "请先完成当前剧本全部场次的六类资产提取",
+            "invalidates": [
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "6244b6461449cbace8717e677e202d5d28df5a2630adf4254a4e6e1615c08cbf"
+          },
+          {
+            "id": "assets.resolve_identity",
+            "enabled": false,
+            "reason": "请先完成当前剧本全部场次的六类资产提取",
+            "invalidates": [
+              "d1",
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "6244b6461449cbace8717e677e202d5d28df5a2630adf4254a4e6e1615c08cbf"
+          }
+        ],
+        "recovery": {
+          "status": "blocked",
+          "mode": "waiting_upstream",
+          "action": null,
+          "reason": "等待上游恢复到当前版本后自动解锁原地重建",
+          "attempts": 0,
+          "limit": null,
+          "remaining": null,
+          "automatic": false
+        },
+        "summary": {
+          "total": 7,
+          "ready": 6,
+          "visualTotal": 7,
+          "extractionComplete": false,
+          "imagesComplete": false,
+          "segmentCount": 3,
+          "currentCategories": 0,
+          "receiptCategories": 6,
+          "structureHash": "c242a8c2c3a7",
+          "characters": 2,
+          "scenes": 1,
+          "props": 0,
+          "animals": 1,
+          "items": 3,
+          "systems": 0
+        },
+        "substages": []
+      },
+      "d1": {
+        "id": "d1",
+        "state": "stale",
+        "possibleStates": [
+          "missing",
+          "ready",
+          "current",
+          "running",
+          "stale",
+          "blocked",
+          "recovering"
+        ],
+        "version": 1,
+        "currentId": 38,
+        "currentHash": "5e1d57669a208a0e619f1a04c59067056868572957b97710631726f9a6fb43e1",
+        "producerRoles": [
+          "director",
+          "storyboard",
+          "action",
+          "effects"
+        ],
+        "currentRole": "director",
+        "dependencies": [
+          "script",
+          "d0",
+          "assets"
+        ],
+        "invalidation": [
+          "storyboard",
+          "plan",
+          "specialists",
+          "sound_plan",
+          "approve_pair",
+          "split",
+          "first_frames",
+          "video_prompts",
+          "videos",
+          "lines_prepare",
+          "voice_assign",
+          "sound_generate",
+          "dub",
+          "mix",
+          "subtitles",
+          "edit",
+          "export",
+          "confirm"
+        ],
+        "result": {
+          "role": "director",
+          "status": "failed",
+          "summary": "Failed to process successful response",
+          "at": "2026-11-30T17:30:33.337Z",
+          "taskId": 172
+        },
+        "actions": [
+          {
+            "id": "d1.generate",
+            "enabled": false,
+            "reason": "需先发布当前剧本、批准最新 D0，并完成六类资产提取、音色分配和全部设定图",
+            "invalidates": [
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "db581d458da2ab7d8ea75116cf71dbd1f54ba65d31e7141be7676b2edee73511"
+          },
+          {
+            "id": "d1.repair",
+            "enabled": false,
+            "reason": "请先恢复当前剧本、D0 和资产依赖，并确保有可返修的 D1",
+            "invalidates": [
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "db581d458da2ab7d8ea75116cf71dbd1f54ba65d31e7141be7676b2edee73511"
+          },
+          {
+            "id": "d1.save",
+            "enabled": false,
+            "reason": "请先恢复当前剧本、D0 和资产依赖，并确保有可编辑的 D1",
+            "invalidates": [
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "67154888f55a0b0bf5ff129815f8e97141d43b5101bab83d2206d7b81ecd50c3"
+          },
+          {
+            "id": "d1.approve",
+            "enabled": false,
+            "reason": "当前没有需要批准的新 D1",
+            "invalidates": [
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "inputFingerprint": "67154888f55a0b0bf5ff129815f8e97141d43b5101bab83d2206d7b81ecd50c3"
+          }
+        ],
+        "recovery": {
+          "status": "blocked",
+          "mode": "waiting_upstream",
+          "action": "d1.generate",
+          "reason": "等待上游恢复到当前版本后自动解锁原地重建",
+          "attempts": 0,
+          "limit": 3,
+          "remaining": 3,
+          "automatic": false
+        },
+        "summary": {
+          "status": "draft",
+          "gateErrors": 0,
+          "d0PlanId": 37,
+          "d0Version": 2,
+          "scriptHash": "4722ea65815d",
+          "assetStructureCurrent": false,
+          "latestId": 38,
+          "latestStatus": "draft",
+          "latestGateErrors": 0,
+          "approvedId": null,
+          "approvedVersion": null
+        },
+        "substages": []
+      },
+      "storyboard": {
+        "id": "storyboard",
+        "state": "blocked",
+        "possibleStates": [
+          "missing",
+          "draft",
+          "ready",
+          "current",
+          "running",
+          "stale",
+          "blocked",
+          "complete",
+          "recovering"
+        ],
+        "version": null,
+        "currentId": null,
+        "currentHash": null,
+        "producerRoles": [
+          "storyboard",
+          "action",
+          "effects",
+          "director",
+          "sound",
+          "photography",
+          "voice",
+          "editing",
+          "quality_control"
+        ],
+        "currentRole": "storyboard",
+        "dependencies": [
+          "d1",
+          "assets"
+        ],
+        "invalidation": [
+          "storyboard",
+          "plan",
+          "specialists",
+          "sound_plan",
+          "approve_pair",
+          "split",
+          "first_frames",
+          "video_prompts",
+          "videos",
+          "lines_prepare",
+          "voice_assign",
+          "sound_generate",
+          "dub",
+          "mix",
+          "subtitles",
+          "edit",
+          "export",
+          "confirm"
+        ],
+        "result": {
+          "role": "storyboard",
+          "status": null,
+          "summary": null,
+          "at": null,
+          "taskId": null
+        },
+        "actions": [],
+        "recovery": {
+          "status": "blocked",
+          "mode": "waiting_upstream",
+          "action": "storyboard.plan",
+          "reason": "等待上游恢复到当前版本后自动解锁原地重建",
+          "attempts": 0,
+          "limit": 3,
+          "remaining": 3,
+          "automatic": false
+        },
+        "summary": {
+          "planStatus": null,
+          "shots": 0,
+          "mapped": 0,
+          "specialistsComplete": false,
+          "soundPlanId": null,
+          "soundPlanVersion": null,
+          "soundPlanStatus": null,
+          "pairReviewId": null,
+          "pairReviewStatus": null,
+          "pairApproved": false,
+          "approvedPromptCount": 0,
+          "firstFrameCount": 0,
+          "videoCount": 0,
+          "dubLines": 0,
+          "currentDubLines": 0,
+          "coveredDialogueCount": 0,
+          "readyTakes": 0,
+          "linesComplete": false,
+          "voicesComplete": false,
+          "soundGenerated": false,
+          "mixComplete": false,
+          "subtitlesComplete": false,
+          "editComplete": false,
+          "exportComplete": false,
+          "deliveryConfirmed": false,
+          "currentFilmId": null
+        },
+        "substages": [
+          {
+            "id": "plan",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "missing",
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "storyboard",
+              "director"
+            ],
+            "currentRole": "director",
+            "dependencies": [
+              "d1",
+              "assets",
+              "script"
+            ],
+            "invalidation": [
+              "storyboard",
+              "plan",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "result": {
+              "role": "director",
+              "status": "failed",
+              "summary": "Failed to process successful response",
+              "at": "2026-11-30T17:30:33.337Z",
+              "taskId": 172
+            },
+            "actions": [
+              {
+                "id": "storyboard.plan",
+                "enabled": false,
+                "reason": "请先批准当前 D1",
+                "invalidates": [
+                  "storyboard",
+                  "plan",
+                  "specialists",
+                  "sound_plan",
+                  "approve_pair",
+                  "split",
+                  "first_frames",
+                  "video_prompts",
+                  "videos",
+                  "lines_prepare",
+                  "voice_assign",
+                  "sound_generate",
+                  "dub",
+                  "mix",
+                  "subtitles",
+                  "edit",
+                  "export",
+                  "confirm"
+                ],
+                "inputFingerprint": "50438a08927f3fc8f5e8c5cde69e361d2f146758677e617f13e2b3ce90b48bf0"
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.plan",
+              "reason": "请先批准当前 D1",
+              "attempts": 0,
+              "limit": 3,
+              "remaining": 3,
+              "automatic": false
+            },
+            "summary": {
+              "shots": 0,
+              "planCurrent": false,
+              "pairCurrent": false
+            }
+          },
+          {
+            "id": "specialists",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "complete",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "storyboard",
+              "action",
+              "effects",
+              "director"
+            ],
+            "currentRole": "storyboard",
+            "dependencies": [
+              "plan"
+            ],
+            "invalidation": [
+              "storyboard",
+              "specialists",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "result": {
+              "role": "storyboard",
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.specialists",
+                "enabled": false,
+                "reason": "当前没有可调度的有效分镜计划",
+                "invalidates": [
+                  "storyboard",
+                  "specialists",
+                  "sound_plan",
+                  "approve_pair",
+                  "split",
+                  "first_frames",
+                  "video_prompts",
+                  "videos",
+                  "lines_prepare",
+                  "voice_assign",
+                  "sound_generate",
+                  "dub",
+                  "mix",
+                  "subtitles",
+                  "edit",
+                  "export",
+                  "confirm"
+                ],
+                "inputFingerprint": null
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.specialists",
+              "reason": "当前没有可调度的有效分镜计划",
+              "attempts": 0,
+              "limit": 2,
+              "remaining": 2,
+              "automatic": false
+            },
+            "summary": {
+              "requirements": 0,
+              "submissions": 0,
+              "complete": false
+            }
+          },
+          {
+            "id": "sound_plan",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "missing",
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "complete",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "sound",
+              "director"
+            ],
+            "currentRole": "sound",
+            "dependencies": [
+              "plan"
+            ],
+            "invalidation": [
+              "storyboard",
+              "sound_plan",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "result": {
+              "role": "sound",
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.sound_plan",
+                "enabled": false,
+                "reason": "必须先有有效的分镜计划",
+                "invalidates": [
+                  "storyboard",
+                  "sound_plan",
+                  "approve_pair",
+                  "split",
+                  "first_frames",
+                  "video_prompts",
+                  "videos",
+                  "lines_prepare",
+                  "voice_assign",
+                  "sound_generate",
+                  "dub",
+                  "mix",
+                  "subtitles",
+                  "edit",
+                  "export",
+                  "confirm"
+                ],
+                "inputFingerprint": null
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.sound_plan",
+              "reason": "必须先有有效的分镜计划",
+              "attempts": 0,
+              "limit": 2,
+              "remaining": 2,
+              "automatic": false
+            },
+            "summary": {
+              "id": null,
+              "version": null,
+              "approved": false
+            }
+          },
+          {
+            "id": "approve_pair",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "complete",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "director",
+              "storyboard",
+              "sound"
+            ],
+            "currentRole": "director",
+            "dependencies": [
+              "plan",
+              "specialists",
+              "sound_plan"
+            ],
+            "invalidation": [
+              "storyboard",
+              "approve_pair",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "result": {
+              "role": "director",
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.approve_pair",
+                "enabled": false,
+                "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+                "invalidates": [
+                  "storyboard",
+                  "approve_pair",
+                  "split",
+                  "first_frames",
+                  "video_prompts",
+                  "videos",
+                  "lines_prepare",
+                  "voice_assign",
+                  "sound_generate",
+                  "dub",
+                  "mix",
+                  "subtitles",
+                  "edit",
+                  "export",
+                  "confirm"
+                ],
+                "inputFingerprint": null
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.approve_pair",
+              "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+              "attempts": 0,
+              "limit": 3,
+              "remaining": 3,
+              "automatic": false
+            },
+            "summary": {
+              "id": null,
+              "approved": false
+            }
+          },
+          {
+            "id": "split",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "missing",
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "complete",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "storyboard"
+            ],
+            "currentRole": "storyboard",
+            "dependencies": [
+              "approve_pair"
+            ],
+            "invalidation": [
+              "storyboard",
+              "split",
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "result": {
+              "role": "storyboard",
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.split",
+                "enabled": false,
+                "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+                "invalidates": [
+                  "storyboard",
+                  "split",
+                  "first_frames",
+                  "video_prompts",
+                  "videos",
+                  "lines_prepare",
+                  "voice_assign",
+                  "sound_generate",
+                  "dub",
+                  "mix",
+                  "subtitles",
+                  "edit",
+                  "export",
+                  "confirm"
+                ],
+                "inputFingerprint": null
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.split",
+              "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+              "attempts": 0,
+              "limit": 2,
+              "remaining": 2,
+              "automatic": false
+            },
+            "summary": {
+              "planned": 0,
+              "mapped": 0
+            }
+          },
+          {
+            "id": "first_frames",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "complete",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "photography",
+              "art",
+              "script_supervisor"
+            ],
+            "currentRole": "photography",
+            "dependencies": [
+              "split",
+              "assets"
+            ],
+            "invalidation": [
+              "first_frames",
+              "video_prompts",
+              "videos",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "result": {
+              "role": "photography",
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.first_frames",
+                "enabled": false,
+                "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+                "invalidates": [
+                  "first_frames",
+                  "video_prompts",
+                  "videos",
+                  "mix",
+                  "subtitles",
+                  "edit",
+                  "export",
+                  "confirm"
+                ],
+                "inputFingerprint": "2f52a5fcbba414255fb0f781faca10b1bfcb96331a775ebd91e764e1e828d05a"
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.first_frames",
+              "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+              "attempts": 0,
+              "limit": 3,
+              "remaining": 3,
+              "automatic": false
+            },
+            "summary": {
+              "shots": 0,
+              "ready": 0
+            }
+          },
+          {
+            "id": "video_prompts",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "complete",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "photography",
+              "storyboard"
+            ],
+            "currentRole": "photography",
+            "dependencies": [
+              "split",
+              "specialists",
+              "first_frames"
+            ],
+            "invalidation": [
+              "video_prompts",
+              "videos",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "result": {
+              "role": "photography",
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.video_prompts",
+                "enabled": false,
+                "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+                "invalidates": [
+                  "video_prompts",
+                  "videos",
+                  "mix",
+                  "subtitles",
+                  "edit",
+                  "export",
+                  "confirm"
+                ],
+                "inputFingerprint": null
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.video_prompts",
+              "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+              "attempts": 0,
+              "limit": 3,
+              "remaining": 3,
+              "automatic": false
+            },
+            "summary": {
+              "shots": 0,
+              "approved": 0
+            }
+          },
+          {
+            "id": "videos",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "complete",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "photography",
+              "quality_control",
+              "script_supervisor"
+            ],
+            "currentRole": "photography",
+            "dependencies": [
+              "video_prompts"
+            ],
+            "invalidation": [
+              "videos",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "result": {
+              "role": "photography",
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.videos",
+                "enabled": false,
+                "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+                "invalidates": [
+                  "videos",
+                  "mix",
+                  "subtitles",
+                  "edit",
+                  "export",
+                  "confirm"
+                ],
+                "inputFingerprint": null
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.videos",
+              "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+              "attempts": 0,
+              "limit": 3,
+              "remaining": 3,
+              "automatic": false
+            },
+            "summary": {
+              "shots": 0,
+              "ready": 0,
+              "failed": 0
+            }
+          },
+          {
+            "id": "lines_prepare",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "complete",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "voice",
+              "sound"
+            ],
+            "currentRole": "voice",
+            "dependencies": [
+              "split",
+              "script"
+            ],
+            "invalidation": [
+              "lines_prepare",
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "result": {
+              "role": "voice",
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.lines_prepare",
+                "enabled": false,
+                "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+                "invalidates": [
+                  "lines_prepare",
+                  "voice_assign",
+                  "sound_generate",
+                  "dub",
+                  "mix",
+                  "subtitles",
+                  "edit",
+                  "export",
+                  "confirm"
+                ],
+                "inputFingerprint": "7bed61d4979a62d27da902b392daaf2e44ed1152e5db1f9681a3282b39993027"
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.lines_prepare",
+              "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+              "attempts": 0,
+              "limit": 3,
+              "remaining": 3,
+              "automatic": false
+            },
+            "summary": {
+              "expected": 53,
+              "rows": 0,
+              "prepared": 0
+            }
+          },
+          {
+            "id": "voice_assign",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "complete",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "voice",
+              "sound"
+            ],
+            "currentRole": "voice",
+            "dependencies": [
+              "lines_prepare",
+              "assets"
+            ],
+            "invalidation": [
+              "voice_assign",
+              "sound_generate",
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "result": {
+              "role": "voice",
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.voice_assign",
+                "enabled": false,
+                "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+                "invalidates": [
+                  "voice_assign",
+                  "sound_generate",
+                  "dub",
+                  "mix",
+                  "subtitles",
+                  "edit",
+                  "export",
+                  "confirm"
+                ],
+                "inputFingerprint": "7bed61d4979a62d27da902b392daaf2e44ed1152e5db1f9681a3282b39993027"
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.voice_assign",
+              "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+              "attempts": 0,
+              "limit": 3,
+              "remaining": 3,
+              "automatic": false
+            },
+            "summary": {
+              "speakers": 3,
+              "voices": 0,
+              "complete": false
+            }
+          },
+          {
+            "id": "sound_generate",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "complete",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "voice",
+              "sound"
+            ],
+            "currentRole": "voice",
+            "dependencies": [
+              "voice_assign",
+              "sound_plan"
+            ],
+            "invalidation": [
+              "sound_generate"
+            ],
+            "result": {
+              "role": "voice",
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.sound_generate",
+                "enabled": false,
+                "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+                "invalidates": [
+                  "sound_generate"
+                ],
+                "inputFingerprint": "7bed61d4979a62d27da902b392daaf2e44ed1152e5db1f9681a3282b39993027"
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.sound_generate",
+              "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+              "attempts": 0,
+              "limit": 3,
+              "remaining": 3,
+              "automatic": false
+            },
+            "summary": {
+              "expected": 53,
+              "readyTakes": 0,
+              "covered": 0
+            }
+          },
+          {
+            "id": "dub",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "complete",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "voice",
+              "sound"
+            ],
+            "currentRole": "voice",
+            "dependencies": [
+              "sound_generate"
+            ],
+            "invalidation": [
+              "dub",
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "result": {
+              "role": "voice",
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.dub",
+                "enabled": false,
+                "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+                "invalidates": [
+                  "dub",
+                  "mix",
+                  "subtitles",
+                  "edit",
+                  "export",
+                  "confirm"
+                ],
+                "inputFingerprint": null
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.dub",
+              "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+              "attempts": 0,
+              "limit": 3,
+              "remaining": 3,
+              "automatic": false
+            },
+            "summary": {
+              "expected": 53,
+              "adopted": 0
+            }
+          },
+          {
+            "id": "mix",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "complete",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "sound",
+              "editing"
+            ],
+            "currentRole": "sound",
+            "dependencies": [
+              "videos",
+              "dub"
+            ],
+            "invalidation": [
+              "mix",
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "result": {
+              "role": "sound",
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.mix",
+                "enabled": false,
+                "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+                "invalidates": [
+                  "mix",
+                  "subtitles",
+                  "edit",
+                  "export",
+                  "confirm"
+                ],
+                "inputFingerprint": null
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.mix",
+              "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+              "attempts": 0,
+              "limit": 3,
+              "remaining": 3,
+              "automatic": false
+            },
+            "summary": {
+              "completed": false
+            }
+          },
+          {
+            "id": "subtitles",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "complete",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "editing",
+              "sound"
+            ],
+            "currentRole": "editing",
+            "dependencies": [
+              "dub"
+            ],
+            "invalidation": [
+              "subtitles",
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "result": {
+              "role": "editing",
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.subtitles",
+                "enabled": false,
+                "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+                "invalidates": [
+                  "subtitles",
+                  "edit",
+                  "export",
+                  "confirm"
+                ],
+                "inputFingerprint": null
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.subtitles",
+              "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+              "attempts": 0,
+              "limit": 3,
+              "remaining": 3,
+              "automatic": false
+            },
+            "summary": {
+              "completed": false
+            }
+          },
+          {
+            "id": "edit",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "complete",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "editing",
+              "director"
+            ],
+            "currentRole": "editing",
+            "dependencies": [
+              "mix",
+              "subtitles"
+            ],
+            "invalidation": [
+              "edit",
+              "export",
+              "confirm"
+            ],
+            "result": {
+              "role": "editing",
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.edit",
+                "enabled": false,
+                "reason": "请先恢复整集混音与字幕的当前依据",
+                "invalidates": [
+                  "edit",
+                  "export",
+                  "confirm"
+                ],
+                "inputFingerprint": null
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.edit",
+              "reason": "请先恢复整集混音与字幕的当前依据",
+              "attempts": 0,
+              "limit": 3,
+              "remaining": 3,
+              "automatic": false
+            },
+            "summary": {
+              "projectId": null,
+              "revisionId": null,
+              "completed": false
+            }
+          },
+          {
+            "id": "export",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "ready",
+              "running",
+              "stale",
+              "blocked",
+              "complete",
+              "recovering"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [
+              "editing",
+              "producer"
+            ],
+            "currentRole": "editing",
+            "dependencies": [
+              "edit"
+            ],
+            "invalidation": [
+              "export",
+              "confirm"
+            ],
+            "result": {
+              "role": "editing",
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.export",
+                "enabled": false,
+                "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+                "invalidates": [
+                  "export",
+                  "confirm"
+                ],
+                "inputFingerprint": null
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "waiting_upstream",
+              "action": "storyboard.export",
+              "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+              "attempts": 0,
+              "limit": 2,
+              "remaining": 2,
+              "automatic": false
+            },
+            "summary": {
+              "currentExportId": null,
+              "completed": false,
+              "filmId": null,
+              "staleReasons": "[]"
+            }
+          },
+          {
+            "id": "confirm",
+            "nodeId": "storyboard",
+            "state": "blocked",
+            "possibleStates": [
+              "ready",
+              "stale",
+              "blocked",
+              "complete"
+            ],
+            "version": null,
+            "currentId": null,
+            "currentHash": null,
+            "producerRoles": [],
+            "currentRole": null,
+            "dependencies": [
+              "export"
+            ],
+            "invalidation": [],
+            "result": {
+              "role": null,
+              "status": null,
+              "summary": null,
+              "at": null,
+              "taskId": null
+            },
+            "actions": [
+              {
+                "id": "storyboard.confirm",
+                "enabled": false,
+                "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+                "invalidates": [],
+                "inputFingerprint": null
+              }
+            ],
+            "recovery": {
+              "status": "blocked",
+              "mode": "needs_user_input",
+              "action": "storyboard.confirm",
+              "reason": "请先基于当前剧本、资产和最新 D1 生成可消费的分镜计划",
+              "attempts": 0,
+              "limit": null,
+              "remaining": null,
+              "automatic": false
+            },
+            "summary": {
+              "filmId": null,
+              "confirmed": false,
+              "fileHash": null
+            }
+          }
+        ]
+      }
+    },
+    "executionStages": [
+      {
+        "id": "rewrite",
+        "state": "stale",
+        "possibleStates": [
+          "missing",
+          "ready",
+          "current",
+          "running",
+          "stale",
+          "blocked",
+          "recovering"
+        ],
+        "producerRoles": [
+          "writer",
+          "director",
+          "script_supervisor"
+        ],
+        "currentRole": "writer",
+        "result": {
+          "role": "writer",
+          "status": null,
+          "summary": null,
+          "at": null,
+          "taskId": null
+        },
+        "blockedReason": null,
+        "recovery": {
+          "status": "ready",
+          "mode": "automatic_rebuild",
+          "action": "script.rewrite",
+          "reason": "可在当前阶段原地自动重建，不新建替代流程",
+          "attempts": 0,
+          "limit": 3,
+          "remaining": 3,
+          "automatic": true
+        },
+        "summary": {
+          "requiredRole": "writer",
+          "active": false
+        }
+      },
+      {
+        "id": "extract",
+        "state": "blocked",
+        "possibleStates": [
+          "missing",
+          "current",
+          "running",
+          "stale",
+          "blocked",
+          "recovering"
+        ],
+        "producerRoles": [
+          "producer",
+          "stage_management"
+        ],
+        "currentRole": "producer",
+        "result": {
+          "role": "producer",
+          "status": null,
+          "summary": null,
+          "at": null,
+          "taskId": null
+        },
+        "blockedReason": "请先发布当前剧本",
+        "recovery": {
+          "status": "blocked",
+          "mode": "waiting_upstream",
+          "action": "assets.extract",
+          "reason": "请先发布当前剧本",
+          "attempts": 0,
+          "limit": 3,
+          "remaining": 3,
+          "automatic": false
+        },
+        "summary": {
+          "requiredRole": "producer",
+          "active": false
+        }
+      },
+      {
+        "id": "voices",
+        "state": "blocked",
+        "possibleStates": [
+          "missing",
+          "current",
+          "running",
+          "stale",
+          "blocked",
+          "recovering"
+        ],
+        "producerRoles": [
+          "voice",
+          "sound"
+        ],
+        "currentRole": "voice",
+        "result": {
+          "role": "voice",
+          "status": null,
+          "summary": null,
+          "at": null,
+          "taskId": null
+        },
+        "blockedReason": "请先完成当前剧本全部场次的六类资产提取",
+        "recovery": {
+          "status": "blocked",
+          "mode": "waiting_upstream",
+          "action": "assets.extract",
+          "reason": "请先发布当前剧本",
+          "attempts": 0,
+          "limit": 3,
+          "remaining": 3,
+          "automatic": false
+        },
+        "summary": {
+          "requiredRole": "voice",
+          "active": false
+        }
+      },
+      {
+        "id": "asset_images",
+        "state": "blocked",
+        "possibleStates": [
+          "ready",
+          "complete",
+          "running",
+          "stale",
+          "blocked",
+          "recovering"
+        ],
+        "producerRoles": [
+          "art",
+          "producer",
+          "stage_management"
+        ],
+        "currentRole": "art",
+        "result": {
+          "role": "art",
+          "status": null,
+          "summary": null,
+          "at": null,
+          "taskId": null
+        },
+        "blockedReason": "请先完成当前剧本全部场次的六类资产提取",
+        "recovery": {
+          "status": "blocked",
+          "mode": "waiting_upstream",
+          "action": "assets.extract",
+          "reason": "请先发布当前剧本",
+          "attempts": 0,
+          "limit": 3,
+          "remaining": 3,
+          "automatic": false
+        },
+        "summary": {
+          "requiredRole": "art",
+          "active": false
+        }
+      },
+      {
+        "id": "storyboard_plan",
+        "state": "stale",
+        "possibleStates": [
+          "missing",
+          "ready",
+          "current",
+          "running",
+          "stale",
+          "blocked",
+          "recovering"
+        ],
+        "producerRoles": [
+          "storyboard",
+          "action",
+          "effects",
+          "director"
+        ],
+        "currentRole": "director",
+        "result": {
+          "role": "director",
+          "status": "failed",
+          "summary": "Failed to process successful response",
+          "at": "2026-11-30T17:30:33.337Z",
+          "taskId": 172
+        },
+        "blockedReason": null,
+        "recovery": {
+          "status": "blocked",
+          "mode": "waiting_upstream",
+          "action": "d1.generate",
+          "reason": "需先发布当前剧本、批准最新 D0，并完成六类资产提取、音色分配和全部设定图",
+          "attempts": 0,
+          "limit": 3,
+          "remaining": 3,
+          "automatic": false
+        },
+        "summary": {
+          "requiredRole": "storyboard",
+          "active": false
+        }
+      },
+      {
+        "id": "sound_plan",
+        "state": "blocked",
+        "possibleStates": [
+          "missing",
+          "ready",
+          "current",
+          "running",
+          "stale",
+          "blocked",
+          "recovering"
+        ],
+        "producerRoles": [
+          "sound",
+          "director"
+        ],
+        "currentRole": "sound",
+        "result": {
+          "role": "sound",
+          "status": null,
+          "summary": null,
+          "at": null,
+          "taskId": null
+        },
+        "blockedReason": "请先生成当前有效的分镜计划",
+        "recovery": {
+          "status": "blocked",
+          "mode": "waiting_upstream",
+          "action": "storyboard.plan",
+          "reason": "请先批准当前 D1",
+          "attempts": 0,
+          "limit": 3,
+          "remaining": 3,
+          "automatic": false
+        },
+        "summary": {
+          "requiredRole": "sound",
+          "active": false
+        }
+      },
+      {
+        "id": "plan_pair",
+        "state": "blocked",
+        "possibleStates": [
+          "ready",
+          "current",
+          "running",
+          "stale",
+          "blocked",
+          "recovering"
+        ],
+        "producerRoles": [
+          "director",
+          "storyboard",
+          "sound"
+        ],
+        "currentRole": "director",
+        "result": {
+          "role": "director",
+          "status": null,
+          "summary": null,
+          "at": null,
+          "taskId": null
+        },
+        "blockedReason": "请先完成分镜计划与同版声音计划",
+        "recovery": {
+          "status": "blocked",
+          "mode": "waiting_upstream",
+          "action": "storyboard.plan",
+          "reason": "请先批准当前 D1",
+          "attempts": 0,
+          "limit": 3,
+          "remaining": 3,
+          "automatic": false
+        },
+        "summary": {
+          "requiredRole": "director",
+          "active": false
+        }
+      },
+      {
+        "id": "storyboards",
+        "state": "blocked",
+        "possibleStates": [
+          "missing",
+          "ready",
+          "complete",
+          "running",
+          "stale",
+          "blocked",
+          "recovering"
+        ],
+        "producerRoles": [
+          "storyboard"
+        ],
+        "currentRole": "storyboard",
+        "result": {
+          "role": "storyboard",
+          "status": null,
+          "summary": null,
+          "at": null,
+          "taskId": null
+        },
+        "blockedReason": "只有获批同版计划对可以落镜",
+        "recovery": {
+          "status": "blocked",
+          "mode": "waiting_upstream",
+          "action": "storyboard.plan",
+          "reason": "请先批准当前 D1",
+          "attempts": 0,
+          "limit": 3,
+          "remaining": 3,
+          "automatic": false
+        },
+        "summary": {
+          "requiredRole": "storyboard",
+          "active": false
+        }
+      },
+      {
+        "id": "video_prompts",
+        "state": "blocked",
+        "possibleStates": [
+          "ready",
+          "complete",
+          "running",
+          "stale",
+          "blocked",
+          "recovering"
+        ],
+        "producerRoles": [
+          "photography",
+          "storyboard"
+        ],
+        "currentRole": "photography",
+        "result": {
+          "role": "photography",
+          "status": null,
+          "summary": null,
+          "at": null,
+          "taskId": null
+        },
+        "blockedReason": "请先完成全部计划镜落镜",
+        "recovery": {
+          "status": "blocked",
+          "mode": "waiting_upstream",
+          "action": "storyboard.plan",
+          "reason": "请先批准当前 D1",
+          "attempts": 0,
+          "limit": 3,
+          "remaining": 3,
+          "automatic": false
+        },
+        "summary": {
+          "requiredRole": "photography",
+          "active": false
+        }
+      },
+      {
+        "id": "videos",
+        "state": "blocked",
+        "possibleStates": [
+          "ready",
+          "complete",
+          "running",
+          "stale",
+          "blocked",
+          "recovering"
+        ],
+        "producerRoles": [
+          "photography"
+        ],
+        "currentRole": "photography",
+        "result": {
+          "role": "photography",
+          "status": null,
+          "summary": null,
+          "at": null,
+          "taskId": null
+        },
+        "blockedReason": "请先审定全部视频提示词",
+        "recovery": {
+          "status": "blocked",
+          "mode": "waiting_upstream",
+          "action": "storyboard.plan",
+          "reason": "请先批准当前 D1",
+          "attempts": 0,
+          "limit": 3,
+          "remaining": 3,
+          "automatic": false
+        },
+        "summary": {
+          "requiredRole": "photography",
+          "active": false
+        }
+      },
+      {
+        "id": "dub",
+        "state": "blocked",
+        "possibleStates": [
+          "ready",
+          "complete",
+          "running",
+          "stale",
+          "blocked",
+          "recovering"
+        ],
+        "producerRoles": [
+          "voice",
+          "sound"
+        ],
+        "currentRole": "voice",
+        "result": {
+          "role": "voice",
+          "status": null,
+          "summary": null,
+          "at": null,
+          "taskId": null
+        },
+        "blockedReason": "请先完成当前声音计划、台词准备、音色分配和录音候选",
+        "recovery": {
+          "status": "blocked",
+          "mode": "waiting_upstream",
+          "action": "storyboard.plan",
+          "reason": "请先批准当前 D1",
+          "attempts": 0,
+          "limit": 3,
+          "remaining": 3,
+          "automatic": false
+        },
+        "summary": {
+          "requiredRole": "voice",
+          "active": false
+        }
+      }
+    ],
+    "pageOrder": [
+      "source",
+      "d0",
+      "script",
+      "assets",
+      "d1",
+      "storyboard"
+    ],
+    "substageOrder": [
+      "plan",
+      "specialists",
+      "sound_plan",
+      "approve_pair",
+      "split",
+      "first_frames",
+      "video_prompts",
+      "videos",
+      "lines_prepare",
+      "voice_assign",
+      "sound_generate",
+      "dub",
+      "mix",
+      "subtitles",
+      "edit",
+      "export",
+      "confirm"
+    ],
+    "stateOrder": [
+      "missing",
+      "draft",
+      "ready",
+      "current",
+      "running",
+      "stale",
+      "blocked",
+      "complete",
+      "recovering"
+    ],
+    "stateMachine": {
+      "pages": {
+        "source": {
+          "possibleStates": [
+            "missing",
+            "current",
+            "stale"
+          ],
+          "actionIds": [
+            "source.save",
+            "source.restart",
+            "automation.start"
+          ],
+          "invalidates": [
+            "d0",
+            "script",
+            "assets",
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "autoRecovery": false,
+          "recoveryOwner": "user"
+        },
+        "d0": {
+          "possibleStates": [
+            "missing",
+            "ready",
+            "current",
+            "running",
+            "stale",
+            "blocked",
+            "recovering"
+          ],
+          "actionIds": [
+            "d0.generate",
+            "d0.repair",
+            "d0.save",
+            "d0.approve"
+          ],
+          "invalidates": [
+            "script",
+            "assets",
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "autoRecovery": true,
+          "recoveryOwner": "crew_automation"
+        },
+        "script": {
+          "possibleStates": [
+            "missing",
+            "draft",
+            "ready",
+            "current",
+            "running",
+            "stale",
+            "blocked",
+            "recovering"
+          ],
+          "actionIds": [
+            "script.rewrite",
+            "script.save",
+            "script.review",
+            "script.approve"
+          ],
+          "invalidates": [
+            "assets",
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "autoRecovery": true,
+          "recoveryOwner": "crew_automation"
+        },
+        "assets": {
+          "possibleStates": [
+            "missing",
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "assets.extract",
+            "assets.edit",
+            "assets.voice",
+            "assets.generate_images",
+            "assets.resolve_identity"
+          ],
+          "invalidates": [
+            "d1",
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "autoRecovery": true,
+          "recoveryOwner": "crew_automation"
+        },
+        "d1": {
+          "possibleStates": [
+            "missing",
+            "ready",
+            "current",
+            "running",
+            "stale",
+            "blocked",
+            "recovering"
+          ],
+          "actionIds": [
+            "d1.generate",
+            "d1.repair",
+            "d1.save",
+            "d1.approve"
+          ],
+          "invalidates": [
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "autoRecovery": true,
+          "recoveryOwner": "crew_automation"
+        },
+        "storyboard": {
+          "possibleStates": [
+            "missing",
+            "draft",
+            "ready",
+            "current",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.plan",
+            "storyboard.specialists",
+            "storyboard.sound_plan",
+            "storyboard.approve_pair",
+            "storyboard.split",
+            "storyboard.first_frames",
+            "storyboard.video_prompts",
+            "storyboard.videos",
+            "storyboard.lines_prepare",
+            "storyboard.voice_assign",
+            "storyboard.sound_generate",
+            "storyboard.dub",
+            "storyboard.mix",
+            "storyboard.subtitles",
+            "storyboard.edit",
+            "storyboard.export",
+            "storyboard.confirm"
+          ],
+          "invalidates": [
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "autoRecovery": true,
+          "recoveryOwner": "crew_automation"
+        }
+      },
+      "executionStages": {
+        "rewrite": {
+          "possibleStates": [
+            "missing",
+            "ready",
+            "current",
+            "running",
+            "stale",
+            "blocked",
+            "recovering"
+          ],
+          "producerRoles": [
+            "writer",
+            "director",
+            "script_supervisor"
+          ]
+        },
+        "extract": {
+          "possibleStates": [
+            "missing",
+            "current",
+            "running",
+            "stale",
+            "blocked",
+            "recovering"
+          ],
+          "producerRoles": [
+            "producer",
+            "stage_management"
+          ]
+        },
+        "voices": {
+          "possibleStates": [
+            "missing",
+            "current",
+            "running",
+            "stale",
+            "blocked",
+            "recovering"
+          ],
+          "producerRoles": [
+            "voice",
+            "sound"
+          ]
+        },
+        "asset_images": {
+          "possibleStates": [
+            "ready",
+            "complete",
+            "running",
+            "stale",
+            "blocked",
+            "recovering"
+          ],
+          "producerRoles": [
+            "art",
+            "producer",
+            "stage_management"
+          ]
+        },
+        "storyboard_plan": {
+          "possibleStates": [
+            "missing",
+            "ready",
+            "current",
+            "running",
+            "stale",
+            "blocked",
+            "recovering"
+          ],
+          "producerRoles": [
+            "storyboard",
+            "action",
+            "effects",
+            "director"
+          ]
+        },
+        "sound_plan": {
+          "possibleStates": [
+            "missing",
+            "ready",
+            "current",
+            "running",
+            "stale",
+            "blocked",
+            "recovering"
+          ],
+          "producerRoles": [
+            "sound",
+            "director"
+          ]
+        },
+        "plan_pair": {
+          "possibleStates": [
+            "ready",
+            "current",
+            "running",
+            "stale",
+            "blocked",
+            "recovering"
+          ],
+          "producerRoles": [
+            "director",
+            "storyboard",
+            "sound"
+          ]
+        },
+        "storyboards": {
+          "possibleStates": [
+            "missing",
+            "ready",
+            "complete",
+            "running",
+            "stale",
+            "blocked",
+            "recovering"
+          ],
+          "producerRoles": [
+            "storyboard"
+          ]
+        },
+        "video_prompts": {
+          "possibleStates": [
+            "ready",
+            "complete",
+            "running",
+            "stale",
+            "blocked",
+            "recovering"
+          ],
+          "producerRoles": [
+            "photography",
+            "storyboard"
+          ]
+        },
+        "videos": {
+          "possibleStates": [
+            "ready",
+            "complete",
+            "running",
+            "stale",
+            "blocked",
+            "recovering"
+          ],
+          "producerRoles": [
+            "photography"
+          ]
+        },
+        "dub": {
+          "possibleStates": [
+            "ready",
+            "complete",
+            "running",
+            "stale",
+            "blocked",
+            "recovering"
+          ],
+          "producerRoles": [
+            "voice",
+            "sound"
+          ]
+        }
+      },
+      "substages": {
+        "plan": {
+          "possibleStates": [
+            "missing",
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.plan"
+          ],
+          "dependencies": [
+            "d1",
+            "assets",
+            "script"
+          ],
+          "invalidates": [
+            "storyboard",
+            "plan",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "specialists": {
+          "possibleStates": [
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.specialists"
+          ],
+          "dependencies": [
+            "plan"
+          ],
+          "invalidates": [
+            "storyboard",
+            "specialists",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "sound_plan": {
+          "possibleStates": [
+            "missing",
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.sound_plan"
+          ],
+          "dependencies": [
+            "plan"
+          ],
+          "invalidates": [
+            "storyboard",
+            "sound_plan",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "approve_pair": {
+          "possibleStates": [
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.approve_pair"
+          ],
+          "dependencies": [
+            "plan",
+            "specialists",
+            "sound_plan"
+          ],
+          "invalidates": [
+            "storyboard",
+            "approve_pair",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "split": {
+          "possibleStates": [
+            "missing",
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.split"
+          ],
+          "dependencies": [
+            "approve_pair"
+          ],
+          "invalidates": [
+            "storyboard",
+            "split",
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "first_frames": {
+          "possibleStates": [
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.first_frames"
+          ],
+          "dependencies": [
+            "split",
+            "assets"
+          ],
+          "invalidates": [
+            "first_frames",
+            "video_prompts",
+            "videos",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "video_prompts": {
+          "possibleStates": [
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.video_prompts"
+          ],
+          "dependencies": [
+            "split",
+            "specialists",
+            "first_frames"
+          ],
+          "invalidates": [
+            "video_prompts",
+            "videos",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "videos": {
+          "possibleStates": [
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.videos"
+          ],
+          "dependencies": [
+            "video_prompts"
+          ],
+          "invalidates": [
+            "videos",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "lines_prepare": {
+          "possibleStates": [
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.lines_prepare"
+          ],
+          "dependencies": [
+            "split",
+            "script"
+          ],
+          "invalidates": [
+            "lines_prepare",
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "voice_assign": {
+          "possibleStates": [
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.voice_assign"
+          ],
+          "dependencies": [
+            "lines_prepare",
+            "assets"
+          ],
+          "invalidates": [
+            "voice_assign",
+            "sound_generate",
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "sound_generate": {
+          "possibleStates": [
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.sound_generate"
+          ],
+          "dependencies": [
+            "voice_assign",
+            "sound_plan"
+          ],
+          "invalidates": [
+            "sound_generate"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "dub": {
+          "possibleStates": [
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.dub"
+          ],
+          "dependencies": [
+            "sound_generate"
+          ],
+          "invalidates": [
+            "dub",
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "mix": {
+          "possibleStates": [
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.mix"
+          ],
+          "dependencies": [
+            "videos",
+            "dub"
+          ],
+          "invalidates": [
+            "mix",
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "subtitles": {
+          "possibleStates": [
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.subtitles"
+          ],
+          "dependencies": [
+            "dub"
+          ],
+          "invalidates": [
+            "subtitles",
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "edit": {
+          "possibleStates": [
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.edit"
+          ],
+          "dependencies": [
+            "mix",
+            "subtitles"
+          ],
+          "invalidates": [
+            "edit",
+            "export",
+            "confirm"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "export": {
+          "possibleStates": [
+            "ready",
+            "running",
+            "stale",
+            "blocked",
+            "complete",
+            "recovering"
+          ],
+          "actionIds": [
+            "storyboard.export"
+          ],
+          "dependencies": [
+            "edit"
+          ],
+          "invalidates": [
+            "export",
+            "confirm"
+          ],
+          "recoveryOwner": "crew_automation"
+        },
+        "confirm": {
+          "possibleStates": [
+            "ready",
+            "stale",
+            "blocked",
+            "complete"
+          ],
+          "actionIds": [
+            "storyboard.confirm"
+          ],
+          "dependencies": [
+            "export"
+          ],
+          "invalidates": [],
+          "recoveryOwner": "user"
+        }
+      }
+    },
+    "current_page": "script",
+    "current_node": "script",
+    "current_stage": "rewrite",
+    "current_substage": "plan",
+    "summary": {
+      "current": 2,
+      "complete": 0,
+      "running": 0,
+      "recoverable": 1,
+      "blocked": 4,
+      "executionCurrent": 0,
+      "executionComplete": 0
+    },
+    "invalidationMatrix": {
+      "source": [
+        "d0",
+        "script",
+        "assets",
+        "d1",
+        "storyboard",
+        "plan",
+        "specialists",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "d0": [
+        "script",
+        "assets",
+        "d1",
+        "storyboard",
+        "plan",
+        "specialists",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "script": [
+        "assets",
+        "d1",
+        "storyboard",
+        "plan",
+        "specialists",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "assets": [
+        "d1",
+        "storyboard",
+        "plan",
+        "specialists",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "d1": [
+        "storyboard",
+        "plan",
+        "specialists",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ],
+      "storyboard": [
+        "storyboard",
+        "plan",
+        "specialists",
+        "sound_plan",
+        "approve_pair",
+        "split",
+        "first_frames",
+        "video_prompts",
+        "videos",
+        "lines_prepare",
+        "voice_assign",
+        "sound_generate",
+        "dub",
+        "mix",
+        "subtitles",
+        "edit",
+        "export",
+        "confirm"
+      ]
+    }
+  },
+  "productionFlow": {
+    "episode_id": 6,
+    "drama_id": 1,
+    "generated_at": "2026-12-01T02:58:57.611Z",
+    "automation": {
+      "status": "idle",
+      "stage": "",
+      "progress": 0,
+      "note": null,
+      "error": null
+    },
+    "stageOrder": [
+      "rewrite",
+      "extract",
+      "voices",
+      "asset_images",
+      "storyboard_plan",
+      "sound_plan",
+      "plan_pair",
+      "storyboards",
+      "video_prompts",
+      "videos",
+      "dub"
+    ],
+    "stageDefinitions": [
+      {
+        "id": "rewrite",
+        "gate": "d0"
+      },
+      {
+        "id": "extract",
+        "gate": null
+      },
+      {
+        "id": "voices",
+        "gate": null
+      },
+      {
+        "id": "asset_images",
+        "gate": null
+      },
+      {
+        "id": "storyboard_plan",
+        "gate": "d1"
+      },
+      {
+        "id": "sound_plan",
+        "gate": null
+      },
+      {
+        "id": "plan_pair",
+        "gate": "planPair"
+      },
+      {
+        "id": "storyboards",
+        "gate": null
+      },
+      {
+        "id": "video_prompts",
+        "gate": null
+      },
+      {
+        "id": "videos",
+        "gate": null
+      },
+      {
+        "id": "dub",
+        "gate": null
+      }
+    ],
+    "summary": {
+      "total": 11,
+      "done": 0,
+      "attention": 4,
+      "active": 0
+    },
+    "stages": {
+      "rewrite": {
+        "state": "attention",
+        "completed": false,
+        "automationActive": false,
+        "counts": {
+          "rawChars": 5829,
+          "scriptChars": 6128,
+          "d0Version": 5,
+          "d0Status": "approved"
+        },
+        "blockers": [
+          "当前剧本独立文本复核待完成",
+          "当前D0独立文本复核待完成"
+        ],
+        "records": [],
+        "gates": [
+          {
+            "key": "d0",
+            "version": 5,
+            "state": "approved"
+          }
+        ]
+      },
+      "extract": {
+        "state": "attention",
+        "completed": false,
+        "automationActive": false,
+        "counts": {
+          "characters": 2,
+          "scenes": 1,
+          "props": 0,
+          "animals": 1,
+          "items": 3,
+          "systems": 0
+        },
+        "blockers": [
+          "characters尚有未提取场次：S02、S03",
+          "scenes尚有未提取场次：S02、S03",
+          "props尚有未提取场次：S02、S03",
+          "animals尚有未提取场次：S02、S03",
+          "items尚有未提取场次：S02、S03",
+          "systems尚有未提取场次：S02、S03"
+        ],
+        "records": [],
+        "gates": []
+      },
+      "voices": {
+        "state": "pending",
+        "completed": false,
+        "automationActive": false,
+        "counts": {
+          "required": 2,
+          "activeCharacters": 0,
+          "narrator": false
+        },
+        "blockers": [
+          "陆昭尚无音色方案",
+          "郑铎尚无音色方案"
+        ],
+        "records": [],
+        "gates": []
+      },
+      "asset_images": {
+        "state": "attention",
+        "completed": false,
+        "automationActive": false,
+        "counts": {
+          "total": 7,
+          "ready": 6,
+          "charactersReady": 2,
+          "scenesReady": 1,
+          "propsReady": 3
+        },
+        "blockers": [
+          "裂背兽参考图未保存"
+        ],
+        "records": [],
+        "gates": []
+      },
+      "storyboard_plan": {
+        "state": "pending",
+        "completed": false,
+        "automationActive": false,
+        "counts": {
+          "planId": null,
+          "planVersion": null,
+          "planStatus": null,
+          "stale": null,
+          "shots": 0,
+          "specialists": 0,
+          "d1Version": 1,
+          "d1Status": "draft"
+        },
+        "blockers": [
+          "尚未生成分镜计划"
+        ],
+        "records": [
+          {
+            "id": "task:172",
+            "stage": "storyboard_plan",
+            "substage": "plan",
+            "role": "director",
+            "source": "agent_task",
+            "title": "director_planner",
+            "status": "failed",
+            "model": "deepseek-flash",
+            "provider": "openai",
+            "startedAt": "2026-11-30T17:29:32.106Z",
+            "finishedAt": "2026-11-30T17:30:33.337Z",
+            "summary": "Failed to process successful response",
+            "inputHashes": [
+              "0b9f95c433f2d42139b657ab66be789b8e947898e4efb5b29a4595a5e990e471"
+            ],
+            "evidence": [
+              {
+                "kind": "prompt",
+                "label": "prompt",
+                "content": "[\n  {\n    \"role\": \"user\",\n    \"content\": \"生成本集D1 镜头导演预演。先readDirectorSource读取production依据，再saveDirectorPlan保存完整计划；不要要求用户审批。独立审核由系统交编剧AI，问题由导演返修。\"\n  }\n]"
+              },
+              {
+                "kind": "output",
+                "label": "output",
+                "content": "{\n  \"name\": \"AI_APICallError\",\n  \"message\": \"Failed to process successful response\",\n  \"stack\": \"AI_APICallError: Failed to process successful response\\n    at postToApi5 (file:///C:/Users/Administrator/AppData/Local/Programs/HuobaoDrama/resources/app.asar/build/backend.mjs:378293:17)\\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\\n    at async OpenAIChatLanguageModel3.doGenerate (file:///C:/Users/Administrator/AppData/Local/Programs/HuobaoDrama/resources/app.asar/build/backend.mjs:389160:13)\\n    at async AISDKV6LanguageModel.doGenerate (file:///C:/Users/Administrator/AppData/Local/Programs/HuobaoDrama/resources/app.asar/build/backend.mjs:163242:24)\"\n}"
+              },
+              {
+                "kind": "error",
+                "label": "error",
+                "content": "Failed to process successful response"
+              },
+              {
+                "kind": "metadata",
+                "label": "params",
+                "content": "{\n  \"agentType\": \"director_planner\",\n  \"profileVersionId\": 5,\n  \"profileHash\": \"f67ab834ec687925facbc8312421dff2dc109921ea6aa254acaca63fe467a611\",\n  \"tools\": [\n    \"readDirectorSource\",\n    \"saveDirectorPlan\"\n  ],\n  \"inputHash\": \"0b9f95c433f2d42139b657ab66be789b8e947898e4efb5b29a4595a5e990e471\",\n  \"completionMeaning\": \"agent_execution_only\"\n}"
+              }
+            ]
+          }
+        ],
+        "gates": [
+          {
+            "key": "d1",
+            "version": 1,
+            "state": "stale"
+          }
+        ]
+      },
+      "sound_plan": {
+        "state": "pending",
+        "completed": false,
+        "automationActive": false,
+        "counts": {
+          "planId": null,
+          "planVersion": null,
+          "status": null
+        },
+        "blockers": [
+          "缺少同版分镜计划"
+        ],
+        "records": [],
+        "gates": []
+      },
+      "plan_pair": {
+        "state": "pending",
+        "completed": false,
+        "automationActive": false,
+        "counts": {
+          "reviewId": null,
+          "status": null,
+          "revisions": 0
+        },
+        "blockers": [
+          "缺少分镜计划"
+        ],
+        "records": [],
+        "gates": [
+          {
+            "key": "planPair",
+            "version": null,
+            "state": "pending"
+          }
+        ]
+      },
+      "storyboards": {
+        "state": "pending",
+        "completed": false,
+        "automationActive": false,
+        "counts": {
+          "storyboards": 0,
+          "mapped": 0
+        },
+        "blockers": [
+          "当前集尚无分镜"
+        ],
+        "records": [],
+        "gates": []
+      },
+      "video_prompts": {
+        "state": "pending",
+        "completed": false,
+        "automationActive": false,
+        "counts": {
+          "total": 0,
+          "approved": 0
+        },
+        "blockers": [
+          "当前集尚无分镜"
+        ],
+        "records": [],
+        "gates": []
+      },
+      "videos": {
+        "state": "pending",
+        "completed": false,
+        "automationActive": false,
+        "counts": {
+          "total": 0,
+          "ready": 0
+        },
+        "blockers": [
+          "当前集尚无分镜"
+        ],
+        "records": [],
+        "gates": []
+      },
+      "dub": {
+        "state": "attention",
+        "completed": false,
+        "automationActive": false,
+        "counts": {
+          "enabled": false,
+          "lines": 0,
+          "readyTakes": 0
+        },
+        "blockers": [],
+        "records": [],
+        "gates": [],
+        "blockedBy": "videos"
+      }
+    },
+    "roles": [
+      {
+        "id": "producer",
+        "name": "制片",
+        "required": false,
+        "reviewer": "script_supervisor",
+        "writes": [
+          "character_and_animal_extraction",
+          "asset_identity_candidates",
+          "delivery_manifest"
+        ],
+        "lastAt": null,
+        "records": []
+      },
+      {
+        "id": "writer",
+        "name": "编剧",
+        "required": true,
+        "reviewer": "director",
+        "writes": [
+          "script_draft",
+          "script_repair_once",
+          "dialogue"
+        ],
+        "lastAt": null,
+        "records": []
+      },
+      {
+        "id": "director",
+        "name": "导演",
+        "required": true,
+        "reviewer": "script_supervisor",
+        "writes": [
+          "d0_final",
+          "script_direct_revision",
+          "segment_candidate_review",
+          "plan_pair_review"
+        ],
+        "lastAt": "2026-11-30T17:30:33.337Z",
+        "records": [
+          {
+            "id": "task:172",
+            "stage": "storyboard_plan",
+            "substage": "plan",
+            "role": "director",
+            "source": "agent_task",
+            "title": "director_planner",
+            "status": "failed",
+            "model": "deepseek-flash",
+            "provider": "openai",
+            "startedAt": "2026-11-30T17:29:32.106Z",
+            "finishedAt": "2026-11-30T17:30:33.337Z",
+            "summary": "Failed to process successful response",
+            "inputHashes": [
+              "0b9f95c433f2d42139b657ab66be789b8e947898e4efb5b29a4595a5e990e471"
+            ],
+            "evidence": [
+              {
+                "kind": "prompt",
+                "label": "prompt",
+                "content": "[\n  {\n    \"role\": \"user\",\n    \"content\": \"生成本集D1 镜头导演预演。先readDirectorSource读取production依据，再saveDirectorPlan保存完整计划；不要要求用户审批。独立审核由系统交编剧AI，问题由导演返修。\"\n  }\n]"
+              },
+              {
+                "kind": "output",
+                "label": "output",
+                "content": "{\n  \"name\": \"AI_APICallError\",\n  \"message\": \"Failed to process successful response\",\n  \"stack\": \"AI_APICallError: Failed to process successful response\\n    at postToApi5 (file:///C:/Users/Administrator/AppData/Local/Programs/HuobaoDrama/resources/app.asar/build/backend.mjs:378293:17)\\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\\n    at async OpenAIChatLanguageModel3.doGenerate (file:///C:/Users/Administrator/AppData/Local/Programs/HuobaoDrama/resources/app.asar/build/backend.mjs:389160:13)\\n    at async AISDKV6LanguageModel.doGenerate (file:///C:/Users/Administrator/AppData/Local/Programs/HuobaoDrama/resources/app.asar/build/backend.mjs:163242:24)\"\n}"
+              },
+              {
+                "kind": "error",
+                "label": "error",
+                "content": "Failed to process successful response"
+              },
+              {
+                "kind": "metadata",
+                "label": "params",
+                "content": "{\n  \"agentType\": \"director_planner\",\n  \"profileVersionId\": 5,\n  \"profileHash\": \"f67ab834ec687925facbc8312421dff2dc109921ea6aa254acaca63fe467a611\",\n  \"tools\": [\n    \"readDirectorSource\",\n    \"saveDirectorPlan\"\n  ],\n  \"inputHash\": \"0b9f95c433f2d42139b657ab66be789b8e947898e4efb5b29a4595a5e990e471\",\n  \"completionMeaning\": \"agent_execution_only\"\n}"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "storyboard",
+        "name": "分镜导演",
+        "required": true,
+        "reviewer": "director",
+        "writes": [
+          "stable_plan_shots",
+          "storyboard_plan",
+          "segment_candidate_takeover",
+          "shot_specialist_assignment",
+          "storyboard_direct_revision",
+          "video_prompt_review"
+        ],
+        "lastAt": null,
+        "records": []
+      },
+      {
+        "id": "photography",
+        "name": "摄影（摄像）",
+        "required": true,
+        "reviewer": "storyboard",
+        "writes": [
+          "d0_camera_proposal",
+          "opening_frame",
+          "video_prompt_candidate",
+          "video_prompt_repair_once"
+        ],
+        "lastAt": null,
+        "records": []
+      },
+      {
+        "id": "stage_management",
+        "name": "场务",
+        "required": true,
+        "reviewer": "script_supervisor",
+        "writes": [
+          "scene_prop_equipment_system_extraction",
+          "physical_asset_state"
+        ],
+        "lastAt": null,
+        "records": []
+      },
+      {
+        "id": "script_supervisor",
+        "name": "场记",
+        "required": true,
+        "reviewer": "director",
+        "writes": [
+          "continuity_records",
+          "continuity_issue_locations"
+        ],
+        "lastAt": null,
+        "records": []
+      },
+      {
+        "id": "art",
+        "name": "美术",
+        "required": true,
+        "reviewer": "director",
+        "writes": [
+          "director_sketches",
+          "asset_visual_design",
+          "asset_reference_prompt"
+        ],
+        "lastAt": null,
+        "records": []
+      },
+      {
+        "id": "action",
+        "name": "武术指导",
+        "required": false,
+        "reviewer": "director",
+        "writes": [
+          "action_segment_candidate",
+          "action_plan_shot_description"
+        ],
+        "lastAt": null,
+        "records": []
+      },
+      {
+        "id": "effects",
+        "name": "特效",
+        "required": false,
+        "reviewer": "director",
+        "writes": [
+          "effects_segment_candidate",
+          "effects_plan_shot_description"
+        ],
+        "lastAt": null,
+        "records": []
+      },
+      {
+        "id": "voice",
+        "name": "配音",
+        "required": true,
+        "reviewer": "sound",
+        "writes": [
+          "voice_design_prompt",
+          "shot_sound_prompt_candidate",
+          "take_candidate"
+        ],
+        "lastAt": null,
+        "records": []
+      },
+      {
+        "id": "sound",
+        "name": "声音导演",
+        "required": true,
+        "reviewer": "director",
+        "writes": [
+          "sound_plan",
+          "sound_prompt_final",
+          "sound_direct_revision",
+          "music_and_mix_design"
+        ],
+        "lastAt": null,
+        "records": []
+      },
+      {
+        "id": "editing",
+        "name": "剪辑",
+        "required": true,
+        "reviewer": "director",
+        "writes": [
+          "edit_decisions",
+          "edit_revision",
+          "export_file"
+        ],
+        "lastAt": null,
+        "records": []
+      },
+      {
+        "id": "quality_control",
+        "name": "质检",
+        "required": true,
+        "reviewer": null,
+        "writes": [
+          "quality_hint"
+        ],
+        "lastAt": null,
+        "records": []
+      }
+    ],
+    "records": [
+      {
+        "id": "task:172",
+        "stage": "storyboard_plan",
+        "substage": "plan",
+        "role": "director",
+        "source": "agent_task",
+        "title": "director_planner",
+        "status": "failed",
+        "model": "deepseek-flash",
+        "provider": "openai",
+        "startedAt": "2026-11-30T17:29:32.106Z",
+        "finishedAt": "2026-11-30T17:30:33.337Z",
+        "summary": "Failed to process successful response",
+        "inputHashes": [
+          "0b9f95c433f2d42139b657ab66be789b8e947898e4efb5b29a4595a5e990e471"
+        ],
+        "evidence": [
+          {
+            "kind": "prompt",
+            "label": "prompt",
+            "content": "[\n  {\n    \"role\": \"user\",\n    \"content\": \"生成本集D1 镜头导演预演。先readDirectorSource读取production依据，再saveDirectorPlan保存完整计划；不要要求用户审批。独立审核由系统交编剧AI，问题由导演返修。\"\n  }\n]"
+          },
+          {
+            "kind": "output",
+            "label": "output",
+            "content": "{\n  \"name\": \"AI_APICallError\",\n  \"message\": \"Failed to process successful response\",\n  \"stack\": \"AI_APICallError: Failed to process successful response\\n    at postToApi5 (file:///C:/Users/Administrator/AppData/Local/Programs/HuobaoDrama/resources/app.asar/build/backend.mjs:378293:17)\\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\\n    at async OpenAIChatLanguageModel3.doGenerate (file:///C:/Users/Administrator/AppData/Local/Programs/HuobaoDrama/resources/app.asar/build/backend.mjs:389160:13)\\n    at async AISDKV6LanguageModel.doGenerate (file:///C:/Users/Administrator/AppData/Local/Programs/HuobaoDrama/resources/app.asar/build/backend.mjs:163242:24)\"\n}"
+          },
+          {
+            "kind": "error",
+            "label": "error",
+            "content": "Failed to process successful response"
+          },
+          {
+            "kind": "metadata",
+            "label": "params",
+            "content": "{\n  \"agentType\": \"director_planner\",\n  \"profileVersionId\": 5,\n  \"profileHash\": \"f67ab834ec687925facbc8312421dff2dc109921ea6aa254acaca63fe467a611\",\n  \"tools\": [\n    \"readDirectorSource\",\n    \"saveDirectorPlan\"\n  ],\n  \"inputHash\": \"0b9f95c433f2d42139b657ab66be789b8e947898e4efb5b29a4595a5e990e471\",\n  \"completionMeaning\": \"agent_execution_only\"\n}"
+          }
+        ]
+      }
+    ],
+    "gates": {
+      "d0": {
+        "id": 41,
+        "version": 5,
+        "status": "approved",
+        "stale": false,
+        "approvedAt": "2026-11-30T17:26:50.522Z"
+      },
+      "d1": {
+        "id": 38,
+        "version": 1,
+        "status": "draft",
+        "stale": true,
+        "approvedAt": null
+      },
+      "planPair": null
+    }
+  },
+  "assetSources": {
+    "character": [
+      {
+        "id": 5,
+        "drama_id": 1,
+        "name": "陆昭",
+        "canonical_name": "陆昭",
+        "identity_key": "asset-0c273869c51768825bf0e220",
+        "asset_state": "{\"age\":\"十七八岁\"}",
+        "role": "主角",
+        "description": "铁砧镇一带的年轻猎手/枪手，枪法精准、爱算计弹药，嘴上贫、心里有数。与郑铎是搭档，一个图手脏、一个图手干净。",
+        "appearance": "十七八岁的年轻男子，身形精瘦结实，肩背因常年扛枪拖尸而线条硬朗。目光锐利，习惯眯起一只眼瞄准，眼神里带着一股不服输的机灵劲儿。鼻梁挺直，嘴唇偏薄，说话时嘴角常挂着半截笑，牙关一咬就绷出下颌线。皮肤被风沙和日头磨得粗糙发暗，手背和指节有旧疤与厚茧，指甲缝里常嵌着泥。整个人透着一股吊儿郎当又随时能绷紧的野气，蹲跪时像压着的弹簧，动作利落不拖泥带水。",
+        "styling": "头发短而乱，被风沙吹得支棱，额前碎发贴在汗湿的皮肤上。穿深灰褐色旧工装外套，袖口磨白、肘部有补丁，内搭深色粗布衬衫，领口敞开。下身是同色系耐磨长裤，膝盖处沾满土灰，脚蹬一双磨旧的厚底短靴。腰间系宽皮带，挂弹袋，肩挎步枪背带。脸上有尘土与汗渍，无妆感，唇干裂。",
+        "final_prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 角色设定参考图，左侧为正脸特写占画面约四分之一，完整呈现头部、面部、发型和肩部，右侧并列展示正面、90 度侧面、背面三张等高无头全身视图，各占画面约四分之一，右侧三张视图只显示颈部以下的躯干、双臂、双腿和服装，不出现头部、人脸或头发，颈部断面平齐、脚底对齐，十七八岁的年轻男子，身形精瘦结实，肩背因常年扛枪拖尸而线条硬朗，脸型偏窄，颧骨略高，眉骨压低，眼睛细长、目光锐利，习惯眯起一只眼，鼻梁挺直，嘴唇偏薄，嘴角挂着半截笑，牙关一咬就绷出下颌线，皮肤被风沙和日头磨得粗糙发暗，手背与指节有旧疤和厚茧，指甲缝里嵌着泥，神态吊儿郎当又随时绷紧，头发短而乱、被风沙吹得支棱，额前碎发贴在汗湿的皮肤上，穿深灰褐色旧工装外套，袖口磨白、肘部有补丁，内搭深色粗布衬衫、领口敞开，下身同色系耐磨长裤、膝盖处沾满土灰，脚蹬磨旧的厚底短靴，腰间系宽皮带、挂弹袋，肩挎步枪背带，脸上有尘土与汗渍，唇干裂，左侧特写与右侧身体视图的服装、体型和配色完全一致，纯白背景，柔和均匀的光线，电影质感",
+        "personality": null,
+        "image_url": "static/projects/1/images/f4b8f4fb-0297-44e5-b1cf-5e532dd62c05.png",
+        "voice_audio_url": null,
+        "voice_audio_name": null,
+        "model3d_url": null,
+        "model3d_path": null,
+        "model3d_status": null,
+        "model3d_meta": null,
+        "voice_prompt": null,
+        "voice_status": null,
+        "reference_images": null,
+        "seed_value": null,
+        "sort_order": null,
+        "local_path": null,
+        "created_at": "2026-11-30T15:24:33.707Z",
+        "updated_at": "2026-11-30T17:24:22.965Z",
+        "deleted_at": null
+      },
+      {
+        "id": 6,
+        "drama_id": 1,
+        "name": "郑铎",
+        "canonical_name": "郑铎",
+        "identity_key": "asset-fe8cb51709c9d7aa1c490c15",
+        "asset_state": "{\"age\":\"五十岁上下\"}",
+        "role": "配角",
+        "description": "五十岁上下的老手，十四年前曾带人冲阵、回来的人没几个全乎。如今守在标记桩内不肯迈出半步，图手干净，说话慢、句句带分量。与陆昭是搭档。",
+        "appearance": "五十岁上下的中年男子，身形偏瘦但骨架宽，站姿习惯往桩身上一靠，两脚稳稳踩在桩内不肯迈出。脸膛瘦削，颧骨和下颌棱角分明，额头与眼角刻着深纹，眼窝略陷，眼神沉静老练，看人时半眯着，像在掂量什么。眉毛灰白稀疏，胡茬花白未刮净，嘴唇抿成一条线，说话慢条斯理、不紧不慢。皮肤粗糙黝黑，脖颈和手背有风吹日晒的沟壑，手上有旧伤疤。整个人透着一股历经事故后的谨慎与疲惫，动作少而稳，抬手投足都留着分寸。",
+        "styling": "头发花白、剪得短而贴头，鬓角灰白。穿深墨绿色旧军式外套，领子习惯往上竖起，衣料厚实、肩部磨得发亮，内搭深灰高领粗线衣。下身深色旧长裤，裤腿塞进靴筒，脚穿结实旧皮靴。脖子上挂一副旧望远镜，肩挎步枪但从不端在手里。面容风霜，无妆感。",
+        "final_prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 角色设定参考图，左侧为正脸特写占画面约四分之一，完整呈现头部、面部、发型和肩部，右侧并列展示正面、90 度侧面、背面三张等高无头全身视图，各占画面约四分之一，右侧三张视图只显示颈部以下的躯干、双臂、双腿和服装，不出现头部、人脸或头发，颈部断面平齐、脚底对齐，五十岁上下的中年男子，身形偏瘦但骨架宽，站姿沉稳、两脚稳稳分开，脸膛瘦削，颧骨与下颌棱角分明，额头与眼角刻着深纹，眼窝略陷，眼神沉静老练、看人时半眯着，眉毛灰白稀疏，胡茬花白未刮净，嘴唇抿成一条线，皮肤粗糙黝黑，脖颈与手背有风吹日晒的沟壑，手上有旧伤疤，神态谨慎而疲惫，头发花白、剪得短而贴头，鬓角灰白，穿深墨绿色旧军式外套，领子往上竖起，衣料厚实、肩部磨得发亮，内搭深灰高领粗线衣，下身深色旧长裤、裤腿塞进靴筒，脚穿结实旧皮靴，脖子上挂一副旧望远镜，肩挎步枪背带，面容风霜、无妆感，左侧特写与右侧身体视图的服装、体型和配色完全一致，纯白背景，柔和均匀的光线，电影质感",
+        "personality": null,
+        "image_url": "static/projects/1/images/ee4200c7-7506-4cdc-9184-a3e4c15ed069.png",
+        "voice_audio_url": null,
+        "voice_audio_name": null,
+        "model3d_url": null,
+        "model3d_path": null,
+        "model3d_status": null,
+        "model3d_meta": null,
+        "voice_prompt": null,
+        "voice_status": null,
+        "reference_images": null,
+        "seed_value": null,
+        "sort_order": null,
+        "local_path": null,
+        "created_at": "2026-11-30T15:24:33.713Z",
+        "updated_at": "2026-11-30T17:25:11.795Z",
+        "deleted_at": null
+      }
+    ],
+    "scene": [
+      {
+        "id": 1,
+        "drama_id": 1,
+        "episode_id": null,
+        "location": "铁砧镇缓冲带外三百步·碎石坡坡脚（断水泥板后）与坡后三十步标记桩边",
+        "canonical_name": "铁砧镇缓冲带外三百步·碎石坡坡脚（断水泥板后）与坡后三十步标记桩边",
+        "identity_key": "asset-98ce51c60a1f0abaa8691c85",
+        "asset_state": "{\"time\":\"黄昏\"}",
+        "time": "落日将尽",
+        "prompt": "荒废的缓冲带外缘，一道碎石坡自坡头斜压下来，坡脚横着一块断裂的水泥板，板面崩口粗糙、钢筋外露，是唯一的掩体。坡面遍布松动的碎石与浮土，坡脚散落着被踩踏滚落的石子。坡后三十步立着一根标记桩，桩身刷白漆，漆面斑驳剥落，桩顶平整可搁物，桩内是一小块被踩实的土面。远处地平线尽头隐约可见铁砧镇的轮廓与几星灯火，中间隔着一整片空旷的暗地。年代质感粗粝、工业废墟感，土尘与铁锈气息弥漫。",
+        "lighting": "落日将尽，最后一线天光沉在坡头以下，坡面被压成低角度的暖橙余晖，坡脚与水泥板后已先暗下来；照门埋进暗里，土尘在残光中呈悬浮的粉白颗粒，整体明暗对比强烈、色调由暖橙向冷灰过渡，气氛紧绷压抑。",
+        "final_prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 固定机位广角镜头，清晰的建立镜头，废土末世缓冲带外缘的碎石坡坡脚，落日将尽，工业废墟年代质感，粗粝荒废，前景（画面左下角一块断裂水泥板的崩口边缘与翘起的钢筋，板面粗糙、断面露出碎石骨料，作为框景遮挡）、中景（坡脚一带被踩实的土面与散落滚落的石子，坡面自画面右上方斜压下来，遍布松动碎石与浮土）、后景（坡头压住最后一线天光，坡后三十步立着一根刷白漆的标记桩，桩身漆面斑驳剥落，桩顶平整，桩内一小块被踩实的土面；更远处地平线尽头隐约可见铁砧镇的轮廓与几星灯火，中间隔着一整片空旷的暗地）三层分层构图，出入口（画面右侧坡面与坡脚之间一条被踩出的碎石小径向上延伸，画面左侧水泥板外侧是通往缓冲带的空旷暗地），地面（坡脚为踩实的黄土与松碎石子混杂，坡面浮土松散、石粒易滑，水泥板下积着细土），墙面（无墙面，仅水泥板断面的粗糙崩口与裸露钢筋），断裂水泥板横在坡脚作唯一掩体、标记桩在坡后三十步处、坡面自右上斜压至左下、远处铁砧镇轮廓与灯火在地平线尽头，空间结构连续、自洽，落日低角度暖橙余晖从坡头方向斜射，坡脚与水泥板后已先暗下来，土尘在残光中呈悬浮的粉白颗粒，明暗对比强烈、色调由暖橙向冷灰过渡，空气闷沉、土尘与铁锈气息弥漫，画面中没有任何人物，空场景，电影质感",
+        "storyboard_count": 1,
+        "image_url": "static/projects/1/images/03605627-3b9d-4750-a3bd-1a2431af3238.png",
+        "reference_images": null,
+        "status": "completed",
+        "local_path": null,
+        "created_at": "2026-11-25T17:33:26.923Z",
+        "updated_at": "2026-11-30T15:24:19.637Z",
+        "deleted_at": null,
+        "in_episode": true
+      },
+      {
+        "id": 2,
+        "drama_id": 1,
+        "episode_id": null,
+        "location": "坡脚兽尸旁与标记桩边",
+        "canonical_name": "坡脚兽尸旁与标记桩边",
+        "identity_key": "asset-89e18bf81bcba43ab96b5761",
+        "asset_state": "{\"time\":\"夜\"}",
+        "time": "入夜",
+        "prompt": "同一处碎石坡坡脚，兽尸横陈在坡脚碎石间，背甲歪斜、甲缝张开，旁边散落着被压塌的碎石堆与拖行留下的浮土。坡后三十步的标记桩仍在，白漆只剩最上面一道横线，桩身下半截被土尘吞没。沟沿一带浮土松软，边缘有踩塌的痕迹，坡脚石缝间卡着碎石与空弹壳。镇上方向亮起几星灯火，隔着一整片暗。",
+        "lighting": "入夜，落日余晖收尽，仅靠镇上几星灯火与天光残蓝照明；坡脚半边黑透，土尘贴地散成薄薄一片，桩上白漆在暗里泛出微弱冷白，整体低照度、冷蓝灰调，铁锈味与土腥味浓重，气氛沉静而戒备。",
+        "final_prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 固定机位广角镜头，清晰的建立镜头，废土末世缓冲带外缘的碎石坡坡脚，入夜，工业废墟年代质感，粗粝荒废，前景（画面左下角一块断裂水泥板的崩口边缘与翘起的钢筋，板面粗糙、断面露出碎石骨料，作为框景遮挡）、中景（坡脚碎石间横陈着一具兽尸，背甲歪斜、甲缝张开，兽尸旁散落着被压塌的碎石堆与拖行留下的浮土，坡面自画面右上方斜压下来，遍布松动碎石与浮土）、后景（坡后三十步立着一根刷白漆的标记桩，白漆只剩最上面一道横线，桩身下半截被土尘吞没，桩内一小块被踩实的土面；更远处地平线尽头隐约可见铁砧镇的轮廓与几星灯火，中间隔着一整片空旷的暗地）三层分层构图，出入口（画面右侧坡面与坡脚之间一条被踩出的碎石小径向上延伸，画面左侧水泥板外侧是通往缓冲带的空旷暗地），地面（坡脚为踩实的黄土与松碎石子混杂，沟沿一带浮土松软、边缘有踩塌的痕迹，坡脚石缝间卡着碎石与空弹壳，水泥板下积着细土），墙面（无墙面，仅水泥板断面的粗糙崩口与裸露钢筋），断裂水泥板横在坡脚作唯一掩体、兽尸横陈在坡脚碎石间、标记桩在坡后三十步处、坡面自右上斜压至左下、远处铁砧镇轮廓与灯火在地平线尽头，空间结构连续、自洽，入夜后落日余晖收尽，仅靠镇上几星灯火与天光残蓝照明，坡脚半边黑透，土尘贴地散成薄薄一片，桩上白漆在暗里泛出微弱冷白，低照度、冷蓝灰调，明暗对比强烈，铁锈味与土腥味浓重，空气沉静而戒备，画面中没有任何人物，空场景，电影质感",
+        "storyboard_count": 1,
+        "image_url": "static/projects/1/images/0dabf04a-422d-43c2-b3ea-ffdd501e8a2c.png",
+        "reference_images": null,
+        "status": "completed",
+        "local_path": null,
+        "created_at": "2026-11-25T17:33:26.923Z",
+        "updated_at": "2026-11-30T03:01:11.968Z",
+        "deleted_at": null,
+        "in_episode": false
+      },
+      {
+        "id": 3,
+        "drama_id": 1,
+        "episode_id": null,
+        "location": "沟沿另一侧（拖尸终点）与标记桩根、缓冲带方向",
+        "canonical_name": "沟沿另一侧（拖尸终点）与标记桩根、缓冲带方向",
+        "identity_key": "asset-df8632fb20637231e12d33ec",
+        "asset_state": "{\"time\":\"夜\"}",
+        "time": "深夜",
+        "prompt": "沟沿另一侧的实土地面，兽尸被拖至此处，沟沿浮土上留下一道翻起湿土压着干土的新拖痕，痕边散落碎石。标记桩根部的碎石缝可卡物，桩底白漆横道被尘埋半截，露出下面一道斜向的旧划痕。缓冲带方向是一条笔直的带子，沿路立着路灯杆，路面延伸向远处，土层深处有闷响传来。沟沿那道碎石棱之外是整片黑。",
+        "lighting": "深夜，主光源为焦小满手提的油灯——暖黄小范围光团，灯焰被风压成细线，罩口湿土被烘出焦痕；随后缓冲带方向扫来一道白亮车灯，贴地推进、光柱锐利，压过标记桩与沟沿，把油灯黄光逼成薄薄一层。冷暖双光源对峙，明暗切割强烈，气氛紧张悬疑。",
+        "final_prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 固定机位广角镜头，清晰的建立镜头，废土末世缓冲带外缘沟沿另一侧的实土地面，深夜，工业废墟年代质感，粗粝荒废，前景（画面左下角沟沿一道碎石棱的崩口边缘与翻起的湿土块，湿土压着干土，作为框景遮挡）、中景（沟沿另一侧被踩实的实土地面，一道新拖痕自画面右下方斜向延伸至画面中部，痕内湿土翻起、痕边散落碎石，地面被拖行压出浅浅的凹槽）、后景（画面右后方立着一根刷白漆的标记桩，桩底白漆横道被尘埋半截，露出下面一道斜向的旧划痕，桩根碎石缝间卡着碎屑；桩后是一条笔直的缓冲带，沿路立着成排路灯杆，路面延伸向远处地平线，更远处是整片沉黑）三层分层构图，出入口（画面右侧标记桩旁一条被踩出的土路通向缓冲带方向，画面左侧沟沿碎石棱之外是整片黑，无通道），地面（沟沿一带为浮土与松碎石子混杂，浮土松软、边缘有踩塌痕迹，拖痕内湿土翻起，桩根处碎石密集、缝隙可卡物），墙面（无墙面，仅沟沿碎石棱的粗糙断面与土层剖面），标记桩在画面右后方、拖痕自右下斜向中部、沟沿碎石棱横在画面左侧、缓冲带与路灯杆在桩后远处，空间结构连续、自洽，深夜低照度，主光源为画面外左前方一盏油灯的暖黄小范围光团，灯焰被风压成细线，只照亮沟沿湿土与拖痕边缘，缓冲带方向扫来一道白亮车灯贴地推进、光柱锐利，压过标记桩与沟沿，冷暖双光源对峙、明暗切割强烈，土层深处有闷响传来，空气紧张悬疑，画面中没有任何人物，空场景，电影质感",
+        "storyboard_count": 1,
+        "image_url": "static/projects/1/images/07e32dc7-780a-45bd-baab-0fd07fddc46f.png",
+        "reference_images": null,
+        "status": "completed",
+        "local_path": null,
+        "created_at": "2026-11-25T17:33:26.923Z",
+        "updated_at": "2026-11-30T03:01:12.721Z",
+        "deleted_at": null,
+        "in_episode": false
+      }
+    ],
+    "prop": [
+      {
+        "id": 5,
+        "drama_id": 1,
+        "name": "陆昭的步枪",
+        "canonical_name": "陆昭的步枪",
+        "identity_key": "asset-e18391bde99da96d026258ab",
+        "asset_state": "{}",
+        "type": "物品/武器/枪械",
+        "description": "一支老式栓动步枪，全长约一米二，枪管细长，木质枪托呈深褐色，表面磨得发亮，托底与护木边缘有多处磕碰凹痕和掉漆。枪身金属件为暗灰发蓝的旧钢色，机匣与枪机上有细密划痕和薄锈。枪机为手动旋转后拉式，拉柄末端磨圆；扳机护圈为细铁圈，边缘被摩出亮痕。枪口前端装有细窄的准星护翼，机匣后上方为可翻转的照门，照门缺口边缘发亮。枪身侧面挂一条磨旧的帆布背带，背带扣为暗铜色。整体呈长期使用、保养尚可但饱经风霜的旧枪质感。",
+        "prompt": null,
+        "final_prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三侧视角，老式栓动步枪：全长约一米二，枪管细长，木质枪托呈深褐色、表面磨得发亮，托底与护木边缘有多处磕碰凹痕和掉漆，枪身金属件为暗灰发蓝的旧钢色，机匣与枪机上有细密划痕和薄锈，枪机为手动旋转后拉式、拉柄末端磨圆，扳机护圈为细铁圈、边缘被摩出亮痕，枪口前端装有细窄的准星护翼，机匣后上方为可翻转的照门、照门缺口边缘发亮，枪身侧面挂一条磨旧的帆布背带、背带扣为暗铜色，整体呈长期使用、保养尚可但饱经风霜的旧枪质感，枪管、机匣、枪托与背带的长度比例真实，枪托与枪管的尺度关系准确，扳机护圈与拉柄的形制清晰可辨，整支枪从枪口至托底完整入镜，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+        "image_url": "static/projects/1/images/ff31bb85-481c-4b54-a354-72c497c78f77.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-25T18:13:43.134Z",
+        "updated_at": "2026-11-25T18:41:22.097Z",
+        "deleted_at": null,
+        "in_episode": true
+      },
+      {
+        "id": 6,
+        "drama_id": 1,
+        "name": "穿甲弹",
+        "canonical_name": "穿甲弹",
+        "identity_key": "asset-f1e818b63d4965c172957093",
+        "asset_state": "{}",
+        "type": "物品/武器/弹药",
+        "description": "一发步枪用穿甲弹，全长约八厘米，弹壳为黄铜色，表面有轻微氧化发暗与细划痕；弹头细长尖锐，呈深灰近黑的钢色，尖端带一圈略亮的金属环，弹头与弹壳接缝处压有细密纹路。整体做工规整，与普通弹相比弹头明显更尖更长。",
+        "prompt": null,
+        "final_prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，步枪用穿甲弹：全长约八厘米，弹壳为黄铜色，表面有轻微氧化发暗与细划痕，弹头细长尖锐、呈深灰近黑的钢色，尖端带一圈略亮的金属环，弹头与弹壳接缝处压有细密纹路，整体做工规整，与普通弹相比弹头明显更尖更长，弹壳与弹头的长度比例真实，弹头直径与弹壳口径的尺度关系准确，弹壳底缘与底火形制清晰可辨，整发弹药从弹尖至壳底完整入镜，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+        "image_url": "static/projects/1/images/a6533198-bda4-4aef-aebc-dbfa1ea6c20f.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-25T18:13:43.134Z",
+        "updated_at": "2026-11-30T03:01:15.628Z",
+        "deleted_at": null,
+        "in_episode": true
+      },
+      {
+        "id": 7,
+        "drama_id": 1,
+        "name": "普通弹",
+        "canonical_name": "普通弹",
+        "identity_key": "asset-b4636ec9e425ced122a2b392",
+        "asset_state": "{}",
+        "type": "物品/武器/弹药",
+        "description": "一发步枪用普通弹，全长约八厘米，弹壳为黄铜色，表面氧化发暗、带细划痕与指印；弹头为圆钝的铜被甲弹头，呈暗黄铜色，顶端略平圆，与弹壳接缝处压有细密纹路。整体为常见的制式弹药外观，略显陈旧。",
+        "prompt": null,
+        "final_prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，步枪用普通弹：全长约八厘米，弹壳为黄铜色，表面氧化发暗、带细划痕与指印，弹头为圆钝的铜被甲弹头，呈暗黄铜色，顶端略平圆，弹头与弹壳接缝处压有细密纹路，整体为常见的制式弹药外观，略显陈旧，弹壳与弹头的长度比例真实，弹头直径与弹壳口径的尺度关系准确，弹壳底缘与底火形制清晰可辨，整发弹药从弹尖至壳底完整入镜，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+        "image_url": "static/projects/1/images/935b2aad-ba82-468b-9a91-b97e8871a358.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-25T18:13:43.134Z",
+        "updated_at": "2026-11-25T18:41:22.097Z",
+        "deleted_at": null,
+        "in_episode": true
+      },
+      {
+        "id": 21,
+        "drama_id": 1,
+        "name": "裂背兽",
+        "canonical_name": "裂背兽",
+        "identity_key": "asset-3722563df34a407bab5c2011",
+        "asset_state": "{\"condition\":\"甲壳完好，背甲随呼吸起伏；甲缝深处核边缘泛冷光\"}",
+        "type": "动物/异兽",
+        "description": "体型庞大的四足异兽，肩高约及成年人胸口，躯干粗壮低伏，四肢短而有力，前爪宽厚带钝爪，爪掌踩压碎石时能压得石块歪斜。全身覆盖厚重甲壳，背部甲片自脊线向两侧层层裂开，形成一道道深而歪斜的甲缝，甲缝深处可挤出低沉的闷响，声如旧铁皮被拧住。甲壳呈暗灰褐色，表面粗糙如旧铁皮，带锈色斑驳与碎石刮擦留下的湿亮划痕，甲缘压过坡面会刮出湿亮的痕。头部低垂，口鼻短钝，眼窝深陷，几乎看不出眼白。行动时背甲随呼吸一起一伏，起伏有节律。甲壳下藏有一枚发亮的核，位于甲缝深处，核边缘一圈泛着微弱的冷光。",
+        "prompt": null,
+        "final_prompt": null,
+        "image_url": null,
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-30T15:24:24.243Z",
+        "updated_at": "2026-11-30T15:24:24.243Z",
+        "deleted_at": null,
+        "in_episode": true
+      },
+      {
+        "id": 1,
+        "drama_id": 1,
+        "name": "半枚兽核",
+        "canonical_name": "半枚兽核",
+        "identity_key": "asset-2efa50462c2143f7584b06f8",
+        "asset_state": "{}",
+        "type": "关键物证/战利品",
+        "description": "半枚不规则球状结晶，约鸡蛋大小，通体呈暗青灰色，断口处露出内里半透明的乳白晶质，边缘一圈泛着微弱的冷光；表面附着干涸的暗褐色泥渍与细碎石屑，质地坚硬，握在掌心略有分量，断口棱角锋利。",
+        "prompt": null,
+        "final_prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，半枚兽核：半枚不规则球状结晶，约鸡蛋大小，通体暗青灰色，断口处露出内里半透明的乳白晶质，断口棱角锋利，边缘一圈泛着微弱的冷光，表面附着干涸的暗褐色泥渍与细碎石屑，质地坚硬，握在掌心略有分量，整体呈使用过的旧物状态，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+        "image_url": "static/projects/1/images/3555898c-3037-43b6-af79-49d4b079717a.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-25T17:33:39.310Z",
+        "updated_at": "2026-11-30T17:01:24.253Z",
+        "deleted_at": null,
+        "in_episode": false
+      },
+      {
+        "id": 2,
+        "drama_id": 1,
+        "name": "裂背兽",
+        "canonical_name": "裂背兽",
+        "identity_key": "asset-3722563df34a407bab5c2011",
+        "asset_state": "{}",
+        "type": "动物/异兽",
+        "description": "体型庞大的四足异兽，肩高约及成年人胸口，躯干粗壮低伏，四肢短而有力，前爪宽厚带钝爪，爪掌踩压碎石时能压得石块歪斜。全身覆盖厚重甲壳，背部甲片自脊线向两侧层层裂开，形成一道道深而歪斜的甲缝，甲缝深处可挤出低沉的闷响，声如旧铁皮被拧住。甲壳呈暗灰褐色，表面粗糙如旧铁皮，带锈色斑驳与碎石刮擦留下的湿亮划痕，甲缘压过坡面会刮出湿亮的痕。头部低垂，口鼻短钝，眼窝深陷，几乎看不出眼白。行动时背甲随呼吸一起一伏，起伏有节律。甲壳下藏有一枚发亮的核，位于甲缝深处，核边缘一圈泛着微弱的冷光。",
+        "prompt": null,
+        "final_prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 异兽独立参考图，标准产品摄影视角，微俯视四分之三视角，完整呈现整只生物的全身形态，裂背兽：体型庞大的四足异兽，肩高约及成年人胸口，躯干粗壮低伏，四肢短而有力，前爪宽厚带钝爪，全身覆盖厚重甲壳，背部甲片自脊线向两侧层层裂开，形成一道道深而歪斜的甲缝，甲壳呈暗灰褐色，表面粗糙如旧铁皮，带锈色斑驳与碎石刮擦留下的湿亮划痕，头部低垂，口鼻短钝，眼窝深陷，几乎看不出眼白，甲缝深处藏着一枚发亮的核，边缘一圈泛冷光，四足与尾部完整入镜，生物各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+        "image_url": "static/projects/1/images/43742afb-d91a-4c51-8cf6-a37da9e498c1.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-25T18:13:20.394Z",
+        "updated_at": "2026-11-25T18:41:22.097Z",
+        "deleted_at": null,
+        "in_episode": false
+      },
+      {
+        "id": 8,
+        "drama_id": 1,
+        "name": "望远镜",
+        "canonical_name": "望远镜",
+        "identity_key": "asset-658fa5eca302cb25dcbfc331",
+        "asset_state": "{}",
+        "type": "物品/观测器械",
+        "description": "一副双筒望远镜，长约十五厘米，镜筒为暗黑色金属，表面漆层磨损、露出零星银灰底色，筒身有细密滚花防滑纹。物镜口径中等，镜片边缘泛淡青反光，镜筒外壁沾着干涸的土灰与指印。两筒之间的调焦轮为黑色硬塑，边缘磨白；镜筒两端有可翻折的橡胶眼罩，橡胶老化发硬、边缘开裂。整体为军警用旧式双筒望远镜，沉实有分量。",
+        "prompt": null,
+        "final_prompt": null,
+        "image_url": "static/projects/1/images/e4f15d1f-f154-45d5-a6e9-0c7c9ba182e1.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-25T18:13:43.134Z",
+        "updated_at": "2026-11-25T18:33:03.079Z",
+        "deleted_at": null,
+        "in_episode": false
+      },
+      {
+        "id": 9,
+        "drama_id": 1,
+        "name": "油灯",
+        "canonical_name": "油灯",
+        "identity_key": "asset-6469d8d3eaf644af59e6688e",
+        "asset_state": "{}",
+        "type": "物品/照明器具/日常",
+        "description": "一盏手提式煤油灯，高约二十五厘米，底座与油壶为暗黄铜色金属，表面氧化发暗、带油污与磕碰凹痕。中部为鼓形玻璃灯罩，玻璃略泛黄、内壁有烟熏痕迹，罩口边沿积着一圈黑灰。灯罩外有一圈细铁丝护罩，铁丝多处弯折。顶部为提梁式铁提手，提手磨得发亮；侧面有铜制旋钮式调芯轮。灯芯从铜嘴中伸出，燃烧时焰心偏黄、易被风吹歪。",
+        "prompt": null,
+        "final_prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，手提式煤油灯：高约二十五厘米，底座与油壶为暗黄铜色金属，表面氧化发暗、带油污与磕碰凹痕，中部为鼓形玻璃灯罩，玻璃略泛黄、内壁有烟熏痕迹，罩口边沿积着一圈黑灰，灯罩外有一圈细铁丝护罩、铁丝多处弯折，顶部为提梁式铁提手、提手磨得发亮，侧面有铜制旋钮式调芯轮，灯芯从铜嘴中伸出、焰心偏黄，整体呈长期使用、饱经风霜的旧灯质感，底座、油壶、灯罩与提梁的高度比例真实，提梁与灯罩的尺度关系准确，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，提梁顶端至底座完整无裁切，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+        "image_url": "static/projects/1/images/85d23db3-30f1-42bb-a0c7-51116aaa30bb.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-25T18:13:43.134Z",
+        "updated_at": "2026-11-25T18:18:49.376Z",
+        "deleted_at": null,
+        "in_episode": false
+      },
+      {
+        "id": 10,
+        "drama_id": 1,
+        "name": "空弹壳",
+        "canonical_name": "空弹壳",
+        "identity_key": "asset-8aff6e47b2fc43ce32b5e951",
+        "asset_state": "{}",
+        "type": "物品/武器/弹药残件",
+        "description": "一枚击发后的步枪空弹壳，长约八厘米，黄铜色，表面氧化发暗并带火药熏黑的痕迹，壳身有细划痕与轻微凹陷。壳口朝上微微张开、边缘略变形，底部可见击针撞出的圆形凹坑与底火残留的暗色圈。整体冰凉、轻，壳内空腔积着细土。",
+        "prompt": null,
+        "final_prompt": null,
+        "image_url": "static/projects/1/images/6447703c-92bc-4249-b330-58637d0eab3e.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-25T18:13:43.134Z",
+        "updated_at": "2026-11-30T03:01:20.400Z",
+        "deleted_at": null,
+        "in_episode": false
+      },
+      {
+        "id": 11,
+        "drama_id": 1,
+        "name": "弹袋",
+        "canonical_name": "弹袋",
+        "identity_key": "asset-88d1d710b0bb5902603ee076",
+        "asset_state": "{}",
+        "type": "物品/装备/携行具",
+        "description": "一只帆布制弹药袋，约成人手掌两倍大小，布面为褪色的土黄绿色，织纹粗粝，多处磨白起毛，边角有开线与补丁。袋口为双层翻盖式，配两枚暗铜色按扣，扣面磨得发亮；袋身侧面缝有窄布条分隔，可插放单发弹药。袋口布面因反复开合而松软变形，内衬为深色粗布，沾有油渍与细土。整体为长期随身携带、饱经磨损的旧携行袋。",
+        "prompt": null,
+        "final_prompt": null,
+        "image_url": "static/projects/1/images/4f95bc0a-db60-4c89-9251-27ac1499ab43.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-25T18:13:43.134Z",
+        "updated_at": "2026-11-25T18:33:03.079Z",
+        "deleted_at": null,
+        "in_episode": false
+      },
+      {
+        "id": 12,
+        "drama_id": 1,
+        "name": "缓冲带巡逻车",
+        "canonical_name": "缓冲带巡逻车",
+        "identity_key": "asset-fc0d007806e3927f47c72b75",
+        "asset_state": "{}",
+        "type": "物品/载具/车辆",
+        "description": "一辆缓冲带巡逻用的旧式轻型车辆，车身低矮方整，长约四米，外壳为暗灰绿色金属板，漆面斑驳、多处锈斑与凹陷，边角包着铆接的铁皮。车头装两盏圆形大灯，灯罩为厚玻璃，射出极白极亮的平行光柱，可贴地扫射。车轮为粗纹越野轮胎，胎面嵌着碎石与泥。车顶焊有一圈细铁护栏，车身侧面有褪色的白色编号喷涂。行驶时引擎发出低沉闷响，车身铁皮随之震颤，带出细碎的金属共鸣声。",
+        "prompt": null,
+        "final_prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 载具独立参考图，标准产品摄影视角，微俯视四分之三前侧视角，完整呈现整辆车的全貌与真实尺度结构，缓冲带巡逻车：一辆缓冲带巡逻用的旧式轻型车辆，车身低矮方整，长约四米，外壳为暗灰绿色金属板，漆面斑驳、多处锈斑与凹陷，边角包着铆接的铁皮，车头装两盏圆形大灯，灯罩为厚玻璃，灯面透出极白极亮的平行光，可贴地扫射，车轮为粗纹越野轮胎，胎面嵌着碎石与泥，车顶焊有一圈细铁护栏，车身侧面有褪色的白色编号喷涂，整体呈长期在废土缓冲带行驶、饱经风霜的旧车质感，车身长宽高比例真实，轴距、轮径与车头大灯的尺度关系准确，车顶护栏与车身的高度关系准确，四轮与车顶护栏完整入镜，整车从车头至车尾完整无裁切，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+        "image_url": "static/projects/1/images/ecfcf3ff-8656-43ea-b8bf-e6bc8e77bdfe.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-25T18:13:43.134Z",
+        "updated_at": "2026-11-25T18:20:15.180Z",
+        "deleted_at": null,
+        "in_episode": false
+      },
+      {
+        "id": 17,
+        "drama_id": 1,
+        "name": "标记桩",
+        "canonical_name": "标记桩",
+        "identity_key": "asset-8caaef78bfba1a22f1b218cd",
+        "asset_state": "{}",
+        "type": "物品/设施/边界标识",
+        "description": "一根立在缓冲带边界上的粗木桩，高约及成年人胸口，桩身直径约二十厘米，木质为深褐近黑的老木，表面纵向开裂、木纹粗粝，多处被风沙磨出浅槽。桩身上半截刷有一道宽约十厘米的白色横漆，漆层已斑驳剥落、被尘土埋去半截，白漆底下露出一道斜向的旧划痕，比新漆更深、颜色发暗。桩顶为平切面，边缘磨圆，可搁放物件。桩根周围嵌着碎石与浮土，桩身下部有长期被尘埋、被风沙打磨的痕迹。整体为饱经风霜、独立可移动的旧木界桩。",
+        "prompt": null,
+        "final_prompt": "Chinese guofeng 2.5D illustration style, semi-realistic donghua-quality character art, elegant flowing line work, rich traditional Chinese aesthetic elements, layered ink-wash inspired atmospheric backgrounds, refined silk and fabric textures, soft luminous lighting with gentle haze, sophisticated muted jewel-tone palette, xianxia drama poster quality, consistent character design across shots, avoid flat cel shading, avoid western comic ink style, avoid photorealism, avoid plastic 3D look, avoid modern clothing and props unless specified, 单品产品图，标准产品摄影视角，微俯视四分之三视角，缓冲带边界木界桩：一根粗木桩，高约及成年人胸口，桩身直径约二十厘米，木质为深褐近黑的老木，表面纵向开裂、木纹粗粝，多处被风沙磨出浅槽，桩身上半截刷有一道宽约十厘米的白色横漆，漆层已斑驳剥落、被尘土埋去半截，白漆底下露出一道斜向的旧划痕，比新漆更深、颜色发暗，桩顶为平切面、边缘磨圆，可搁放物件，桩根周围嵌着碎石与浮土，桩身下部有长期被尘埋、被风沙打磨的痕迹，整体为饱经风霜、独立可移动的旧木界桩，桩身高度与直径的比例真实，白漆横带在桩身上的位置与宽度比例准确，桩顶平切面与桩身的尺度关系准确，整根木桩从桩顶至桩根完整入镜，物品各部分比例准确，孤立放置在纯白背景上，居中完整入镜，边缘完整无裁切，背景纯净不承载任何叙事内容，无其他物品、无人物、无场景，柔和均匀的影棚光，轻淡阴影，高细节",
+        "image_url": "static/projects/1/images/ba2a85c6-7aff-4a0c-b536-b50f13058b82.png",
+        "reference_images": null,
+        "local_path": null,
+        "created_at": "2026-11-30T03:01:05.190Z",
+        "updated_at": "2026-11-30T17:23:38.679Z",
+        "deleted_at": null,
+        "in_episode": false
+      }
+    ]
+  }
+}

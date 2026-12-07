@@ -19,14 +19,14 @@ import { useMigrateState } from '~/composables/useMigrateState'
 import { useTheme } from '~/composables/useTheme'
 import { useViewport } from '~/composables/useViewport'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { resolvedTheme } = useTheme()
 
 // 应用壳全局调用一次：挂载视口监听并向根元素写入 --app-vvh
 useViewport()
 
 // 响应式文档标题（nuxt.config.ts 的静态 title 仅作 SSR/兜底）
-useHead(() => ({ title: t('app.title') }))
+useHead(() => ({ title: t('app.title'), htmlAttrs: { lang: locale.value } }))
 
 const bridge = useDesktopBridge()
 const { state, begin, update, end } = useMigrateState()

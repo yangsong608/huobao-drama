@@ -5,11 +5,16 @@
  * 兼容 OpenAI 兼容 /chat/completions 与 Gemini 原生 generateContent。
  */
 import fs from 'node:fs'
-import { getConfigById, getTextConfig, getTextProviderBaseUrl, type AIConfig } from './ai.js'
+import { createHash } from 'node:crypto'
+import { startAiTaskRun, patchAiTaskRun, failAiTaskRun } from './ai-task-runs.js'
+import { getConfigById, getTextProviderBaseUrl, type AIConfig } from './ai.js'
+import { db, schema } from '../db/index.js'
+import { eq } from 'drizzle-orm'
 import { getAbsolutePath, parseDataUrl, readImageAsCompressedDataUrl, fetchImageAsCompressedDataUrl } from '../utils/storage.js'
 import { joinProviderUrl } from './adapters/url.js'
 import { extractJson } from './text-call.js'
 import { textModelSupportsVision } from './model-capabilities.js'
+import { configuredCrewModel } from './crew-model.js'
 
 export interface VisionImage {
   label: string
@@ -25,6 +30,9 @@ export interface VisionCallOptions {
   maxTokens?: number
   temperature?: number
   timeoutMs?: number
+  singleRequest?: boolean
+  dramaId?: number
+  episodeId?: number
 }
 
 export interface VisionCallResult<T> {
@@ -35,12 +43,48 @@ export interface VisionCallResult<T> {
 
 const DEFAULT_TIMEOUT_MS = 180_000
 
-async function resolveConfig(configId?: number): Promise<AIConfig> {
+export class VisionSubmissionUnknown extends Error {}
+
+async function submitVision(url: string, init: RequestInit): Promise<Response> {
+  try {
+    const response = await fetch(url, init)
+    if (response.status >= 500) throw new VisionSubmissionUnknown(`视觉模型调用失败，提交结果待核对（HTTP ${response.status}）`)
+    return response
+  } catch (error) {
+    if (error instanceof VisionSubmissionUnknown) throw error
+    throw new VisionSubmissionUnknown('视觉模型连接中断或超时，提交结果待核对', { cause: error })
+  }
+}
+
+async function readVisionResponse(response: Response): Promise<string> {
+  try { return await response.text() }
+  catch (error) { throw new VisionSubmissionUnknown('视觉模型响应中断，提交结果待核对', { cause: error }) }
+}
+
+export async function resolveVisionConfig(configId?: number, model?: string): Promise<AIConfig> {
   if (configId) {
     const picked = await getConfigById(configId)
-    if (picked && (!picked.serviceType || picked.serviceType === 'text')) return picked
+    if (!picked || picked.serviceType !== 'text') throw new Error('指定的视觉模型配置不存在、未启用或不是文本服务')
+    const chosen = configuredCrewModel(picked, model)
+    if (!textModelSupportsVision(picked.provider, chosen)) throw new Error(`模型 ${chosen} 不支持图片理解，请选择视觉模型`)
+    return { ...picked, model: chosen }
   }
-  return getTextConfig()
+  const rows = (await db.select().from(schema.aiServiceConfigs)
+    .where(eq(schema.aiServiceConfigs.serviceType, 'text')))
+    .filter(row => row.isActive)
+    .sort((a, b) => (b.priority || 0) - (a.priority || 0))
+  for (const row of rows) {
+    let models: string[] = []
+    try { models = JSON.parse(row.model || '[]') } catch { continue }
+    if (!Array.isArray(models)) continue
+    const chosen = model
+      ? models.find(candidate => candidate === model && textModelSupportsVision(row.provider, candidate))
+      : typeof models[0] === 'string' && textModelSupportsVision(row.provider, models[0]) ? models[0] : undefined
+    if (!chosen) continue
+    const config = await getConfigById(row.id)
+    if (config) return { ...config, model: chosen }
+  }
+  throw new Error(model ? `未找到已启用且支持图片理解的模型 ${model}` : '未配置可用的视觉模型，请在设置中启用支持图片理解的模型')
 }
 
 function isGemini(baseUrl: string, provider: string): boolean {
@@ -55,22 +99,36 @@ async function callOpenAiCompatible(config: AIConfig, model: string, options: Vi
     content.push({ type: 'text', text: image.label })
     content.push({ type: 'image_url', image_url: { url: image.dataUrl } })
   }
-  const resp = await fetch(url, {
+  const payload = {
+    model,
+    messages: [{ role: 'user', content }],
+    temperature: options.temperature ?? 0.2,
+    max_tokens: options.maxTokens ?? 4096,
+    stream: false,
+  }
+  let resp = await submitVision(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
     },
-    body: JSON.stringify({
-      model,
-      messages: [{ role: 'user', content }],
-      temperature: options.temperature ?? 0.2,
-      max_tokens: options.maxTokens ?? 4096,
-      stream: false,
-    }),
+    body: JSON.stringify(payload),
     signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
   })
-  const text = await resp.text()
+  let text = await readVisionResponse(resp)
+  if (!options.singleRequest && !resp.ok && /max_tokens.*not supported|unsupported parameter.*max_tokens/i.test(text)) {
+    const { max_tokens: maxTokens, ...compatiblePayload } = payload
+    resp = await submitVision(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(config.apiKey ? { Authorization: `Bearer ${config.apiKey}` } : {}),
+      },
+      body: JSON.stringify({ ...compatiblePayload, max_completion_tokens: maxTokens }),
+      signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+    })
+    text = await readVisionResponse(resp)
+  }
   if (!resp.ok) throw upstreamError(resp.status, text)
   let json: any
   try {
@@ -99,7 +157,7 @@ async function callGemini(config: AIConfig, model: string, options: VisionCallOp
     const parsed = parseDataUrl(image.dataUrl)
     if (parsed) parts.push({ inline_data: { mime_type: parsed.mimeType, data: parsed.data } })
   }
-  const resp = await fetch(url.toString(), {
+  const resp = await submitVision(url.toString(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.apiKey },
     body: JSON.stringify({
@@ -112,7 +170,7 @@ async function callGemini(config: AIConfig, model: string, options: VisionCallOp
     }),
     signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
   })
-  const text = await resp.text()
+  const text = await readVisionResponse(resp)
   if (!resp.ok) throw upstreamError(resp.status, text)
   let json: any
   try {
@@ -138,15 +196,33 @@ function upstreamError(status: number, body: string): Error {
 }
 
 /** 调一次视觉模型并解析 JSON；解析失败重试 1 次 */
-export async function callVisionJson<T>(options: VisionCallOptions): Promise<VisionCallResult<T>> {
-  const config = await resolveConfig(options.configId)
+export async function callVisionJson<T>(options: VisionCallOptions, verifiedConfig?: AIConfig): Promise<VisionCallResult<T>> {
+  const config = verifiedConfig || await resolveVisionConfig(options.configId, options.model)
   const model = options.model || config.model
   if (!model) throw new Error('文本模型未配置')
   if (!textModelSupportsVision(config.provider, model)) {
     throw new Error(`当前文本模型 ${model} 不支持图片理解，请在设置中启用视觉模型`)
   }
+  const taskId = startAiTaskRun({ type: 'text', stage: 'vision.call', dramaId: options.dramaId, episodeId: options.episodeId,
+    provider: config.provider, model, configId: config.id,
+    params: { configId: config.id ?? null, imageCount: options.images.length,
+      inputHash: createHash('sha256').update(JSON.stringify({ system: options.system, prompt: options.prompt,
+        images: options.images, model, maxTokens: options.maxTokens, temperature: options.temperature })).digest('hex'),
+      completionMeaning: 'parsed_provider_response_only' } })
+  try {
+    const result = await executeVision<T>(options, config, model)
+    patchAiTaskRun(taskId, { status: 'completed' })
+    return result
+  } catch (error) {
+    if (error instanceof VisionSubmissionUnknown) patchAiTaskRun(taskId, { stage: 'vision.submission_unknown', status: 'failed', errorMsg: error.message })
+    else failAiTaskRun(taskId, error instanceof Error ? error.message : String(error))
+    throw error
+  }
+}
+
+async function executeVision<T>(options: VisionCallOptions, config: AIConfig, model: string): Promise<VisionCallResult<T>> {
   let lastError: unknown = null
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attempt = 0; attempt < (options.singleRequest ? 1 : 2); attempt += 1) {
     const text = isGemini(getTextProviderBaseUrl(config), config.provider || '')
       ? await callGemini(config, model, options)
       : await callOpenAiCompatible(config, model, options)

@@ -6,12 +6,19 @@
  * - 重启后接管已有 sys_task，未提交项回队，避免重复计费
  */
 import type { Hono } from 'hono'
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, lt } from 'drizzle-orm'
 import { db, getInsertId, schema } from '../db/index.js'
 import { logTaskError, logTaskProgress, logTaskSuccess, logTaskWarn } from '../utils/task-logger.js'
 import { getActiveConfig, getConfigById } from './ai.js'
-import { applyAutoTailFrameToRequest, previousStoryboardFor, resolveAutoTailFrame } from './video-auto-frame.js'
+import {
+  applyExplicitTailFramesToRequest,
+  explicitTailFrameSourceStoryboardIds,
+  resolveExplicitTailFrames,
+} from './video-auto-frame.js'
 import { getStoryboardPlanLineageError } from './storyboard-plan-document.js'
+import { continuitySourceStoryboardId } from './continuity-first-frame.js'
+import { isSameShotScene } from './previous-shot-reference-rule.js'
+import { evaluateStoryboardGenerationGate } from './storyboard-generation-gate.js'
 
 export const VIDEO_BATCH_MAX_CONCURRENCY = 5
 
@@ -132,57 +139,111 @@ async function referenceLimitFor(
   }
 }
 
-/** 派发时再解析上一镜末帧：批内后续镜头此时才拿到上一镜视频 */
+async function promptForBatchItem(
+  episodeId: number,
+  storyboardId: number,
+  request: Record<string, unknown>,
+): Promise<string> {
+  const fromRequest = String(request.prompt || '').trim()
+  if (fromRequest) return fromRequest
+  const [shot] = await db.select({ videoPrompt: schema.storyboards.videoPrompt })
+    .from(schema.storyboards)
+    .where(and(
+      eq(schema.storyboards.id, storyboardId),
+      eq(schema.storyboards.episodeId, episodeId),
+      isNull(schema.storyboards.deletedAt),
+    ))
+  return String(shot?.videoPrompt || '')
+}
+
+/** Resolve only tail frames explicitly named by the request prompt. */
 async function dispatchRequest(
   episodeId: number,
   storyboardId: number,
   request: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
-  try {
-    const tail = await resolveAutoTailFrame(episodeId, storyboardId)
-    if (!tail) return request
-    const applied = applyAutoTailFrameToRequest(request, tail, {
-      referenceLimit: await referenceLimitFor(episodeId, request),
-    })
-    if (applied.changed) {
-      logTaskProgress('VideoBatch', 'auto-tail-frame', {
-        episodeId,
-        storyboardId,
-        sourceStoryboardId: tail.sourceStoryboardId,
-        token: tail.token,
-      })
-    } else if (applied.reason === 'reference-limit') {
-      logTaskWarn('VideoBatch', 'auto-tail-frame-skipped', {
-        episodeId,
-        storyboardId,
-        reason: applied.reason,
-      })
-    }
-    return applied.request
-  } catch (error: any) {
-    logTaskWarn('VideoBatch', 'auto-tail-frame-failed', {
+  const requestHasPrompt = Boolean(String(request.prompt || '').trim())
+  const prompt = await promptForBatchItem(episodeId, storyboardId, request)
+  const tails = await resolveExplicitTailFrames(episodeId, prompt)
+  if (!tails.length) return request
+  const applied = applyExplicitTailFramesToRequest(request, tails, {
+    referenceLimit: await referenceLimitFor(episodeId, request),
+  })
+  if (applied.changed) {
+    logTaskProgress('VideoBatch', 'explicit-tail-frame', {
       episodeId,
       storyboardId,
-      error: error?.message || String(error),
+      references: tails.map(tail => ({
+        sourceStoryboardId: tail.sourceStoryboardId,
+        token: tail.token,
+      })),
     })
-    return request
   }
+  const next = { ...applied.request }
+  // Production batch requests carry prompt_revision + prompt_hash, not prompt
+  // text. Keep that contract; the task route resolves the approved prompt.
+  if (!requestHasPrompt) delete next.prompt
+  return next
 }
 
-/** 相邻分镜都要求自动尾帧时，上一镜完成前不能派发下一镜 */
-async function blockedByPreviousItem(
+/** A batch item waits only when its prompt explicitly references an earlier item's tail. */
+async function blockedByExplicitTailDependency(
   episodeId: number,
   item: typeof schema.videoBatchItems.$inferSelect,
   items: Array<typeof schema.videoBatchItems.$inferSelect>,
 ): Promise<boolean> {
   const request = parseRequest(item.requestJson)
-  if (String(request.first_frame_url || '').trim()) return false
-  const previous = await previousStoryboardFor(episodeId, item.storyboardId)
-  if (!previous) return false
-  const previousItem = items.find(entry => entry.storyboardId === previous.id)
-  if (!previousItem) return false
-  return ACTIVE.includes((previousItem.status || 'queued') as BatchItemStatus)
-    || (previousItem.status || 'queued') === 'queued'
+  const prompt = await promptForBatchItem(episodeId, item.storyboardId, request)
+  const sourceIds = await explicitTailFrameSourceStoryboardIds(episodeId, prompt)
+  for (const sourceId of sourceIds) {
+    if (sourceId === item.storyboardId) continue
+    const sourceItem = items.find(entry => entry.storyboardId === sourceId)
+    if (!sourceItem || sourceItem.position >= item.position) continue
+    const status = (sourceItem.status || 'queued') as BatchItemStatus
+    if (ACTIVE.includes(status) || status === 'queued') return true
+  }
+  return false
+}
+
+/**
+ * 批量里本镜要排在谁后面：延续镜必须等上一镜出片（要拿末帧当首帧），
+ * 同场切镜也等上一镜——末帧会作为普通参考图带进来承接空间与光位，
+ * 并发抢跑的话这张参考图就是空的，两镜各拍各的现场。
+ * 换场不等。上一镜失败/停止后不再等（见调用处），不会卡住整批。
+ */
+async function batchDependencySourceId(storyboardId: number): Promise<number | null> {
+  const continuity = continuitySourceStoryboardId(storyboardId)
+  if (continuity && continuity !== storyboardId) return continuity
+  const [shot] = await db.select().from(schema.storyboards)
+    .where(eq(schema.storyboards.id, storyboardId))
+  if (!shot || shot.sceneId == null || shot.episodeId == null) return null
+  const [previous] = await db.select().from(schema.storyboards)
+    .where(and(
+      eq(schema.storyboards.episodeId, shot.episodeId),
+      isNull(schema.storyboards.deletedAt),
+      lt(schema.storyboards.storyboardNumber, shot.storyboardNumber),
+    ))
+    .orderBy(desc(schema.storyboards.storyboardNumber))
+    .limit(1)
+  // 同场口径与提示词承接、末帧参考共用，避免三处判定漂移。
+  if (!previous || !isSameShotScene(shot.sceneId, previous.sceneId)) return null
+  return previous.id
+}
+
+/**
+ * 延续镜要等上一镜先出片：同批并发时若把两镜一起发出去，本镜拿到的是空首帧，
+ * 接不上上一镜末帧。上一镜已在跑就排到下一拍；失败/停止不再等，照常生成。
+ */
+async function blockedByContinuityDependency(
+  item: typeof schema.videoBatchItems.$inferSelect,
+  items: Array<typeof schema.videoBatchItems.$inferSelect>,
+): Promise<boolean> {
+  const sourceId = await batchDependencySourceId(item.storyboardId)
+  if (!sourceId || sourceId === item.storyboardId) return false
+  const sourceItem = items.find(entry => entry.storyboardId === sourceId)
+  if (!sourceItem) return false
+  const status = (sourceItem.status || 'queued') as BatchItemStatus
+  return ACTIVE.includes(status) || status === 'queued'
 }
 
 async function loadItems(batchId: number) {
@@ -208,12 +269,12 @@ export async function startVideoBatch(input: {
   dramaId?: number | null
   concurrency?: number
   items: VideoBatchInputItem[]
-}): Promise<{ batchId: number; created: boolean; concurrency: number; total: number }> {
+}): Promise<{ batchId: number; created: boolean; concurrency: number; total: number; skipped: number[] }> {
   const episodeId = Number(input.episodeId)
   if (!Number.isInteger(episodeId) || episodeId <= 0) throw new Error('剧集 ID 无效')
 
   const seen = new Set<number>()
-  const items = (input.items || []).flatMap(raw => {
+  const requested = (input.items || []).flatMap(raw => {
     const storyboardId = Number(raw?.storyboard_id)
     if (!Number.isInteger(storyboardId) || storyboardId <= 0 || seen.has(storyboardId)) return []
     seen.add(storyboardId)
@@ -222,9 +283,47 @@ export async function startVideoBatch(input: {
       : {}
     return [{ storyboardId, request }]
   })
-  if (!items.length) throw new Error('请选择要生成的分镜')
+  if (!requested.length) throw new Error('请选择要生成的分镜')
+  // 视频按镜推进：已经在出片的镜不能重复入队，但不得因此拒绝其它镜。
+  // 占用粒度是镜，不是整段——第 1 镜在跑时第 2 镜照常可发（ep15 第二镜被整段锁死）。
+  const busyShotIds = new Set(
+    db.select({ id: schema.sysTask.storyboardId })
+      .from(schema.sysTask)
+      .where(and(
+        eq(schema.sysTask.episodeId, episodeId),
+        eq(schema.sysTask.type, 'video'),
+        inArray(schema.sysTask.status, ['pending', 'queued', 'running', 'processing']),
+      ))
+      .all()
+      .map(row => Number(row.id))
+      .filter(id => Number.isInteger(id) && id > 0),
+  )
+  const skipped = requested.filter(item => busyShotIds.has(item.storyboardId)).map(item => item.storyboardId)
+  const items = requested.filter(item => !busyShotIds.has(item.storyboardId))
+  if (!items.length) throw new Error('所选镜头都正在出片，请等待本镜完成后再提交')
   const lineageError = getStoryboardPlanLineageError(episodeId, '批量生成视频', items.map(item => item.storyboardId))
   if (lineageError) throw new Error(lineageError)
+  // 入队前统一校验生成门禁；避免逐项派发后才失败或绕过未完成的合同/预检
+  const existingIds = new Set(
+    db.select({ id: schema.storyboards.id })
+      .from(schema.storyboards)
+      .where(and(
+        eq(schema.storyboards.episodeId, episodeId),
+        inArray(schema.storyboards.id, items.map(item => item.storyboardId)),
+        isNull(schema.storyboards.deletedAt),
+      ))
+      .all()
+      .map(row => row.id),
+  )
+  const blocked: string[] = []
+  for (const item of items) {
+    if (!existingIds.has(item.storyboardId)) continue
+    const gate = await evaluateStoryboardGenerationGate(episodeId, item.storyboardId)
+    if (gate.allowed) continue
+    const reasons = gate.blockers.map(blocker => blocker.message).join('；') || '存在未修复的生成前问题'
+    blocked.push(`#${item.storyboardId}：${reasons}`)
+  }
+  if (blocked.length) throw new Error(`不能开始批量生成：${blocked.join('；')}`)
 
   const concurrency = normalizeConcurrency(input.concurrency)
   const ts = new Date().toISOString()
@@ -239,7 +338,7 @@ export async function startVideoBatch(input: {
       const total = tx.select().from(schema.videoBatchItems)
         .where(eq(schema.videoBatchItems.batchId, existing.id))
         .all().length
-      return { batchId: existing.id, created: false, concurrency: existing.concurrency || 1, total }
+      return { batchId: existing.id, created: false, concurrency: existing.concurrency || 1, total, skipped }
     }
 
     const inserted = tx.insert(schema.videoBatchJobs).values({
@@ -263,10 +362,10 @@ export async function startVideoBatch(input: {
         updatedAt: ts,
       }).run()
     })
-    return { batchId, created: true, concurrency, total: items.length }
+    return { batchId, created: true, concurrency, total: items.length, skipped }
   })
 
-  logTaskSuccess('VideoBatch', 'start', { episodeId, batchId: result.batchId, created: result.created, concurrency: result.concurrency, total: result.total })
+  logTaskSuccess('VideoBatch', 'start', { episodeId, batchId: result.batchId, created: result.created, concurrency: result.concurrency, total: result.total, skipped: result.skipped })
   return result
 }
 
@@ -340,9 +439,9 @@ async function reconcileJob(job: typeof schema.videoBatchJobs.$inferSelect) {
       await db.update(schema.videoBatchItems)
         .set({ status: 'completed', error: null, updatedAt: ts })
         .where(eq(schema.videoBatchItems.id, item.id))
-    } else if (task.status === 'failed') {
+    } else if (task.status === 'failed' || task.status === 'cancelled') {
       await db.update(schema.videoBatchItems)
-        .set({ status: 'failed', error: task.errorMsg || '生成失败', updatedAt: ts })
+        .set({ status: task.status === 'cancelled' ? 'stopped' : 'failed', error: task.errorMsg || (task.status === 'cancelled' ? '生成任务已取消' : '生成失败'), updatedAt: ts })
         .where(eq(schema.videoBatchItems.id, item.id))
     }
   }
@@ -377,20 +476,28 @@ async function dispatchQueued(job: typeof schema.videoBatchJobs.$inferSelect) {
   let dispatched = 0
   for (const item of queued) {
     if (dispatched >= slots) break
-    if (await blockedByPreviousItem(job.episodeId, item, items)) continue
+    if (await blockedByExplicitTailDependency(job.episodeId, item, items)) continue
+    if (await blockedByContinuityDependency(item, items)) continue
     const [freshJob] = await db.select().from(schema.videoBatchJobs).where(eq(schema.videoBatchJobs.id, job.id))
     if (!freshJob || freshJob.status !== 'running' || freshJob.stopRequested) return
 
+    const originalRequest = parseRequest(item.requestJson)
+    const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, job.episodeId)).get()
+    const explicitConfigId = Number(originalRequest.config_id) || episode?.videoConfigId
+    const dispatchConfig = explicitConfigId ? await getConfigById(explicitConfigId) : await getActiveConfig('video')
+    const frozenRequest = { ...originalRequest, ...(dispatchConfig ? { config_id: dispatchConfig.id,
+      model: originalRequest.model || dispatchConfig.model,
+      _dispatchIdentity: { configId: dispatchConfig.id, baseUrl: dispatchConfig.baseUrl, provider: dispatchConfig.provider, model: originalRequest.model || dispatchConfig.model } } : {}) }
     const ts = new Date().toISOString()
     const claimed = db.update(schema.videoBatchItems)
-      .set({ status: 'submitting', error: null, updatedAt: ts })
+      .set({ status: 'submitting', requestJson: JSON.stringify(frozenRequest), error: null, updatedAt: ts })
       .where(and(eq(schema.videoBatchItems.id, item.id), eq(schema.videoBatchItems.status, 'queued')))
       .run()
     if (!claimed.changes) continue
 
     logTaskProgress('VideoBatch', 'dispatch', { batchId: job.id, storyboardId: item.storyboardId, position: item.position })
     try {
-      const request = await dispatchRequest(job.episodeId, item.storyboardId, parseRequest(item.requestJson))
+      const request = await dispatchRequest(job.episodeId, item.storyboardId, frozenRequest)
       const taskId = await dispatcher(
         { storyboardId: item.storyboardId, request },
         { id: job.id, episodeId: job.episodeId, dramaId: job.dramaId ?? null },
@@ -462,10 +569,26 @@ export async function resumeVideoBatches(): Promise<void> {
           .where(eq(schema.videoBatchItems.id, item.id))
         logTaskProgress('VideoBatch', 'resume-adopt', { batchId: job.id, storyboardId: item.storyboardId, taskId: adopted.id })
       } else {
-        await db.update(schema.videoBatchItems)
-          .set({ status: 'queued', taskId: null, updatedAt: ts })
-          .where(eq(schema.videoBatchItems.id, item.id))
-        logTaskProgress('VideoBatch', 'resume-requeue', { batchId: job.id, storyboardId: item.storyboardId })
+        const request = parseRequest(item.requestJson)
+        const episode = db.select().from(schema.episodes).where(eq(schema.episodes.id, job.episodeId)).get()
+        const configId = Number(request.config_id) || episode?.videoConfigId || null
+        const config = configId ? await getConfigById(configId) : null
+        const frozen = request._dispatchIdentity as { configId?: number; baseUrl?: string; provider?: string; model?: string } | undefined
+        const taskId = db.transaction(tx => {
+          const current = tx.select().from(schema.videoBatchItems).where(eq(schema.videoBatchItems.id, item.id)).get()
+          if (!current || current.status !== 'submitting' || current.taskId) return current?.taskId ?? null
+          const inserted = tx.insert(schema.sysTask).values({ type: 'video', episodeId: job.episodeId,
+            dramaId: job.dramaId, storyboardId: item.storyboardId, configId: frozen?.configId || configId, configBaseUrl: frozen?.baseUrl || config?.baseUrl,
+            provider: frozen?.provider || config?.provider, model: String(frozen?.model || request.model || config?.model || ''),
+            prompt: String(request.prompt || ''), params: JSON.stringify({ ...request, batchId: job.id, batchItemId: item.id, interruptedDispatch: true }),
+            status: 'failed', stage: 'submission_unknown', errorCode: 'submission_unknown',
+            errorMsg: '派发中断且未找回本地任务编号，须核对供应商后关联原任务或确认未提交', createdAt: item.updatedAt, updatedAt: ts }).run()
+          const id = getInsertId(inserted)
+          tx.update(schema.videoBatchItems).set({ status: 'failed', taskId: id,
+            error: '提交结果未知，请在任务中心核对原任务', updatedAt: ts }).where(eq(schema.videoBatchItems.id, item.id)).run()
+          return id
+        }, { behavior: 'immediate' })
+        logTaskProgress('VideoBatch', 'resume-submission-unknown', { batchId: job.id, storyboardId: item.storyboardId, taskId })
       }
     }
     const [fresh] = await db.select().from(schema.videoBatchJobs).where(eq(schema.videoBatchJobs.id, job.id))

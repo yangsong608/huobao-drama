@@ -4,6 +4,20 @@ import { db, schema } from '../db/index.js'
 type VoiceCharacter = { name: string; voiceAudioUrl: string | null; bound?: boolean }
 const voiceToken = /#[^\s#@，。！？；、：,.!?;:「」“”"'（）()[\]{}<>]{1,100}/u
 
+export function listEpisodeVoiceReferences(episodeId: number, dramaId: number): string[] {
+  return [...new Set(db.select({ name: schema.characters.name, voiceAudioUrl: schema.characters.voiceAudioUrl })
+    .from(schema.episodeCharacters)
+    .innerJoin(schema.characters, eq(schema.characters.id, schema.episodeCharacters.characterId))
+    .where(and(
+      eq(schema.episodeCharacters.episodeId, episodeId),
+      eq(schema.characters.dramaId, dramaId),
+      isNull(schema.characters.deletedAt),
+    ))
+    .all()
+    .filter(character => Boolean(character.voiceAudioUrl?.trim()) && Boolean(character.name.trim()))
+    .map(character => `#${character.name}`))].sort((left, right) => left.localeCompare(right, 'zh-CN'))
+}
+
 /** Only explicitly mentioned voices are sent; indices follow the audio array, not image order. */
 export function resolveVoiceMentions(prompt: string, characters: VoiceCharacter[], existingAudio: string[] = []) {
   const audioUrls = [...new Set(existingAudio.map(url => url.trim()))]

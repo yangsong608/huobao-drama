@@ -11,6 +11,7 @@ import { now } from '../utils/response.js'
 import type { AudioConfig } from './tts.js'
 import {
   generateTake,
+  takeIsCurrentForLine,
   type GenerateTakeInput,
   type GenerateTakeResult,
   type LineRow,
@@ -80,6 +81,18 @@ function selectLines(episodeId: number, input: TakeBatchInput): LineRow[] {
       asc(schema.storyboardLines.id),
     )
     .all()
+  const takes = db.select().from(schema.lineTakes)
+    .where(and(
+      eq(schema.lineTakes.episodeId, episodeId),
+      isNull(schema.lineTakes.deletedAt),
+    ))
+    .all()
+  const takesByLine = new Map<number, typeof takes>()
+  for (const take of takes) {
+    const takeRows = takesByLine.get(take.lineId) || []
+    takeRows.push(take)
+    takesByLine.set(take.lineId, takeRows)
+  }
 
   const lineIds = Array.isArray(input.lineIds)
     ? new Set(input.lineIds.map(Number).filter(id => Number.isSafeInteger(id) && id > 0))
@@ -88,10 +101,12 @@ function selectLines(episodeId: number, input: TakeBatchInput): LineRow[] {
 
   return rows.filter((row) => {
     if (lineIds && !lineIds.has(row.id)) return false
-    if (filter === 'failed') return row.status === 'failed'
-    if (filter === 'audio_stale') return Boolean(row.audioStale)
+    const hasCurrentCandidate = (takesByLine.get(row.id) || [])
+      .some(take => takeIsCurrentForLine(take, row))
+    if (filter === 'failed') return row.status === 'failed' && !hasCurrentCandidate
+    if (filter === 'audio_stale') return Boolean(row.audioStale) && !hasCurrentCandidate
     if (filter === 'all') return true
-    return row.status !== 'ready' || !row.audioUrl
+    return row.status !== 'ready' && !hasCurrentCandidate
   })
 }
 
@@ -145,13 +160,13 @@ export function startTakeBatch(
     startedAt: now(),
     finishedAt: null,
   }
-  jobs.set(job.id, job)
   job.runTaskId = startAiTaskRun({
     type: 'audio',
     stage: 'take_batch',
     episodeId,
     params: { job_id: job.id, total: 0, done: 0, ok: 0, failed: 0, skipped: 0 },
   })
+  jobs.set(job.id, job)
   void runTakeBatch(job, episodeId, input, deps)
   return job
 }
@@ -211,6 +226,7 @@ export async function runTakeBatch(
             lineId: line.id,
             contextMode,
             reuse: false,
+            activate: false,
           }, { config: deps.config })
           job.ok += 1
         } catch (error: any) {

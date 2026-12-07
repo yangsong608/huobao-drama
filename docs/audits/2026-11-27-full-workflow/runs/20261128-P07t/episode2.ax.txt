@@ -1,0 +1,212 @@
+Browser tab: 77, Title: "火宝短剧", URL: "http://127.0.0.1:5694/drama/2/episode/2".
+0 AXWebArea 火宝短剧, URL: 127.0.0.1:5694/drama/2/episode/2
+	1 container
+		2 button 返回项目
+			3 image
+			54 text 返回项目
+		4 heading 双集反复分段验证, Value: 1
+			55 text 双集反复分段验证
+		56 text 第 2 集 剧本阶段 · AI 剧本 1/2 0 角色 · 2 段落 文本
+		57 button 默认 · gpt-4o
+			58 text 默认 · gpt-4o
+			59 image
+		60 text 图片
+		61 button 默认 · gpt-image-2
+			62 text 默认 · gpt-image-2
+			63 image
+		64 text 分辨率
+		5 button 720p · 高清
+			65 text 720p · 高清
+			6 image
+		7 button 切换界面语言 中文
+			8 image
+			66 text 切换界面语言
+			67 text 中文
+		9 button 使用引导
+			10 image
+		11 button 交付版本
+			12 image
+			68 text 交付版本
+		13 button 刷新
+			14 image
+			69 text 刷新
+		15 button 任务
+			16 image
+			70 text 任务
+		17 container
+			18 image
+			71 text 剧本
+			19 button 原始内容
+				20 image
+				72 text 原始内容
+			21 button AI 剧本
+				22 image
+				73 text AI 剧本
+			74 text 制作 进行中
+			23 button 资产制作
+			25 button 视频制作
+			75 text 配音
+			27 button 台词准备
+				28 image
+				76 text 台词准备
+			29 button 音色分配
+				30 image
+				77 text 音色分配
+			31 button 生成
+				32 image
+				78 text 生成
+			33 button 预览与混音
+				34 image
+				79 text 预览与混音
+			35 button 导出
+				36 image
+				80 text 导出
+			81 text 导出
+			37 button 拼接导出
+				38 image
+				82 text 拼接导出
+		39 button 收起侧栏
+			40 image
+			83 text 收起侧栏
+		84 text 剧本阶段 · AI 剧本 1/5
+		41 button 剧本
+		42 button 资产制作
+		43 button 视频制作
+		44 button 配音
+		45 button 导出
+		85 text 剧本 资产制作 视频制作 配音 导出
+		46 button 刷新数据
+			47 image
+			86 text 刷新数据
+		48 container
+			87 text 02 AI 剧本 57 字 2 段 · 2 镜  · 已拆分
+			88 checkbox 分段视图, Value: 1
+			89 checkbox 全文编辑, Value: 0
+			90 button 跳过改写
+				91 image
+				92 text 跳过改写
+			93 button D0 剧本预演, Help: 在 AI 改写剧本前预览并批准 D0；未批准时会阻止改写。
+			94 button 重新改写整集
+				95 image
+				96 text 重新改写整集
+			97 text 改写要求
+			98 text entry area (settable) 改写要求
+			99 container 分段列表
+				100 text 分段列表 2
+				101 checkbox S01 内景 · 钟表铺 · 日 1 个分镜 · 6s, Value: 1
+					102 text S01
+					103 text 内景 · 钟表铺 · 日
+					104 text 1 个分镜
+					105 text ·
+					106 text 6s
+				107 checkbox S02 内景 · 钟表铺 · 日 1 个分镜 · 6s, Value: 0
+					108 text S02
+					109 text 内景 · 钟表铺 · 日
+					110 text 1 个分镜
+					111 text ·
+					112 text 6s
+			113 splitter Description: 拖动调整三栏宽度, Value: 22
+			114 container
+				115 text S01 内景 · 钟表铺 · 日 24 字 · 1 个分镜 · 6s
+				116 button 重写本段, Help: 只重写本段，其他场次保持不变
+					117 image
+					118 text 重写本段
+				119 button 编辑本段
+					120 image
+					121 text 编辑本段
+				122 button 拆分本段, Help: 按已批准的 D1 镜头预演只重拆本段，其他段分镜保持不动
+					123 image
+					124 text 拆分本段
+				125 button 提取本段资产, Help: 从本段提取角色、场景、道具
+					126 image
+					127 text 提取本段资产
+			128 container
+				129 checkbox 格式正文, Value: 1
+				130 checkbox 无格式正文, Value: 0
+			131 container
+				132 text 林岚说 「我看着。」
+			133 container
+				134 image
+				135 text 分镜列表 点击分镜在本页查看详情
+				136 checkbox #01 S01 林岚画内 6 6s 已校验, Help: #01 · S01 林岚画内 6 · 6s · 已校验, Value: 1
+					137 text #01
+					138 text S01 林岚画内 6
+					139 text 6s
+					140 text 已校验
+			141 container
+				142 image
+				143 text 资产 2 点选绑定当前分镜，可直接生图 已选资产
+				144 button 林 林岚, Help: 移除资产
+					145 text 林
+					146 text 林岚
+					147 image
+				148 button 信 信封, Help: 移除资产
+					149 text 信
+					150 text 信封
+					151 image
+				152 text 角色 1
+				153 button 林 林岚 待生成
+					154 image
+					155 text 林
+					156 text 林岚
+					157 text 待生成
+				158 button 生成
+					159 image
+					160 text 生成
+				161 text 道具 1
+				162 button 信 信封 待生成
+					163 image
+					164 text 信
+					165 text 信封
+					166 text 待生成
+				167 button 生成
+					168 image
+					169 text 生成
+			170 splitter Description: 拖动调整三栏宽度, Value: 35
+			171 container 分镜详情
+				172 container
+					173 heading #01 S01 林岚画内 6, Value: 2
+						174 text #01 S01 林岚画内 6
+					175 button 生成视频, Help: 为当前分镜直接生成视频
+						176 image
+						177 text 生成视频
+					178 button 打开视频制作
+				179 text 暂无视频或分镜图
+				180 container
+					181 text 6s · 已校验
+					182 heading 分镜描述, Value: 3
+						183 text 分镜描述
+					184 text 林岚说：「我看着。」
+					185 heading 原文摘录, Value: 3
+						186 text 原文摘录
+					187 text 我看着。
+					188 text 视频提示词 固定分区；停止输入约 0.7 秒或失焦自动保存，Ctrl/Cmd+Enter 立即保存；@/# 可插入资产。
+					189 container
+						190 text 1 出场人物 @
+						191 text entry area (settable)
+					192 container
+						193 text 2 场景 @
+						194 text entry area (settable)
+					195 container
+						196 text 3 画面调度 @
+						197 text entry area (settable)
+					198 container
+						199 text 4 时间帧分段
+						200 button 添加分段
+						201 text 0–6s 6s
+						202 button −, Help: 缩短 0.5 秒
+						203 button ＋, Help: 延长 0.5 秒
+						204 text entry area (settable)
+						205 text 总时长  6s
+						206 checkbox (settable, integer) Description: 锁定总时长, Value: 1
+						207 button 均分
+						208 button 按台词分配
+					209 container
+						210 text 5 负面约束 默认约束可删改
+						211 text entry area (settable) 只出现画内人物；不换脸/换装/加人；不生成字幕；不出现与项目时代、地域和设定冲突的物品、服装、文字和标识
+					212 button (collapsed) 查看渲染原文, Secondary Actions: Expand
+						213 text 查看渲染原文
+		52 container Notifications alt+T
+			53 content list
+
+The focused UI element is 0 AXWebArea 火宝短剧, URL: 127.0.0.1:5694/drama/2/episode/2

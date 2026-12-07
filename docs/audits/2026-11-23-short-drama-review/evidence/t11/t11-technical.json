@@ -1,0 +1,52 @@
+{
+  "date": "2026-11-23",
+  "config": "local-h3 (config 2, MiniMax-H3)",
+  "isolation": "temp SQLite copy under tmp/t11-real.PgdFw2; no production writes",
+  "submissions": 4,
+  "completed": 4,
+  "failed": 0,
+  "clips": [
+    {
+      "key": "A-dialogue",
+      "taskId": 1022,
+      "durationSeconds": 5.875,
+      "video": { "codec": "h264", "width": 1376, "height": 768, "fps": 24 },
+      "audio": { "codec": "aac", "sampleRate": 32000, "channels": 2 },
+      "volume": { "meanDb": -33.6, "maxDb": -5.5 },
+      "contactSheet": "A-dialogue-sheet.png"
+    },
+    {
+      "key": "C-fight",
+      "taskId": 1023,
+      "durationSeconds": 5.875,
+      "video": { "codec": "h264", "width": 1376, "height": 768, "fps": 24 },
+      "audio": { "codec": "aac", "sampleRate": 32000, "channels": 2 },
+      "volume": { "meanDb": -14.0, "maxDb": -0.3 },
+      "contactSheet": "C-fight-sheet.png"
+    },
+    {
+      "key": "D-competition",
+      "taskId": 1024,
+      "durationSeconds": 5.875,
+      "video": { "codec": "h264", "width": 1376, "height": 768, "fps": 24 },
+      "audio": { "codec": "aac", "sampleRate": 32000, "channels": 2 },
+      "volume": { "meanDb": -33.8, "maxDb": -3.2 },
+      "contactSheet": "D-competition-sheet.png"
+    },
+    {
+      "key": "G-cross-scene",
+      "taskId": 1025,
+      "durationSeconds": 5.875,
+      "video": { "codec": "h264", "width": 1376, "height": 768, "fps": 24 },
+      "audio": { "codec": "aac", "sampleRate": 32000, "channels": 2 },
+      "volume": { "meanDb": -21.3, "maxDb": -2.3 },
+      "contactSheet": "G-cross-scene-sheet.png"
+    }
+  ],
+  "notes": [
+    "请求 6s，实际统一 5.875s（0.125s 短）",
+    "请求 9:16 项目/剧集，实际输出 16:9 1376×768",
+    "C 镜 max_volume=-0.3 dB，接近削波",
+    "音频只做存在/响度测量；未做人工听审或 ASR，台词/音色/语义未验证"
+  ]
+}

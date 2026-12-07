@@ -1,0 +1,27 @@
+P05k verification summary (2026-11-28)
+
+backend focused:
+  cwd: backend
+  command: node --import tsx --test tests/crew-profiles.test.ts
+  result: 15 tests, 15 pass, 0 fail, 0 skipped
+
+backend typecheck:
+  cwd: backend
+  command: node node_modules/typescript/bin/tsc --noEmit
+  result: exit code 0 after final source edits
+
+frontend full tests:
+  cwd: frontend
+  command: $files = Get-ChildItem tests -Filter *.test.mjs | ForEach-Object { "tests/$($_.Name)" }; node --test $files
+  result: 918 tests, 918 pass, 0 fail, 0 skipped
+
+Nuxt generate:
+  cwd: frontend
+  command: node node_modules/nuxt/bin/nuxt.mjs generate
+  result: exit code 0; 9 initial routes prerendered
+  warnings: existing duplicate imports, large chunks, external cache-driver dependency, ssr:false prerender notice
+
+UI evidence:
+  no screenshot file was added for P05k. CUA showed an old isolated 5689 video-workbench, without the crew-work component. The old view is not positive evidence for this batch.
+
+No real supplier request was made.
